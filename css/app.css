@@ -662,10 +662,10 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
 .pj-toolbar .chip[aria-current="page"] { border-color: var(--edge); background: var(--t2); color: var(--ink); }
 .pj-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
-.pj-col { --pj-tone: var(--t5); min-width: 0; min-height: 260px; border: var(--bw) solid var(--edge); border-radius: var(--r); background: var(--surface); box-shadow: 5px 5px 0 var(--pj-tone); }
-.pj-col.col-doing { --pj-tone: var(--t2); }
-.pj-col.col-review { --pj-tone: var(--t3); }
-.pj-col.col-done { --pj-tone: var(--t4); }
+.pj-col { --pj-tone: #DCCEF3; min-width: 0; min-height: 260px; border: var(--bw) solid var(--edge); border-radius: var(--r); background: var(--surface); box-shadow: 5px 5px 0 var(--pj-tone); }
+.pj-col.col-doing { --pj-tone: #F9C9DF; }
+.pj-col.col-review { --pj-tone: #F6E3A1; }
+.pj-col.col-done { --pj-tone: #CBE6CF; }
 .pj-col.drop-over { background: color-mix(in srgb, var(--pj-tone) 35%, var(--surface)); }
 .pj-col > header { display: flex; align-items: center; justify-content: space-between; height: 32px; gap: .35rem; padding: 0 .65rem; border-bottom: var(--bw) solid var(--edge); border-radius: calc(var(--r) - 2px) calc(var(--r) - 2px) 0 0; background: var(--pj-tone); }
 .pj-col h3 { margin: 0; font: 800 .75rem/1.15 ui-monospace, monospace; color: var(--ink); }
@@ -730,6 +730,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-timeline-key span { display: inline-flex; align-items: center; gap: .3rem; }
 .pj-timeline-key i { width: .7rem; height: .7rem; border: 1px solid var(--edge); border-radius: 2px; }
 .pj-timeline-key .pj-key-today i { width: 2px; border: 0; background: var(--accent-ink); }
+.pj-detail-actions { display: grid; justify-items: start; gap: .4rem; }
 .pj-task-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
 @media (max-width: 600px) {
   .pj-task-list { grid-template-columns: minmax(0, 1fr); }
