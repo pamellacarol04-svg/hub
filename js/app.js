@@ -130,7 +130,7 @@ function titleCaseNode(el) {
   visit(el);
 }
 hooks.after.push(() => {
-  document.querySelectorAll('h1, h2, .sec-head h2, .card-head h2, .hub-head h1').forEach(titleCaseNode);
+  document.querySelectorAll('h1, h2, .sec-head h2, .card-head h2, .hub-head h1, .pj-card-title h4').forEach(titleCaseNode);
 });
 
 // ---------------------------------------------------------------------
