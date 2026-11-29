@@ -44,7 +44,11 @@ export const hubHead = (n, kicker, title, lede = '', actions = '') => {
     <h1 class="hh-title">${title}</h1>${lede ? `<p class="hh-lede">${lede}</p>` : ''}</div>${actions ? `<div class="hh-actions">${actions}</div>` : ''}</header>`;
 };
 /** Section tabs: a row of underlined tabs, like the pages of a pillar. */
-export const folderTabs = (route, list, cur) => `<nav class="ftabs tabs" aria-label="Seções">${list.map(([id, l]) => `<a href="#/${route}?tab=${id}" class="ftab" ${cur === id ? 'aria-current="page"' : ''}><span>${esc(l)}</span></a>`).join('')}</nav>`;
+const sectionTabIcons = {
+  career: { projects: 'briefcase', crm: 'users', meetings: 'notebook', portfolio: 'image' },
+  vision: { board: 'image', identity: 'sparkle', manifest: 'book' }
+};
+export const folderTabs = (route, list, cur) => `<nav class="ftabs tabs" aria-label="Seções">${list.map(([id, l]) => `<a href="#/${route}?tab=${id}" class="ftab" ${cur === id ? 'aria-current="page"' : ''}>${sectionTabIcons[route]?.[id] ? icon(sectionTabIcons[route][id]) : ''}<span>${esc(l)}</span></a>`).join('')}</nav>`;
 export const pickTab = (list, want) => (list.some(t => t[0] === want) ? want : list[0][0]);
 /** A folder card. opts: cls, tone (t1–t6), kicker, link, id. (pin, clip, tape and stamp stay quiet here.) */
 export const card = (title, body, opts = {}) => `<section class="card ${opts.tone ? `tone ${opts.tone}` : ''} ${opts.lined ? 'lined' : ''} ${opts.cls || ''}" ${opts.id ? `id="${opts.id}"` : ''}>${title ? `<header class="card-head"><div class="ch-t">${opts.kicker ? `<span class="label">${esc(opts.kicker)}</span>` : ''}<h2>${title}</h2></div>${opts.link || ''}</header>` : ''}${body}</section>`;
