@@ -75,7 +75,6 @@ export const SUB_STATUS = { active: 'Ativa', paused: 'Pausada', cancelled: 'Canc
 export const ACCOUNT_KINDS = { checking: 'Conta corrente', savings: 'Poupança', invest: 'Investimentos', retirement: 'Aposentadoria', ewallet: 'Carteira digital', cash: 'Dinheiro', property: 'Imóvel', other: 'Outro' };
 export const WISH_STATUS = { want: 'Desejando', saving: 'Guardando', bought: 'Comprado' };
 // 4 Career
-export const PROJECT_ENERGY = { low: 'Baixa', medium: 'Média', high: 'Alta' };
 export const PROJECT_STAGES = { backlog: 'Lista de espera', doing: 'Em andamento', review: 'Em revisão', done: 'Concluído' };
 export const CONTACT_KINDS = { mentor: 'Mentor', client: 'Cliente', colleague: 'Colega', recruiter: 'Recrutador', founder: 'Fundador', creative: 'Criativo', other: 'Outro' };
 export const FOLIO_KINDS = { brand: 'Marca', web: 'Web e UX', photo: 'Fotografia', writing: 'Redação', campaign: 'Campanha', video: 'Vídeo', other: 'Outro' };
@@ -165,7 +164,7 @@ export const DEFS = {
   account:  { label: 'Account', fields: [F.title('Account', 'e.g. High-yield savings'), F.cat('Kind', ACCOUNT_KINDS), F.amount('Balance', true)] },
   wish:     { label: 'Wish list item', fields: [F.title('Item', 'e.g. A good camera'), F.amount('Price'), F.d('saved', 'Saved so far', 'money'), F.status('Status', WISH_STATUS), F.url('Link')], photos: 'one', photoLabel: 'Add a picture' },
   // 4 Career & Business
-  project:  { label: 'Projeto', fields: [F.title('Projeto', 'Ex.: Nova identidade da marca'), F.status('Etapa', PROJECT_STAGES), F.day('Prazo'), sel('d.energy', 'Energia necessária', { '': 'Sem classificação', ...PROJECT_ENERGY }), F.d('timelineColor', 'Cor da barra na linha do tempo (HEX)', 'color', { req: true, default: '#DCCEF3' }), F.d('client', 'Cliente ou equipe', 'text'), F.body('Resumo', '', 3)], photos: 'many', photoLabel: 'Adicionar imagens de referência' },
+  project:  { label: 'Projeto', fields: [F.title('Projeto', 'Ex.: Nova identidade da marca'), F.status('Etapa', PROJECT_STAGES), F.day('Prazo'), F.d('timelineColor', 'Cor da barra na linha do tempo (HEX)', 'color', { req: true, default: '#DCCEF3' }), F.body('Resumo', '', 3)], photos: 'many', photoLabel: 'Adicionar imagens de referência' },
   contact:  { label: 'Contato', fields: [F.title('Nome', 'Ex.: Priya Shah'), F.cat('Relacionamento', CONTACT_KINDS), F.d('company', 'Empresa', 'text'), F.d('role', 'Cargo', 'text'), F.day('Último contato'), F.d('next', 'Retornar em', 'date'), F.url('LinkedIn ou site'), F.body('Notas', '', 2)] },
   meeting:  { label: 'Notas da reunião', fields: [F.title('Reunião', 'Ex.: Reunião inicial'), F.day('Data', true), F.d('time', 'Hora', 'time'), sel('d.project', 'Projeto', refOpts('project', 'Sem projeto')), F.d('who', 'Participantes', 'text'), F.body('Notas', '', 5), F.lines('actions', 'Itens de ação (um por linha)')] },
   headshot: { label: 'Foto profissional', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 120, wide: true }], photos: 'one', photoLabel: 'Adicionar foto profissional' },
