@@ -602,7 +602,18 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
   background: color-mix(in srgb, var(--block-color, var(--week-tone)) 17%, var(--surface));
 }
 .week-block-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; }
-.week-block-category { color: var(--ink2); font-size: .7rem; font-weight: 700; overflow-wrap: anywhere; }
+.week-block-category {
+  max-width: 100%;
+  padding: .12rem .42rem;
+  border: 1px solid color-mix(in srgb, var(--block-color, var(--week-tone)) 56%, var(--edge));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--block-color, var(--week-tone)) 32%, var(--surface));
+  color: var(--ink2);
+  font-size: .7rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
 .week-block-time { padding-inline-start: .35rem; border-inline-start: 2px solid var(--block-color, var(--week-tone)); color: var(--ink); font: 800 .8rem/1.2 var(--sans); font-variant-numeric: tabular-nums; }
 .week-blocks li button { color: var(--ink); text-align: left; font-size: .85rem; overflow-wrap: anywhere; }
 .week-agenda { display: flex; flex-direction: column; gap: .25rem; min-height: 7.2rem; }
