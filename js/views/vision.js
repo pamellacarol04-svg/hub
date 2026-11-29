@@ -91,13 +91,15 @@ function tabWeek() {
   return `<div class="wk-bar"><button class="icon-btn" data-action="week-page-nav" data-v="-1" aria-label="Quatro dias anteriores">${icon('back')}</button><b>${esc(fmtShort(wk))} – ${esc(fmtShort(addDays(wk, 3)))}</b><span class="hilite hl-blue">4 dias · Semana ${C.isoWeek(wk)}</span><button class="icon-btn" data-action="week-page-nav" data-v="1" aria-label="Próximos quatro dias">${icon('fwd')}</button>${S.ui.weekPage ? `<button class="btn sm ghost" data-action="week-page-nav" data-v="0">Esta semana</button>` : ''}<span class="right small muted">${v.done} de ${plural(v.total, 'tarefa')} concluídas · ${Math.round(v.pct * 100)}%</span></div>
   <p class="small muted evergreen">${icon('repeat')} Planejamento contínuo: esta página sempre acompanha sua semana atual. Tarefas abertas de dias anteriores avançam automaticamente.</p>
   <div class="wk-grid">${days.map(d => {
-    const x = parseDay(d); const l = dayTasks(d); const open = l.filter(task => task.status !== 'done'); const done = l.filter(task => task.status === 'done');
+    const x = parseDay(d); const l = dayTasks(d); const done = l.filter(task => task.status === 'done');
     const total = l.length; const pctDone = total ? Math.round(done.length / total * 100) : 0;
     const dayTone = ['#B980FA', '#C9E64D', '#FF9E70', '#F78CCC', '#7FCDA9', '#92BBF3', '#E6BA59'][x.getDay()];
     const headerColor = normalizeHexColor(D().weekDayHeaderColors?.[x.getDay()]);
     const blocks = dayBlocks(d); const priorities = l.filter(task => dget(task, 'weekPriority'));
     const pendingOnly = Boolean(S.ui.weekPending?.[d]);
-    const visibleTasks = pendingOnly ? open : l;
+    const dailyTasks = l.filter(task => !dget(task, 'weekPriority'));
+    const dailyDone = dailyTasks.filter(task => task.status === 'done').length;
+    const visibleTasks = pendingOnly ? dailyTasks.filter(task => task.status !== 'done') : dailyTasks;
     const weekday = DAYS_LONG[x.getDay()].replace(/-feira$/, '');
     return `<section class="wk-day ${d === t ? 'today' : ''} ${d < t ? 'past' : ''}" style="--week-tone:${dayTone};--week-header-color:${headerColor || dayTone}">
       <header class="week-day-head"><div class="week-day-heading">${sparkle()}<h2>${esc(weekday)}</h2></div><time datetime="${d}"${d === t ? ' aria-current="date" aria-label="Hoje: ' + esc(fmtShort(d)) + '"' : ''}>${esc(fmtShort(d))}</time></header>
@@ -114,8 +116,8 @@ function tabWeek() {
           </div>
         </div>
       </section>
-      <section class="week-day-section"><h3>Prioridades</h3>${priorities.length ? `<ul class="tasks week-priorities">${priorities.map(task => `<li><button class="link-plain" data-action="edit" data-id="${esc(task.id)}">${icon('star')}${esc(task.title)}</button></li>`).join('')}</ul>` : '<p>Nenhuma prioridade.</p>'}</section>
-      <section class="week-day-section week-tasks"><div class="week-section-title"><h3>Tarefas do dia</h3><small>${done.length}/${total}</small></div>${visibleTasks.length ? `<ul class="tasks">${visibleTasks.map(task => taskRow(task, { weekPriority: true })).join('')}</ul>` : `<p>${pendingOnly && total ? 'Nenhuma tarefa pendente.' : 'Nenhuma tarefa.'}</p>`}
+      <section class="week-day-section"><h3>Prioridades</h3>${priorities.length ? `<ul class="tasks week-priority-list">${priorities.map(task => taskRow(task, { weekPriority: true })).join('')}</ul>` : '<p>Nenhuma prioridade.</p>'}</section>
+      <section class="week-day-section week-tasks"><div class="week-section-title"><h3>Tarefas do dia</h3><small>${dailyDone}/${dailyTasks.length}</small></div>${visibleTasks.length ? `<ul class="tasks">${visibleTasks.map(task => taskRow(task, { weekPriority: true })).join('')}</ul>` : `<p>${pendingOnly && dailyTasks.length ? 'Nenhuma tarefa pendente.' : 'Nenhuma tarefa.'}</p>`}
         <form class="week-task-form" data-form="week-task" data-day="${d}" autocomplete="off"><label class="sr-only" for="week-task-${d}">Adicionar tarefa</label><input class="input" id="week-task-${d}" name="task" maxlength="300" placeholder="Adicionar tarefa..."><button class="btn square" aria-label="Adicionar tarefa">${icon('plus')}</button></form>
       </section>
       <section class="week-day-section week-agenda"><h3>Agenda</h3>${blocks.length ? `<ul class="week-blocks">${blocks.map(block => { const color = blockColor(block); const start = dget(block, 'start'); const end = dget(block, 'end'); const time = start || end ? `${start ? hhmm(start) : '—'}–${end ? hhmm(end) : '—'}` : 'Horário flexível'; const category = PLAN_CATEGORIES[dget(block, 'category')] || 'Sem categoria'; return `<li ${color ? `style="--block-color:${color}"` : ''}><span class="week-block-time" title="${esc(category)}">${esc(time)}</span><button class="link-plain" data-action="edit" data-id="${esc(block.id)}">${esc(block.title)}</button></li>`; }).join('')}</ul>` : '<p>Nenhum compromisso.</p>'}<button type="button" class="week-event" data-action="add" data-kind="block" data-preset="${esc(JSON.stringify({ day: d, cat: 'sky', data: { start: '09:00', end: '10:00' } }))}">${icon('plus')}<span>Adicionar à agenda</span></button></section>
