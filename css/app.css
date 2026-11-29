@@ -703,12 +703,13 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-month-line, .pj-today-line { position: absolute; inset-block: 0; width: 1px; background: var(--hair); }
 .pj-today-line { z-index: 2; background: var(--accent-ink); }
 .pj-span, .pj-timeline-key i { --pj-tone: var(--t5); background: var(--pj-tone); }
-.pj-span.col-doing, .pj-timeline-key .col-doing i { --pj-tone: var(--t2); }
-.pj-span.col-review, .pj-timeline-key .col-review i { --pj-tone: var(--t3); }
-.pj-span.col-done, .pj-timeline-key .col-done i { --pj-tone: var(--t4); }
+.pj-span.col-doing { --pj-tone: var(--t2); }
+.pj-span.col-review { --pj-tone: var(--t3); }
+.pj-span.col-done { --pj-tone: var(--t4); }
 .pj-span { position: absolute; top: 50%; height: 18px; min-width: 5px; transform: translateY(-50%); overflow: hidden; border: 1px solid var(--edge); border-radius: 999px; }
 .pj-span.no-deadline { border-style: dashed; }
-.pj-span > i { display: block; height: 100%; background: color-mix(in srgb, var(--pj-tone) 72%, var(--ink)); }
+.pj-span > i { display: block; height: 100%; }
+.pj-span > i, .pj-timeline-key .pj-key-progress i { background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / .9) 0 2px, transparent 2px 5px, rgb(0 0 0 / .45) 5px 6px, transparent 6px 9px); }
 .pj-timeline-key { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-top: .8rem; font-size: .75rem; color: var(--ink2); }
 .pj-timeline-key span { display: inline-flex; align-items: center; gap: .3rem; }
 .pj-timeline-key i { width: .7rem; height: .7rem; border: 1px solid var(--edge); border-radius: 2px; }
