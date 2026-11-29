@@ -673,7 +673,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-stack { display: grid; gap: .7rem; padding: .65rem; }
 .pj-stack > p { margin: .25rem 0; }
 .pj-stack > .btn { justify-self: start; max-width: 100%; white-space: normal; }
-.pj-card { position: relative; min-width: 0; display: grid; gap: .55rem; padding: .65rem; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); cursor: grab; }
+.pj-card { --pj-divider: 1px solid #000; position: relative; min-width: 0; display: grid; gap: .55rem; padding: .65rem; border: 1px solid var(--edge); border-bottom: var(--pj-divider); border-radius: 12px; background: var(--card); cursor: grab; }
 .pj-card .pj-next-action { font-size: .875rem; }
 .pj-card,
 .pj-card .pj-progress,
@@ -697,7 +697,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-progress .meter { height: 10px; }
 .pj-step-summary { margin: 0; color: var(--ink2); font-size: .875rem; overflow-wrap: anywhere; }
 .pj-next-action { justify-self: start; white-space: normal; text-align: left; }
-.pj-acts { display: flex; flex-wrap: wrap; gap: .25rem; margin-inline: -.65rem; padding: .45rem .65rem 0; border-top: 1px solid #000; }
+.pj-acts { display: flex; flex-wrap: wrap; gap: .25rem; margin-inline: -.65rem; padding: .45rem .65rem 0; border-top: var(--pj-divider); }
 .pj-move { border: 1px solid #000; border-radius: 999px; padding: .15rem .38rem; background: var(--surface); color: var(--ink2); font-size: .8rem; line-height: 1.35; cursor: pointer; }
 .pj-move:hover { background: var(--pj-tone); color: var(--ink); }
 .pj-card .grip { flex: none; color: var(--muted); }
