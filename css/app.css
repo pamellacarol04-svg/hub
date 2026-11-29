@@ -691,13 +691,15 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-ph img { width: 100%; height: 100%; object-fit: cover; }
 .pj-meta { display: flex; flex-wrap: wrap; gap: .3rem; font-size: .875rem; overflow-wrap: anywhere; }
 .pj-meta > * { padding: .14rem .42rem; border-radius: 999px; background: color-mix(in srgb, var(--pj-tone) 35%, var(--surface)); }
+.pj-meta time { border: 1px solid #000; }
 .pj-meta .pj-client { padding-inline: 0; background: none; color: var(--muted); }
 .pj-progress { display: grid; gap: .35rem; }
+.pj-progress .meter { height: 10px; }
 .pj-step-summary { margin: 0; color: var(--ink2); font-size: .875rem; overflow-wrap: anywhere; }
 .pj-next-action { justify-self: start; white-space: normal; text-align: left; }
-.pj-acts { display: flex; flex-wrap: wrap; gap: .25rem; padding-top: .45rem; border-top: 1px solid var(--hair); }
-.pj-move { border: 1px solid var(--hair); border-radius: 999px; padding: .15rem .38rem; background: var(--surface); color: var(--ink2); font-size: .8rem; line-height: 1.35; cursor: pointer; }
-.pj-move:hover { border-color: var(--edge); background: var(--pj-tone); color: var(--ink); }
+.pj-acts { display: flex; flex-wrap: wrap; gap: .25rem; margin-inline: -.65rem; padding: .45rem .65rem 0; border-top: 1px solid #000; }
+.pj-move { border: 1px solid #000; border-radius: 999px; padding: .15rem .38rem; background: var(--surface); color: var(--ink2); font-size: .8rem; line-height: 1.35; cursor: pointer; }
+.pj-move:hover { background: var(--pj-tone); color: var(--ink); }
 .pj-card .grip { flex: none; color: var(--muted); }
 .grip .ic { width: 14px; height: 14px; }
 .pj-timeline-scroll { overflow-x: auto; border: var(--bw) solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 4px 4px 0 var(--t2); }
