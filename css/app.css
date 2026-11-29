@@ -1434,7 +1434,7 @@ label.home-vb-tool { margin: 0; }
 .home-vb-canvas.home-vb-layout-scattered, .home-vb-canvas.home-vb-layout-neat, .home-vb-canvas.home-vb-layout-compact { border: 1px solid #1C1A1F; border-radius: 27px; }
 .home-vb-preview:not(.is-locked) .home-vb-canvas.home-vb-layout-scattered { border-top: 0; border-radius: 0 0 27px 27px; }
 .home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-scattered, .home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-neat, .home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-compact { flex: 1 1 auto; width: 100%; margin: 0; }
-.home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-scattered { flex: 0 0 360px; width: min(100%, 1232px); height: 360px; }
+.home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-scattered { flex: 0 0 360px; height: 360px; }
 .home-vb-canvas.home-vb-background-paper { background-color: var(--surface); background-image: radial-gradient(var(--grid) .7px, transparent .7px); }
 .home-vb-canvas.home-vb-background-grid { background-color: var(--surface); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 18px 18px; }
 .home-vb-canvas.home-vb-background-blush { background-color: color-mix(in srgb, var(--t2) 28%, var(--surface)); background-image: radial-gradient(color-mix(in srgb, var(--t2) 36%, transparent) 1px, transparent 1px); background-size: 20px 20px; }
