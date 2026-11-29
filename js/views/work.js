@@ -206,8 +206,8 @@ function projectTimeline(projects) {
 }
 
 function projectTaskList(projects) {
-  const groups = projects.map(project => ({ project, tasks: C.projectTasks(project) })).filter(group => group.tasks.length);
-  if (!groups.length) return emptyNote('Nenhuma tarefa vinculada a um projeto.');
+  const groups = projects.map(project => ({ project, tasks: C.projectTasks(project).filter(task => !C.isDone(task)) })).filter(group => group.tasks.length);
+  if (!groups.length) return emptyNote('Nenhuma tarefa pendente nos projetos.');
   return `<div class="pj-task-list">${groups.map(({ project, tasks }) => card(
     `<button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button>`,
     `<ul class="tasks">${tasks.map(task => taskRow(task, { day: true })).join('')}</ul>`
