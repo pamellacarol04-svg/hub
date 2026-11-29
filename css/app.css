@@ -593,7 +593,16 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .week-task-form .input, .week-task-form .square { height: 34px; min-height: 0; border-radius: 999px; border-color: var(--edge); }
 .week-task-form .input { min-width: 0; padding: 0 .65rem; }
 .week-task-form .square { width: 34px; padding: 0; }
-.week-blocks li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; }
+.week-blocks li {
+  display: grid;
+  min-width: 0;
+  gap: .28rem;
+  padding: .38rem .48rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--block-color, var(--week-tone)) 17%, var(--surface));
+}
+.week-block-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; }
+.week-block-category { color: var(--ink2); font-size: .7rem; font-weight: 700; overflow-wrap: anywhere; }
 .week-block-time { padding-inline-start: .35rem; border-inline-start: 2px solid var(--block-color, var(--week-tone)); color: var(--ink); font: 800 .8rem/1.2 var(--sans); font-variant-numeric: tabular-nums; }
 .week-blocks li button { color: var(--ink); text-align: left; font-size: .85rem; overflow-wrap: anywhere; }
 .week-agenda { display: flex; flex-direction: column; gap: .25rem; min-height: 7.2rem; }
