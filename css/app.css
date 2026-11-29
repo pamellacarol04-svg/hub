@@ -736,7 +736,11 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
   .pj-task-list { grid-template-columns: minmax(0, 1fr); }
 }
 .drag-ghost { position: fixed; left: 0; top: 0; z-index: 999; pointer-events: none; opacity: .92; box-shadow: var(--shadow-lift); } .dragging { opacity: .35; }
-.proj-detail { margin-top: 1.6rem; } .sp-top { margin-top: 1rem; }
+.proj-detail { margin-top: 1.6rem; font-family: "Inter Tight", var(--sans); }
+.proj-detail.card > .card-head h2,
+.proj-detail .btn,
+.proj-detail .m-add { font-family: "Inter Tight", var(--sans); }
+.proj-detail > .two-col > div > h3 { font-family: "DM Serif Display", var(--serif); font-weight: 400; } .sp-top { margin-top: 1rem; }
 .contact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.2rem; }
 .contact { display: flex; gap: .9rem; padding: 1.1rem; background: var(--card); box-shadow: var(--shadow); } .contact.late { border-left: 3px solid var(--c2); }
 .c-av { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--t1); color: var(--on); font: 600 1.8rem/1 var(--serif); }
