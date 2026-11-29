@@ -99,7 +99,7 @@ function tabLog() {
   const days = C.lastDays(14); const wk = C.weekOf(); const wkM = C.focusMins(C.sessionsIn(wk, addDays(wk, 6)).filter(s => s.cat !== 'shallow')); const l = sortBy(items('session'), s => s.day + s.created_at, -1);
   const best = [...days].sort((a, b) => C.deepMins(b) - C.deepMins(a))[0];
   return `<div class="tickets">${[['Esta semana', `${(wkM / 60).toFixed(1)} h`, 'c1'], ['Hoje', `${C.deepMins(today())} min`, 'c4'], ['Melhor dia recente', best && C.deepMins(best) ? `${DAYS[parseDay(best).getDay()]} · ${C.deepMins(best)} min` : '—', 'c3'], ['Este ano', `${C.rollup().deep} h`, 'c2']].map(([a, b, t]) => `<div class="ticket ${t}"><span class="kick">${a}</span><b class="num">${b}</b></div>`).join('')}</div>
-  ${card(`Trabalho profundo: <em>14 dias</em>`, barChart(days.map(d => ({ label: String(parseDay(d).getDate()), value: C.deepMins(d), tone: 'c1', tip: `${fmtShort(d)}: ${C.deepMins(d)} min` })), { label: 'Minutos de trabalho profundo por dia', h: 220, w: 1000 }), { link: addBtn('session', 'Registrar sessão', { cls: 'sm ghost', preset: { day: today(), cat: 'deep', num: 60 } }) })}
+  ${card(`Trabalho profundo: <em>14 dias</em>`, barChart(days.map(d => ({ label: String(parseDay(d).getDate()), value: C.deepMins(d), tone: 'c1', tip: `${fmtShort(d)}: ${C.deepMins(d)} min` })), { label: 'Minutos de trabalho profundo por dia', h: 220, w: 1000 }))}
   ${card(`O <em>registro</em>`, `<ul class="rows">${l.slice(0, 20).map(s => { const t = s.parent_id && byId(s.parent_id); return `<li><span class="r-t"><button class="link-plain" data-action="edit" data-id="${esc(s.id)}"><b>${esc(s.title)}</b></button><small>${esc(fmtShort(s.day))} · ${esc(SESSION_KINDS[s.cat] || '')}${t ? ` · ${esc(t.title)}` : ''}</small></span><span class="num">${s.num} min</span></li>`; }).join('') || '<li class="small muted">Sessões iniciadas no Pomodoro também aparecem aqui.</li>'}</ul>`, { cls: 'lined' })}`;
 }
 function tabAudit() {
@@ -120,7 +120,8 @@ function tabEnergy() {
 }
 function viewFocus(r) {
   const tab = pickTab(FTABS, r.tab);
-  return `${hubHead(14, 'Proteja Suas Horas', 'Trabalho Profundo e <em>Blocos de Tempo</em>', 'Concentre-se em Pomodoros, organize o dia em blocos, veja para onde o tempo realmente vai e descubra quando você trabalha melhor.', '')}${folderTabs('focus', FTABS, tab)}<div class="tab-body">${{ timer: tabTimer, boxes: tabBoxes, log: tabLog, audit: tabAudit, energy: tabEnergy }[tab]()}</div>`;
+  const actions = tab === 'log' ? addBtn('session', 'Registrar sessão', { cls: 'sm ghost', preset: { day: today(), cat: 'deep', num: 60 } }) : '';
+  return `${hubHead(14, 'Proteja Suas Horas', 'Trabalho Profundo e <em>Blocos de Tempo</em>', 'Concentre-se em Pomodoros, organize o dia em blocos, veja para onde o tempo realmente vai e descubra quando você trabalha melhor.', actions)}${folderTabs('focus', FTABS, tab)}<div class="tab-body">${{ timer: tabTimer, boxes: tabBoxes, log: tabLog, audit: tabAudit, energy: tabEnergy }[tab]()}</div>`;
 }
 
 // =====================================================================

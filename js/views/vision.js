@@ -2,7 +2,7 @@
 // manifestation log.  2 · Strategic Planning: the evergreen week (tasks fill in by date, overdue ones
 // roll forward), a weekly reset checklist, the 12-week year with an execution score, OKRs with key
 // results that add themselves up, and quarterly reviews that start with the quarter's numbers.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, moneyWhole, round2 } from '../core.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, moneyWhole, round2 } from '../core.js';
 import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORIES, blockColor, normalizeHexColor } from '../kinds.js';
 import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
@@ -34,19 +34,24 @@ function tabBoard() {
 function tabIdentity() {
   const vals = sortBy(items('value'), v => v.position || 0); const anti = items('antigoal');
   return `${themeCard()}${twoCol(
-    card(`Valores <em>essenciais</em>`, vals.length ? `<ol class="values">${vals.map((v, i) => `<li><span class="v-n">${String(i + 1).padStart(2, '0')}</span><span><button class="link-plain" data-action="edit" data-id="${esc(v.id)}"><b>${esc(v.title)}</b></button><small>${esc(v.body || '')}</small></span></li>`).join('')}</ol>` : emptyNote('Pelo que você se posiciona?'), { link: addBtn('value', 'Valor', { cls: 'sm ghost' }), cls: 'lined', clip: true }),
-    card(`Anti-<em>objetivos</em>`, `<p class="small muted">A vida que você está recusando viver. Tão esclarecedor quanto objetivos.</p>${anti.length ? `<ul class="antis">${anti.map(v => `<li><button class="link-plain" data-action="edit" data-id="${esc(v.id)}"><s>${esc(v.title)}</s></button><small>${esc(v.body || '')}</small></li>`).join('')}</ul>` : emptyNote('O que você não fará?')}`, { link: addBtn('antigoal', 'Anti-objetivo', { cls: 'sm ghost' }), cls: 'anti-card', tape: 'pink' }))}`;
+    card(`Valores <em>essenciais</em>`, vals.length ? `<ol class="values">${vals.map((v, i) => `<li><span class="v-n">${String(i + 1).padStart(2, '0')}</span><span><button class="link-plain" data-action="edit" data-id="${esc(v.id)}"><b>${esc(v.title)}</b></button><small>${esc(v.body || '')}</small></span></li>`).join('')}</ol>` : emptyNote('Pelo que você se posiciona?'), { cls: 'lined', clip: true }),
+    card(`Anti-<em>objetivos</em>`, `<p class="small muted">A vida que você está recusando viver. Tão esclarecedor quanto objetivos.</p>${anti.length ? `<ul class="antis">${anti.map(v => `<li><button class="link-plain" data-action="edit" data-id="${esc(v.id)}"><s>${esc(v.title)}</s></button><small>${esc(v.body || '')}</small></li>`).join('')}</ul>` : emptyNote('O que você não fará?')}`, { cls: 'anti-card', tape: 'pink' }))}`;
 }
 ACTIONS['man-arrived'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; try { await patch(x, { status: 'arrived', data: { arrived: today() } }); bigWin('Aconteceu. Registre como você se sente.'); rerender(); } catch (e) { fail(e); } };
 function tabManifest() {
   const l = sortBy(items('manifest'), x => x.day || '', -1); const calling = l.filter(x => x.status !== 'arrived'); const came = l.filter(x => x.status === 'arrived');
   const row = (x) => `<li class="man ${x.status === 'arrived' ? 'arr' : ''}"><span class="man-d">${x.day ? esc(fmtShort(x.day)) : ''}</span><span class="man-t"><button class="link-plain" data-action="edit" data-id="${esc(x.id)}"><b>${esc(x.title)}</b></button>${x.body ? `<small>${esc(x.body)}</small>` : ''}${x.status === 'arrived' && dget(x, 'arrived') ? `<small class="good">Aconteceu em ${esc(fmtLong(dget(x, 'arrived')))}, ${plural(Math.max(0, daysBetween(x.day, dget(x, 'arrived'))), 'dia')} depois de escrito</small>` : ''}</span>${x.status !== 'arrived' ? `<button class="btn sm" data-action="man-arrived" data-id="${esc(x.id)}">${icon('sparkle')} Aconteceu</button>` : `<span class="hilite hl-butter">Realizado</span>`}</li>`;
-  return `${twoCol(card(`Manifestando`, calling.length ? `<ul class="mans">${calling.map(row).join('')}</ul>` : emptyNote('Escreva como se já fosse seu.'), { link: addBtn('manifest', 'Escrever', { cls: 'sm', preset: { day: today(), status: 'calling' } }), cls: 'lined', pin: true }),
+  return `${twoCol(card(`Manifestando`, calling.length ? `<ul class="mans">${calling.map(row).join('')}</ul>` : emptyNote('Escreva como se já fosse seu.'), { cls: 'lined', pin: true }),
     card(`Já <em>aconteceu</em>`, came.length ? `<ul class="mans">${came.map(row).join('')}</ul>` : `<p class="small muted">Quando algo que você escreveu acontecer, toque em “Aconteceu”. Ele aparecerá aqui, junto ao tempo que levou.</p>`, { cls: 'arrived-card', tape: 'butter' }))}`;
 }
 function viewVision(r) {
   const tab = pickTab(VTABS, r.tab);
-  return `${hubHead(1, 'Quem Estou Me Tornando', 'Visão e <em>Identidade</em>', 'A imagem da vida que você está construindo, os valores que guiam suas escolhas e o que você se recusa a trocar por ela.', addBtn('vpin', 'Adicionar foto', { cls: 'sm' }))}${folderTabs('vision', VTABS, tab)}<div class="tab-body">${{ board: tabBoard, identity: tabIdentity, manifest: tabManifest }[tab]()}</div>`;
+  const actions = [
+    addBtn('vpin', 'Adicionar foto', { cls: 'sm' }),
+    ...(tab === 'identity' ? [addBtn('value', 'Valor', { cls: 'sm ghost' }), addBtn('antigoal', 'Anti-objetivo', { cls: 'sm ghost' })] : []),
+    ...(tab === 'manifest' ? [addBtn('manifest', 'Escrever', { cls: 'sm', preset: { day: today(), status: 'calling' } })] : []),
+  ].join('');
+  return `${hubHead(1, 'Quem Estou Me Tornando', 'Visão e <em>Identidade</em>', 'A imagem da vida que você está construindo, os valores que guiam suas escolhas e o que você se recusa a trocar por ela.', actions)}${folderTabs('vision', VTABS, tab)}<div class="tab-body">${{ board: tabBoard, identity: tabIdentity, manifest: tabManifest }[tab]()}</div>`;
 }
 
 // =====================================================================
@@ -144,6 +149,13 @@ function tabQuarter() {
 }
 function viewPlan(r) {
   const tab = pickTab(PTABS, r.tab);
-  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, trimestral e anual, as doze semanas que importam, os objetivos do trimestre e uma visão honesta do que passou.', `<button class="btn sm solid" data-action="quick" data-v="task">${icon('plus')} Tarefa</button>`)}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, quarter: tabQuarterPlan, year: tabYear, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
+  const actions = [`<button class="btn sm solid" data-action="quick" data-v="task">${icon('plus')} Tarefa</button>`];
+  if (tab === 'quarter') {
+    const start = addMonths(C.quarterStart(), 3 * (S.ui.pq || 0));
+    const y = Number(start.slice(0, 4));
+    const q = C.quarterOf(start);
+    actions.push(addBtn('objective', 'Objetivo', { cls: 'sm ghost', preset: { num: y, data: { q: String(q) } } }));
+  }
+  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, trimestral e anual, as doze semanas que importam, os objetivos do trimestre e uma visão honesta do que passou.', actions.join(''))}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, quarter: tabQuarterPlan, year: tabYear, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
 }
 export const VIEWS_VISION = { vision: viewVision, plan: viewPlan };

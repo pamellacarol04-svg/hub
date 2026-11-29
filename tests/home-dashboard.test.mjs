@@ -2,10 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/home', pathname: '/', search: '' };
-const { S, today } = await import('../js/core.js');
+const { ACTIONS, S, today } = await import('../js/core.js');
+const C = await import('../js/hub.js');
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
 const { VIEWS_HOME } = await import('../js/views/home.js');
+const { VIEWS_VISION } = await import('../js/views/vision.js');
+const { VIEWS_WORK } = await import('../js/views/work.js');
+const { VIEWS_LIFE } = await import('../js/views/life.js');
+const { VIEWS_VAULT } = await import('../js/views/mindvault.js');
+const { tabDay } = await import('../js/views/planners.js');
 const { HUBS } = await import('../js/hubs.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
@@ -30,6 +36,94 @@ test('home dashboard omits the task velocity card', () => {
   const html = VIEWS_HOME.home({});
   assert.doesNotMatch(html, /m-vel|Velocidade das <em>tarefas<\/em>/);
   assert.match(html, /m-mood/);
+});
+
+test('home dashboard removes the selected header labels and planner shortcut', () => {
+  const html = VIEWS_HOME.home({}, HUBS);
+  const moneyHeader = html.match(/<section class="card tone t1 money-card[^"]*">[\s\S]*?<header class="card-head">([\s\S]*?)<\/header>/)?.[1] || '';
+  assert.doesNotMatch(moneyHeader, /class="label"/);
+  assert.doesNotMatch(moneyHeader, /data-v="txn"/);
+  assert.match(html, /class="mm-actions"><button class="btn sm" data-action="quick" data-v="txn"/);
+  assert.doesNotMatch(html, /Economizado este mês/);
+  for (const label of [
+    'Despeje aqui, organize depois',
+    'Tudo Atualizado Automaticamente',
+    'Se só estas acontecerem, será um bom dia',
+  ]) {
+    assert.doesNotMatch(html, new RegExp(`<span class="label">${label}</span>`));
+  }
+  assert.doesNotMatch(html, /<a class="btn sm ghost" href="#\/plan\?tab=day">Planejador diário<\/a>/);
+});
+
+test('vision add actions sit beside the page photo action on their matching tabs', () => {
+  const identity = VIEWS_VISION.vision({ tab: 'identity' });
+  const identityActions = identity.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.match(identityActions, /data-action="add" data-kind="vpin"/);
+  assert.match(identityActions, /data-action="add" data-kind="value"/);
+  assert.match(identityActions, /data-action="add" data-kind="antigoal"/);
+  assert.doesNotMatch(identity, /<header class="card-head">[\s\S]*?data-kind="(?:value|antigoal)"/);
+
+  const manifest = VIEWS_VISION.vision({ tab: 'manifest' });
+  const manifestActions = manifest.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.match(manifestActions, /data-action="add" data-kind="vpin"/);
+  assert.match(manifestActions, /data-action="add" data-kind="manifest"/);
+  assert.doesNotMatch(manifest, /<header class="card-head">[\s\S]*?data-kind="manifest"/);
+});
+
+test('planner, money, journal, and focus actions appear in their page headers', () => {
+  const quarter = VIEWS_VISION.plan({ tab: 'quarter' });
+  const quarterActions = quarter.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.match(quarterActions, /data-action="quick" data-v="task"/);
+  assert.match(quarterActions, /data-kind="objective"/);
+  assert.equal((quarter.match(/data-kind="objective"/g) || []).length, 1);
+
+  const subscriptions = VIEWS_WORK.money({ tab: 'subs' });
+  const subscriptionActions = subscriptions.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.match(subscriptionActions, /data-v="txn"/);
+  assert.match(subscriptionActions, /data-kind="sub"/);
+  assert.equal((subscriptions.match(/data-kind="sub"/g) || []).length, 1);
+
+  const originalSettingsData = S.settings.data;
+  const month = today().slice(0, 7);
+  S.settings.data = {
+    ...(originalSettingsData || {}),
+    netWorth: { ...(originalSettingsData?.netWorth || {}), [month]: C.netWorthNow() },
+  };
+  try {
+    const worth = VIEWS_WORK.money({ tab: 'worth' });
+    const worthActions = worth.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+    assert.match(worthActions, /data-kind="account"/);
+    assert.match(worthActions, /data-kind="debt"/);
+    assert.equal((worth.match(/data-kind="account"/g) || []).length, 1);
+    assert.equal((worth.match(/data-kind="debt"/g) || []).length, 1);
+  } finally {
+    S.settings.data = originalSettingsData;
+  }
+
+  const career = VIEWS_WORK.career({ tab: 'crm' });
+  assert.doesNotMatch(career.slice(0, career.indexOf('<div class="tab-body">')), /data-kind="project"/);
+
+  const journal = VIEWS_LIFE.mind({ tab: 'journal' });
+  const journalActions = journal.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.match(journalActions, /data-kind="journal"/);
+  assert.equal((journal.match(/data-kind="journal"/g) || []).length, 1);
+
+  const focus = VIEWS_VAULT.focus({ tab: 'log' });
+  const focusActions = focus.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.match(focusActions, /data-kind="session"/);
+  assert.equal((focus.match(/data-kind="session"/g) || []).length, 1);
+});
+
+test('day planner places block creation beside the task add button', () => {
+  const html = tabDay();
+  const formStart = html.indexOf('<form class="cap-form day-task"');
+  const formEnd = html.indexOf('</form>', formStart);
+  const form = html.slice(formStart, formEnd);
+  assert.match(form, /<button class="btn solid" aria-label="Adicionar">/);
+  assert.match(form, /<\/button><button type="button" class="btn sm ghost" data-action="add" data-kind="block"/);
+
+  const timelineHeader = html.match(/<section class="timeline card day-tl">[\s\S]*?<header class="card-head">([\s\S]*?)<\/header>/)?.[1] || '';
+  assert.doesNotMatch(timelineHeader, /data-kind="block"/);
 });
 
 test('home greeting and quick actions appear above the vision board without the now/next summary', () => {
@@ -63,6 +157,11 @@ test('empty home vision board uses the toolbar as its header and leaves the canv
 
   try {
     const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /<div class="vb-head">[\s\S]*?<div class="vb-right">[\s\S]*?data-action="home-vb-lock"[\s\S]*?data-action="home-vb-present"/);
+    assert.match(html, /data-action="home-vb-lock" aria-pressed="false"/);
+    assert.match(html, /data-action="home-vb-present" aria-pressed="false"/);
+    assert.match(html, /class="btn sm ghost home-vb-board-delete" data-action="home-vb-board-delete"[^>]*disabled/);
+    assert.ok(html.indexOf('<div class="vb-head">') < html.indexOf('<section class="vision-hero home-vb-preview'));
     assert.match(html, /aria-label="Quadro de visão">\s*<nav class="home-vb-toolbar"/);
     assert.doesNotMatch(html, /class="home-vb-head"/);
     assert.match(html, /class="home-vb-canvas home-vb-layout-scattered"/);
@@ -84,6 +183,75 @@ test('empty home vision board uses the toolbar as its header and leaves the canv
     S.items = originalItems;
     S.photos = originalPhotos;
     S.settings.data = originalSettings;
+  }
+});
+
+test('home vision board buttons expose their selected state', () => {
+  const originalSettingsData = S.settings.data;
+  const originalPresenting = S.ui.homeVbPresent;
+  S.settings.data = { homeVisionBoard: { locked: true } };
+  S.ui.homeVbPresent = true;
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /data-action="home-vb-lock" aria-pressed="true"/);
+    assert.match(html, /data-action="home-vb-present" aria-pressed="true"/);
+  } finally {
+    S.settings.data = originalSettingsData;
+    S.ui.homeVbPresent = originalPresenting;
+  }
+});
+
+test('locked home vision board prevents selection and explains how to unlock it', () => {
+  const originalSettingsData = S.settings.data;
+  const originalSelected = S.ui.homeVbSelectedId;
+  S.settings.data = { homeVisionBoard: { locked: true } };
+  S.ui.homeVbSelectedId = 'existing-selection';
+
+  try {
+    ACTIONS['home-vb-select']({ dataset: { id: 'new-selection' } });
+    assert.equal(S.ui.homeVbSelectedId, 'existing-selection');
+    assert.match(VIEWS_HOME.home({}, HUBS), /class="vision-hero home-vb-preview[^"]*is-locked"/);
+    assert.match(VIEWS_HOME.home({}, HUBS), /<p class="home-vb-hint">Quadro bloqueado\. Desbloqueie para mover os elementos\.<\/p>/);
+  } finally {
+    S.settings.data = originalSettingsData;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board can switch between named boards without mixing their items', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSettingsData = S.settings.data;
+  const originalSelected = S.ui.homeVbSelectedId;
+  S.items = [
+    { id: 'board-one-item', kind: 'vboard', title: 'Primeiro conteúdo', position: 0, data: { boardType: 'affirmation', homeBoard: { boardId: 'board-one', x: 10, y: 10, w: 25, h: 20 } } },
+    { id: 'board-two-item', kind: 'vboard', title: 'Segundo conteúdo', position: 1, data: { boardType: 'affirmation', homeBoard: { boardId: 'board-two', x: 20, y: 20, w: 25, h: 20 } } },
+  ];
+  S.photos = [];
+  S.settings.data = {
+    homeVisionBoards: [
+      { id: 'board-one', title: 'Primeiro quadro', config: { locked: true } },
+      { id: 'board-two', title: 'Segundo quadro', config: { locked: false } },
+    ],
+    homeVisionBoardId: 'board-two',
+  };
+  S.ui.homeVbSelectedId = null;
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /<option value="board-one"\s*>Primeiro quadro<\/option>/);
+    assert.match(html, /<option value="board-two" selected>Segundo quadro<\/option>/);
+    assert.match(html, /class="btn sm ghost home-vb-board-delete" data-action="home-vb-board-delete"/);
+    assert.doesNotMatch(html, /class="btn sm ghost home-vb-board-delete"[^>]*disabled/);
+    assert.match(html, /data-id="board-two-item"/);
+    assert.doesNotMatch(html, /data-id="board-one-item"/);
+    assert.doesNotMatch(html, /home-vb-preview[^"]*is-locked/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.settings.data = originalSettingsData;
+    S.ui.homeVbSelectedId = originalSelected;
   }
 });
 

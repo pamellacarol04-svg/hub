@@ -55,7 +55,15 @@ const CONTENT_SPOTS = [
   { x: 31, y: 72, w: 18, h: 18, rotation: -1 }, { x: 54, y: 27, w: 20, h: 19, rotation: 2 },
   { x: 47, y: 49, w: 24, h: 21, rotation: 1 },
 ];
-const config = () => D().homeVisionBoard || {};
+const LEGACY_BOARD_ID = 'default';
+const homeBoards = () => Array.isArray(D().homeVisionBoards) && D().homeVisionBoards.length
+  ? D().homeVisionBoards
+  : [{ id: LEGACY_BOARD_ID, title: 'Meu quadro', config: D().homeVisionBoard || {} }];
+const currentBoardId = () => {
+  const boards = homeBoards();
+  return boards.some(board => board.id === D().homeVisionBoardId) ? D().homeVisionBoardId : boards[0].id;
+};
+const config = () => homeBoards().find(board => board.id === currentBoardId())?.config || {};
 const jsonCopy = (value) => JSON.parse(JSON.stringify(value ?? {}));
 const safeNumber = (value, fallback, min, max) => clamp(Number.isFinite(Number(value)) ? Number(value) : fallback, min, max);
 const contentStyle = (value) => {
@@ -66,10 +74,11 @@ const stickerShapeFor = (item) => STICKER_SHAPES.find(({ id }) => id === item.da
 const colorShapeFor = (item) => COLOR_SHAPES.find(({ id }) => id === item.data?.colorShape) || COLOR_SHAPES[0];
 const stickerSvg = (shape, data = {}) => `<svg class="home-vb-sticker-shape" viewBox="0 0 100 100" aria-hidden="true"><path d="${shape.path}" fill="var(--vb-sticker-color, ${shape.color})" stroke="${data.stickerBorder === false ? 'none' : '#1C1A1F'}" stroke-width="${safeNumber(data.stickerBorderWidth, 4, 0.5, 12)}" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
 const colorShapeSvg = (shape) => `<svg class="home-vb-color-shape" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="${shape.path}" fill="var(--vb-card-color, var(--t3))"></path></svg>`;
+const belongsToBoard = (item, id = currentBoardId()) => (item.data?.homeBoard?.boardId || LEGACY_BOARD_ID) === id;
 const boardItems = () => {
-  const photos = items('vpin').filter(item => !item.data?.homeBoard?.background && !item.data?.homeBoard?.sourceOnly && photosOf(item.id).length)
+  const photos = items('vpin').filter(item => belongsToBoard(item) && !item.data?.homeBoard?.background && !item.data?.homeBoard?.sourceOnly && photosOf(item.id).length)
     .map(item => ({ ...item, boardType: 'photo', photo: photosOf(item.id)[0] }));
-  const pieces = items('vboard').filter(item => item.data?.boardType !== 'photo' || S.photos.some(photo => photo.id === item.data.photoId))
+  const pieces = items('vboard').filter(item => belongsToBoard(item) && (item.data?.boardType !== 'photo' || S.photos.some(photo => photo.id === item.data.photoId)))
     .map(item => ({ ...item, boardType: item.data?.boardType || 'text', photo: item.data?.boardType === 'photo' ? S.photos.find(photo => photo.id === item.data.photoId) : null }));
   return [...photos, ...pieces].sort((a, b) => (Number(a.data?.homeBoard?.z) || 0) - (Number(b.data?.homeBoard?.z) || 0) || (a.position || 0) - (b.position || 0));
 };
@@ -85,6 +94,7 @@ const positionOf = (item, index) => {
   const saved = item.data?.homeBoard || {};
   const minStickerSize = stickerShapeFor(item) ? 3 : null;
   return {
+    boardId: saved.boardId || LEGACY_BOARD_ID,
     x: safeNumber(saved.x, fallback.x, 0, 94), y: safeNumber(saved.y, fallback.y, 0, 94),
     w: safeNumber(saved.w, fallback.w, minStickerSize ?? 7, 100), h: safeNumber(saved.h, fallback.h, minStickerSize ?? 8, 100),
     rotation: safeNumber(saved.rotation, fallback.rotation, -180, 180),
@@ -116,18 +126,98 @@ async function saveBoardItem(item) {
 function placementForNew(type) {
   const sameType = boardItems().filter(item => item.boardType === type).length;
   const all = boardItems();
-  return { ...defaultPosition(type, sameType), z: all.reduce((max, item, i) => Math.max(max, positionOf(item, i).z), 0) + 1 };
+  return { ...defaultPosition(type, sameType), boardId: currentBoardId(), z: all.reduce((max, item, i) => Math.max(max, positionOf(item, i).z), 0) + 1 };
 }
 async function createElement(type, title, extra = {}) {
   const placement = placementForNew(type);
   return saveBoardItem({
     kind: 'vboard', title, position: items('vboard').length,
-    data: { boardType: type, ...extra, homeBoard: placement },
+    data: { boardType: type, ...extra, homeBoard: { ...placement, ...extra.homeBoard, boardId: currentBoardId() } },
   });
 }
 async function updateConfig(values) {
-  await saveData({ homeVisionBoard: { ...config(), ...values } });
+  const boards = homeBoards().map(board => board.id === currentBoardId()
+    ? { ...board, config: { ...(board.config || {}), ...values } }
+    : board);
+  await saveData({ homeVisionBoards: boards });
 }
+
+function openNewBoardDialog() {
+  openModal(modalShell('Criar quadro',
+    '<label class="field"><span>Nome do quadro</span><input class="input" name="title" maxlength="80" required autofocus placeholder="Ex.: Minha próxima viagem"></label>',
+    '<span></span><div class="right"><button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">Criar quadro</button></div>',
+    { form: 'home-vb-board-form' }), { size: 'narrow' });
+}
+FORMS['home-vb-board-form'] = async form => {
+  const title = form.elements.title.value.trim();
+  if (!title) { toast('Informe um nome para o quadro.', { error: true }); return; }
+  const id = globalThis.crypto?.randomUUID?.() || `board-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    const boards = homeBoards();
+    await saveData({
+      homeVisionBoards: [...boards, { id, title: title.slice(0, 80), config: {} }],
+      homeVisionBoardId: id,
+    });
+    S.ui.homeVbSelectedId = null;
+    history = [];
+    historyIndex = 0;
+    closeModal();
+    rerender();
+  } catch (error) { fail(error); }
+};
+ACTIONS['home-vb-board-delete'] = () => {
+  const boards = homeBoards();
+  if (boards.length < 2) {
+    toast('Crie outro quadro antes de apagar este.', { error: true });
+    return;
+  }
+  const boardId = currentBoardId();
+  const board = boards.find(entry => entry.id === boardId);
+  if (!board) return;
+  const title = board.title || 'Meu quadro';
+  openModal(modalShell('Apagar quadro?',
+    `<p>Tem certeza de que deseja apagar <b>${esc(title)}</b>? Todos os elementos e fotos deste quadro serão removidos. Fotos compartilhadas também deixarão de aparecer em Visão e Identidade. Esta ação não pode ser desfeita.</p>`,
+    `<button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button type="button" class="btn solid" data-action="home-vb-board-delete-confirm" data-id="${esc(boardId)}">${icon('trash')} Apagar quadro</button>`), { size: 'narrow' });
+};
+ACTIONS['home-vb-board-delete-confirm'] = async button => {
+  const boardId = button.dataset.id;
+  const boards = homeBoards();
+  const board = boards.find(entry => entry.id === boardId);
+  if (!board) {
+    closeModal();
+    toast('Este quadro não está mais disponível.', { error: true });
+    return;
+  }
+  if (boards.length < 2) {
+    closeModal();
+    toast('O último quadro não pode ser apagado.', { error: true });
+    return;
+  }
+  const remaining = boards.filter(entry => entry.id !== boardId);
+  try {
+    for (const item of S.items.filter(entry => isBoardItem(entry) && belongsToBoard(entry, boardId))) {
+      if (byId(item.id)) await remove(item.id);
+    }
+    await saveData({ homeVisionBoards: remaining, homeVisionBoardId: remaining[0].id });
+    S.ui.homeVbSelectedId = null;
+    S.ui.homeVbPresent = false;
+    history = [];
+    historyIndex = 0;
+    closeModal();
+    toast(`Quadro "${board.title || 'Meu quadro'}" apagado.`);
+    rerender();
+  } catch (error) { fail(error); }
+};
+BINDS['home-vb-board'] = async (input, type) => {
+  if (type !== 'change' || !homeBoards().some(board => board.id === input.value)) return;
+  try {
+    await saveData({ homeVisionBoardId: input.value });
+    S.ui.homeVbSelectedId = null;
+    history = [];
+    historyIndex = 0;
+    rerender();
+  } catch (error) { fail(error); }
+};
 
 function openTextEditor(type, existing = null) {
   const labels = { quote: 'Citação', affirmation: 'Afirmação', text: 'Texto', caption: 'Legenda' };
@@ -266,9 +356,9 @@ FORMS['home-vb-background-form'] = async form => {
   try { await updateConfig({ background }); closeModal(); rerender(); } catch (error) { fail(error); }
 };
 PICK_HOOKS['vpin-home-background'] = async files => {
-  const old = items('vpin').find(item => item.data?.homeBoard?.background);
+  const old = items('vpin').find(item => belongsToBoard(item) && item.data?.homeBoard?.background);
   try {
-    const item = await save({ kind: 'vpin', title: 'Fundo do quadro', cat: 'self', data: { homeBoard: { background: true } } });
+    const item = await save({ kind: 'vpin', title: 'Fundo do quadro', cat: 'self', data: { homeBoard: { boardId: currentBoardId(), background: true } } });
     const uploaded = await addPhotos(item.id, files.slice(0, 1));
     if (!uploaded.length) { await remove(item.id); return; }
     if (old) await remove(old.id);
@@ -298,7 +388,7 @@ PICK_HOOKS['vpin-home-replace'] = async files => {
       if (!added.length) return;
       await deletePhotos(oldPhotos);
     } else {
-      const source = await save({ kind: 'vpin', title: '', cat: 'self', data: { homeBoard: { sourceOnly: true } } });
+      const source = await save({ kind: 'vpin', title: '', cat: 'self', data: { homeBoard: { boardId: currentBoardId(), sourceOnly: true } } });
       const added = await addPhotos(source.id, files.slice(0, 1));
       if (!added.length) { await remove(source.id); return; }
       const photo = added[0];
@@ -307,9 +397,9 @@ PICK_HOOKS['vpin-home-replace'] = async files => {
     toast('Foto substituída.');
   } catch (error) { fail(error); }
 };
-GROUPS['vpin-home'] = () => sortBy(items('vpin').filter(item => !item.data?.homeBoard?.background && !item.data?.homeBoard?.sourceOnly), item => item.created_at, -1).flatMap(item => photosOf(item.id));
+GROUPS['vpin-home'] = () => sortBy(items('vpin').filter(item => belongsToBoard(item) && !item.data?.homeBoard?.background && !item.data?.homeBoard?.sourceOnly), item => item.created_at, -1).flatMap(item => photosOf(item.id));
 
-ACTIONS['home-vb-select'] = button => { S.ui.homeVbSelectedId = button.dataset.id; rerender(); };
+ACTIONS['home-vb-select'] = button => { if (config().locked) return; S.ui.homeVbSelectedId = button.dataset.id; rerender(); };
 ACTIONS['home-vb-deselect'] = (button, event) => {
   if (event?.target !== button) return;
   S.ui.homeVbSelectedId = null; rerender();
@@ -500,11 +590,11 @@ ACTIONS['home-vb-layout-set'] = async button => {
     for (const [index, item] of entries.entries()) {
       const before = snapshot(item);
       let next;
-      if (layout === 'scattered') next = defaultPosition(item.boardType, index);
+      if (layout === 'scattered') next = { ...defaultPosition(item.boardType, index), boardId: currentBoardId(), z: index + 1 };
       else {
         const cols = layout === 'neat' ? 4 : 6;
         const rows = Math.max(1, Math.ceil(entries.length / cols));
-        next = { x: 2 + (index % cols) * (96 / cols), y: 4 + Math.floor(index / cols) * (88 / rows), w: layout === 'neat' ? 21 : 15, h: layout === 'neat' ? Math.min(39, 82 / rows) : Math.min(29, 82 / rows), rotation: 0, z: index + 1 };
+        next = { x: 2 + (index % cols) * (96 / cols), y: 4 + Math.floor(index / cols) * (88 / rows), w: layout === 'neat' ? 21 : 15, h: layout === 'neat' ? Math.min(39, 82 / rows) : Math.min(29, 82 / rows), rotation: 0, boardId: currentBoardId(), z: index + 1 };
       }
       const saved = await patch(item, { data: { ...item.data, homeBoard: next } });
       changes.push({ id: item.id, before, after: snapshot(saved) });
@@ -627,7 +717,7 @@ if (typeof document !== 'undefined') {
     const target = event.target;
     if (!target?.closest) return;
     const object = target.closest('[data-vb-object]');
-    if (!object || target.closest('.home-vb-object-actions')) return;
+    if (!object || target.closest('.home-vb-object-actions') || config().locked) return;
     const canvas = object.closest('.home-vb-canvas');
     const item = byId(object.dataset.id);
     if (!canvas || !item) return;
@@ -677,7 +767,7 @@ if (typeof document !== 'undefined') {
     suppressBoardClick = false; event.preventDefault(); event.stopImmediatePropagation();
   }, true);
   document.addEventListener('keydown', event => {
-    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.('[data-vb-object]')) {
+    if (!config().locked && (event.key === 'Enter' || event.key === ' ') && event.target.matches?.('[data-vb-object]')) {
       event.preventDefault(); S.ui.homeVbSelectedId = event.target.dataset.id; rerender(); return;
     }
     if (event.key === 'Escape' && S.ui.homeVbPresent) { S.ui.homeVbPresent = false; rerender(); }
@@ -701,6 +791,20 @@ ACTIONS['home-vb-present'] = () => {
   S.ui.homeVbPresent = true; S.ui.homeVbPresentStarted = Date.now(); rerender();
 };
 ACTIONS['home-vb-present-close'] = () => { S.ui.homeVbPresent = false; rerender(); };
+ACTIONS['home-vb-board-new'] = openNewBoardDialog;
+ACTIONS['home-vb-lock'] = async () => {
+  const locked = Boolean(config().locked);
+  try {
+    await updateConfig({ locked: !locked });
+    if (!locked) {
+      pointerState = null;
+      S.ui.homeVbSelectedId = null;
+    }
+    rerender();
+  } catch (error) {
+    fail(error);
+  }
+};
 ACTIONS['home-vb-journey-menu'] = () => {
   const current = config();
   openModal(modalShell('Configurar jornada',
@@ -723,7 +827,7 @@ export function visionBand() {
   const selected = objects.find(item => item.id === selectedId);
   const boardConfig = config();
   const background = backgroundValue();
-  const backgroundPhotoItem = boardConfig.background?.mode === 'photo' ? byId(boardConfig.background.itemId) : items('vpin').find(item => item.data?.homeBoard?.background);
+  const backgroundPhotoItem = boardConfig.background?.mode === 'photo' ? byId(boardConfig.background.itemId) : items('vpin').find(item => belongsToBoard(item) && item.data?.homeBoard?.background);
   const backgroundPhoto = backgroundPhotoItem && photosOf(backgroundPhotoItem.id)[0];
   const legacyBackground = ['paper', 'grid', 'blush', 'sage'].includes(boardConfig.background) ? `home-vb-background-${boardConfig.background}` : '';
   const toolbar = `<nav class="home-vb-toolbar" aria-label="Cabeçalho e ferramentas do quadro"><div class="home-vb-tools">
@@ -732,13 +836,18 @@ export function visionBand() {
     </div><div class="home-vb-tools home-vb-tools-view"><button class="home-vb-tool" data-action="home-vb-background-menu">${icon('palette')}<span>Fundo</span></button><button class="home-vb-tool" data-action="home-vb-layout-menu">${icon('gridFour')}<span>Layouts</span></button><button class="home-vb-tool" data-action="home-vb-present">${icon('sparkle')}<span>Apresentar</span></button></div></nav>`;
   const itemMarkup = objects.map((item, index) => renderObject(item, index, selectedId)).join('');
   const isPresenting = Boolean(S.ui.homeVbPresent);
-  return `<section class="vision-hero home-vb-preview ${isPresenting ? 'home-vb-present' : ''}" aria-label="Quadro de visão">
+  const locked = Boolean(boardConfig.locked);
+  const boards = homeBoards();
+  const canDeleteBoard = boards.length > 1;
+  const deleteTitle = canDeleteBoard ? 'Apagar o quadro atual' : 'Crie outro quadro para poder apagar este';
+  const head = `<div class="vb-head"><div class="vb-pick"><span class="kick">vision board</span><select class="input home-vb-board-select" aria-label="Selecionar quadro" data-bind="home-vb-board">${boards.map(board => `<option value="${esc(board.id)}" ${board.id === currentBoardId() ? 'selected' : ''}>${esc(board.title || 'Meu quadro')}</option>`).join('')}</select><button class="btn sm ghost home-vb-board-new" data-action="home-vb-board-new">${icon('plus')} Novo quadro</button><button type="button" class="btn sm ghost home-vb-board-delete" data-action="home-vb-board-delete" aria-label="Apagar quadro atual" title="${esc(deleteTitle)}" ${canDeleteBoard ? '' : 'disabled'}>${icon('trash')} Apagar</button></div><div class="vb-right"><button class="btn sm" data-action="home-vb-lock" aria-pressed="${locked}">${icon(locked ? 'lockOpen' : 'lock')} ${locked ? 'Unlock board' : 'Lock board'}</button><button class="btn sm blue" data-action="home-vb-present" aria-pressed="${isPresenting}">${icon('eye')} Visualize</button></div></div>`;
+  return `${head}<section class="vision-hero home-vb-preview ${isPresenting ? 'home-vb-present' : ''} ${locked ? 'is-locked' : ''}" aria-label="Quadro de visão">
     ${toolbar}${contextToolbar(selected)}
     <div class="home-vb-canvas${legacyBackground ? ` ${legacyBackground}` : ''} home-vb-layout-${LAYOUTS.some(([value]) => value === boardConfig.layout) ? boardConfig.layout : 'scattered'}" data-action="home-vb-deselect" data-drop="" data-hook="vpin-home" style="${background ? `background:${background}` : ''}">
       ${backgroundPhoto ? `<div class="home-vb-background-photo">${img(backgroundPhoto, { ratio: false, alt: 'Fundo do quadro' })}</div>` : ''}
       ${itemMarkup}
     </div>
     ${isPresenting ? `<div class="home-vb-presentation-controls"><span>Momento de inspiração</span><strong data-vb-timer>05:00</strong><button class="btn" data-action="home-vb-present-close">${icon('close')} Sair da apresentação</button></div>` : ''}
-    <p class="home-vb-hint">${selected ? 'Arraste para mover · use os controles para redimensionar e girar.' : 'Selecione e arraste os elementos para compor seu quadro.'}</p>
+    <p class="home-vb-hint">${locked ? 'Quadro bloqueado. Desbloqueie para mover os elementos.' : selected ? 'Arraste para mover · use os controles para redimensionar e girar.' : 'Selecione e arraste os elementos para compor seu quadro.'}</p>
   </section>`;
 }

@@ -39,7 +39,8 @@ function moneyCard() {
   const last = sortBy(items('txn').filter(t => t.status !== 'in' && String(t.day || '').startsWith(ym)), t => t.day || '', -1).slice(0, 3);
   return card(`Dinheiro deste <em>mês</em>`, `<div class="mm-figs"><div><span class="label">Gasto</span><b class="mm-n">${amt(out)}</b><small class="muted">de ${amt(inn)} recebidos</small></div><div><span class="label">${left >= 0 ? 'Restante' : 'A mais'}</span><b class="mm-n">${amt(Math.abs(left))}</b></div></div>
     ${meter(inn > 0 ? Math.min(1, out / inn) : 0, 'c1', 'Valor gasto em relação às entradas')}
-    ${last.length ? `<ul class="mm-last">${last.map(t => `<li>${icon('receipt')}<span>${esc(t.title)}${EXP_CATS[t.cat] && EXP_CATS[t.cat] !== t.title ? ` <small class="muted">${esc(EXP_CATS[t.cat])}</small>` : ''}</span><b class="num">${amt(t.amount)}</b></li>`).join('')}</ul>` : ''}`, { tone: 't1', kicker: MONTHS_LONG[parseDay(today()).getMonth()], cls: 'money-card', link: `<button class="btn sm" data-action="quick" data-v="txn">${icon('plus')} Gasto</button>` });
+    ${last.length ? `<ul class="mm-last">${last.map(t => `<li>${icon('receipt')}<span>${esc(t.title)}${EXP_CATS[t.cat] && EXP_CATS[t.cat] !== t.title ? ` <small class="muted">${esc(EXP_CATS[t.cat])}</small>` : ''}</span><b class="num">${amt(t.amount)}</b></li>`).join('')}</ul>` : ''}
+    <div class="mm-actions"><button class="btn sm" data-action="quick" data-v="txn">${icon('plus')} Gasto</button></div>`, { tone: 't1', cls: 'money-card' });
 }
 const CLOCK_TONES = { sky: 'var(--c1)', blush: 'var(--c2)', butter: 'var(--c3)', sage: 'var(--c4)', lilac: 'var(--c6)' };
 const clockMinutes = (value) => {
@@ -131,7 +132,7 @@ function agendaClock() {
 function summary() {
   const t = today(); const d = parseDay(t); const y = d.getFullYear(); const doy = C.dayOfYear(t), diy = C.daysInYear(y); const v = C.velocity(); const m = C.moodOn();
   const li = (ic, text) => `<li>${icon(ic)}<span>${text}</span></li>`;
-  return `<section class="card insights"><header class="card-head"><div class="ch-t"><span class="label">Tudo Atualizado Automaticamente</span><h2>Resumo de <em>Hoje</em></h2></div></header>
+  return `<section class="card insights"><header class="card-head"><div class="ch-t"><h2>Resumo de <em>Hoje</em></h2></div></header>
     <div class="ins-card"><b class="ins-date">${esc(DAYS_LONG[d.getDay()])}, ${d.getDate()} ${esc(MONTHS_LONG[d.getMonth()])} ${y}</b>
     <div class="clock-tags"><span class="tag t-blue">Semana ${C.isoWeek(t)}</span><span class="tag t-yellow">T${C.quarterOf(t)}</span><span class="tag t-pink">Dia ${doy} de ${diy}</span></div>
     <div class="year-bar"><span class="kick">${y} até agora</span>${meter(doy / diy, 'c1', 'O ano até agora')}<small>${Math.round(doy / diy * 100)}%, faltam ${diy - doy} dias · ${daysBetween(t, C.quarterEnd(t))} dias restantes no T${C.quarterOf(t)}</small></div>
@@ -166,7 +167,7 @@ function focus() {
     <div class="fc"><h3>${icon('clock')} Reuniões e blocos</h3>${m.length ? `<ul class="meets">${m.map(x => `<li class="tn-${esc(x.tone)}" ${x.color ? `style="--block-color:${x.color}"` : ''}><span class="mt-at">${x.at ? esc(hhmm(x.at)) : 'Dia inteiro'}</span><button class="link-plain" data-action="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${x.meet ? `<small>${icon('users')}</small>` : ''}</li>`).join('')}</ul>` : `<p class="small muted">Nada marcado. Seu dia está livre.</p>`}<button class="btn sm ghost" data-action="quick" data-v="block">${icon('plus')} Reunião</button></div>
     <div class="fc"><h3>${icon('target')} Top 3</h3>${top.length ? `<ol class="tasks top">${top.map(x => taskRow(x)).join('')}</ol>` : `<p class="small muted">Nenhuma tarefa aberta para hoje.</p>`}${openToday > 3 ? `<a class="small" href="#/plan?tab=day">+ ${openToday - 3} mais hoje</a>` : ''}<button class="btn sm ghost" data-action="quick" data-v="task">${icon('plus')} Tarefa</button></div>
     <div class="fc"><h3>${icon('repeat')} Hábitos <small class="muted">${done.size}/${hs.length}</small></h3><ul class="habits">${hs.map(h => `<li><button class="hab ${done.has(h.id) ? 'on' : ''}" data-action="habit-tick" data-id="${esc(h.id)}" aria-pressed="${done.has(h.id)}">${icon(dget(h, 'icon') || 'sparkle')}<span>${esc(h.title)}</span><small>${C.habitStreak(h.id)}d</small></button></li>`).join('')}</ul>${addBtn('habit', 'Hábito', { cls: 'sm ghost' })}</div>
-  </div>`, { cls: 'focus-card', tone: 't2', kicker: 'Se só estas acontecerem, será um bom dia', link: `<a class="btn sm ghost" href="#/plan?tab=day">Planejador diário</a>` });
+  </div>`, { cls: 'focus-card', tone: 't2' });
 }
 
 // ---------------------------------------------------------------------
@@ -190,7 +191,7 @@ export function inbox(opts = {}) {
   return card(`A <em>Caixa de Entrada</em>`, `<form class="cap-form" data-form="cap-add" autocomplete="off"><label class="sr-only" for="cap-in">Capturar</label><input class="input" id="cap-in" name="t" maxlength="600" placeholder="Uma ideia, tarefa ou link…"><button class="btn solid" aria-label="Adicionar à caixa de entrada">${icon('plus')}</button></form>
     ${l.length ? `<ul class="caps">${l.slice(0, opts.all ? 100 : 6).map(x => `<li><span class="cap-k k-${esc(x.cat || 'thought')}">${icon({ link: 'link', task: 'checkCircle' }[x.cat] || 'lightbulb')}</span><span class="cap-t">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</span>
       <span class="cap-sort" role="group" aria-label="Organizar em">${Object.entries(SORTS).map(([k, [l2, ic]]) => `<button class="icon-btn sm" data-action="cap-sort" data-id="${esc(x.id)}" data-v="${k}" title="${esc(l2)}" aria-label="${esc(l2)}">${icon(ic === 'bookmark' ? 'books' : ic)}</button>`).join('')}<button class="icon-btn sm" data-action="cap-del" data-id="${esc(x.id)}" aria-label="Excluir">${icon('trash')}</button></span></li>`).join('')}</ul>${l.length > 6 && !opts.all ? `<p class="small muted">${l.length - 6} itens aguardando.</p>` : ''}` : `<p class="small muted cap-empty">Caixa de entrada vazia. Aproveite.</p>`}
-    <p class="small muted cap-hint">Organize com um toque: ${Object.values(SORTS).map(s => s[0].toLowerCase()).join(', ')}, ou exclua.</p>`, { cls: 'inbox-card', kicker: 'Despeje aqui, organize depois' });
+    <p class="small muted cap-hint">Organize com um toque: ${Object.values(SORTS).map(s => s[0].toLowerCase()).join(', ')}, ou exclua.</p>`, { cls: 'inbox-card' });
 }
 
 // ---------------------------------------------------------------------
@@ -201,7 +202,7 @@ function metrics() {
   const logged = moods.filter(Boolean); const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : null;
   return `<section class="metrics" aria-label="Os números"><header class="sec-head"><span class="label">Calculado com Tudo o que Você Registra</span><h2>Os <em>Números</em></h2></header>
     <div class="metric-grid">
-      ${card(`Pulso <em>financeiro</em>`, groupBars(ms.map(m => MONTHS[Number(m.slice(5)) - 1]), [{ name: 'Entradas', tone: 'c4', values: ms.map(C.incomeIn) }, { name: 'Saídas', tone: 'c2', values: ms.map(C.spentIn) }], { fmt: (x) => moneyWhole(x), label: 'Entradas e saídas nos últimos seis meses', h: 210 }), { cls: 'm-money', link: `<a class="small" href="#/money">Economizado este mês: ${amt(C.incomeIn() - C.spentIn())}</a>` })}
+      ${card(`Pulso <em>financeiro</em>`, groupBars(ms.map(m => MONTHS[Number(m.slice(5)) - 1]), [{ name: 'Entradas', tone: 'c4', values: ms.map(C.incomeIn) }, { name: 'Saídas', tone: 'c2', values: ms.map(C.spentIn) }], { fmt: (x) => moneyWhole(x), label: 'Entradas e saídas nos últimos seis meses', h: 210 }), { cls: 'm-money' })}
       ${card(`Tendência de <em>humor</em>`, `${lineChart(days.map(d => `${parseDay(d).getDate()}`), [{ name: 'Humor', tone: 'c2', values: moods }], { min: 1, max: 5, ticks: [1, 3, 5], fmt: (x) => FACE_WORDS[Math.round(x)] || '', label: 'Humor nos últimos 30 dias', h: 190 })}
         <div class="mood-today"><span class="small muted">Hoje:</span>${faces('mood-set', C.moodOn())}</div><p class="small muted">${avg ? `Média de 30 dias: ${FACE_WORDS[Math.round(avg)].toLowerCase()} (${avg.toFixed(1)} de 5).` : 'Registre um humor para iniciar o gráfico.'}</p>`, { cls: 'm-mood' })}
     </div></section>`;
