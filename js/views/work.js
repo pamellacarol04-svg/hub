@@ -136,22 +136,75 @@ function viewMoney(r) {
 const CTABS = [['projects', 'Projetos'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']];
 const STAGES = Object.keys(PROJECT_STAGES);
 ACTIONS['proj-open'] = (b) => { S.ui.proj = S.ui.proj === b.dataset.id ? null : b.dataset.id; rerender(); setTimeout(() => document.getElementById('proj-detail')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); };
-ACTIONS['proj-move'] = async (b) => { const x = byId(b.dataset.id); const i = STAGES.indexOf(x?.status || 'backlog') + Number(b.dataset.v); if (!x || i < 0 || i >= STAGES.length) return; try { await patch(x, { status: STAGES[i] }); if (STAGES[i] === 'done') bigWin('Projeto concluído.'); rerender(); } catch (e) { fail(e); } };
+ACTIONS['proj-move'] = async (b) => { const x = byId(b.dataset.id); const i = STAGES.indexOf(x ? projectStage(x) : STAGES[0]) + Number(b.dataset.v); if (!x || i < 0 || i >= STAGES.length) return; try { await patch(x, { status: STAGES[i] }); if (STAGES[i] === 'done') bigWin('Projeto concluído.'); rerender(); } catch (e) { fail(e); } };
 let dragOn = false;
 function projDrag() { if (dragOn) return; dragOn = true; dragCards({ sel: '.pj-card', zones: '.pj-col', onDrop: async (id, z) => { const x = byId(id); if (!x || x.status === z.dataset.zone) return; try { await patch(x, { status: z.dataset.zone }); if (z.dataset.zone === 'done') bigWin('Projeto concluído.'); rerender(); } catch (e) { fail(e); } } }); }
 GROUPS.project = () => photosOf(S.ui.proj);
-function tabProjects() {
-  projDrag(); const open = S.ui.proj && byId(S.ui.proj);
-  const board = `<div class="pj-board">${STAGES.map(st => { const l = sortBy(items('project').filter(p => (p.status || 'backlog') === st), p => p.day || '9999'); return `<section class="pj-col col-${st}" data-zone="${st}"><header><h3>${esc(PROJECT_STAGES[st])}</h3><span class="count">${l.length}</span></header>
-    ${l.map(p => { const ts = C.projectTasks(p); const dn = ts.filter(C.isDone).length; const ph = photosOf(p.id)[0]; return `<article class="pj-card ${open?.id === p.id ? 'sel' : ''}" data-id="${esc(p.id)}"><span class="grip" aria-hidden="true">${icon('dotsSix')}</span>${ph ? `<span class="pj-ph">${img(ph, { ratio: false, alt: '' })}</span>` : ''}<h4><button class="link-plain" data-action="proj-open" data-id="${esc(p.id)}">${esc(p.title)}</button></h4><small class="muted">${esc(dget(p, 'client') || '')}${p.day ? ` · prazo ${esc(fmtShort(p.day))}` : ''}</small>
-      ${meter(C.projectPct(p), 'c1')}<small>${dn}/${plural(ts.length, 'tarefa', 'tarefas')}</small><div class="pj-acts"><button class="icon-btn sm" data-action="proj-move" data-id="${esc(p.id)}" data-v="-1" aria-label="Mover para a etapa anterior" ${st === STAGES[0] ? 'disabled' : ''}>${icon('back')}</button><button class="icon-btn sm" data-action="proj-move" data-id="${esc(p.id)}" data-v="1" aria-label="Mover para a próxima etapa" ${st === 'done' ? 'disabled' : ''}>${icon('fwd')}</button></div></article>`; }).join('')}</section>`; }).join('')}</div><p class="small muted">${icon('drag')} Arraste um cartão para outra coluna ou use as setas. Toque em um projeto para ver suas tarefas.</p>`;
+const PROJECT_VIEWS = [['board', 'Quadro'], ['timeline', 'Linha do tempo'], ['tasks', 'Lista de tarefas']];
+const projectStage = (project) => STAGES.includes(project.status) ? project.status : STAGES[0];
+
+function projectBoard(projects, open) {
+  return `<div class="pj-board" aria-label="Quadro de projetos">${STAGES.map(stage => {
+    const list = projects.filter(project => projectStage(project) === stage);
+    const index = STAGES.indexOf(stage);
+    return `<section class="pj-col col-${stage}" data-zone="${stage}" aria-labelledby="pj-stage-${stage}">
+      <header><h3 id="pj-stage-${stage}">${esc(PROJECT_STAGES[stage])}</h3><span class="count">${list.length}</span></header>
+      <div class="pj-stack">${list.map(project => {
+        const id = esc(project.id);
+        const tasks = C.projectTasks(project);
+        const completed = tasks.filter(C.isDone).length;
+        const next = tasks.find(task => !C.isDone(task));
+        const photo = photosOf(project.id)[0];
+        const client = dget(project, 'client');
+        return `<article class="pj-card ${open?.id === project.id ? 'sel' : ''}" data-id="${id}">
+          <div class="pj-card-title"><h4><button class="link-plain" data-action="proj-open" data-id="${id}" aria-expanded="${open?.id === project.id}">${esc(project.title)}</button></h4><span class="grip" aria-hidden="true">${icon('dotsSix')}</span></div>
+          ${photo ? `<span class="pj-ph">${img(photo, { ratio: false, alt: '' })}</span>` : ''}
+          ${client || project.day ? `<div class="pj-meta">${client ? `<span>${esc(client)}</span>` : ''}${project.day ? `<time datetime="${esc(project.day)}">${esc(fmtShort(project.day))}</time>` : ''}</div>` : ''}
+          ${tasks.length ? `<div class="pj-progress">${meter(completed / tasks.length, 'c1', 'Progresso do projeto')}<small>${completed}/${tasks.length} concluídas</small></div>` : ''}
+          ${next && stage !== 'done' ? `<div class="pj-next"><small>Próxima tarefa</small><span>${esc(next.title)}</span><button class="btn sm ghost" data-action="task-done" data-id="${esc(next.id)}" aria-label="Concluir ${esc(next.title)}">${icon('check')} Concluir tarefa</button></div>` : ''}
+          <div class="pj-acts">${STAGES.slice(Math.max(0, index - 1), index + 2).filter(target => target !== stage).map(target => `
+            <button class="icon-btn sm" data-action="proj-move" data-id="${id}" data-v="${STAGES.indexOf(target) - index}" aria-label="Mover para ${esc(PROJECT_STAGES[target])}" title="${esc(PROJECT_STAGES[target])}">${icon(STAGES.indexOf(target) < index ? 'back' : 'fwd')}</button>`).join('')}</div>
+        </article>`;
+      }).join('') || '<p class="small muted">Nenhum projeto nesta etapa.</p>'}
+      ${addBtn('project', 'Adicionar projeto', { cls: 'sm ghost', preset: { status: stage } })}</div>
+    </section>`;
+  }).join('')}</div>`;
+}
+
+function projectTimeline(projects) {
+  if (!projects.length) return emptyNote('Nenhum projeto cadastrado.');
+  return `<ol class="pj-timeline">${projects.map(project => `<li>
+    ${project.day ? `<time datetime="${esc(project.day)}">${esc(fmtLong(project.day))}</time>` : '<span class="muted">Sem prazo</span>'}
+    <button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button>
+    <span class="hilite hl-blue">${esc(PROJECT_STAGES[projectStage(project)])}</span>
+  </li>`).join('')}</ol>`;
+}
+
+function projectTaskList(projects) {
+  const groups = projects.map(project => ({ project, tasks: C.projectTasks(project) })).filter(group => group.tasks.length);
+  if (!groups.length) return emptyNote('Nenhuma tarefa vinculada a um projeto.');
+  return `<div class="pj-task-list">${groups.map(({ project, tasks }) => card(
+    `<button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button>`,
+    `<ul class="tasks">${tasks.map(task => taskRow(task, { day: true })).join('')}</ul>`
+  )).join('')}</div>`;
+}
+
+function tabProjects(r) {
+  projDrag();
+  const selected = byId(S.ui.proj);
+  const open = selected?.kind === 'project' ? selected : null;
+  const projects = sortBy(items('project'), project => project.day || '9999');
+  const view = pickTab(PROJECT_VIEWS, r.params.get('view'));
+  const views = { board: projectBoard, timeline: projectTimeline, tasks: projectTaskList };
+  const navigation = `<nav class="chips" aria-label="Visualização de projetos">${PROJECT_VIEWS.map(([key, title]) => `<a class="chip" href="#/career?tab=projects&view=${key}"${view === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
+  const board = views[view](projects, open);
   let detail = '';
   if (open) { const ts = C.projectTasks(open); const mts = items('meeting').filter(m => dget(m, 'project') === open.id);
     detail = `<section class="proj-detail card" id="proj-detail">${binder()}<header class="card-head"><h2>${esc(open.title)}</h2><span class="inline"><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button><button class="icon-btn" data-action="proj-open" data-id="${esc(open.id)}" aria-label="Fechar">${icon('close')}</button></span></header>
       ${open.body ? `<p class="small">${esc(open.body)}</p>` : ''}${twoCol(`<div><h3>Tarefas <small class="muted">${Math.round(C.projectPct(open) * 100)}%</small></h3><ul class="tasks">${ts.map(t => taskRow(t, { day: true })).join('') || '<li class="small muted">Nenhuma tarefa ainda.</li>'}</ul>${addBtn('task', 'Tarefa', { cls: 'sm', parent: open.id, preset: { parent_id: open.id, day: today(), cat: 'med', status: 'todo' } })}
         ${mts.length ? `<h3 class="sp-top">Reuniões</h3><ul class="rows">${mts.map(m => `<li><button class="link-plain" data-action="edit" data-id="${esc(m.id)}">${esc(m.title)}</button><small>${esc(fmtShort(m.day))}</small></li>`).join('')}</ul>` : ''}</div>`,
         `<div><h3>Quadro de referências</h3>${masonry(photosOf(open.id).map(p => ({ p })), 'project', photoDrop({ item: open.id, label: 'Adicionar imagens', multiple: true, cls: 'm-add' }), 'small-m')}</div>`)}</section>`; }
-  return `<div class="okr-bar">${addBtn('project', 'Projeto', { cls: 'sm', preset: { status: 'backlog' } })}<span class="small muted">${plural(items('project').filter(p => p.status !== 'done').length, 'projeto ativo')}</span></div>${board}${detail}`;
+  return `<div class="pj-toolbar">${navigation}${addBtn('project', 'Novo projeto', { cls: 'sm', preset: { status: 'backlog' } })}</div>${board}${detail}`;
 }
 ACTIONS['talked'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; try { await patch(x, { day: today(), data: { next: addDays(today(), 30) } }); toast(`Registrado. Reencaminhe ${x.title} daqui a um mês.`); rerender(); } catch (e) { fail(e); } };
 ACTIONS['crm-f'] = (b) => { S.ui.crmF = b.dataset.v || null; rerender(); };
@@ -189,6 +242,6 @@ function tabPortfolio() {
 }
 function viewCareer(r) {
   const tab = pickTab(CTABS, r.tab);
-  return `${hubHead(4, 'Construa Algo', 'Carreira e <em>Negócios</em>', 'Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha.')}${folderTabs('career', CTABS, tab)}<div class="tab-body">${{ projects: tabProjects, crm: tabCrm, meetings: tabMeetings, portfolio: tabPortfolio }[tab]()}</div>`;
+  return `${hubHead(4, 'Construa Algo', 'Carreira e <em>Negócios</em>', 'Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha.')}${folderTabs('career', CTABS, tab)}<div class="tab-body">${{ projects: tabProjects, crm: tabCrm, meetings: tabMeetings, portfolio: tabPortfolio }[tab](r)}</div>`;
 }
 export const VIEWS_WORK = { money: viewMoney, career: viewCareer };
