@@ -732,6 +732,8 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-timeline-key .pj-key-today i { width: 2px; border: 0; background: var(--accent-ink); }
 .pj-detail-actions { display: grid; justify-items: start; gap: .4rem; }
 .pj-task-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
+.pj-task-list .task { font-family: "Inter Tight", var(--sans); }
+.pj-task-list .task-t > small { color: #000; }
 @media (max-width: 600px) {
   .pj-task-list { grid-template-columns: minmax(0, 1fr); }
 }
