@@ -1162,9 +1162,8 @@ input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:
 .tabbar [aria-current="page"] .ic { color: var(--accent); }
 main.hub { width: 100%; min-width: 0; max-width: 1480px; margin: 0 auto; padding: 1.2rem clamp(1rem, 3vw, 2.6rem) 4rem; display: flex; flex-direction: column; }
 main.hub > * { min-width: 0; }
-main.hub > .ftabs { order: -1; }
 
-/* ---------- The page: tabs on top, a sparkle pill, a big serif title ---------- */
+/* ---------- Page heading and section tabs ---------- */
 .ftabs { display: flex; gap: .2rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 0 .4rem; padding: 0 .1rem; border: 0; border-bottom: var(--bw) solid var(--hair); }
 .ftabs::-webkit-scrollbar { display: none; }
 .ftab { flex: none; display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 -1.5px; padding: .7rem .85rem .75rem; border: 0; border-bottom: 2.5px solid transparent; border-radius: 0; background: none; color: var(--muted); font: 600 .88rem/1.2 var(--sans); letter-spacing: 0; text-transform: none; text-decoration: none; white-space: nowrap; }
@@ -1877,14 +1876,12 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
   background: var(--reference-pink);
 }
 .with-side .ftabs {
-  margin-top: 1rem;
-  gap: 0;
-  padding-top: 3px;
-  padding-left: .75rem;
+  margin: 0 0 1rem;
+  gap: 4px;
+  padding: 4px 1px 0;
   border-bottom: 1px solid #1C1A1F;
 }
 .with-side .ftab {
-  margin-right: -6px;
   margin-bottom: -1px;
   padding: .55rem .85rem .5rem;
   border: 1px solid #1C1A1F;
@@ -1893,7 +1890,9 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
   font-weight: 700;
   transition: transform .15s ease, background-color .15s ease;
 }
-.with-side .ftab + .ftab { margin-left: 0; }
+.with-side .ftab:focus-visible {
+  outline-offset: -3px;
+}
 .with-side .ftab:not([aria-current="page"]):hover { transform: translateY(-2px); }
 .with-side .ftab:nth-child(3n + 1) { background: #FFE6F1; }
 .with-side .ftab:nth-child(3n + 2) { background: #FFFCCF; }
