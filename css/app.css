@@ -567,9 +567,9 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .week-day-section h3 { margin: 0 0 .55rem; color: var(--ink); font: 800 .75rem/1.2 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
 .week-day-section p { margin: 0; color: var(--ink2); font-size: .9rem; }
 .week-progress-main { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; min-height: 74px; }
-.week-progress-main .ring { width: clamp(50px, 5.2vw, 76px); height: auto; aspect-ratio: 1; flex: none; }
+.week-progress-main .ring { width: clamp(56px, 5.8vw, 86px); height: auto; aspect-ratio: 1; flex: none; }
 .week-progress-main .ring b { color: var(--ink); font: 800 1.12rem/1 var(--sans); }
-.week-progress-main .r-bg, .week-progress-main .r-fg { stroke-width: 5; }
+.week-progress-main .r-bg, .week-progress-main .r-fg { stroke-width: 7; }
 .week-progress-main .r-bg { stroke: var(--week-pastel); }
 .week-progress-main .ring .r-fg { stroke: var(--week-header-color); stroke-linecap: butt; }
 .week-task-filters { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
