@@ -34,7 +34,7 @@ async function loadData() {
 ACTIONS._reload = loadData;
 
 /** The wordmark: a sparkle on a pinstriped tile, and the name. */
-const LOGO = `<span class="logo" aria-hidden="true">${sparkle()}</span>`;
+const LOGO = '<span class="logo" aria-hidden="true"><svg class="spk" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>';
 export const mark = () => `<span class="wordmark brand" aria-hidden="true">${LOGO}<b>${esc(APP)}</b></span>`;
 
 // ---------------------------------------------------------------------
@@ -65,7 +65,7 @@ ACTIONS['side-toggle'] = () => { const c = !document.body.classList.contains('si
 /** The sidebar: the logo, a capture box (it lands in the inbox on Home), and each hub. */
 function sidebar(cur) {
   return `<aside class="side" id="side" aria-label="Hubs">
-    <div class="side-top"><a class="side-brand" href="#/home" aria-label="${esc(APP)}: início"><b>${esc(APP)}</b>${LOGO}</a><small class="side-tag">${esc(firstName() ? `cérebro externo de ${firstName()}` : 'seu cérebro externo')}</small><button class="side-toggle" data-action="side-toggle" aria-controls="side" aria-expanded="true" aria-label="Recolher barra lateral" title="Recolher barra lateral (Ctrl + \\)">${icon('sidebar')}</button></div>
+    <div class="side-top"><a class="side-brand" href="#/home" aria-label="shift: início"><b>shift<span class="side-brand-dot">.</span></b>${LOGO}</a><small class="side-tag">${esc(firstName() ? `cérebro externo de ${firstName()}` : 'seu cérebro externo')}</small><button class="side-toggle" data-action="side-toggle" aria-controls="side" aria-expanded="true" aria-label="Recolher barra lateral" title="Recolher barra lateral (Ctrl + \\)">${icon('sidebar')}</button></div>
     <form class="side-dump dumpbox" data-form="side-dump" autocomplete="off"><label class="sr-only" for="side-dump">Capturar na caixa de entrada</label><input id="side-dump" name="t" maxlength="300" placeholder="Despeje aqui… (pressione D)"><button class="sd-go" aria-label="Adicionar à caixa de entrada">${icon('plus')}</button></form>
     <nav class="side-nav" aria-label="Hubs">${HUBS.map(([id, label, ic]) => `<a href="#/${id}" class="side-link" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>
     <div class="side-foot"><a href="#/guide" class="side-link" ${cur === 'guide' ? 'aria-current="page"' : ''}>${icon('tutorial')}<span>Guia</span></a><a href="#/settings" class="side-link" ${cur === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Configurações</span></a></div>

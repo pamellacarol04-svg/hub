@@ -3,12 +3,13 @@
 // top three, habits), the inbox, the numbers (money in vs out, task velocity, mood)
 // and, down the side, money this month, what's coming up, the month on one card, the month's vibe
 // photo and an evergreen summary of the day, week, quarter and year.
-import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, firstName, plural, moneyWhole, hhmm } from '../core.js';
+import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, firstName, plural, moneyWhole, hhmm, openModal, modalShell, closeModal, confirmButton } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, PRIORITIES, LIFE_AREAS, EXP_CATS, blockColor } from '../kinds.js';
 import { photosOf, PICK_HOOKS, addPhotos, img } from '../photos.js';
 import { donut, lineChart, groupBars } from '../ui.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, photoDrop, polaroid, itemsFromFiles, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
+import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
+import { visionBand } from './home-vision-board.js';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -206,31 +207,17 @@ function metrics() {
     </div></section>`;
 }
 
-// ---------------------------------------------------------------------
-// The grand vision board: the board's photos in a pinstriped frame, with the year's word
-// ---------------------------------------------------------------------
-PICK_HOOKS['vpin-home'] = async (files) => { await itemsFromFiles(files, 'vpin', { cat: 'self' }); toast('Fixado no quadro.'); };
-GROUPS['vpin-home'] = () => sortBy(items('vpin'), v => v.created_at, -1).flatMap(v => photosOf(v.id));
-function visionBand() {
-  const pins = sortBy(items('vpin').filter(v => photosOf(v.id).length), v => v.created_at, -1).slice(0, 9);
-  const y = C.year(); const th = (D().themes || {})[y] || {};
-  const tools = `<div class="vh-tools"><label class="btn sm vb-add" data-drop="" data-hook="vpin-home">${icon('camera')}<span>Adicionar fotos</span><input type="file" accept="image/*" multiple class="sr-only" data-bind="photo-pick" data-hook="vpin-home"></label><a class="btn sm ghost" href="#/vision?tab=board">Abrir quadro</a></div>`;
-  const tiles = pins.map((v, i) => `<button class="cl c${i}" data-action="photo-view" data-id="${esc(photosOf(v.id)[0].id)}" data-group="vpin-home" aria-label="Abrir ${esc(v.title || 'foto')}">${img(photosOf(v.id)[0], { ratio: false, alt: v.title || '' })}${v.title ? `<span class="cap hand">${esc(v.title)}</span>` : ''}</button>`).join('');
-  return `<section class="vision-hero ${pins.length ? '' : 'empty-hero'}" aria-label="O grande quadro de visão"><div class="vh-bar"><span class="kicker t3">${sparkle()}<span>O grande quadro de visão</span></span>${tools}</div>
-    ${pins.length ? `<div class="collage n${pins.length}">${tiles}</div>` : photoDrop({ hook: 'vpin-home', label: 'Comece seu quadro de visão', sub: 'Sonhos, viagens e objetivos. Escolha várias fotos de uma vez.', multiple: true, cls: 'vdrop' })}
-    <a class="aff-card" href="#/vision?tab=identity"><span class="label">${y} · o ano de</span>${esc(th.word || 'sua palavra')}${th.line ? `<small>${esc(th.line)}</small>` : ''}</a></section>`;
-}
 /** The greeting, with what's on now and what's next. */
 function greetRow() {
-  const name = firstName(); const t = today(); const d = parseDay(t); const now = new Date(); const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const m = meetingsOn(t).filter(x => x.at); const cur = m.find(x => x.at <= hm && (x.to || x.at) > hm); const nxt = m.find(x => x.at > hm);
-  return `<div class="greet"><div><span class="label">${esc(DAYS_LONG[d.getDay()])}, ${d.getDate()} de ${esc(MONTHS_LONG[d.getMonth()])} de ${d.getFullYear()}</span><h1 class="greet-h">${esc(C.greeting())}${name ? `, <em>${esc(name)}</em>` : ''}</h1></div>
-    <div class="nownext"><div><span class="label">Agora</span><b>${cur ? esc(cur.t) : 'Tempo livre'}</b></div><div><span class="label">Depois</span><b>${nxt ? esc(nxt.t) : 'Nada marcado'}</b>${nxt ? `<small>${esc(hhmm(nxt.at))}</small>` : ''}</div></div></div>`;
+  const name = firstName(); const t = today(); const d = parseDay(t);
+  return `<div class="greet"><div><span class="label">${esc(DAYS_LONG[d.getDay()])}, ${d.getDate()} de ${esc(MONTHS_LONG[d.getMonth()])} de ${d.getFullYear()}</span><h1 class="greet-h"><span>${esc(C.greeting())}${name ? ',' : ''}<svg class="greet-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>${name ? `<em class="marca-texto">${esc(name)}.</em>` : ''}</h1><p class="greet-quote">A goal without a plan is just a wish</p></div>
+  </div>`;
 }
 
 function viewHome(r) {
-  return `${visionBand()}${greetRow()}
+  return `${greetRow()}
     <div class="home-acts"><button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button><button class="btn sm" data-action="quick" data-v="task">${icon('checkCircle')} Tarefa</button><button class="btn sm" data-action="quick" data-v="block">${icon('clock')} Reunião</button><button class="btn sm" data-action="quick" data-v="txn">${icon('wallet')} Dinheiro</button></div>
+    ${visionBand()}
     <div class="home-grid">
       <div class="hg-main">${focus()}${plannerCards()}${inbox()}</div>
       <aside class="hg-right">${agendaClock()}${moneyCard()}${calWidget()}</aside>

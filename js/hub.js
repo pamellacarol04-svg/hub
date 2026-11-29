@@ -27,7 +27,7 @@ export const quarterStart = (d = today()) => `${d.slice(0, 4)}-${String((quarter
 export const quarterEnd = (d = today()) => addDays(addMonths(quarterStart(d), 3), -1);
 export const dayOfYear = (d = today()) => daysBetween(`${d.slice(0, 4)}-01-01`, d) + 1;
 export const daysInYear = (y) => ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365);
-export const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Ainda acordado' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+export const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Ainda acordada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 
 // ---------------------------------------------------------------------
 // Tasks. Open tasks whose date has passed roll over to today on their own,

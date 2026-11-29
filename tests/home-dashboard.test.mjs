@@ -32,6 +32,391 @@ test('home dashboard omits the task velocity card', () => {
   assert.match(html, /m-mood/);
 });
 
+test('home greeting and quick actions appear above the vision board without the now/next summary', () => {
+  const html = VIEWS_HOME.home({}, HUBS);
+  const boardIndex = html.indexOf('<section class="vision-hero home-vb-preview');
+  assert.ok(html.indexOf('<div class="greet">') < boardIndex);
+  assert.ok(html.indexOf('<div class="home-acts">') < boardIndex);
+  assert.doesNotMatch(html, /class="nownext"/);
+});
+
+test('home greeting puts the first name on its own line', () => {
+  const originalDisplayName = S.settings.display_name;
+  S.settings.display_name = 'Pam Test';
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /<h1 class="greet-h"><span>[^<]*,<svg class="greet-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"><\/path><\/svg><\/span><em class=\"marca-texto\">Pam\.<\/em><\/h1>/);
+    assert.match(html, /<\/h1><p class="greet-quote">A goal without a plan is just a wish<\/p>/);
+  } finally {
+    S.settings.display_name = originalDisplayName;
+  }
+});
+
+test('empty home vision board uses the toolbar as its header and leaves the canvas clear', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSettings = S.settings.data;
+  S.items = [];
+  S.photos = [];
+  S.settings.data = {};
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /aria-label="Quadro de visão">\s*<nav class="home-vb-toolbar"/);
+    assert.doesNotMatch(html, /class="home-vb-head"/);
+    assert.match(html, /class="home-vb-canvas home-vb-layout-scattered"/);
+    assert.match(html, /class="home-vb-canvas home-vb-layout-scattered" data-action="home-vb-deselect" data-drop="" data-hook="vpin-home"/);
+    assert.doesNotMatch(html, /home-vb-empty-cta|class="pdrop vdrop"|Comece seu quadro de visão/);
+    for (const tool of ['home-vb-text', 'home-vb-sticker-menu', 'home-vb-color-menu', 'home-vb-background-menu', 'home-vb-layout-menu']) {
+      assert.match(html, new RegExp(`data-action="${tool}"`));
+    }
+    for (const label of ['Foto', 'Afirmação', 'Adesivo', 'Bloco de cor', 'Fundo', 'Layouts', 'Apresentar']) {
+      assert.match(html, new RegExp(`<span>${label}</span>`));
+    }
+    assert.doesNotMatch(html, /data-action="home-vb-text" data-v="text"/);
+    assert.doesNotMatch(html, /data-action="home-vb-text" data-v="quote"/);
+    assert.doesNotMatch(html, /data-action="home-vb-journey-menu"|<span>Jornada<\/span>/);
+    assert.match(html, /data-drop="" data-hook="vpin-home"/);
+    assert.doesNotMatch(html, /home-vb-theme-note/);
+    assert.doesNotMatch(html, /class="collage n\d+"/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.settings.data = originalSettings;
+  }
+});
+
+test('home vision board renders saved text tiles as escaped, editable items', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  S.items = [{
+    id: 'home-vb-quote',
+    kind: 'vboard',
+    title: '<script>not markup</script>',
+    position: 0,
+    data: { boardType: 'quote', homeBoard: { x: 23, y: 31, w: 18, h: 21, rotation: 4, z: 7 }, font: 'cutive-mono', fontSize: 28, align: 'right', style: 'label', styleColor: '#D7759F' },
+  }];
+  S.photos = [];
+  S.ui.homeVbSelectedId = 'home-vb-quote';
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /home-vb-content-quote/);
+    assert.match(html, /home-vb-style-label/);
+    assert.match(html, /--vb-style-color:#D7759F/);
+    assert.match(html, /data-v="right" aria-label="Direita" aria-pressed="true"/);
+    assert.match(html, /&lt;script&gt;not markup&lt;\/script&gt;/);
+    assert.match(html, /left:23%;top:31%;width:18%;height:21%;z-index:7;transform:rotate\(4deg\)/);
+    assert.match(html, /data-vb-object data-id="home-vb-quote"/);
+    assert.match(html, /data-vb-handle="resize"/);
+    assert.match(html, /data-vb-handle="rotate"/);
+    assert.match(html, /class="home-vb-context"/);
+    assert.match(html, /class="home-vb-size-control"/);
+    assert.match(html, /data-bind="home-vb-font"/);
+    for (const [font, label] of [
+      ['dm-serif-display', 'DM Serif Display'],
+      ['gloock', 'Gloock'],
+      ['ms-madi', 'Sra. Madi'],
+      ['cutive-mono', 'Cutive Mono'],
+      ['pw-simple-handwriting', 'PW Simple Handwriting'],
+      ['bricolage-grotesque', 'Bricolage Grotesque'],
+    ]) {
+      assert.ok(html.includes(`value="${font}"`));
+      assert.ok(html.includes(`>${label}</option>`));
+    }
+    assert.match(html, /class="home-vb-content-text" style="text-align:right;font-weight:600"/);
+    assert.match(html, /data-bind="home-vb-text-color"/);
+    assert.match(html, /data-bind="home-vb-style"/);
+    assert.match(html, /data-action="home-vb-front"/);
+    assert.match(html, /data-action="home-vb-duplicate" aria-label="Duplicar">⧉<span>Duplicar<\/span>/);
+    assert.match(html, /data-action="home-vb-edit-item" data-id="home-vb-quote"/);
+    assert.match(html, /data-action="home-vb-delete-item" data-id="home-vb-quote"/);
+    S.items[0].data.font = 'bricolage-grotesque';
+    const bricolageHtml = VIEWS_HOME.home({}, HUBS);
+    assert.match(bricolageHtml, /--vb-font:&quot;Bricolage Grotesque&quot;, sans-serif/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board renders all five text styles and maps saved legacy styles', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  const styles = ['bubble', 'label', 'sticky', 'popup', 'transparent'];
+  S.items = [
+    ...styles.map((style, index) => ({
+      id: `home-vb-${style}`,
+      kind: 'vboard',
+      title: style,
+      position: index,
+      data: { boardType: 'text', style, homeBoard: { x: 5 + index * 10, y: 8, w: 25, h: 20 } },
+    })),
+    {
+      id: 'home-vb-legacy-paper',
+      kind: 'vboard',
+      title: 'legacy',
+      position: 4,
+      data: { boardType: 'text', style: 'paper', homeBoard: { x: 55, y: 8, w: 25, h: 20 } },
+    },
+  ];
+  S.photos = [];
+  S.ui.homeVbSelectedId = 'home-vb-bubble';
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    for (const style of styles) {
+      assert.match(html, new RegExp(`home-vb-style-${style}`));
+      assert.match(html, new RegExp(`<option value="${style}"`));
+    }
+    assert.match(html, /class="home-vb-bubble-tail" viewBox="0 0 24 14"[^>]*>[\s\S]*stroke="#1C1A1F" stroke-width="2"/);
+    assert.match(html, /d="M2\.8 2 L12 12 L21\.2 2" fill="none" stroke="#1C1A1F" stroke-width="2"/);
+    assert.equal((html.match(/class="home-vb-bubble-tail"/g) || []).length, 1);
+    assert.match(html, /home-vb-style-sticky[^>]*data-id="home-vb-legacy-paper"/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board renders the additional color block shapes and keeps legacy blocks rectangular', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  const shapes = ['circle', 'oval', 'capsule', 'star', 'arch', 'heart', 'sparkle'];
+  S.items = [
+    ...shapes.map((colorShape, position) => ({
+      id: `home-vb-color-${colorShape}`,
+      kind: 'vboard',
+      title: colorShape,
+      position,
+      data: { boardType: 'color', color: '#AABBCC', colorShape, homeBoard: { x: 10, y: 10, w: 18, h: 25 } },
+    })),
+    { id: 'home-vb-color-legacy', kind: 'vboard', title: 'Legacy', position: shapes.length, data: { boardType: 'color', homeBoard: { x: 10, y: 10, w: 18, h: 25 } } },
+  ];
+  S.photos = [];
+  S.ui.homeVbSelectedId = 'home-vb-color-star';
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    for (const shape of shapes) {
+      assert.match(html, new RegExp(`home-vb-color-shape-${shape}`));
+    }
+    assert.equal((html.match(/class="home-vb-color-shape"/g) || []).length, shapes.length);
+    assert.match(html, /home-vb-content-color home-vb-style-sticky[^"]*"[^>]*data-vb-object data-id="home-vb-color-legacy"/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board exposes a saved color picker for the enlarged tape frame', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  const photoId = 'home-vb-taped-photo';
+  S.items = [{
+    id: photoId,
+    kind: 'vpin',
+    title: 'Taped photo',
+    position: 0,
+    data: { homeBoard: { x: 10, y: 10, w: 20, h: 30, frame: 'tape', tapeColor: '#AABBCC' } },
+  }];
+  S.photos = [{ id: 'home-vb-photo-file', item_id: photoId, path: 'photos/tape.webp', thumb: 'photos/tape.webp' }];
+  S.ui.homeVbSelectedId = photoId;
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /home-vb-frame-tape/);
+    assert.match(html, /--vb-tape-color:#AABBCC/);
+    assert.match(html, /data-bind="home-vb-tape-color"/);
+    assert.match(html, /value="#AABBCC"/);
+    assert.match(html, /value="show" selected>Com legenda/);
+    assert.match(html, /Cor da fita/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board hides a Polaroid photo caption when selected', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  const photoId = 'home-vb-no-caption';
+  S.items = [{
+    id: photoId,
+    kind: 'vpin',
+    title: 'Caption stays saved',
+    position: 0,
+    data: { homeBoard: { x: 10, y: 10, w: 20, h: 30, frame: 'polaroid', hideCaption: true } },
+  }];
+  S.photos = [{ id: 'home-vb-no-caption-file', item_id: photoId, path: 'photos/no-caption.webp', thumb: 'photos/no-caption.webp' }];
+  S.ui.homeVbSelectedId = photoId;
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /home-vb-frame-polaroid/);
+    assert.match(html, /value="hide" selected>Sem legenda/);
+    assert.doesNotMatch(html, /<figcaption class="home-vb-caption">/);
+    assert.match(html, /alt="Caption stays saved"/);
+    assert.match(html, /<figure class="[^"]*home-vb-photo home-vb-frame-polaroid[^"]*"[^>]*data-vb-object[^>]*>[\s\S]*<img[^>]*alt="Caption stays saved"[^>]*>[\s\S]*<\/figure>/);
+    assert.equal((html.match(/data-vb-object/g) || []).length, 1);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board exposes and renders customizable photo caption color and size', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  const photoId = 'home-vb-custom-caption';
+  S.items = [{
+    id: photoId,
+    kind: 'vpin',
+    title: 'Colorful caption',
+    position: 0,
+    data: { homeBoard: { x: 10, y: 10, w: 20, h: 30, frame: 'polaroid', captionColor: '#12AB34', captionFontSize: 36 } },
+  }];
+  S.photos = [{ id: 'home-vb-custom-caption-file', item_id: photoId, path: 'photos/custom-caption.webp', thumb: 'photos/custom-caption.webp' }];
+  S.ui.homeVbSelectedId = photoId;
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /--vb-caption-color:#12AB34;--vb-caption-size:36px/);
+    assert.match(html, /data-bind="home-vb-caption-color"/);
+    assert.match(html, /value="#12AB34" data-bind="home-vb-caption-color"/);
+    assert.match(html, /data-action="home-vb-caption-size" data-v="-2"/);
+    assert.match(html, /aria-label="Tamanho da legenda"><button[^>]*>−<\/button><span>36<\/span>/);
+    assert.match(html, /data-v="polaroid"[^>]*>Polaroid<\/button>/);
+    assert.match(html, /data-action="home-vb-front"><svg class="ic " viewBox="0 0 256 256"[^>]*><path d="M213\.66,165\.66/);
+    assert.match(html, /data-action="home-vb-back"><svg class="ic " viewBox="0 0 256 256"[^>]*><path d="M213\.66,101\.66/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board renders customizable shape stickers', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  S.items = [{
+    id: 'home-vb-flower-sticker',
+    kind: 'vboard',
+    title: 'Flor',
+    position: 0,
+    data: { boardType: 'sticker', stickerShape: 'flower', stickerColor: '#6D28D9', homeBoard: { x: 10, y: 10, w: 12, h: 19 } },
+  }];
+  S.photos = [];
+  S.ui.homeVbSelectedId = 'home-vb-flower-sticker';
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /home-vb-sticker-shape/);
+    assert.match(html, /--vb-sticker-color:#6D28D9/);
+    assert.match(html, /data-bind="home-vb-sticker-color"/);
+    assert.match(html, /value="#6D28D9"/);
+    assert.match(html, /stroke="#1C1A1F" stroke-width="4"/);
+    assert.match(html, /class="home-vb-size-control home-vb-sticker-size-control" role="group" aria-label="Tamanho do adesivo"><button[^>]*data-v="-10"[^>]*>−<\/button><span>12%<\/span><button[^>]*data-v="10"/);
+    assert.match(html, /data-bind="home-vb-sticker-border"/);
+    assert.match(html, /value="show" selected>Com borda/);
+    assert.match(html, /aria-label="Espessura da borda"><button[^>]*data-v="-0\.5"[^>]*>−<\/button><span>4<\/span>/);
+    assert.doesNotMatch(html, /data-action="home-vb-edit-item" data-id="home-vb-flower-sticker"/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board allows shape stickers to shrink to a compact size', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  S.items = [{
+    id: 'home-vb-small-sticker',
+    kind: 'vboard',
+    title: 'Pequeno',
+    position: 0,
+    data: { boardType: 'sticker', stickerShape: 'star', homeBoard: { x: 10, y: 10, w: 2, h: 2 } },
+  }];
+  S.photos = [];
+  S.ui.homeVbSelectedId = 'home-vb-small-sticker';
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /left:10%;top:10%;width:3%;height:3%;/);
+    assert.match(html, /aria-label="Tamanho do adesivo"/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board allows sticker borders thinner than one pixel', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  S.items = [{
+    id: 'home-vb-thin-sticker-border',
+    kind: 'vboard',
+    title: 'Brilho fino',
+    position: 0,
+    data: { boardType: 'sticker', stickerShape: 'sparkle', stickerBorderWidth: 0.5, homeBoard: { x: 10, y: 10, w: 12, h: 19 } },
+  }];
+  S.photos = [];
+  S.ui.homeVbSelectedId = 'home-vb-thin-sticker-border';
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /stroke="#1C1A1F" stroke-width="0\.5"/);
+    assert.match(html, /aria-label="Espessura da borda"><button[^>]*data-v="-0\.5"[^>]*>−<\/button><span>0\.5<\/span><button[^>]*data-v="0\.5"/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board allows shape stickers to remove their border', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  S.items = [{
+    id: 'home-vb-borderless-sticker',
+    kind: 'vboard',
+    title: 'Arco',
+    position: 0,
+    data: { boardType: 'sticker', stickerShape: 'arch', stickerBorder: false, stickerBorderWidth: 7, homeBoard: { x: 10, y: 10, w: 12, h: 19 } },
+  }];
+  S.photos = [];
+  S.ui.homeVbSelectedId = 'home-vb-borderless-sticker';
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /stroke="none" stroke-width="7"/);
+    assert.match(html, /value="hide" selected>Sem borda/);
+    assert.doesNotMatch(html, /class="home-vb-size-control home-vb-sticker-border-size"/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
 test('home dashboard shows the larger 24-hour clock directly above the monthly money card', () => {
   const originalItems = S.items;
   S.items = [{
