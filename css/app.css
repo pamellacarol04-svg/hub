@@ -4,7 +4,7 @@
    hard offset shadow, pastel folder cards, pinstriped bands, pill buttons,
    sparkle labels and a big serif title with one word in italic colour.
    Gloock for hub titles, Yellowtail for script captions, Fraunces for other
-   headings, and Figtree for reading. Multiple soft, neutral and dark palettes.
+   headings, and Inter Tight for reading. Multiple soft, neutral and dark palettes.
    ===================================================================== */
 :root, [data-theme="powder"] {
   --paper: #FCF8F3; --surface: #FFFDF9; --surface2: #F5EFE7; --ink: #1F1C2C; --ink2: #4A4558; --muted: #6E6780; --edge: #1F1C2C; --hair: #E8E0D4; --grid: rgb(31 28 44 / .045);
@@ -155,7 +155,8 @@
 }
 :root {
   --bw: 1.5px; --r: 18px; --r-sm: 12px; --side: 276px;
-  --serif: "Fraunces", "Iowan Old Style", Georgia, serif; --sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Fraunces", "Iowan Old Style", Georgia, serif; --sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --heading-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --script: "Yellowtail", "Brush Script MT", cursive; --hand: "Fraunces", "Iowan Old Style", Georgia, serif; --clock: "Fraunces", Georgia, serif;
   --soft: 0 1px 2px rgb(0 0 0 / .05), 0 8px 24px -12px rgb(0 0 0 / .18); --tk: 1;
   color-scheme: light;
@@ -175,6 +176,8 @@ html { font-size: 16px; background: var(--paper); } html[data-text="0"] { font-s
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--paper); font: 400 .95rem/1.55 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+:where(h1, h2, h3, h4, h5, h6, .hh-lede) { --sans: var(--heading-sans); }
+:where(button, input, select, textarea) { font-family: var(--sans); }
 h1, h2, h3, h4 { margin: 0; line-height: 1.1; font-weight: 400; }
 h1, h2 { font-family: var(--serif); letter-spacing: .005em; color: var(--ink); }
 h2 { font-size: 1.7rem; line-height: 1; }
@@ -662,10 +665,10 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
 .pj-toolbar .chip[aria-current="page"] { border-color: var(--edge); background: var(--t2); color: var(--ink); }
 .pj-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
-.pj-col { --pj-tone: var(--t5); min-width: 0; min-height: 260px; border: var(--bw) solid var(--edge); border-radius: var(--r); background: var(--surface); box-shadow: 5px 5px 0 var(--pj-tone); }
-.pj-col.col-doing { --pj-tone: var(--t2); }
-.pj-col.col-review { --pj-tone: var(--t3); }
-.pj-col.col-done { --pj-tone: var(--t4); }
+.pj-col { --pj-tone: #DCCEF3; min-width: 0; min-height: 260px; border: var(--bw) solid var(--edge); border-radius: var(--r); background: var(--surface); box-shadow: 5px 5px 0 var(--pj-tone); }
+.pj-col.col-doing { --pj-tone: #F9C9DF; }
+.pj-col.col-review { --pj-tone: #F6E3A1; }
+.pj-col.col-done { --pj-tone: #CBE6CF; }
 .pj-col.drop-over { background: color-mix(in srgb, var(--pj-tone) 35%, var(--surface)); }
 .pj-col > header { display: flex; align-items: center; justify-content: space-between; height: 32px; gap: .35rem; padding: 0 .65rem; border-bottom: var(--bw) solid var(--edge); border-radius: calc(var(--r) - 2px) calc(var(--r) - 2px) 0 0; background: var(--pj-tone); }
 .pj-col h3 { margin: 0; font: 800 .75rem/1.15 ui-monospace, monospace; color: var(--ink); }
@@ -730,12 +733,24 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-timeline-key span { display: inline-flex; align-items: center; gap: .3rem; }
 .pj-timeline-key i { width: .7rem; height: .7rem; border: 1px solid var(--edge); border-radius: 2px; }
 .pj-timeline-key .pj-key-today i { width: 2px; border: 0; background: var(--accent-ink); }
+.pj-detail-actions { display: grid; justify-items: start; gap: .4rem; }
 .pj-task-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
+.pj-task-list .task { font-family: "Inter Tight", var(--sans); }
+.pj-task-list .task-t > small { color: #000; }
 @media (max-width: 600px) {
   .pj-task-list { grid-template-columns: minmax(0, 1fr); }
 }
 .drag-ghost { position: fixed; left: 0; top: 0; z-index: 999; pointer-events: none; opacity: .92; box-shadow: var(--shadow-lift); } .dragging { opacity: .35; }
-.proj-detail { margin-top: 1.6rem; } .sp-top { margin-top: 1rem; }
+.proj-detail { margin-top: 1.6rem; font-family: "Inter Tight", var(--sans); }
+#proj-detail > .card-head h2,
+.proj-detail .btn,
+.proj-detail .m-add { font-family: "Inter Tight", var(--sans); }
+.proj-detail > .two-col > div > h3 { font-family: "DM Serif Display", var(--serif); font-size: 20px; font-weight: 400; }
+.proj-detail > .two-col > div > h3 > small { font-size: 16px; }
+.proj-detail > p.small,
+.proj-detail .task-t > .link-plain { font-size: 15px; }
+.proj-detail .task-t > small { font-size: 12.5px; color: #000; }
+.proj-detail .pj-reference-add { width: min(100%, 175px); margin-inline: 0 auto; } .sp-top { margin-top: 1rem; }
 .contact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.2rem; }
 .contact { display: flex; gap: .9rem; padding: 1.1rem; background: var(--card); box-shadow: var(--shadow); } .contact.late { border-left: 3px solid var(--c2); }
 .c-av { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--t1); color: var(--on); font: 600 1.8rem/1 var(--serif); }
@@ -2208,3 +2223,35 @@ button.btn.sm.ghost,
 button.btn.sm.ghost:hover { border-color: var(--edge); }
 a.btn.sm.ghost,
 a.btn.sm.ghost:hover { border-color: var(--edge); }
+
+/* Task editor follows the HUB panel style. */
+dialog#modal:has(> form[data-form="item"][data-kind="task"]) {
+  --task-modal-pink: var(--reference-pink, #FF8FC6);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--task-modal-pink);
+}
+dialog#modal > form[data-form="item"][data-kind="task"] > .modal-head {
+  padding: .65rem 1.2rem;
+  border-bottom: 1px solid var(--edge);
+  background: var(--task-modal-pink);
+}
+dialog#modal > form[data-form="item"][data-kind="task"] > .modal-head h2 {
+  font: 400 1.75rem/1.15 "Gloock", var(--serif);
+  color: var(--ink);
+}
+dialog#modal > form[data-form="item"][data-kind="task"] .modal-body .input {
+  border-color: var(--edge);
+}
+dialog#modal > form[data-form="item"][data-kind="task"] > .modal-foot {
+  border-top: 1px solid var(--edge);
+}
+
+dialog#modal > form[data-form="item"][data-kind="task"] #f-title:focus {
+  border-color: #000;
+  box-shadow: 0 0 0 1px #000;
+  outline: none;
+}
+
+main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Tight", var(--sans); }
