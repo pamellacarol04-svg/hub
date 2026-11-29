@@ -2250,3 +2250,5 @@ dialog#modal > form[data-form="item"][data-kind="task"] #f-title:focus {
   box-shadow: 0 0 0 1px #000;
   outline: none;
 }
+
+main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Tight", var(--sans); }
