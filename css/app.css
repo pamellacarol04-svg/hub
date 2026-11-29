@@ -743,7 +743,8 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .proj-detail > .two-col > div > h3 { font-family: "DM Serif Display", var(--serif); font-size: 20px; font-weight: 400; }
 .proj-detail > p.small,
 .proj-detail .task-t > .link-plain { font-size: 15px; }
-.proj-detail .task-t > small { font-size: 12.5px; color: #000; } .sp-top { margin-top: 1rem; }
+.proj-detail .task-t > small { font-size: 12.5px; color: #000; }
+.proj-detail .pj-reference-add { width: min(100%, 175px); margin-inline: 0 auto; } .sp-top { margin-top: 1rem; }
 .contact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.2rem; }
 .contact { display: flex; gap: .9rem; padding: 1.1rem; background: var(--card); box-shadow: var(--shadow); } .contact.late { border-left: 3px solid var(--c2); }
 .c-av { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--t1); color: var(--on); font: 600 1.8rem/1 var(--serif); }
