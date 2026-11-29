@@ -41,6 +41,7 @@ const TEXT_FONTS = [
   ['cutive-mono', 'Cutive Mono', '&quot;Cutive Mono&quot;, monospace'],
   ['pw-simple-handwriting', 'PW Simple Handwriting', '&quot;PW Simple Handwriting&quot;, cursive'],
   ['bricolage-grotesque', 'Bricolage Grotesque', '&quot;Bricolage Grotesque&quot;, sans-serif'],
+  ['caveat-brush', 'Caveat Brush', '&quot;Caveat Brush&quot;, cursive'],
 ];
 const LEGACY_CONTENT_STYLES = { plain: 'popup', paper: 'sticky', highlight: 'label', pill: 'bubble' };
 const HEX = /^#[\da-f]{6}$/i;

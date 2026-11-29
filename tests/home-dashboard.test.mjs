@@ -122,6 +122,7 @@ test('home vision board renders saved text tiles as escaped, editable items', ()
       ['cutive-mono', 'Cutive Mono'],
       ['pw-simple-handwriting', 'PW Simple Handwriting'],
       ['bricolage-grotesque', 'Bricolage Grotesque'],
+      ['caveat-brush', 'Caveat Brush'],
     ]) {
       assert.ok(html.includes(`value="${font}"`));
       assert.ok(html.includes(`>${label}</option>`));
@@ -136,6 +137,9 @@ test('home vision board renders saved text tiles as escaped, editable items', ()
     S.items[0].data.font = 'bricolage-grotesque';
     const bricolageHtml = VIEWS_HOME.home({}, HUBS);
     assert.match(bricolageHtml, /--vb-font:&quot;Bricolage Grotesque&quot;, sans-serif/);
+    S.items[0].data.font = 'caveat-brush';
+    const caveatHtml = VIEWS_HOME.home({}, HUBS);
+    assert.match(caveatHtml, /--vb-font:&quot;Caveat Brush&quot;, cursive/);
   } finally {
     S.items = originalItems;
     S.photos = originalPhotos;
