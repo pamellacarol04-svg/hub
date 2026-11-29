@@ -706,14 +706,17 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-span.col-doing, .pj-timeline-key .col-doing i { --pj-tone: var(--t2); }
 .pj-span.col-review, .pj-timeline-key .col-review i { --pj-tone: var(--t3); }
 .pj-span.col-done, .pj-timeline-key .col-done i { --pj-tone: var(--t4); }
-.pj-span { position: absolute; top: 50%; height: 18px; min-width: 5px; transform: translateY(-50%); overflow: hidden; border: 1px solid var(--edge); border-radius: 5px; }
+.pj-span { position: absolute; top: 50%; height: 18px; min-width: 5px; transform: translateY(-50%); overflow: hidden; border: 1px solid var(--edge); border-radius: 999px; }
 .pj-span.no-deadline { border-style: dashed; }
 .pj-span > i { display: block; height: 100%; background: color-mix(in srgb, var(--pj-tone) 72%, var(--ink)); }
 .pj-timeline-key { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-top: .8rem; font-size: .75rem; color: var(--ink2); }
 .pj-timeline-key span { display: inline-flex; align-items: center; gap: .3rem; }
 .pj-timeline-key i { width: .7rem; height: .7rem; border: 1px solid var(--edge); border-radius: 2px; }
 .pj-timeline-key .pj-key-today i { width: 2px; border: 0; background: var(--accent-ink); }
-.pj-task-list { display: grid; gap: 1rem; }
+.pj-task-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
+@media (max-width: 600px) {
+  .pj-task-list { grid-template-columns: minmax(0, 1fr); }
+}
 .drag-ghost { position: fixed; left: 0; top: 0; z-index: 999; pointer-events: none; opacity: .92; box-shadow: var(--shadow-lift); } .dragging { opacity: .35; }
 .proj-detail { margin-top: 1.6rem; } .sp-top { margin-top: 1rem; }
 .contact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.2rem; }
