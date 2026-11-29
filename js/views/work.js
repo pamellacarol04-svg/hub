@@ -3,7 +3,7 @@
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get
 // done, a networking CRM, meeting notes whose action items become tasks, a portfolio and résumé.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, MONTHS, MONTHS_LONG, fmtShort, fmtLong, fmtDay, daysBetween, plural, moneyWhole, money, round2, monthKey, fmtMonth, relDay } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, normalizeHexColor, RECURRENCE_CYCLES, SUB_CYCLES, SUB_STATUS, ACCOUNT_KINDS, WISH_STATUS, PROJECT_STAGES, CONTACT_KINDS, FOLIO_KINDS, EXP_CATS, INC_CATS, BEFORE, AFTER } from '../kinds.js';
+import { items, byId, save, patch, remove, dget, sortBy, addBtn, normalizeHexColor, RECURRENCE_CYCLES, SUB_CYCLES, SUB_STATUS, ACCOUNT_KINDS, WISH_STATUS, PROJECT_STAGES, PROJECT_ENERGY, CONTACT_KINDS, FOLIO_KINDS, EXP_CATS, INC_CATS, BEFORE, AFTER } from '../kinds.js';
 import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
 import { donut, lineChart, groupBars, dragCards } from '../ui.js';
 import { GROUPS } from './lightbox.js';
@@ -156,14 +156,18 @@ function projectBoard(projects, open) {
         const next = tasks.find(task => !C.isDone(task));
         const photo = photosOf(project.id)[0];
         const client = dget(project, 'client');
+        const energy = PROJECT_ENERGY[dget(project, 'energy')];
         return `<article class="pj-card ${open?.id === project.id ? 'sel' : ''}" data-id="${id}">
           <div class="pj-card-title"><h4><button class="link-plain" data-action="proj-open" data-id="${id}" aria-expanded="${open?.id === project.id}">${esc(project.title)}</button></h4><span class="grip" aria-hidden="true">${icon('dotsSix')}</span></div>
+          ${energy || client || project.day ? `<div class="pj-meta">${energy ? `<span>Energia ${esc(energy.toLowerCase())}</span>` : ''}${project.day ? `<time datetime="${esc(project.day)}" title="Prazo">${esc(fmtShort(project.day))}</time>` : ''}${client ? `<span class="pj-client">${esc(client)}</span>` : ''}</div>` : ''}
+          ${tasks.length ? `<div class="pj-progress">
+            ${meter(completed / tasks.length, 'c1', 'Progresso do projeto')}
+            <p class="pj-step-summary"><b>${completed}/${tasks.length}</b> concluídas${next && stage !== 'done' ? ` <span>· Próxima: ${esc(next.title)}</span>` : ''}</p>
+            ${next && stage !== 'done' ? `<button class="btn sm ghost pj-next-action" data-action="task-done" data-id="${esc(next.id)}" aria-label="Concluir ${esc(next.title)}">${icon('check')} Concluir próxima tarefa</button>` : ''}
+          </div>` : ''}
           ${photo ? `<span class="pj-ph">${img(photo, { ratio: false, alt: '' })}</span>` : ''}
-          ${client || project.day ? `<div class="pj-meta">${client ? `<span>${esc(client)}</span>` : ''}${project.day ? `<time datetime="${esc(project.day)}">${esc(fmtShort(project.day))}</time>` : ''}</div>` : ''}
-          ${tasks.length ? `<div class="pj-progress">${meter(completed / tasks.length, 'c1', 'Progresso do projeto')}<small>${completed}/${tasks.length} concluídas</small></div>` : ''}
-          ${next && stage !== 'done' ? `<div class="pj-next"><small>Próxima tarefa</small><span>${esc(next.title)}</span><button class="btn sm ghost" data-action="task-done" data-id="${esc(next.id)}" aria-label="Concluir ${esc(next.title)}">${icon('check')} Concluir tarefa</button></div>` : ''}
-          <div class="pj-acts">${STAGES.slice(Math.max(0, index - 1), index + 2).filter(target => target !== stage).map(target => `
-            <button class="icon-btn sm" data-action="proj-move" data-id="${id}" data-v="${STAGES.indexOf(target) - index}" aria-label="Mover para ${esc(PROJECT_STAGES[target])}" title="${esc(PROJECT_STAGES[target])}">${icon(STAGES.indexOf(target) < index ? 'back' : 'fwd')}</button>`).join('')}</div>
+          <div class="pj-acts" role="group" aria-label="Mover projeto">${STAGES.filter(target => target !== stage).map(target => `
+            <button class="pj-move" data-action="proj-move" data-id="${id}" data-v="${STAGES.indexOf(target) - index}" aria-label="Mover para ${esc(PROJECT_STAGES[target])}" title="${esc(PROJECT_STAGES[target])}">${esc(PROJECT_STAGES[target])}</button>`).join('')}</div>
         </article>`;
       }).join('') || '<p class="small muted">Nenhum projeto nesta etapa.</p>'}
       ${addBtn('project', 'Adicionar projeto', { cls: 'sm ghost', preset: { status: stage } })}</div>
