@@ -567,7 +567,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .week-day-section h3 { margin: 0 0 .55rem; color: var(--ink); font: 800 .75rem/1.2 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
 .week-day-section p { margin: 0; color: var(--ink2); font-size: .9rem; }
 .week-progress-main { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; min-height: 74px; }
-.week-progress-main .ring { width: clamp(56px, 5.8vw, 86px); height: auto; aspect-ratio: 1; flex: none; }
+.week-progress-main .ring { width: clamp(60px, 6.15vw, 90px); height: auto; aspect-ratio: 1; flex: none; }
 .week-progress-main .ring b { color: var(--ink); font: 800 1.12rem/1 var(--sans); }
 .week-progress-main .r-bg, .week-progress-main .r-fg { stroke-width: 7; }
 .week-progress-main .r-bg { stroke: var(--week-pastel); }
@@ -578,10 +578,10 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .week-priorities, .week-blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .week-priorities button { display: flex; align-items: center; gap: .45rem; width: 100%; padding: .35rem .5rem; border-radius: 8px; background: var(--week-tint); color: var(--ink); text-align: left; overflow-wrap: anywhere; }
 .week-priorities .ic { width: .9rem; height: .9rem; flex: none; fill: currentColor; }
-.week-priority-toggle { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--hair); border-radius: 50%; color: var(--muted); cursor: pointer; }
+.week-priority-toggle { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 30px; height: 30px; flex: none; color: var(--muted); cursor: pointer; }
 .week-priority-toggle .ic { width: 17px; height: 17px; }
-.week-priority-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--t2) 45%, var(--surface)); }
-.week-priority-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.week-priority-toggle[aria-pressed="true"] { color: var(--accent); }
+.week-priority-toggle:hover { color: var(--accent-ink); }
 .week-priority-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .week-section-title { display: flex; justify-content: space-between; align-items: baseline; } .week-section-title small { color: var(--muted); }
 .week-tasks { display: flex; flex-direction: column; flex: 1; min-height: 8rem; }
