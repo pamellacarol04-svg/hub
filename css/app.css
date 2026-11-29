@@ -4,7 +4,7 @@
    hard offset shadow, pastel folder cards, pinstriped bands, pill buttons,
    sparkle labels and a big serif title with one word in italic colour.
    Gloock for hub titles, Yellowtail for script captions, Fraunces for other
-   headings, and Figtree for reading. Multiple soft, neutral and dark palettes.
+   headings, and Inter Tight for reading. Multiple soft, neutral and dark palettes.
    ===================================================================== */
 :root, [data-theme="powder"] {
   --paper: #FCF8F3; --surface: #FFFDF9; --surface2: #F5EFE7; --ink: #1F1C2C; --ink2: #4A4558; --muted: #6E6780; --edge: #1F1C2C; --hair: #E8E0D4; --grid: rgb(31 28 44 / .045);
@@ -155,7 +155,8 @@
 }
 :root {
   --bw: 1.5px; --r: 18px; --r-sm: 12px; --side: 276px;
-  --serif: "Fraunces", "Iowan Old Style", Georgia, serif; --sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Fraunces", "Iowan Old Style", Georgia, serif; --sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --heading-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --script: "Yellowtail", "Brush Script MT", cursive; --hand: "Fraunces", "Iowan Old Style", Georgia, serif; --clock: "Fraunces", Georgia, serif;
   --soft: 0 1px 2px rgb(0 0 0 / .05), 0 8px 24px -12px rgb(0 0 0 / .18); --tk: 1;
   color-scheme: light;
@@ -175,6 +176,8 @@ html { font-size: 16px; background: var(--paper); } html[data-text="0"] { font-s
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--paper); font: 400 .95rem/1.55 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+:where(h1, h2, h3, h4, h5, h6, .hh-lede) { --sans: var(--heading-sans); }
+:where(button, input, select, textarea) { font-family: var(--sans); }
 h1, h2, h3, h4 { margin: 0; line-height: 1.1; font-weight: 400; }
 h1, h2 { font-family: var(--serif); letter-spacing: .005em; color: var(--ink); }
 h2 { font-size: 1.7rem; line-height: 1; }
