@@ -173,11 +173,36 @@ function projectBoard(projects, open) {
 
 function projectTimeline(projects) {
   if (!projects.length) return emptyNote('Nenhum projeto cadastrado.');
-  return `<ol class="pj-timeline">${projects.map(project => `<li>
-    ${project.day ? `<time datetime="${esc(project.day)}">${esc(fmtLong(project.day))}</time>` : '<span class="muted">Sem prazo</span>'}
-    <button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button>
-    <span class="hilite hl-blue">${esc(PROJECT_STAGES[projectStage(project)])}</span>
-  </li>`).join('')}</ol>`;
+  const current = today();
+  const rows = sortBy(projects.map(project => {
+    const created = project.created_at?.slice(0, 10) || project.day || current;
+    const deadline = project.day;
+    const start = deadline && deadline < created ? deadline : created;
+    const end = deadline || (created > current ? created : current);
+    return { project, start, end, deadline };
+  }), row => row.start);
+  const first = `${monthKey(rows[0].start < current ? rows[0].start : current)}-01`;
+  const last = rows.reduce((latest, row) => row.end > latest ? row.end : latest, current);
+  const limit = addMonths(`${monthKey(last)}-01`, 2);
+  const span = daysBetween(first, limit);
+  const position = date => daysBetween(first, date) / span * 100;
+  const months = [];
+  for (let month = first; month < limit; month = addMonths(month, 1)) months.push(month);
+  const grid = months.map(month => `<i class="pj-month-line" style="left:${position(month)}%"></i>`).join('');
+  const todayLine = `<i class="pj-today-line" style="left:${position(current)}%"></i>`;
+  return `<div class="pj-timeline-scroll" tabindex="0" role="region" aria-label="Linha do tempo dos projetos">
+    <table class="pj-timeline" style="--timeline-width:${months.length * 4.5}rem">
+      <thead><tr><th scope="col">Projeto</th><th scope="col" class="pj-months"><span class="sr-only">Escala mensal</span>${months.map(month => `<span style="left:${position(month)}%">${esc(MONTHS[parseDay(month).getMonth()])}<small> ${month.slice(2, 4)}</small></span>`).join('')}</th></tr></thead>
+      <tbody>${rows.map(({ project, start, end, deadline }) => {
+        const stage = projectStage(project);
+        const progress = Math.round(C.projectPct(project) * 100);
+        return `<tr><th scope="row"><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button><small>${esc(fmtShort(start))} · ${deadline ? esc(fmtShort(deadline)) : 'Sem prazo'}</small></th>
+          <td class="pj-track">${grid}${todayLine}<span class="pj-span col-${stage}${deadline ? '' : ' no-deadline'}" style="left:${position(start)}%;width:${position(addDays(end, 1)) - position(start)}%">
+            <span class="sr-only">${esc(PROJECT_STAGES[stage])}, ${progress}% concluído</span><i aria-hidden="true" style="width:${progress}%"></i>
+          </span></td></tr>`;
+      }).join('')}</tbody>
+    </table></div>
+    <div class="pj-timeline-key">${STAGES.map(stage => `<span class="col-${stage}"><i></i>${esc(PROJECT_STAGES[stage])}</span>`).join('')}<span class="pj-key-today"><i></i>Hoje</span><span>O trecho mais escuro indica o progresso.</span></div>`;
 }
 
 function projectTaskList(projects) {
