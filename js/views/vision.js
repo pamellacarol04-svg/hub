@@ -2,7 +2,7 @@
 // manifestation log.  2 · Strategic Planning: the evergreen week (tasks fill in by date, overdue ones
 // roll forward), a weekly reset checklist, the 12-week year with an execution score, OKRs with key
 // results that add themselves up, and quarterly reviews that start with the quarter's numbers.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, moneyWhole, round2 } from '../core.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, moneyWhole, round2, sparkle } from '../core.js';
 import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORIES, blockColor, normalizeHexColor } from '../kinds.js';
 import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
@@ -78,6 +78,12 @@ ACTIONS['week-priority'] = async (button) => {
     rerender();
   } catch (e) { fail(e); }
 };
+ACTIONS['week-task-filter'] = (button) => {
+  const { day, v } = button.dataset;
+  S.ui.weekPending = { ...S.ui.weekPending, [day]: v === 'pending' };
+  rerender();
+  document.querySelector(`[data-action="week-task-filter"][data-day="${day}"][aria-pressed="true"]`)?.focus();
+};
 function tabWeek() {
   const wk = addDays(C.weekOf(), 4 * (S.ui.weekPage || 0)); const days = Array.from({ length: 4 }, (_, i) => addDays(wk, i)); const t = today(); const v = C.velocity(C.weekOf());
   const dayTasks = (d) => sortBy(C.tasks().filter(x => weekTaskDate(x) === d), x => (x.status === 'done' ? 9 : 0) + (C.PRIO[x.cat] ?? 1));
@@ -86,23 +92,33 @@ function tabWeek() {
   <p class="small muted evergreen">${icon('repeat')} Planejamento contínuo: esta página sempre acompanha sua semana atual. Tarefas abertas de dias anteriores avançam automaticamente.</p>
   <div class="wk-grid">${days.map(d => {
     const x = parseDay(d); const l = dayTasks(d); const open = l.filter(task => task.status !== 'done'); const done = l.filter(task => task.status === 'done');
-    const pending = open.length; const total = l.length; const pctDone = total ? Math.round(done.length / total * 100) : 0;
-    const dayTone = ['c5', 'c1', 'c2', 'c4', 'c3', 'c1', 'c2'][x.getDay()];
+    const total = l.length; const pctDone = total ? Math.round(done.length / total * 100) : 0;
+    const dayTone = ['#B980FA', '#C9E64D', '#FF9E70', '#F78CCC', '#7FCDA9', '#92BBF3', '#E6BA59'][x.getDay()];
     const headerColor = normalizeHexColor(D().weekDayHeaderColors?.[x.getDay()]);
     const blocks = dayBlocks(d); const priorities = l.filter(task => dget(task, 'weekPriority'));
-    const dailyTasks = l.filter(task => !dget(task, 'weekPriority'));
-    const dailyDone = dailyTasks.filter(task => task.status === 'done').length;
-    return `<section class="wk-day ${d === t ? 'today' : ''} ${d < t ? 'past' : ''}" style="--week-tone:var(--${dayTone});--week-header-color:${headerColor || `var(--${dayTone})`}">
-      <header class="week-day-head"><div><div class="week-day-heading"><b>${x.getDate()}</b><strong>${esc(DAYS_LONG[x.getDay()])}</strong></div><small class="week-day-date">${esc(fmtLong(d))}</small></div>${d === t ? '<span class="week-today">Hoje</span>' : ''}</header>
+    const pendingOnly = Boolean(S.ui.weekPending?.[d]);
+    const visibleTasks = pendingOnly ? open : l;
+    const weekday = DAYS_LONG[x.getDay()].replace(/-feira$/, '');
+    return `<section class="wk-day ${d === t ? 'today' : ''} ${d < t ? 'past' : ''}" style="--week-tone:${dayTone};--week-header-color:${headerColor || dayTone}">
+      <header class="week-day-head"><div class="week-day-heading">${sparkle()}<h2>${esc(weekday)}</h2></div><time datetime="${d}"${d === t ? ' aria-current="date" aria-label="Hoje: ' + esc(fmtShort(d)) + '"' : ''}>${esc(fmtShort(d))}</time></header>
+      <div class="week-day-date" aria-hidden="true"><b>${x.getDate()}</b><span>${esc(MONTHS[x.getMonth()])} ${x.getFullYear()}</span></div>
       <section class="week-day-section week-progress">
         <h3>Progresso diário</h3>
-        <div class="week-progress-main">${ring(pctDone / 100, { tone: dayTone, radius: 38.63793, text: `${pctDone}%`, label: `Progresso diário: ${pctDone}%` })}<dl><div class="week-stat-done"><dt>Concluídas</dt><dd>${done.length}</dd></div><div class="week-stat-pending"><dt>Pendentes</dt><dd>${pending}</dd></div><div class="week-stat-total"><dt>Total</dt><dd>${total}</dd></div></dl></div>
+        <div class="week-progress-main">
+          ${ring(pctDone / 100, { radius: 27, text: `${pctDone}%`, label: `Progresso diário: ${pctDone}%` })}
+          <div><p>${total ? `${done.length} de ${total} ${total === 1 ? 'concluída' : 'concluídas'}` : 'Sem tarefas'}</p>
+            ${total ? `<div class="week-task-filters" role="group" aria-label="Filtrar tarefas de ${esc(fmtShort(d))}">
+              <button type="button" data-action="week-task-filter" data-day="${d}" data-v="all" aria-pressed="${!pendingOnly}">Todas</button>
+              <button type="button" data-action="week-task-filter" data-day="${d}" data-v="pending" aria-pressed="${pendingOnly}">Pendentes</button>
+            </div>` : ''}
+          </div>
+        </div>
       </section>
-      <section class="week-day-section"><h3>Prioridades</h3>${priorities.length ? `<ul class="tasks week-priorities">${priorities.map(task => taskRow(task, { weekPriority: true })).join('')}</ul>` : '<p>Nenhuma prioridade.</p>'}</section>
-      <section class="week-day-section week-tasks"><div class="week-section-title"><h3>Tarefas do dia</h3><small>${dailyDone}/${dailyTasks.length}</small></div>${dailyTasks.length ? `<ul class="tasks">${dailyTasks.map(task => taskRow(task, { weekPriority: true })).join('')}</ul>` : '<p>Nenhuma tarefa.</p>'}
+      <section class="week-day-section"><h3>Prioridades</h3>${priorities.length ? `<ul class="tasks week-priorities">${priorities.map(task => `<li><button class="link-plain" data-action="edit" data-id="${esc(task.id)}">${icon('star')}${esc(task.title)}</button></li>`).join('')}</ul>` : '<p>Nenhuma prioridade.</p>'}</section>
+      <section class="week-day-section week-tasks"><div class="week-section-title"><h3>Tarefas do dia</h3><small>${done.length}/${total}</small></div>${visibleTasks.length ? `<ul class="tasks">${visibleTasks.map(task => taskRow(task, { weekPriority: true })).join('')}</ul>` : `<p>${pendingOnly && total ? 'Nenhuma tarefa pendente.' : 'Nenhuma tarefa.'}</p>`}
         <form class="week-task-form" data-form="week-task" data-day="${d}" autocomplete="off"><label class="sr-only" for="week-task-${d}">Adicionar tarefa</label><input class="input" id="week-task-${d}" name="task" maxlength="300" placeholder="Adicionar tarefa..."><button class="btn square" aria-label="Adicionar tarefa">${icon('plus')}</button></form>
       </section>
-      <section class="week-day-section week-agenda"><h3>Agenda</h3>${blocks.length ? `<ul class="week-blocks">${blocks.map(block => { const color = blockColor(block); const start = dget(block, 'start'); const end = dget(block, 'end'); const time = start || end ? `${start ? hhmm(start) : '—'}–${end ? hhmm(end) : '—'}` : 'Horário flexível'; const category = PLAN_CATEGORIES[dget(block, 'category')] || 'Sem categoria'; return `<li ${color ? `style="--block-color:${color}"` : ''}><div class="week-block-meta"><span class="week-block-time">${esc(time)}</span><span class="week-block-category">${esc(category)}</span></div><button class="link-plain" data-action="edit" data-id="${esc(block.id)}">${esc(block.title)}</button></li>`; }).join('')}</ul>` : '<p>Nenhum compromisso.</p>'}<button type="button" class="week-event" data-action="add" data-kind="block" data-preset="${esc(JSON.stringify({ day: d, cat: 'sky', data: { start: '09:00', end: '10:00' } }))}">${icon('plus')}<span>Adicionar à agenda</span></button></section>
+      <section class="week-day-section week-agenda"><h3>Agenda</h3>${blocks.length ? `<ul class="week-blocks">${blocks.map(block => { const color = blockColor(block); const start = dget(block, 'start'); const end = dget(block, 'end'); const time = start || end ? `${start ? hhmm(start) : '—'}–${end ? hhmm(end) : '—'}` : 'Horário flexível'; const category = PLAN_CATEGORIES[dget(block, 'category')] || 'Sem categoria'; return `<li ${color ? `style="--block-color:${color}"` : ''}><span class="week-block-time" title="${esc(category)}">${esc(time)}</span><button class="link-plain" data-action="edit" data-id="${esc(block.id)}">${esc(block.title)}</button></li>`; }).join('')}</ul>` : '<p>Nenhum compromisso.</p>'}<button type="button" class="week-event" data-action="add" data-kind="block" data-preset="${esc(JSON.stringify({ day: d, cat: 'sky', data: { start: '09:00', end: '10:00' } }))}">${icon('plus')}<span>Adicionar à agenda</span></button></section>
     </section>`;
   }).join('')}</div>`;
 }
