@@ -695,6 +695,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-meta time { border: 1px solid #000; }
 .pj-progress { display: grid; gap: .35rem; }
 .pj-card .pj-progress .meter { height: 10px; border: 1px solid #000; }
+.pj-col .pj-card .pj-progress .meter > i { background: var(--pj-tone); }
 .pj-step-summary { margin: 0; color: #000; font-size: 15px; overflow-wrap: anywhere; }
 .pj-next-action { justify-self: start; white-space: normal; text-align: left; }
 .pj-card button.btn.pj-next-action,
