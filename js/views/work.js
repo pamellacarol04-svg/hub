@@ -195,14 +195,15 @@ function projectTimeline(projects) {
       <thead><tr><th scope="col">Projeto</th><th scope="col" class="pj-months"><span class="sr-only">Escala mensal</span>${months.map(month => `<span style="left:${position(month)}%">${esc(MONTHS[parseDay(month).getMonth()])}<small> ${month.slice(2, 4)}</small></span>`).join('')}</th></tr></thead>
       <tbody>${rows.map(({ project, start, end, deadline }) => {
         const stage = projectStage(project);
+        const color = normalizeHexColor(dget(project, 'timelineColor'));
         const progress = Math.round(C.projectPct(project) * 100);
-        return `<tr><th scope="row"><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button><small>${esc(fmtShort(start))} · ${deadline ? esc(fmtShort(deadline)) : 'Sem prazo'}</small></th>
-          <td class="pj-track">${grid}${todayLine}<span class="pj-span col-${stage}${deadline ? '' : ' no-deadline'}" style="left:${position(start)}%;width:${position(addDays(end, 1)) - position(start)}%">
+        return `<tr><th scope="row"><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button><small>${esc(fmtShort(start))} · ${deadline ? esc(fmtShort(deadline)) : 'Sem prazo'}</small><small>${esc(PROJECT_STAGES[stage])} · ${progress}% concluído</small></th>
+          <td class="pj-track">${grid}${todayLine}<span class="pj-span col-${stage}${deadline ? '' : ' no-deadline'}" style="left:${position(start)}%;width:${position(addDays(end, 1)) - position(start)}%${color ? `;--pj-tone:${color}` : ''}">
             <span class="sr-only">${esc(PROJECT_STAGES[stage])}, ${progress}% concluído</span><i aria-hidden="true" style="width:${progress}%"></i>
           </span></td></tr>`;
       }).join('')}</tbody>
     </table></div>
-    <div class="pj-timeline-key">${STAGES.map(stage => `<span class="col-${stage}"><i></i>${esc(PROJECT_STAGES[stage])}</span>`).join('')}<span class="pj-key-today"><i></i>Hoje</span><span>O trecho mais escuro indica o progresso.</span></div>`;
+    <div class="pj-timeline-key"><span class="pj-key-today"><i></i>Hoje</span><span class="pj-key-progress"><i></i>Trecho listrado: concluído</span></div>`;
 }
 
 function projectTaskList(projects) {
