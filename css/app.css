@@ -741,6 +741,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .proj-detail .btn,
 .proj-detail .m-add { font-family: "Inter Tight", var(--sans); }
 .proj-detail > .two-col > div > h3 { font-family: "DM Serif Display", var(--serif); font-size: 20px; font-weight: 400; }
+.proj-detail > .two-col > div > h3 > small { font-size: 16px; }
 .proj-detail > p.small,
 .proj-detail .task-t > .link-plain { font-size: 15px; }
 .proj-detail .task-t > small { font-size: 12.5px; color: #000; }
