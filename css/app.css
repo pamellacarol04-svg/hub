@@ -1917,32 +1917,37 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
 }
 .with-side .ftabs {
   align-items: flex-end;
+  isolation: isolate;
   gap: 0;
   margin: 0 0 1rem;
-  padding: 3px .5rem 0;
-  border-bottom: 1px solid var(--edge);
+  padding: 4px .5rem 0;
+  border-bottom: 0;
+  background: linear-gradient(var(--edge), var(--edge)) bottom / 100% 1px no-repeat;
 }
 .with-side .ftab {
   height: 32px;
   margin: 0;
-  padding: 0 .85rem;
+  padding: 0 .95rem;
   border: 1px solid var(--edge);
-  border-bottom: 0;
   border-radius: 12px 12px 0 0;
   color: var(--ink);
   font-weight: 700;
+  transition: transform 150ms ease;
 }
-.with-side .ftab + .ftab { margin-left: -1px; }
+.with-side .ftab + .ftab { margin-left: -6px; }
 .with-side .ftab .ic { width: 14px; height: 14px; flex: none; }
-.with-side .ftab:focus-visible { z-index: 2; outline-offset: -3px; }
+.with-side .ftab:focus-visible { z-index: 1; outline-offset: -3px; }
 .with-side .ftab:nth-child(3n + 1) { background: #FFE6F1; }
 .with-side .ftab:nth-child(3n + 2) { background: #FFFCCF; }
 .with-side .ftab:nth-child(3n) { background: #E3E6FC; }
-.with-side .ftab:not([aria-current="page"]):hover { filter: saturate(1.5); }
 .with-side .ftab[aria-current="page"] {
-  z-index: 1;
-  height: 35px;
+  z-index: 2;
+  border-bottom-color: transparent;
   background: #FF8FC6;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .with-side .ftab:hover { transform: translateY(-3px); }
+  .with-side .ftab:hover:not([aria-current="page"]) { z-index: 1; }
 }
 .with-side main.hub .card:nth-child(5n + 1) { --panel-chrome: var(--reference-pink); }
 .with-side main.hub .card:nth-child(5n + 2) { --panel-chrome: var(--reference-lilac); }
