@@ -2218,3 +2218,27 @@ button.btn.sm.ghost,
 button.btn.sm.ghost:hover { border-color: var(--edge); }
 a.btn.sm.ghost,
 a.btn.sm.ghost:hover { border-color: var(--edge); }
+
+/* Task editor follows the HUB panel style. */
+dialog#modal:has(> form[data-form="item"][data-kind="task"]) {
+  --task-modal-pink: var(--reference-pink, #FF8FC6);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--task-modal-pink);
+}
+dialog#modal > form[data-form="item"][data-kind="task"] > .modal-head {
+  padding: .65rem 1.2rem;
+  border-bottom: 1px solid var(--edge);
+  background: var(--task-modal-pink);
+}
+dialog#modal > form[data-form="item"][data-kind="task"] > .modal-head h2 {
+  font: 400 1.75rem/1.15 "Gloock", var(--serif);
+  color: var(--ink);
+}
+dialog#modal > form[data-form="item"][data-kind="task"] .modal-body .input {
+  border-color: var(--edge);
+}
+dialog#modal > form[data-form="item"][data-kind="task"] > .modal-foot {
+  border-top: 1px solid var(--edge);
+}
