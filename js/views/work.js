@@ -158,6 +158,7 @@ function projectBoard(projects, open) {
         const client = dget(project, 'client');
         const energy = PROJECT_ENERGY[dget(project, 'energy')];
         return `<article class="pj-card ${open?.id === project.id ? 'sel' : ''}" data-id="${id}">
+          ${photo ? `<span class="pj-ph">${img(photo, { ratio: false, alt: '' })}</span>` : ''}
           <div class="pj-card-title"><h4><button class="link-plain" data-action="proj-open" data-id="${id}" aria-expanded="${open?.id === project.id}">${esc(project.title)}</button></h4><span class="grip" aria-hidden="true">${icon('dotsSix')}</span></div>
           ${energy || client || project.day ? `<div class="pj-meta">${energy ? `<span>Energia ${esc(energy.toLowerCase())}</span>` : ''}${project.day ? `<time datetime="${esc(project.day)}" title="Prazo">${esc(fmtShort(project.day))}</time>` : ''}${client ? `<span class="pj-client">${esc(client)}</span>` : ''}</div>` : ''}
           ${tasks.length ? `<div class="pj-progress">
@@ -165,7 +166,6 @@ function projectBoard(projects, open) {
             <p class="pj-step-summary"><b>${completed}/${tasks.length}</b> concluídas${next && stage !== 'done' ? ` <span>· Próxima: ${esc(next.title)}</span>` : ''}</p>
             ${next && stage !== 'done' ? `<button class="btn sm ghost pj-next-action" data-action="task-done" data-id="${esc(next.id)}" aria-label="Concluir ${esc(next.title)}">${icon('check')} Concluir próxima tarefa</button>` : ''}
           </div>` : ''}
-          ${photo ? `<span class="pj-ph">${img(photo, { ratio: false, alt: '' })}</span>` : ''}
           <div class="pj-acts" role="group" aria-label="Mover projeto">${STAGES.filter(target => target !== stage).map(target => `
             <button class="pj-move" data-action="proj-move" data-id="${id}" data-v="${STAGES.indexOf(target) - index}" aria-label="Mover para ${esc(PROJECT_STAGES[target])}" title="${esc(PROJECT_STAGES[target])}">${esc(PROJECT_STAGES[target])}</button>`).join('')}</div>
         </article>`;
