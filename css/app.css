@@ -2276,11 +2276,11 @@ main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Ti
 .mc-day[aria-current="date"] > b { border-radius: 50%; background: var(--t2); color: var(--on); }
 .mc-entry { display: block; width: 100%; padding: 1px 4px; border-inline-start: 2px solid var(--mc-color); border-radius: 4px; background: color-mix(in srgb, var(--mc-color) 42%, var(--surface)); color: var(--ink); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mc-entry.done { text-decoration: line-through; }
-.mc-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.2rem; align-items: start; }
+.mc-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.2rem; align-items: start; }
 .mc-add { margin-top: .6rem; }
 .mc-event { display: grid; padding: .35rem .5rem; border-inline-start: 3px solid var(--mc-color); }
 .mc-event small, .mc-upcoming small { color: var(--muted); }
 .mc-upcoming { list-style: none; margin: 0; padding: 0; }
 .mc-upcoming li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; padding: .28rem 0; }
 .mc-upcoming time { min-width: 3rem; font-weight: 700; }
-@media (max-width: 680px) { .mc-details { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .mc-details { grid-template-columns: 1fr; } }
