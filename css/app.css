@@ -680,7 +680,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-card .pj-next-action,
 .pj-card .pj-move {
   font-family: "Inter Tight", var(--sans);
-  font-weight: 250;
+  font-weight: 400;
 }
 .pj-card.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pj-card-title { display: flex; align-items: start; justify-content: space-between; gap: .4rem; }
