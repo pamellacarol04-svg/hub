@@ -253,6 +253,11 @@ function tabMonthCalendar() {
 
 function tabWeek() {
   const wk = addDays(C.weekOf(), 4 * (S.ui.weekPage || 0)); const days = Array.from({ length: 4 }, (_, i) => addDays(wk, i)); const t = today(); const v = C.velocity(C.weekOf());
+  const weekdayPalettes = {
+    1: ['#C9E64D', '#D3E647'],
+    2: ['#FF9E70', '#FF9E62'],
+    3: ['#F78CCC', '#FF88E8'],
+  };
   const dayTasks = (d) => sortBy(C.tasks().filter(x => weekTaskDate(x) === d), x => (x.status === 'done' ? 9 : 0) + (C.PRIO[x.cat] ?? 1));
   const dayBlocks = (d) => sortBy(items('block').filter(x => x.day === d), x => dget(x, 'start') || '');
   return `<div class="wk-bar"><button class="icon-btn" data-action="week-page-nav" data-v="-1" aria-label="Quatro dias anteriores">${icon('back')}</button><b>${esc(fmtShort(wk))} – ${esc(fmtShort(addDays(wk, 3)))}</b><span class="hilite hl-blue">4 dias · Semana ${C.isoWeek(wk)}</span><button class="icon-btn" data-action="week-page-nav" data-v="1" aria-label="Próximos quatro dias">${icon('fwd')}</button>${S.ui.weekPage ? `<button class="btn sm ghost" data-action="week-page-nav" data-v="0">Esta semana</button>` : ''}<span class="right small muted">${v.done} de ${plural(v.total, 'tarefa')} concluídas · ${Math.round(v.pct * 100)}%</span></div>
@@ -260,15 +265,17 @@ function tabWeek() {
   <div class="wk-grid">${days.map(d => {
     const x = parseDay(d); const l = dayTasks(d); const done = l.filter(task => task.status === 'done');
     const total = l.length; const pctDone = total ? Math.round(done.length / total * 100) : 0;
-    const dayTone = ['#B980FA', '#C9E64D', '#FF9E70', '#F78CCC', '#7FCDA9', '#92BBF3', '#E6BA59'][x.getDay()];
+    const weekdayPalette = weekdayPalettes[x.getDay()];
+    const dayTone = weekdayPalette?.[0] || ['#B980FA', '#C9E64D', '#FF9E70', '#F78CCC', '#7FCDA9', '#92BBF3', '#E6BA59'][x.getDay()];
     const headerColor = normalizeHexColor(D().weekDayHeaderColors?.[x.getDay()]);
+    const defaultHeaderColor = weekdayPalette?.[1] || dayTone;
     const blocks = dayBlocks(d); const priorities = l.filter(task => dget(task, 'weekPriority'));
     const pendingOnly = Boolean(S.ui.weekPending?.[d]);
     const dailyTasks = l.filter(task => !dget(task, 'weekPriority'));
     const dailyDone = dailyTasks.filter(task => task.status === 'done').length;
     const visibleTasks = pendingOnly ? dailyTasks.filter(task => task.status !== 'done') : dailyTasks;
     const weekday = DAYS_LONG[x.getDay()].replace(/-feira$/, '');
-    return `<section class="wk-day ${d === t ? 'today' : ''} ${d < t ? 'past' : ''}" style="--week-tone:${dayTone};--week-header-color:${headerColor || dayTone}">
+    return `<section class="wk-day ${d === t ? 'today' : ''} ${d < t ? 'past' : ''}" style="--week-tone:${dayTone};--week-header-color:${headerColor || defaultHeaderColor}">
       <header class="week-day-head"><div class="week-day-heading">${sparkle()}<h2>${esc(weekday)}</h2></div><time datetime="${d}"${d === t ? ' aria-current="date" aria-label="Hoje: ' + esc(fmtShort(d)) + '"' : ''}>${esc(fmtShort(d))}</time></header>
       <div class="week-day-date" aria-hidden="true"><b>${x.getDate()}</b><span>${esc(MONTHS[x.getMonth()])} ${x.getFullYear()}</span></div>
       <section class="week-day-section week-progress">

@@ -221,7 +221,7 @@ ACTIONS['home-refresh'] = () => window.location.reload();
 
 function greetRow() {
   const name = firstName(); const t = today(); const d = parseDay(t);
-  return `<div class="greet"><div><span class="label">${esc(DAYS_LONG[d.getDay()])}, ${d.getDate()} de ${esc(MONTHS_LONG[d.getMonth()])} de ${d.getFullYear()}</span><h1 class="greet-h"><span>${esc(C.greeting())}${name ? ',' : ''}<svg class="greet-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>${name ? `<em class="marca-texto">${esc(name)}.</em>` : ''}</h1><p class="greet-quote">A goal without a plan is just a wish</p><button type="button" class="btn sm" data-action="home-refresh">${icon('repeat')} Atualizar</button></div>
+  return `<div class="greet"><div><span class="label">${esc(DAYS_LONG[d.getDay()])}, ${d.getDate()} de ${esc(MONTHS_LONG[d.getMonth()])} de ${d.getFullYear()}</span><h1 class="greet-h"><span>${esc(C.greeting())}${name ? ',' : ''}<svg class="greet-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>${name ? `<em class="marca-texto">${esc(name)}.</em>` : ''}</h1><p class="greet-quote">A goal without a plan is just a wish</p></div>
   </div>`;
 }
 

@@ -46,6 +46,7 @@ function header(cur) {
     <a class="tb-brand" href="#/home" aria-label="Início">${mark()}</a>
     <nav class="crumbs" aria-label="Navegação">${cur !== 'home' ? `<a class="cr-home" href="#/home">${icon('house')}<span>Início</span></a><span class="cr-sep">/</span><span class="cr-here">${esc(pageLabel(cur))}</span>` : `<span class="cr-here">${icon('house')}Início</span>`}</nav>
     <div class="tb-tools">
+      ${cur === 'home' ? `<button type="button" class="btn sm topbar-refresh" data-action="home-refresh">${icon('repeat')} Atualizar</button>` : ''}
       <div class="search"><label class="sr-only" for="q">Pesquisar no HUB</label>${icon('search')}<input id="q" data-bind="search" placeholder="Pesquisar" autocomplete="off" value="${esc(S.ui.q || '')}"><div class="search-res" id="search-res" role="listbox" aria-label="Resultados da pesquisa"></div></div>
       <button class="tb-btn" data-action="quick" data-v="note" aria-label="Captura rápida" title="Captura rápida (N)">${icon('plus')}</button>
       <a class="tb-btn" href="#/settings" aria-label="Configurações" ${cur === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}</a>

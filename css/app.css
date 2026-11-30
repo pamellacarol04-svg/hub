@@ -451,6 +451,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .task-t { flex: 1; min-width: 0; display: grid; font-size: .9rem; } .task-t small { color: var(--muted); display: flex; gap: .3rem; align-items: center; font-size: .74rem; } .task-t small .ic { width: 12px; height: 12px; color: var(--c2); }
 .prio { font: 800 .8rem var(--sans); color: var(--c2); }
 .tasks.top { counter-reset: t; } .tasks.top .task::before { counter-increment: t; content: counter(t); font: italic 500 1.6rem/.8 var(--hand); color: var(--accent); width: 1rem; }
+.tasks.top .task.pr-med::before { color: #FF8FC6; }
 .habits { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .hab { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: .5rem; width: 100%; padding: .34rem .5rem; border-radius: 3px; border: 1px solid var(--hair); font-size: .84rem; background: var(--card); }
 .hab .ic { color: var(--muted); } .hab span { flex: 1; } .hab small { color: var(--muted); font-size: .72rem; }
@@ -1548,7 +1549,7 @@ label.home-vb-tool { margin: 0; }
 .home-vb-canvas.home-vb-layout-scattered, .home-vb-canvas.home-vb-layout-neat, .home-vb-canvas.home-vb-layout-compact { border: 1px solid #1C1A1F; border-radius: 27px; }
 .home-vb-preview:not(.is-locked) .home-vb-canvas.home-vb-layout-scattered { border-top: 0; border-radius: 0 0 27px 27px; }
 .home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-scattered, .home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-neat, .home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-compact { flex: 1 1 auto; width: 100%; margin: 0; }
-.home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-scattered { flex: 0 0 360px; height: 360px; }
+.home-vb-preview:not(.home-vb-present) .home-vb-canvas.home-vb-layout-scattered { flex: 0 0 300px; height: 300px; }
 .home-vb-canvas.home-vb-background-paper { background-color: var(--surface); background-image: radial-gradient(var(--grid) .7px, transparent .7px); }
 .home-vb-canvas.home-vb-background-grid { background-color: var(--surface); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 18px 18px; }
 .home-vb-canvas.home-vb-background-blush { background-color: color-mix(in srgb, var(--t2) 28%, var(--surface)); background-image: radial-gradient(color-mix(in srgb, var(--t2) 36%, transparent) 1px, transparent 1px); background-size: 20px 20px; }
@@ -1960,6 +1961,8 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
 }
 .with-side .btn.sm,
 .with-side .btn.sm:hover { background: #FF8FC6; }
+.topbar .topbar-refresh,
+.topbar .topbar-refresh:hover { background: #FF8FC6; }
 .with-side .btn.sm.solid,
 .with-side .btn.sm.solid:hover { background: #FF8FC6; }
 .with-side .home-acts .btn.sm,
