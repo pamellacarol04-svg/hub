@@ -2331,10 +2331,11 @@ main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Ti
   grid-template-columns: 32px minmax(0, 1fr);
   padding: .55rem;
   gap: .4rem .55rem;
-  border: 1px solid var(--hair);
+  border: 1.5px solid #000;
   border-radius: 10px;
-  background: var(--surface2);
+  background: #FCF8F3;
 }
+.mc-selected-list .mc-row-icon { border-width: 1.7px; }
 .mc-selected-list .mc-row-action, .mc-selected-list .mc-autopay { grid-column: 2; justify-self: end; }
 .mc-selected-list .mc-selected-edit { grid-column: 1; grid-row: 2; }
 .mc-selected-list .mc-kind-task > .btn.sm.mc-row-action {
