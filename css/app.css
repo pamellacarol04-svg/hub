@@ -2309,6 +2309,7 @@ main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Ti
   color: var(--on);
 }
 .mc-row-icon .ic { width: 15px; height: 15px; }
+.mc-details .mc-agenda-list .mc-row-icon { border-width: 1.5px; }
 .mc-kind-block .mc-row-icon { background: var(--t3); }
 .mc-kind-bill .mc-row-icon, .mc-autopay { background: var(--t4); color: var(--on); }
 .mc-row-copy { min-width: 0; }
