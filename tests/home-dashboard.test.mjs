@@ -16,10 +16,9 @@ const { HUBS } = await import('../js/hubs.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
 
-test('home dashboard no longer renders the habit heatmap card', () => {
+test('home dashboard omits the lower metrics and summary section', () => {
   const html = VIEWS_HOME.home({}, HUBS);
-  assert.doesNotMatch(html, /m-heat|Mapa de <em>hábitos<\/em>/);
-  assert.match(html, /Tendência de <em>humor<\/em>/);
+  assert.doesNotMatch(html, /class="home-grid low"|class="metrics"|Os <em>Números<\/em>|Resumo de <em>Hoje<\/em>/);
 });
 
 test('home dashboard omits the hub tiles section', () => {
@@ -35,7 +34,7 @@ test('home dashboard omits the upcoming events card', () => {
 test('home dashboard omits the task velocity card', () => {
   const html = VIEWS_HOME.home({});
   assert.doesNotMatch(html, /m-vel|Velocidade das <em>tarefas<\/em>/);
-  assert.match(html, /m-mood/);
+  assert.doesNotMatch(html, /m-mood/);
 });
 
 test('home dashboard removes the selected header labels and planner shortcut', () => {

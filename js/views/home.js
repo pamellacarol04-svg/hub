@@ -232,8 +232,7 @@ function viewHome(r) {
     <div class="home-grid">
       <div class="hg-main">${focus()}${plannerCards()}${inbox()}</div>
       <aside class="hg-right">${agendaClock()}${moneyCard()}${calWidget()}</aside>
-    </div>
-    <div class="home-grid low"><div class="hg-main">${metrics()}</div><aside class="hg-right">${summary()}</aside></div>`;
+    </div>`;
 }
 export const VIEWS_HOME = { home: viewHome };
 
