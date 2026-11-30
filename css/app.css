@@ -1749,7 +1749,7 @@ body.home-vb-presenting { overflow: hidden; }
 .hg-main .metric-grid .m-money,
 .hg-main .metric-grid .m-mood { grid-column: 1 / -1; }
 .caps li { grid-template-columns: auto 1fr auto; align-items: center; border: var(--bw) solid var(--hair); border-radius: 12px; box-shadow: none; background: var(--surface); }
-.cap-form .input { border-color: var(--hair); }
+.cap-form .input { border-color: #000; }
 .caps .cap-sort { grid-column: 3; opacity: .6; transition: opacity .15s; } .caps li:hover .cap-sort, .caps li:focus-within .cap-sort { opacity: 1; }
 .cap-form .btn.solid { flex: 0 0 40px; border-radius: 50%; width: 40px; height: 40px; padding: 0; }
 .cap-k { border-radius: 50%; border: var(--bw) solid var(--edge); background: #ECFFA0; color: var(--on); }
