@@ -121,6 +121,48 @@ function calendarCharges(accounts, start, end) {
   });
 }
 
+const chargesBeingSaved = new Set();
+ACTIONS['month-calendar-paid'] = async button => {
+  const { id, v: day } = button.dataset;
+  const bill = byId(id);
+  if (bill?.kind !== 'sub' || chargesBeingSaved.has(id) || dget(bill, 'autopay') ||
+      !calendarCharges([bill], day, day).length) return;
+  chargesBeingSaved.add(id);
+  button.disabled = true;
+  try {
+    const dates = new Set(dget(bill, 'calendarPaidDates') || []);
+    if (dates.has(day)) dates.delete(day); else dates.add(day);
+    await patch(bill, { data: { calendarPaidDates: [...dates] } });
+    rerender();
+  } catch (error) {
+    fail(error);
+  } finally {
+    chargesBeingSaved.delete(id);
+    button.disabled = false;
+  }
+};
+
+function calendarUpcomingRow({ item, day, kind }) {
+  const paid = kind === 'bill' && (dget(item, 'calendarPaidDates') || []).includes(day);
+  const auto = kind === 'bill' && dget(item, 'autopay');
+  const type = kind === 'bill' ? moneyWhole(item.amount) : kind === 'task' ? 'Tarefa' : 'Compromisso';
+  const glyph = kind === 'bill' ? 'wallet' : kind === 'task' ? 'listChecks' : 'calendar';
+  const time = kind === 'block' && dget(item, 'start');
+  const action = auto
+    ? '<span class="mc-autopay">Automático</span>'
+    : kind === 'bill'
+      ? `<button class="btn sm ghost mc-row-action" data-action="month-calendar-paid" data-id="${esc(item.id)}" data-v="${day}" aria-pressed="${paid}" aria-label="${paid ? 'Desmarcar pagamento de' : 'Marcar como paga:'} ${esc(item.title)}, ${esc(fmtShort(day))}">${paid ? 'Paga' : 'Marcar paga'}</button>`
+      : kind === 'task'
+        ? `<button class="btn sm ghost mc-row-action" data-action="task-done" data-id="${esc(item.id)}" aria-label="Concluir ${esc(item.title)}">${icon('check')} Concluir</button>`
+        : `<button class="btn sm ghost mc-row-action" data-action="edit" data-id="${esc(item.id)}" aria-label="Editar ${esc(item.title)}">${icon('edit')} Editar</button>`;
+  return `<li class="mc-upcoming-row mc-kind-${kind}">
+    <span class="mc-row-icon" aria-hidden="true">${icon(glyph)}</span>
+    <div class="mc-row-copy"><button class="link-plain" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button>
+      <small><time datetime="${day}">${esc(fmtShort(day))}</time> · ${time ? `${esc(hhmm(time))} · ` : ''}${esc(type)}</small>
+    </div>${action}
+  </li>`;
+}
+
 function tabMonthCalendar() {
   const now = today();
   const first = calendarMonth();
@@ -177,7 +219,7 @@ function tabMonthCalendar() {
       ${card(esc(fmtLong(selected)), `<ul class="tasks">${(byDay.get(selected) || []).map(eventRow).join('') || '<li class="small muted">Nenhum item para este dia.</li>'}</ul><div class="inline mc-add">${addBtn('task', 'Tarefa', { cls: 'sm', preset: { day: selected, data: { fixedDate: true } } })}${addBtn('block', 'Compromisso', { cls: 'sm', preset: { day: selected } })}${addBill}</div>`)}
     </div></div>
     <div class="mc-details">
-      ${card('Próximos 14 dias', agenda.length ? `<ul class="mc-upcoming">${agenda.map(({ item, day, kind }) => `<li><time datetime="${day}">${esc(fmtShort(day))}</time><button class="link-plain" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button><small>${kind === 'task' ? 'Tarefa' : kind === 'bill' ? esc(moneyWhole(item.amount)) : 'Compromisso'}</small></li>`).join('')}</ul>` : '<p class="small muted">Nenhum item nos próximos 14 dias.</p>')}
+      ${card('Próximos 14 dias', agenda.length ? `<ul class="mc-upcoming mc-agenda-list">${agenda.map(calendarUpcomingRow).join('')}</ul>` : '<p class="small muted">Nenhum item nos próximos 14 dias.</p>')}
       ${card('Contas recorrentes', `<ul class="mc-upcoming">${accounts.map(item => `<li><button class="link-plain" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button><small>${esc(SUB_CYCLES[item.cat] || 'Mensal')} · ${esc(moneyWhole(item.amount))}${C.subActive(item) ? '' : ' · Inativa'}</small></li>`).join('') || '<li class="small muted">Nenhuma conta recorrente cadastrada.</li>'}</ul><div class="mc-add">${addBill}</div>`)}
     </div>
   </section>`;
