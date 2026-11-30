@@ -2,8 +2,8 @@
 // manifestation log.  2 · Strategic Planning: the evergreen week (tasks fill in by date, overdue ones
 // roll forward), a weekly reset checklist, the 12-week year with an execution score, OKRs with key
 // results that add themselves up, and quarterly reviews that start with the quarter's numbers.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, moneyWhole, round2, sparkle } from '../core.js';
-import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORIES, blockColor, normalizeHexColor } from '../kinds.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, money, moneyWhole, round2, sparkle, weekStart, MONTHS_LONG } from '../core.js';
+import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORIES, SUB_CYCLES, blockColor, normalizeHexColor } from '../kinds.js';
 import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
@@ -57,7 +57,7 @@ function viewVision(r) {
 // =====================================================================
 // 2 · Strategic Planning
 // =====================================================================
-const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['quarter', 'Trimestral'], ['year', 'Anual'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs'], ['review', 'Revisão trimestral']];
+const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['quarter', 'Trimestral'], ['year', 'Anual'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs'], ['review', 'Revisão trimestral']];
 ACTIONS['wk-nav'] = (b) => { S.ui.wk = b.dataset.v === '0' ? 0 : (S.ui.wk || 0) + Number(b.dataset.v); rerender(); };
 ACTIONS['week-page-nav'] = (b) => { S.ui.weekPage = b.dataset.v === '0' ? 0 : (S.ui.weekPage || 0) + Number(b.dataset.v); rerender(); };
 FORMS['week-task'] = async (form) => {
@@ -84,6 +84,171 @@ ACTIONS['week-task-filter'] = (button) => {
   rerender();
   document.querySelector(`[data-action="week-task-filter"][data-day="${day}"][aria-pressed="true"]`)?.focus();
 };
+const calendarMonth = () => (S.ui.calendarMonth || today()).slice(0, 7) + '-01';
+
+ACTIONS['month-calendar-nav'] = button => {
+  const step = Number(button.dataset.v);
+  S.ui.calendarMonth = step ? addMonths(calendarMonth(), step) : today();
+  S.ui.calendarDay = step ? S.ui.calendarMonth : today();
+  rerender();
+};
+ACTIONS['month-calendar-day'] = button => { S.ui.calendarDay = button.dataset.v; rerender(); };
+ACTIONS['month-calendar-filter'] = button => { S.ui.calendarFilter = button.dataset.v; rerender(); };
+BINDS['month-calendar-jump'] = (input, type) => {
+  if (type !== 'change') return;
+  const form = input.closest('.mc-jump');
+  S.ui.calendarMonth = `${form.querySelector('[name="year"]').value}-${form.querySelector('[name="month"]').value}-01`;
+  S.ui.calendarDay = S.ui.calendarMonth;
+  rerender();
+};
+
+function calendarCharges(accounts, start, end) {
+  return accounts.flatMap(item => {
+    if (!item.day || item.day > end || !C.subActive(item, start)) return [];
+    const frequency = SUB_CYCLES[item.cat] ? item.cat : 'monthly';
+    const step = { monthly: 1, quarterly: 3, yearly: 12 }[frequency];
+    const anchor = parseDay(item.day);
+    const lower = parseDay(start);
+    const months = (lower.getFullYear() - anchor.getFullYear()) * 12 + lower.getMonth() - anchor.getMonth();
+    let index = Math.max(0, frequency === 'weekly' ? Math.floor(daysBetween(item.day, start) / 7) : Math.floor(months / step));
+    const charges = [];
+    for (let day = index ? C.recurrenceOccurrenceDate(item.day, frequency, index) : item.day;
+      day && day <= end && C.subActive(item, day);
+      day = C.recurrenceOccurrenceDate(item.day, frequency, ++index)) {
+      if (day >= start) charges.push({ item, day, kind: 'bill' });
+    }
+    return charges;
+  });
+}
+
+const chargesBeingSaved = new Set();
+ACTIONS['month-calendar-paid'] = async button => {
+  const { id, v: day } = button.dataset;
+  const bill = byId(id);
+  if (bill?.kind !== 'sub' || chargesBeingSaved.has(id) || dget(bill, 'autopay') ||
+      !calendarCharges([bill], day, day).length) return;
+  chargesBeingSaved.add(id);
+  button.disabled = true;
+  try {
+    const dates = new Set(dget(bill, 'calendarPaidDates') || []);
+    if (dates.has(day)) dates.delete(day); else dates.add(day);
+    await patch(bill, { data: { calendarPaidDates: [...dates] } });
+    rerender();
+  } catch (error) {
+    fail(error);
+  } finally {
+    chargesBeingSaved.delete(id);
+    button.disabled = false;
+  }
+};
+
+function calendarAccountRow(item) {
+  const date = item.day && parseDay(item.day);
+  const auto = dget(item, 'autopay');
+  let cycle = SUB_CYCLES[item.cat] || 'Mensal';
+  if (date && !Number.isNaN(date.getTime())) {
+    if (item.cat === 'yearly') cycle = `Todo ano em ${fmtShort(item.day)}`;
+    else if (item.cat === 'weekly') cycle = `Toda semana · ${DAYS_LONG[date.getDay()]}`;
+    else cycle = `${item.cat === 'quarterly' ? 'A cada 3 meses' : 'Todo mês'} no dia ${date.getDate()}`;
+  }
+  const details = [cycle];
+  if (item.amount != null && item.amount !== '') details.push(money(item.amount));
+  if (auto) details.push('Pagamento automático');
+  if (!C.subActive(item)) details.push('Inativa');
+  const style = auto ? 'automatic' : item.cat === 'yearly' ? 'annual' : 'standard';
+  const glyph = auto ? 'battery' : item.cat === 'yearly' ? 'lightning' : 'wallet';
+  return `<li class="mc-upcoming-row mc-account-row mc-account-${style}">
+    <span class="mc-row-icon" aria-hidden="true">${icon(glyph)}</span>
+    <div class="mc-row-copy"><strong>${esc(item.title)}</strong><small>${esc(details.join(' · '))}</small></div>
+    <button class="icon-btn sm" data-action="edit" data-id="${esc(item.id)}" aria-label="Editar ${esc(item.title)}">${icon('edit')}</button>
+  </li>`;
+}
+
+function calendarUpcomingRow({ item, day, kind }, { selected = false } = {}) {
+  const done = kind === 'task' && C.isDone(item);
+  const paid = kind === 'bill' && (dget(item, 'calendarPaidDates') || []).includes(day);
+  const auto = kind === 'bill' && dget(item, 'autopay');
+  const type = kind === 'bill' ? moneyWhole(item.amount) : kind === 'task' ? 'Tarefa' : 'Compromisso';
+  const glyph = kind === 'bill' ? 'wallet' : kind === 'task' ? 'listChecks' : 'calendar';
+  const time = kind === 'block' && dget(item, 'start');
+  const action = auto
+    ? '<span class="mc-autopay">Automático</span>'
+    : kind === 'bill'
+      ? `<button class="btn sm ghost mc-row-action" data-action="month-calendar-paid" data-id="${esc(item.id)}" data-v="${day}" aria-pressed="${paid}" aria-label="${paid ? 'Desmarcar pagamento de' : 'Marcar como paga:'} ${esc(item.title)}, ${esc(fmtShort(day))}">${paid ? 'Paga' : 'Marcar paga'}</button>`
+      : kind === 'task'
+        ? `<button class="btn sm ghost mc-row-action" data-action="task-done" data-id="${esc(item.id)}" aria-pressed="${done}" aria-label="${done ? 'Reabrir' : 'Concluir'} ${esc(item.title)}">${icon('check')} ${done ? 'Concluída' : 'Concluir'}</button>`
+        : `<button class="btn sm ghost mc-row-action" data-action="edit" data-id="${esc(item.id)}" aria-label="Editar ${esc(item.title)}">${icon('edit')} Editar</button>`;
+  return `<li class="mc-upcoming-row mc-kind-${kind}">
+    <span class="mc-row-icon" aria-hidden="true">${icon(glyph)}</span>
+    <div class="mc-row-copy"><button class="link-plain" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button>
+      <small>${selected ? '' : `<time datetime="${day}">${esc(fmtShort(day))}</time> · `}${time ? `${esc(hhmm(time))} · ` : ''}${esc(type)}</small>
+    </div>${action}
+    ${selected && kind !== 'block' ? `<button class="icon-btn sm mc-selected-edit" data-action="edit" data-id="${esc(item.id)}" aria-label="Editar ${esc(item.title)}">${icon('edit')}</button>` : ''}
+  </li>`;
+}
+
+function tabMonthCalendar() {
+  const now = today();
+  const first = calendarMonth();
+  const limit = addMonths(first, 1);
+  const month = parseDay(first);
+  const selected = S.ui.calendarDay || now;
+  const filter = S.ui.calendarFilter || 'all';
+  const gridStart = weekStart(first);
+  const weeks = Math.ceil(daysBetween(gridStart, limit) / 7);
+  const accounts = items('sub');
+  const entries = [
+    ...C.tasks().map(item => ({ item, day: C.isDone(item) ? dget(item, 'doneOn') || item.day : C.taskDay(item), kind: 'task' })),
+    ...items('block').map(item => ({ item, day: item.day, kind: 'block' })),
+    ...calendarCharges(accounts, first, addDays(limit, 13))
+  ].filter(entry => entry.day && (filter === 'all' || entry.kind === filter));
+  const byDay = new Map();
+  for (const entry of entries) {
+    if (!byDay.has(entry.day)) byDay.set(entry.day, []);
+    byDay.get(entry.day).push(entry);
+  }
+  const agenda = sortBy(entries.filter(entry => entry.day > selected && entry.day <= addDays(selected, 14) && (entry.kind !== 'task' || !C.isDone(entry.item))), entry => entry.day);
+  const monthName = `${MONTHS_LONG[month.getMonth()]} ${month.getFullYear()}`;
+  const yearStart = Math.min(month.getFullYear(), parseDay(now).getFullYear() - 5);
+  const yearEnd = Math.max(month.getFullYear(), parseDay(now).getFullYear() + 10);
+  const eventColor = ({ item, kind }) => kind === 'block' ? blockColor(item) || 'var(--t3)' : kind === 'bill' ? 'var(--t4)' : 'var(--t5)';
+  const addBill = addBtn('sub', 'Conta recorrente', { cls: 'sm mc-add-bill', preset: { day: selected, cat: 'monthly', status: 'active' } });
+  const selectedDate = parseDay(selected);
+  const selectedLabel = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][selectedDate.getDay()];
+  const dayHeader = `<header class="mc-day-header">
+    <span class="mc-day-kicker">${selected === now ? 'Hoje' : 'Dia selecionado'}</span>
+    <h3><time datetime="${esc(selected)}">${selectedLabel} ${esc(fmtShort(selected))}</time></h3>
+  </header>`;
+  return `<section class="mc-page" aria-label="Calendário mensal">
+    <div class="mc-toolbar"><div class="mc-nav">
+      <button class="icon-btn" data-action="month-calendar-nav" data-v="-1" aria-label="Mês anterior">${icon('back')}</button>
+      <h2>${esc(monthName)}</h2>
+      <button class="icon-btn" data-action="month-calendar-nav" data-v="1" aria-label="Próximo mês">${icon('fwd')}</button>
+      <button class="btn sm ghost" data-action="month-calendar-nav" data-v="0">Hoje</button>
+    </div><div class="mc-jump">
+      <label><span class="sr-only">Mês</span><select class="input" name="month" data-bind="month-calendar-jump">${MONTHS_LONG.map((name, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${i === month.getMonth() ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
+      <label><span class="sr-only">Ano</span><select class="input" name="year" data-bind="month-calendar-jump">${Array.from({length: yearEnd - yearStart + 1}, (_, i) => yearStart + i).map(year => `<option ${year === month.getFullYear() ? 'selected' : ''}>${year}</option>`).join('')}</select></label>
+    </div></div>
+    <div class="chips mc-filters" role="group" aria-label="Filtrar calendário">${[['all', 'Tudo'], ['task', 'Tarefas'], ['block', 'Compromissos'], ['bill', 'Contas']].map(([key, label]) => `<button class="chip" data-action="month-calendar-filter" data-v="${key}" aria-pressed="${filter === key}">${label}</button>`).join('')}</div>
+    <div class="mc-overview">
+    <div class="mc-scroll" tabindex="0" role="region" aria-label="Grade mensal"><table class="mc-grid" aria-label="${esc(monthName)}"><thead><tr>${Array.from({length: 7}, (_, i) => { const dow = parseDay(addDays(gridStart, i)).getDay(); return `<th scope="col" aria-label="${esc(DAYS_LONG[dow])}">${esc(DAYS[dow])}</th>`; }).join('')}</tr></thead>
+    <tbody>${Array.from({length: weeks}, (_, week) => `<tr>${Array.from({length: 7}, (_, i) => {
+      const day = addDays(gridStart, week * 7 + i);
+      if (day < first || day >= limit) return '<td class="mc-outside"></td>';
+      const events = byDay.get(day) || [];
+      return `<td><button class="mc-day" data-action="month-calendar-day" data-v="${day}" aria-label="${esc(fmtLong(day))}, ${plural(events.length, 'item', 'itens')}" aria-pressed="${selected === day}"${day === now ? ' aria-current="date"' : ''}>
+        <b>${parseDay(day).getDate()}</b>${events.slice(0, 3).map(entry => `<span class="mc-entry${entry.kind === 'task' && C.isDone(entry.item) ? ' done' : ''}" style="--mc-color:${eventColor(entry)}">${esc(entry.item.title)}</span>`).join('')}${events.length > 3 ? `<small>+${events.length - 3}</small>` : ''}</button></td>`;
+    }).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="mc-selected" role="region" aria-label="${esc(fmtLong(selected))}">
+      ${card(null, `${dayHeader}<ul class="mc-upcoming mc-agenda-list mc-selected-list">${(byDay.get(selected) || []).map(entry => calendarUpcomingRow(entry, { selected: true })).join('') || '<li class="small muted">Nenhum item para este dia.</li>'}</ul><div class="inline mc-add">${addBtn('task', 'Tarefa', { cls: 'sm', preset: { day: selected, data: { fixedDate: true } } })}${addBtn('block', 'Compromisso', { cls: 'sm', preset: { day: selected } })}${addBill}</div>`, { cls: 'mc-day-card' })}
+    </div></div>
+    <div class="mc-details">
+      ${card(null, `<header class="mc-day-header"><h3>Próximos 14 dias</h3></header>${agenda.length ? `<ul class="mc-upcoming mc-agenda-list">${agenda.map(entry => calendarUpcomingRow(entry)).join('')}</ul>` : '<p class="small muted">Nenhum item nos próximos 14 dias.</p>'}`, { cls: 'mc-agenda-card' })}
+      ${card(null, `<header class="mc-day-header"><h3>Contas recorrentes</h3></header><ul class="mc-upcoming mc-agenda-list mc-account-list">${accounts.map(calendarAccountRow).join('') || '<li class="small muted">Nenhuma conta recorrente cadastrada.</li>'}</ul><div class="mc-add">${addBill}</div>`)}
+    </div>
+  </section>`;
+}
+
 function tabWeek() {
   const wk = addDays(C.weekOf(), 4 * (S.ui.weekPage || 0)); const days = Array.from({ length: 4 }, (_, i) => addDays(wk, i)); const t = today(); const v = C.velocity(C.weekOf());
   const dayTasks = (d) => sortBy(C.tasks().filter(x => weekTaskDate(x) === d), x => (x.status === 'done' ? 9 : 0) + (C.PRIO[x.cat] ?? 1));
@@ -174,6 +339,7 @@ function viewPlan(r) {
     const q = C.quarterOf(start);
     actions.push(addBtn('objective', 'Objetivo', { cls: 'sm ghost', preset: { num: y, data: { q: String(q) } } }));
   }
-  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, trimestral e anual, as doze semanas que importam, os objetivos do trimestre e uma visão honesta do que passou.', actions.join(''))}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, quarter: tabQuarterPlan, year: tabYear, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
+  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, trimestral e anual, as doze semanas que importam, os objetivos do trimestre e uma visão honesta do que passou.', actions.join(''))}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, quarter: tabQuarterPlan, year: tabYear, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
 }
 export const VIEWS_VISION = { vision: viewVision, plan: viewPlan };
+

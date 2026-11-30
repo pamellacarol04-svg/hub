@@ -8,7 +8,7 @@ import { items, byId, dget, openEditor } from './kinds.js';
 import { viewSettings } from './views/settings.js';
 import { viewGuide } from './views/guide.js';
 import { VIEWS_HOME } from './views/home.js';
-import { VIEWS_VISION } from './views/vision.js';
+import { VIEWS_VISION } from './views/vision.js?v=monthly-calendar';
 import { VIEWS_WORK } from './views/work.js?v=b5ba922';
 import { VIEWS_GROWTH } from './views/growth.js';
 import { VIEWS_LIFE } from './views/life.js';
