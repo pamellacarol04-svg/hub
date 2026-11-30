@@ -2290,3 +2290,34 @@ main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Ti
 .mc-upcoming time { min-width: 3rem; font-weight: 700; }
 @media (max-width: 1060px) { .mc-overview { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 680px) { .mc-details { grid-template-columns: minmax(0, 1fr); } }
+
+.mc-agenda-list > li.mc-upcoming-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: .65rem;
+  align-items: center;
+  padding-block: .55rem;
+}
+.mc-row-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--t5);
+  color: var(--on);
+}
+.mc-row-icon .ic { width: 15px; height: 15px; }
+.mc-kind-block .mc-row-icon { background: var(--t3); }
+.mc-kind-bill .mc-row-icon, .mc-autopay { background: var(--t4); color: var(--on); }
+.mc-row-copy { min-width: 0; }
+.mc-row-copy > button { display: block; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
+.mc-row-copy small { display: block; }
+.mc-row-copy time { min-width: 0; font-weight: inherit; }
+.mc-autopay { border-radius: 999px; padding: .2rem .45rem; font-size: .72rem; }
+.mc-row-action[aria-pressed="true"] { background: var(--t4); color: var(--on); }
+@media (max-width: 380px) {
+  .mc-agenda-list > li.mc-upcoming-row { grid-template-columns: 28px minmax(0, 1fr); }
+  .mc-row-action, .mc-autopay { grid-column: 2; justify-self: start; }
+}
