@@ -1211,7 +1211,7 @@ h4 { font: 600 .7rem/1.3 var(--sans); letter-spacing: .14em; text-transform: upp
 .icon-btn { border-radius: 999px; border: var(--bw) solid transparent; color: var(--ink); }
 .icon-btn:hover { background: var(--surface2); border-color: var(--hair); }
 .input, select.input, textarea.input { border: var(--bw) solid color-mix(in srgb, var(--edge) 35%, var(--hair)); border-radius: 12px; background: var(--surface); color: var(--ink); }
-.input:focus { outline: 2.5px solid var(--accent); outline-offset: 0; border-color: var(--edge); box-shadow: none; }
+.input:focus { outline: 2.5px solid var(--accent); outline-offset: 0; border-color: var(--hair); box-shadow: none; }
 .segs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: var(--bw) solid var(--edge); border-radius: 999px; background: var(--surface); }
 .segs button { padding: .34rem .8rem; border: 0; border-radius: 999px; background: none; color: var(--ink2); font: 600 .8rem var(--sans); letter-spacing: 0; text-transform: none; cursor: pointer; }
 .segs button:hover { background: var(--surface2); color: var(--ink); }
@@ -1666,7 +1666,7 @@ body.home-vb-presenting { overflow: hidden; }
 .hg-main, .hg-right { display: grid; gap: 1.4rem; min-width: 0; }
 .hg-main > .metrics .sec-head { margin-top: .4rem; }
 .focus-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)) !important; gap: 1rem; }
-.focus-card .fc { padding: .9rem 1rem; border: var(--bw) solid color-mix(in srgb, var(--edge) 35%, var(--hair)); border-radius: 14px; background: var(--surface); }
+.focus-card .fc { padding: .9rem 1rem; border: var(--bw) solid var(--hair); border-radius: 14px; background: var(--surface); }
 .focus-card .fc h3 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .6rem; }
 .focus-card .fc h3 .ic { width: 15px; height: 15px; }
 .task { border-radius: 12px; }
@@ -1748,7 +1748,8 @@ body.home-vb-presenting { overflow: hidden; }
 .hg-main .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
 .hg-main .metric-grid .m-money,
 .hg-main .metric-grid .m-mood { grid-column: 1 / -1; }
-.caps li { grid-template-columns: auto 1fr auto; align-items: center; border: var(--bw) solid color-mix(in srgb, var(--edge) 25%, var(--hair)); border-radius: 12px; box-shadow: none; background: var(--surface); }
+.caps li { grid-template-columns: auto 1fr auto; align-items: center; border: var(--bw) solid var(--hair); border-radius: 12px; box-shadow: none; background: var(--surface); }
+.cap-form .input { border-color: var(--hair); }
 .caps .cap-sort { grid-column: 3; opacity: .6; transition: opacity .15s; } .caps li:hover .cap-sort, .caps li:focus-within .cap-sort { opacity: 1; }
 .cap-form .btn.solid { flex: 0 0 40px; border-radius: 50%; width: 40px; height: 40px; padding: 0; }
 .cap-k { border-radius: 50%; border: var(--bw) solid var(--edge); background: #ECFFA0; color: var(--on); }
