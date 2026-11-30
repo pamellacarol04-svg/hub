@@ -174,24 +174,32 @@ function focus() {
 // The inbox: drop anything in, sort it later
 // ---------------------------------------------------------------------
 FORMS['cap-add'] = async (f) => { const t = f.elements.t.value.trim(); if (!t) return; try { await capture(t); f.reset(); rerender(); setTimeout(() => document.getElementById('cap-in')?.focus(), 30); } catch (e) { fail(e); } };
-const SORTS = { task: ['Tarefa para hoje', 'checkCircle'], clip: ['Ler depois', 'bookmark'], zettel: ['Nota', 'notePencil'], journal: ['Diário', 'book'] };
-ACTIONS['cap-sort'] = async (b) => {
-  const x = byId(b.dataset.id); if (!x) return; const to = b.dataset.v;
+ACTIONS['cap-date-task'] = (button) => {
+  const item = byId(button.dataset.id);
+  if (item?.kind !== 'capture') return;
+  openModal(modalShell('Transformar em tarefa',
+    `<label class="field"><span>Data da tarefa</span><input class="input" type="date" name="day" value="${today()}" required></label>`,
+    '<button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">Criar tarefa</button>',
+    { form: 'cap-date-task', attrs: `data-id="${esc(item.id)}"` }));
+};
+FORMS['cap-date-task'] = async (form) => {
+  const item = byId(form.dataset.id);
+  if (item?.kind !== 'capture') return;
+  const date = form.elements.day;
+  if (!date.reportValidity()) return;
   try {
-    if (to === 'task') await save({ kind: 'task', title: x.title, day: today(), cat: 'med', status: 'todo' });
-    if (to === 'clip') await save({ kind: 'clip', title: x.title, url: x.url, status: 'unread', cat: 'article', data: { tags: [] } });
-    if (to === 'zettel') await save({ kind: 'zettel', title: x.title, body: x.url || '', data: { tags: [] } });
-    if (to === 'journal') await save({ kind: 'journal', title: 'Da caixa de entrada', cat: 'free', day: today(), body: x.title });
-    await remove(x.id); toast({ task: 'Agora é uma tarefa para hoje.', clip: 'Salvo para ler depois no Cofre de Conhecimento.', zettel: 'Agora é uma nota no Cofre de Conhecimento.', journal: 'No diário de hoje.' }[to]); rerender();
-  } catch (e) { fail(e); }
+    await patch(item, { kind: 'task', day: date.value, cat: 'med', status: 'todo', body: item.url || '', data: { fixedDate: true } });
+    closeModal();
+    toast('Tarefa criada no Planejamento Estratégico.');
+    rerender();
+  } catch (error) { fail(error); }
 };
 ACTIONS['cap-del'] = async (b) => { try { await remove(b.dataset.id); rerender(); } catch (e) { fail(e); } };
 export function inbox(opts = {}) {
   const l = sortBy(items('capture').filter(x => x.status !== 'done'), x => x.created_at, -1);
   return card(`A <em>Caixa de Entrada</em>`, `<form class="cap-form" data-form="cap-add" autocomplete="off"><label class="sr-only" for="cap-in">Capturar</label><input class="input" id="cap-in" name="t" maxlength="600" placeholder="Uma ideia, tarefa ou link…"><button class="btn solid" aria-label="Adicionar à caixa de entrada">${icon('plus')}</button></form>
     ${l.length ? `<ul class="caps">${l.slice(0, opts.all ? 100 : 6).map(x => `<li><span class="cap-k k-${esc(x.cat || 'thought')}">${icon({ link: 'link', task: 'checkCircle' }[x.cat] || 'lightbulb')}</span><span class="cap-t">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</span>
-      <span class="cap-sort" role="group" aria-label="Organizar em">${Object.entries(SORTS).map(([k, [l2, ic]]) => `<button class="icon-btn sm" data-action="cap-sort" data-id="${esc(x.id)}" data-v="${k}" title="${esc(l2)}" aria-label="${esc(l2)}">${icon(ic === 'bookmark' ? 'books' : ic)}</button>`).join('')}<button class="icon-btn sm" data-action="cap-del" data-id="${esc(x.id)}" aria-label="Excluir">${icon('trash')}</button></span></li>`).join('')}</ul>${l.length > 6 && !opts.all ? `<p class="small muted">${l.length - 6} itens aguardando.</p>` : ''}` : `<p class="small muted cap-empty">Caixa de entrada vazia. Aproveite.</p>`}
-    <p class="small muted cap-hint">Organize com um toque: ${Object.values(SORTS).map(s => s[0].toLowerCase()).join(', ')}, ou exclua.</p>`, { cls: 'inbox-card' });
+      <span class="cap-sort" role="group" aria-label="Ações do item"><button class="icon-btn sm" data-action="edit" data-id="${esc(x.id)}" title="Editar" aria-label="Editar">${icon('edit')}</button><button class="icon-btn sm" data-action="cap-date-task" data-id="${esc(x.id)}" title="Definir data para virar tarefa" aria-label="Definir data para virar tarefa">${icon('calendar')}</button><button class="icon-btn sm" data-action="cap-del" data-id="${esc(x.id)}" aria-label="Excluir">${icon('trash')}</button></span></li>`).join('')}</ul>${l.length > 6 && !opts.all ? `<p class="small muted">${l.length - 6} itens aguardando.</p>` : ''}` : `<p class="small muted cap-empty">Caixa de entrada vazia. Aproveite.</p>`}`, { cls: 'inbox-card' });
 }
 
 // ---------------------------------------------------------------------
@@ -228,3 +236,4 @@ function viewHome(r) {
     <div class="home-grid low"><div class="hg-main">${metrics()}</div><aside class="hg-right">${summary()}</aside></div>`;
 }
 export const VIEWS_HOME = { home: viewHome };
+
