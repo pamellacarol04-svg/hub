@@ -207,7 +207,9 @@ function tabMonthCalendar() {
     if (!byDay.has(entry.day)) byDay.set(entry.day, []);
     byDay.get(entry.day).push(entry);
   }
-  const agenda = sortBy(entries.filter(entry => entry.day > selected && entry.day <= addDays(selected, 14) && (entry.kind !== 'task' || !C.isDone(entry.item))), entry => entry.day);
+  const isPending = entry => entry.kind !== 'task' || !C.isDone(entry.item);
+  const dayEntries = (byDay.get(selected) || []).filter(isPending);
+  const agenda = sortBy(entries.filter(entry => entry.day > selected && entry.day <= addDays(selected, 14) && isPending(entry)), entry => entry.day);
   const monthName = `${MONTHS_LONG[month.getMonth()]} ${month.getFullYear()}`;
   const yearStart = Math.min(month.getFullYear(), parseDay(now).getFullYear() - 5);
   const yearEnd = Math.max(month.getFullYear(), parseDay(now).getFullYear() + 10);
@@ -240,7 +242,7 @@ function tabMonthCalendar() {
         <b>${parseDay(day).getDate()}</b>${events.slice(0, 3).map(entry => `<span class="mc-entry${entry.kind === 'task' && C.isDone(entry.item) ? ' done' : ''}" style="--mc-color:${eventColor(entry)}">${esc(entry.item.title)}</span>`).join('')}${events.length > 3 ? `<small>+${events.length - 3}</small>` : ''}</button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="mc-selected" role="region" aria-label="${esc(fmtLong(selected))}">
-      ${card(null, `${dayHeader}<ul class="mc-upcoming mc-agenda-list mc-selected-list">${(byDay.get(selected) || []).map(entry => calendarUpcomingRow(entry, { selected: true })).join('') || '<li class="small muted">Nenhum item para este dia.</li>'}</ul><div class="inline mc-add">${addBtn('task', 'Tarefa', { cls: 'sm', preset: { day: selected, data: { fixedDate: true } } })}${addBtn('block', 'Compromisso', { cls: 'sm', preset: { day: selected } })}${addBill}</div>`, { cls: 'mc-day-card' })}
+      ${card(null, `${dayHeader}<ul class="mc-upcoming mc-agenda-list mc-selected-list">${dayEntries.map(entry => calendarUpcomingRow(entry, { selected: true })).join('') || '<li class="small muted">Nenhum item pendente para este dia.</li>'}</ul><div class="inline mc-add">${addBtn('task', 'Tarefa', { cls: 'sm', preset: { day: selected, data: { fixedDate: true } } })}${addBtn('block', 'Compromisso', { cls: 'sm', preset: { day: selected } })}${addBill}</div>`, { cls: 'mc-day-card' })}
     </div></div>
     <div class="mc-details">
       ${card(null, `<header class="mc-day-header"><h3>Próximos 14 dias</h3></header>${agenda.length ? `<ul class="mc-upcoming mc-agenda-list">${agenda.map(entry => calendarUpcomingRow(entry)).join('')}</ul>` : '<p class="small muted">Nenhum item nos próximos 14 dias.</p>'}`, { cls: 'mc-agenda-card' })}

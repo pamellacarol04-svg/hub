@@ -1751,7 +1751,7 @@ body.home-vb-presenting { overflow: hidden; }
 .caps li { grid-template-columns: auto 1fr auto; align-items: center; border: var(--bw) solid color-mix(in srgb, var(--edge) 25%, var(--hair)); border-radius: 12px; box-shadow: none; background: var(--surface); }
 .caps .cap-sort { grid-column: 3; opacity: .6; transition: opacity .15s; } .caps li:hover .cap-sort, .caps li:focus-within .cap-sort { opacity: 1; }
 .cap-form .btn.solid { flex: 0 0 40px; border-radius: 50%; width: 40px; height: 40px; padding: 0; }
-.cap-k { border-radius: 50%; border: var(--bw) solid var(--edge); background: var(--t3); color: var(--on); }
+.cap-k { border-radius: 50%; border: var(--bw) solid var(--edge); background: #ECFFA0; color: var(--on); }
 .cap-k.k-link { background: var(--t1); } .cap-k.k-task { background: var(--t4); }
 .vault-card, :is([data-theme="velvet"], [data-theme="graphite"]) .vault-card { background: var(--surface); color: var(--ink); border: var(--bw) solid var(--edge); border-radius: var(--r); box-shadow: var(--hard); }
 .vault-card .muted { color: var(--ink2); } .vault-card a, .vault-card .link-plain, .vault-card h3, .vault-card b { color: var(--ink); }
@@ -2013,7 +2013,7 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
 .with-side .ftab .ic { width: 14px; height: 14px; flex: none; }
 .with-side .ftab:focus-visible { z-index: 1; outline-offset: -3px; }
 .with-side .ftab:nth-child(3n + 1) { background: #FFE6F1; }
-.with-side .ftab:nth-child(3n + 2) { background: #FFFCCF; }
+.with-side .ftab:nth-child(3n + 2) { background: #ECFFA0; }
 .with-side .ftab:nth-child(3n) { background: #E3E6FC; }
 .with-side .ftab[aria-current="page"] {
   z-index: 2;
@@ -2225,36 +2225,53 @@ a.btn.sm.ghost,
 a.btn.sm.ghost:hover { border-color: var(--edge); }
 
 /* Task editor follows the HUB panel style. */
-dialog#modal:has(> form[data-form="item"]:is([data-kind="task"], [data-kind="block"])) {
+dialog#modal:has(> form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"])) {
   --editor-pink: var(--reference-pink, #FF8FC6);
   border: 1px solid var(--edge);
   border-radius: 16px;
   background: var(--surface);
   box-shadow: 5px 5px 0 var(--editor-pink);
 }
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"]) > .modal-head {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) > .modal-head {
   padding: .65rem 1.2rem;
   border-bottom: 1px solid var(--edge);
   background: var(--editor-pink);
 }
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"]) > .modal-head h2 {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) > .modal-head h2 {
   font: 400 1.75rem/1.15 "Gloock", var(--serif);
   color: var(--ink);
 }
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"]) .modal-body .input {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) .modal-body .input {
   border-color: var(--edge);
 }
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"]) > .modal-foot {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) > .modal-foot {
   border-top: 1px solid var(--edge);
 }
 
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"]) #f-title:focus {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) #f-title:focus {
   border-color: #000;
   box-shadow: 0 0 0 1px #000;
   outline: none;
 }
 
 main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Tight", var(--sans); }
+
+main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
+
+.meet > header > h3,
+.contact > .c-b > h3,
+.folio-grid > .folio > h3,
+.resume > h3 {
+  font-family: "DM Serif Display", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+
+.resume .rs-name,
+.resume-edit + .sec-head > h2,
+.resume-edit + .sec-head > h2 > em {
+  font-family: "Gloock", Georgia, serif;
+  font-weight: 400;
+}
 
 /* Monthly planner */
 .mc-toolbar, .mc-nav, .mc-jump { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
@@ -2271,8 +2288,8 @@ main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Ti
 }
 .mc-grid { width: 100%; min-width: 560px; table-layout: fixed; border-spacing: 0; }
 .mc-grid th { height: 32px; padding: 0 .45rem; background: var(--mc-grid-pink); color: #1F1C2C; text-align: left; font-size: .76rem; text-transform: uppercase; }
-.mc-grid td { border-top: 1px solid #000; vertical-align: top; padding: 0; }
-.mc-grid :is(td, th) + :is(td, th) { border-inline-start: 1px solid #000; }
+.mc-grid td { border-top: 1.5px solid #000; vertical-align: top; padding: 0; }
+.mc-grid :is(td, th) + :is(td, th) { border-inline-start: 1.5px solid #000; }
 .mc-outside { background: repeating-linear-gradient(135deg, var(--mc-grid-stripe) 0 5px, var(--mc-grid-surface) 5px 10px); }
 .mc-selected { min-width: 0; }
 .mc-selected .task, .mc-selected .mc-event { padding: .5rem; border-radius: 8px; background: var(--surface2); }
@@ -2285,6 +2302,9 @@ main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Ti
 .mc-entry { display: block; width: 100%; padding: 1px 4px; border-inline-start: 2px solid var(--mc-color); border-radius: 4px; background: color-mix(in srgb, var(--mc-color) 42%, var(--surface)); color: #1F1C2C; font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mc-entry.done { text-decoration: line-through; }
 .mc-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.2rem; }
+.mc-details .mc-upcoming li + li {
+  border-top: 2px dashed color-mix(in srgb, var(--hair) 85%, var(--ink));
+}
 .mc-add { margin-top: .6rem; }
 .mc-event { display: grid; padding: .35rem .5rem; border-inline-start: 3px solid var(--mc-color); }
 .mc-event small, .mc-upcoming small { color: var(--muted); }
