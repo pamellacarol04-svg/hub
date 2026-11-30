@@ -142,7 +142,8 @@ ACTIONS['month-calendar-paid'] = async button => {
   }
 };
 
-function calendarUpcomingRow({ item, day, kind }) {
+function calendarUpcomingRow({ item, day, kind }, { selected = false } = {}) {
+  const done = kind === 'task' && C.isDone(item);
   const paid = kind === 'bill' && (dget(item, 'calendarPaidDates') || []).includes(day);
   const auto = kind === 'bill' && dget(item, 'autopay');
   const type = kind === 'bill' ? moneyWhole(item.amount) : kind === 'task' ? 'Tarefa' : 'Compromisso';
@@ -153,13 +154,14 @@ function calendarUpcomingRow({ item, day, kind }) {
     : kind === 'bill'
       ? `<button class="btn sm ghost mc-row-action" data-action="month-calendar-paid" data-id="${esc(item.id)}" data-v="${day}" aria-pressed="${paid}" aria-label="${paid ? 'Desmarcar pagamento de' : 'Marcar como paga:'} ${esc(item.title)}, ${esc(fmtShort(day))}">${paid ? 'Paga' : 'Marcar paga'}</button>`
       : kind === 'task'
-        ? `<button class="btn sm ghost mc-row-action" data-action="task-done" data-id="${esc(item.id)}" aria-label="Concluir ${esc(item.title)}">${icon('check')} Concluir</button>`
+        ? `<button class="btn sm ghost mc-row-action" data-action="task-done" data-id="${esc(item.id)}" aria-pressed="${done}" aria-label="${done ? 'Reabrir' : 'Concluir'} ${esc(item.title)}">${icon('check')} ${done ? 'Concluída' : 'Concluir'}</button>`
         : `<button class="btn sm ghost mc-row-action" data-action="edit" data-id="${esc(item.id)}" aria-label="Editar ${esc(item.title)}">${icon('edit')} Editar</button>`;
   return `<li class="mc-upcoming-row mc-kind-${kind}">
     <span class="mc-row-icon" aria-hidden="true">${icon(glyph)}</span>
     <div class="mc-row-copy"><button class="link-plain" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button>
-      <small><time datetime="${day}">${esc(fmtShort(day))}</time> · ${time ? `${esc(hhmm(time))} · ` : ''}${esc(type)}</small>
+      <small>${selected ? '' : `<time datetime="${day}">${esc(fmtShort(day))}</time> · `}${time ? `${esc(hhmm(time))} · ` : ''}${esc(type)}</small>
     </div>${action}
+    ${selected && kind !== 'block' ? `<button class="icon-btn sm mc-selected-edit" data-action="edit" data-id="${esc(item.id)}" aria-label="Editar ${esc(item.title)}">${icon('edit')}</button>` : ''}
   </li>`;
 }
 
@@ -189,12 +191,6 @@ function tabMonthCalendar() {
   const yearEnd = Math.max(month.getFullYear(), parseDay(now).getFullYear() + 10);
   const eventColor = ({ item, kind }) => kind === 'block' ? blockColor(item) || 'var(--t3)' : kind === 'bill' ? 'var(--t4)' : 'var(--t5)';
   const addBill = addBtn('sub', 'Conta recorrente', { cls: 'sm', preset: { day: selected, cat: 'monthly', status: 'active' } });
-  const eventRow = ({ item, kind }) => {
-    if (kind === 'task') return taskRow(item, { day: true });
-    if (kind === 'bill') return `<li class="mc-event" style="--mc-color:var(--t4)"><button class="link-plain" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button><small>${esc(moneyWhole(item.amount))} · ${esc(SUB_CYCLES[item.cat] || 'Mensal')}</small></li>`;
-    const start = dget(item, 'start');
-    return `<li class="mc-event" style="--mc-color:${eventColor({ item, kind })}"><button class="link-plain" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button><small>${start ? `${esc(hhmm(start))} · ` : ''}${esc(PLAN_CATEGORIES[dget(item, 'category')] || 'Compromisso')}</small></li>`;
-  };
   return `<section class="mc-page" aria-label="Calendário mensal">
     <div class="mc-toolbar"><div class="mc-nav">
       <button class="icon-btn" data-action="month-calendar-nav" data-v="-1" aria-label="Mês anterior">${icon('back')}</button>
@@ -216,10 +212,10 @@ function tabMonthCalendar() {
         <b>${parseDay(day).getDate()}</b>${events.slice(0, 3).map(entry => `<span class="mc-entry${entry.kind === 'task' && C.isDone(entry.item) ? ' done' : ''}" style="--mc-color:${eventColor(entry)}">${esc(entry.item.title)}</span>`).join('')}${events.length > 3 ? `<small>+${events.length - 3}</small>` : ''}</button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="mc-selected">
-      ${card(esc(fmtLong(selected)), `<ul class="tasks">${(byDay.get(selected) || []).map(eventRow).join('') || '<li class="small muted">Nenhum item para este dia.</li>'}</ul><div class="inline mc-add">${addBtn('task', 'Tarefa', { cls: 'sm', preset: { day: selected, data: { fixedDate: true } } })}${addBtn('block', 'Compromisso', { cls: 'sm', preset: { day: selected } })}${addBill}</div>`)}
+      ${card(esc(`${DAYS_LONG[parseDay(selected).getDay()]}, ${fmtShort(selected)}`), `<ul class="mc-upcoming mc-agenda-list mc-selected-list">${(byDay.get(selected) || []).map(entry => calendarUpcomingRow(entry, { selected: true })).join('') || '<li class="small muted">Nenhum item para este dia.</li>'}</ul><div class="inline mc-add">${addBtn('task', 'Tarefa', { cls: 'sm', preset: { day: selected, data: { fixedDate: true } } })}${addBtn('block', 'Compromisso', { cls: 'sm', preset: { day: selected } })}${addBill}</div>`, { cls: 'mc-day-card', kicker: selected === now ? 'Hoje' : 'Dia selecionado' })}
     </div></div>
     <div class="mc-details">
-      ${card('Próximos 14 dias', agenda.length ? `<ul class="mc-upcoming mc-agenda-list">${agenda.map(calendarUpcomingRow).join('')}</ul>` : '<p class="small muted">Nenhum item nos próximos 14 dias.</p>')}
+      ${card('Próximos 14 dias', agenda.length ? `<ul class="mc-upcoming mc-agenda-list">${agenda.map(entry => calendarUpcomingRow(entry)).join('')}</ul>` : '<p class="small muted">Nenhum item nos próximos 14 dias.</p>')}
       ${card('Contas recorrentes', `<ul class="mc-upcoming">${accounts.map(item => `<li><button class="link-plain" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button><small>${esc(SUB_CYCLES[item.cat] || 'Mensal')} · ${esc(moneyWhole(item.amount))}${C.subActive(item) ? '' : ' · Inativa'}</small></li>`).join('') || '<li class="small muted">Nenhuma conta recorrente cadastrada.</li>'}</ul><div class="mc-add">${addBill}</div>`)}
     </div>
   </section>`;
