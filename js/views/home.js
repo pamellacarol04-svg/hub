@@ -100,6 +100,49 @@ hooks.after.push(() => {
   agendaClockInterval = document.querySelector('[data-agenda-clock]') ? setInterval(updateAgendaClock, 30_000) : null;
   if (agendaClockInterval) updateAgendaClock();
 });
+const dayClockSizeKey = 'hub-day-clock-size';
+hooks.after.push(() => {
+  document.querySelectorAll('[data-agenda-clock]').forEach(clock => {
+    const svg = clock.querySelector('.day-clock-svg');
+    const range = clock.querySelector('[data-day-clock-size]');
+    let size = 600;
+    try { size = Number(localStorage.getItem(dayClockSizeKey)) || 600; } catch {}
+    size = Math.max(280, Math.min(600, size));
+    const applySize = (nextSize, store = true) => {
+      size = Math.max(280, Math.min(600, Math.round(nextSize)));
+      clock.style.setProperty('--day-clock-size', `${size}px`);
+      if (svg) svg.style.width = `${size}px`;
+      if (range) range.value = String(size);
+      if (store) try { localStorage.setItem(dayClockSizeKey, String(size)); } catch {}
+    };
+    applySize(size, false);
+    range?.addEventListener('input', () => applySize(Number(range.value)));
+    const pointers = new Map();
+    let pinchDistance = 0;
+    let pinchSize = size;
+    clock.addEventListener('pointerdown', event => {
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
+        pinchSize = size;
+      }
+    });
+    clock.addEventListener('pointermove', event => {
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2 && pinchDistance) {
+        const [a, b] = [...pointers.values()];
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        applySize(pinchSize * (distance / pinchDistance));
+        event.preventDefault();
+      }
+    });
+    const releasePointer = event => pointers.delete(event.pointerId);
+    clock.addEventListener('pointerup', releasePointer);
+    clock.addEventListener('pointercancel', releasePointer);
+  });
+});
 function agendaClock() {
   const now = new Date(); const minute = now.getHours() * 60 + now.getMinutes();
   const events = agendaClockEvents();
@@ -126,6 +169,7 @@ function agendaClock() {
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
       <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>
     </svg>
+    <div class="day-clock-tools"><label>Tamanho <input type="range" min="280" max="600" step="10" value="600" data-day-clock-size aria-label="Tamanho do relógio"></label></div>
   </div>`;
 }
 /** The evergreen summary: the date, week, quarter and the year so far. Nothing to set up, ever. */

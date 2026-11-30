@@ -315,6 +315,38 @@ test('invalid study JSON is rejected before any session is saved', async () => {
   }
 });
 
+test('flashcard boxes filter and display the cards in the selected box', () => {
+  const originalItems = S.items;
+  const originalFlashBox = S.ui.flashBox;
+  const originalStudy = S.ui.study;
+  const originalRerender = hooks.rerender;
+  const originalHash = globalThis.location.hash;
+  S.items = [
+    { id: 'deck-1', kind: 'deck', title: 'Medicina', data: {} },
+    { id: 'flash-1', kind: 'flash', parent_id: 'deck-1', title: 'Primeira pergunta', body: 'Primeira resposta', data: { box: 1 } },
+    { id: 'flash-2', kind: 'flash', parent_id: 'deck-1', title: 'Segunda pergunta', body: 'Segunda resposta', data: { box: 2 } },
+  ];
+  S.ui.flashBox = null;
+  S.ui.study = null;
+  globalThis.location.hash = '#/learn?tab=cards';
+  hooks.rerender = () => {};
+
+  try {
+    ACTIONS['flash-box']({ dataset: { v: '1' } });
+    const html = VIEWS_GROWTH.learn({ tab: 'cards', params: new URLSearchParams('tab=cards') });
+    assert.match(html, /class="box-card"/);
+    assert.match(html, /Primeira pergunta/);
+    assert.doesNotMatch(html, /Segunda pergunta/);
+  } finally {
+    S.items = originalItems;
+    S.ui.flashBox = originalFlashBox;
+    S.ui.study = originalStudy;
+    hooks.rerender = originalRerender;
+    if (originalHash === undefined) delete globalThis.location.hash;
+    else globalThis.location.hash = originalHash;
+  }
+});
+
 test('stopping a lesson timer completes its syllabus step and saves study time', async () => {
   const originalItems = S.items;
   const originalTimer = S.ui.studyTimer;

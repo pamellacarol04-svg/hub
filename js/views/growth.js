@@ -227,6 +227,7 @@ BINDS['study-import-file'] = async (input, type) => {
 };
 ACTIONS['grade'] = async (b) => { const c = byId(b.dataset.id); if (!c) return; const box = Number(dget(c, 'box')) || 1; const g = b.dataset.v; const nb = g === 'again' ? 1 : g === 'hard' ? box : Math.min(5, box + 1); const due = g === 'again' ? today() : addDays(today(), g === 'hard' ? 1 : C.BOX_DAYS[nb]);
   try { await patch(c, { data: { box: nb, due, seen: (Number(dget(c, 'seen')) || 0) + 1 } }); S.ui.flip = false; S.ui.studied = (S.ui.studied || 0) + 1; if (g === 'again') S.ui.skip = [...(S.ui.skip || []), c.id]; rerender(); } catch (e) { fail(e); } };
+ACTIONS['flash-box'] = (b) => { S.ui.flashBox = Number(b.dataset.v) === S.ui.flashBox ? null : Number(b.dataset.v); rerender(); };
 function tabCards() {
   const decks = items('deck'); const st = S.ui.study;
   if (st) { const queue = C.dueCards(st === 'all' ? null : st).filter(c => !(S.ui.skip || []).includes(c.id)); const c = queue[0]; const deck = st !== 'all' && byId(st);
@@ -234,10 +235,14 @@ function tabCards() {
     ${c ? `<div class="flash-stage"><article class="flash ${S.ui.flip ? 'flipped' : ''}">${pin()}<span class="kick">Caixa ${Number(dget(c, 'box')) || 1} de 5</span><p class="fl-q">${esc(c.title)}</p>${S.ui.flip ? `<hr><p class="fl-a">${esc(c.body || '(sem resposta)')}</p>` : ''}</article>
       ${S.ui.flip ? `<div class="grades"><button class="btn" data-action="grade" data-id="${esc(c.id)}" data-v="again">De novo</button><button class="btn" data-action="grade" data-id="${esc(c.id)}" data-v="hard">Difícil <small>amanhã</small></button><button class="btn solid" data-action="grade" data-id="${esc(c.id)}" data-v="good">Acertei <small>em ${plural(C.BOX_DAYS[Math.min(5, (Number(dget(c, 'box')) || 1) + 1)], 'dia', 'dias')}</small></button></div>` : `<button class="btn solid block-c" data-action="flip">Mostrar resposta</button>`}</div>`
       : `<div class="flash-stage done">${label('Tudo em dia', 'butter')}<p class="lede">Não há mais cartões pendentes${S.ui.studied ? `. Você revisou ${plural(S.ui.studied, 'cartão', 'cartões')}` : ''}. Eles voltarão quando estiver perto de você esquecer.</p></div>`}`; }
-  const boxes = [1, 2, 3, 4, 5].map(b => items('flash').filter(c => (Number(dget(c, 'box')) || 1) === b).length);
+  const flashCards = items('flash');
+  const boxes = [1, 2, 3, 4, 5].map(b => flashCards.filter(c => (Number(dget(c, 'box')) || 1) === b).length);
+  const selectedBox = Number(S.ui.flashBox) || 0;
+  const boxCards = selectedBox ? flashCards.filter(c => (Number(dget(c, 'box')) || 1) === selectedBox) : [];
   return `<div class="okr-bar"><button class="btn sm solid" data-action="study" data-v="all" ${C.dueCards().length ? '' : 'disabled'}>${icon('brain')} Estudar tudo pendente (${C.dueCards().length})</button>${addBtn('deck', 'Baralho', { cls: 'sm ghost' })}${addBtn('flash', 'Cartão', { cls: 'sm ghost' })}</div>
   <p class="small muted evergreen">${icon('repeat')} Repetição espaçada: um cartão que você sabe avança de caixa e volta mais tarde (1, 2, 4, 8 e 16 dias). Quando erra, volta para a caixa 1.</p>
-  <div class="boxes">${boxes.map((n, i) => `<div class="lbox b${i + 1}"><b class="num">${n}</b><small>Box ${i + 1}</small></div>`).join('')}</div>
+  <div class="boxes">${boxes.map((n, i) => `<button type="button" class="lbox b${i + 1}" data-action="flash-box" data-v="${i + 1}" aria-pressed="${selectedBox === i + 1}"><b class="num">${n}</b><small>Box ${i + 1}</small></button>`).join('')}</div>
+  ${selectedBox ? `<div class="box-cards">${boxCards.map(c => `<article class="box-card"><b>${esc(c.title)}</b>${c.body ? `<p>${esc(c.body)}</p>` : ''}<button class="btn sm ghost" data-action="edit" data-id="${esc(c.id)}">Editar cartão</button></article>`).join('') || `<p class="small muted">Nenhum cartão nesta caixa.</p>`}</div>` : ''}
   <div class="deck-grid">${decks.map(d => { const all = items('flash').filter(c => c.parent_id === d.id); const due = C.dueCards(d.id).length; const crs = d.parent_id && byId(d.parent_id); const known = all.filter(c => (Number(dget(c, 'box')) || 1) >= 4).length;
     return `<article class="deck"><span class="deck-stack" aria-hidden="true"><i></i><i></i></span><div class="deck-face"><span class="kick">${esc(crs ? crs.title : 'Baralho')}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(d.id)}">${esc(d.title)}</button></h3><p class="small">${plural(all.length, 'cartão', 'cartões')} · ${known} bem conhecidos</p>${meter(C.pctOf(known, all.length), 'c4')}<div class="inline"><button class="btn sm ${due ? 'solid' : ''}" data-action="study" data-v="${esc(d.id)}" ${due ? '' : 'disabled'}>Estudar ${due}</button>${addBtn('flash', 'Cartão', { cls: 'sm ghost', parent: d.id, preset: { parent_id: d.id, data: { box: 1 } } })}</div></div></article>`; }).join('') || emptyNote('Crie um baralho e adicione cartões a ele.')}</div>`;
 }

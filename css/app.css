@@ -555,7 +555,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
   border: 1.5px solid var(--edge);
   border-radius: 18px;
   background: var(--surface);
-  box-shadow: 6px 7px 0 var(--week-tone);
+  box-shadow: 6px 7px 0 var(--week-header-color);
 }
 .week-day-head, .week-day-heading, .week-day-date { display: flex; align-items: center; }
 .week-day-head { height: 32px; flex: none; justify-content: space-between; gap: .35rem; padding: 0 .65rem; background: var(--week-pastel); }
@@ -776,6 +776,12 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 /* ---------- 5 Â· Learning & 6 Â· Health ---------- */
 .course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 2rem 1.4rem; padding-top: .8rem; }
 .course[style*="--course-color"] { background-color: color-mix(in srgb, var(--course-color) 28%, var(--surface)); }
+.course-card-link { box-shadow: 6px 7px 0 #ECFFA0; }
+.course-grid .course > header .btn.sm,
+.course-grid .course > .btn.sm {
+  background: color-mix(in srgb, var(--course-color, var(--t1)) 35%, var(--surface));
+  box-shadow: 2px 2px 0 #ECFFA0;
+}
 .course h3 { font: 600 1.6rem/1.05 var(--serif); color: var(--ink); margin: .2rem 0 .6rem; }
 .course-card-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .course-card-link:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
@@ -790,7 +796,12 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .study-step-controls button:disabled { opacity: .4; }
 .study-step-clock { color: var(--muted); font: 600 .68rem var(--sans); font-variant-numeric: tabular-nums; }
 .boxes { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem; margin-bottom: 1.4rem; }
-.lbox { display: grid; justify-items: center; padding: .8rem; background: var(--card); box-shadow: var(--shadow); border-top: 4px solid var(--c5); } .lbox b { font: 600 2rem/1 var(--serif); } .lbox small { color: var(--muted); }
+.lbox { display: grid; justify-items: center; padding: .8rem; border: 0; border-top: 4px solid var(--c5); background: var(--card); box-shadow: var(--shadow); color: var(--ink); cursor: pointer; } .lbox b { font: 600 2rem/1 var(--serif); } .lbox small { color: var(--muted); }
+.lbox[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.box-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: .8rem; margin: 0 0 1.4rem; }
+.box-card { display: grid; gap: .35rem; padding: 1rem; border: 1.5px solid var(--edge); border-radius: 12px; background: #FFFDF8; box-shadow: 4px 5px 0 #ECFFA0; }
+.box-card b { font: 600 1.05rem/1.25 var(--serif); }
+.box-card p { margin: 0; color: var(--ink2); }
 .lbox.b2 { border-color: var(--t1); } .lbox.b3 { border-color: var(--c1); } .lbox.b4 { border-color: var(--c4); } .lbox.b5 { border-color: var(--c3); }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 1.6rem; }
 .deck { position: relative; padding: 10px 10px 0 0; }
@@ -1678,10 +1689,10 @@ body.home-vb-presenting { overflow: hidden; }
 /* the planners as file folders */
 .planners-blk .sec-head { margin-top: .4rem; }
 .pcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.2rem 1rem; padding: 1.3rem 3px 0; }
-.pcard.folder.t1 .folder-body { --tc: #BCC2F4; }
-.pcard.folder.t2 .folder-body { --tc: #FFD9A8; }
-.pcard.folder.t3 .folder-body { --tc: #FFC8E1; }
-.pcard.folder.t4 .folder-body { --tc: #BFE2D1; }
+.pcard.folder.t1 .folder-body { --tc: #D3D4FF; }
+.pcard.folder.t2 .folder-body { --tc: #FFCCAD; }
+.pcard.folder.t3 .folder-body { --tc: #FFC1F3; }
+.pcard.folder.t4 .folder-body { --tc: #EDFD9E; }
 .pcard.folder { position: relative; display: flex; text-decoration: none; color: var(--on); padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; }
 .pcard .folder-body { position: relative; z-index: 1; flex: 1; display: grid; gap: .35rem; align-content: start; justify-items: start; padding: 1rem 1rem .9rem; border: var(--bw) solid var(--edge); border-radius: 0 var(--r) var(--r) var(--r); background: var(--tc, var(--t1)); color: var(--on); box-shadow: var(--hard); transition: transform .15s; }
 .pcard .folder-body::before { content: ""; position: absolute; left: -1.5px; top: -1.2rem; width: 46%; height: 1.3rem; background: var(--tc, var(--t1)); border: var(--bw) solid var(--edge); border-bottom: 0; border-radius: 12px 16px 0 0; }
@@ -1703,14 +1714,18 @@ body.home-vb-presenting { overflow: hidden; }
 /* down the side */
 .money-card .mm-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0 0 .9rem; }
 .money-card .mm-figs > div { display: grid; gap: .1rem; }
-.mm-n { font: 600 1.7rem/1.1 var(--serif); letter-spacing: -.02em; }
+.mm-n { display: block; text-align: left; font: 600 1.7rem/1.1 var(--serif); letter-spacing: -.02em; }
+.mm-n .amt { display: inline-block; text-align: left; }
 .mm-last { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .4rem; }
 .mm-last li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .55rem; align-items: center; font-size: .9rem; }
 .mm-last .ic { width: 16px; height: 16px; color: var(--ink2); }
 .mm-actions { display: flex; justify-content: flex-end; margin-top: .8rem; }
-.day-clock { display: grid; place-items: center; width: 100%; }
+.day-clock { --day-clock-size: 600px; display: grid; place-items: center; width: 100%; touch-action: none; }
 .hg-right > .day-clock { grid-column: 1 / -1; justify-self: center; width: min(600px, calc(100% + 4rem), calc(100vw - 2rem)); }
-.day-clock-svg { display: block; width: min(100%, 600px); height: auto; overflow: visible; }
+.day-clock-svg { display: block; width: min(100%, var(--day-clock-size)); max-width: 100%; height: auto; overflow: visible; }
+.day-clock-tools { display: flex; align-items: center; justify-content: center; gap: .5rem; width: min(100%, var(--day-clock-size)); margin-top: -.2rem; }
+.day-clock-tools label { display: flex; align-items: center; gap: .45rem; color: var(--muted); font: 700 .68rem var(--sans); }
+.day-clock-tools input[type="range"] { width: min(180px, 38vw); accent-color: var(--accent); cursor: pointer; }
 .day-clock-track { fill: none; stroke: #fdddec; stroke-width: 10; }
 .day-clock-dot { fill: #e0e0e0; transition: fill .2s; }
 .day-clock-dot.is-past { fill: #E9FBA7; }
@@ -2332,7 +2347,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   height: 32px;
   border: 2px solid var(--edge);
   border-radius: 8px;
-  background: var(--t5);
+  background: #ECFFA0;
   color: var(--on);
 }
 .mc-row-icon .ic { width: 15px; height: 15px; }
@@ -2340,16 +2355,20 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .mc-account-list > .mc-account-row { padding-block: .75rem; }
 .mc-account-row .mc-row-copy strong { display: block; font-weight: 650; overflow-wrap: anywhere; }
 .mc-account-row .mc-row-copy small { overflow-wrap: anywhere; }
-.mc-account-automatic .mc-row-icon, .mc-account-standard .mc-row-icon { background: var(--t4); }
-.mc-account-annual .mc-row-icon { background: #FFDFF3; }
-.mc-kind-block .mc-row-icon { background: var(--t3); }
-.mc-kind-bill .mc-row-icon, .mc-autopay { background: var(--t4); color: var(--on); }
+.mc-account-automatic .mc-row-icon, .mc-account-standard .mc-row-icon { background: #ECFFA0; }
+.mc-account-annual .mc-row-icon { background: #ECFFA0; }
+.mc-kind-block .mc-row-icon { background: #ECFFA0; }
+.mc-kind-bill .mc-row-icon, .mc-autopay { background: #ECFFA0; color: var(--on); }
 .mc-row-copy { min-width: 0; }
 .mc-row-copy > button { display: block; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
 .mc-row-copy small { display: block; color: #626263; }
 .mc-row-copy time { min-width: 0; font-weight: inherit; }
 .mc-autopay { border-radius: 999px; padding: .2rem .45rem; font-size: .72rem; }
 .mc-row-action[aria-pressed="true"] { background: var(--t4); color: var(--on); }
+.mc-upcoming-row.mc-kind-task { background: #FFFDF8; }
+.mc-row-action { background: #FFFFFF; }
+.with-side .mc-row-action,
+.with-side .mc-row-action:hover { background: #FFFFFF; }
 @media (max-width: 380px) {
   .mc-agenda-list > li.mc-upcoming-row { grid-template-columns: 32px minmax(0, 1fr); }
   .mc-row-action, .mc-autopay { grid-column: 2; justify-self: start; }
@@ -2378,8 +2397,9 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   gap: .4rem .55rem;
   border: 1.5px solid #000;
   border-radius: 10px;
-  background: #FCF8F3;
+  background: #FFFDF8;
 }
+.mc-selected-list > li.mc-kind-task { background: #FFFDF8; }
 .mc-selected-list .mc-row-icon { border-width: 1.7px; }
 .mc-selected-list .mc-row-action, .mc-selected-list .mc-autopay { grid-column: 2; justify-self: end; }
 .mc-selected-list .mc-selected-edit { grid-column: 1; grid-row: 2; }
@@ -2399,7 +2419,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 }
 .mc-selected-list .mc-kind-task > .btn.sm.mc-row-action[aria-pressed="false"],
 .mc-selected-list .mc-kind-block > .btn.sm.mc-row-action {
-  background: #FCF8F4;
+  background: #FFFFFF;
   color: var(--ink);
 }
 .mc-selected-list .mc-kind-task .mc-row-copy > button { width: 122px; max-width: 100%; line-height: calc(70px / 3); }
