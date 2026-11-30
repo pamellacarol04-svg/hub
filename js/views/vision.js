@@ -211,8 +211,8 @@ function tabMonthCalendar() {
       return `<td><button class="mc-day" data-action="month-calendar-day" data-v="${day}" aria-label="${esc(fmtLong(day))}, ${plural(events.length, 'item', 'itens')}" aria-pressed="${selected === day}"${day === now ? ' aria-current="date"' : ''}>
         <b>${parseDay(day).getDate()}</b>${events.slice(0, 3).map(entry => `<span class="mc-entry${entry.kind === 'task' && C.isDone(entry.item) ? ' done' : ''}" style="--mc-color:${eventColor(entry)}">${esc(entry.item.title)}</span>`).join('')}${events.length > 3 ? `<small>+${events.length - 3}</small>` : ''}</button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>
-    <div class="mc-selected">
-      ${card(esc(`${DAYS_LONG[parseDay(selected).getDay()]}, ${fmtShort(selected)}`), `<ul class="mc-upcoming mc-agenda-list mc-selected-list">${(byDay.get(selected) || []).map(entry => calendarUpcomingRow(entry, { selected: true })).join('') || '<li class="small muted">Nenhum item para este dia.</li>'}</ul><div class="inline mc-add">${addBtn('task', 'Tarefa', { cls: 'sm', preset: { day: selected, data: { fixedDate: true } } })}${addBtn('block', 'Compromisso', { cls: 'sm', preset: { day: selected } })}${addBill}</div>`, { cls: 'mc-day-card', kicker: selected === now ? 'Hoje' : 'Dia selecionado' })}
+    <div class="mc-selected" role="region" aria-label="${esc(fmtLong(selected))}">
+      ${card(null, `<ul class="mc-upcoming mc-agenda-list mc-selected-list">${(byDay.get(selected) || []).map(entry => calendarUpcomingRow(entry, { selected: true })).join('') || '<li class="small muted">Nenhum item para este dia.</li>'}</ul><div class="inline mc-add">${addBtn('task', 'Tarefa', { cls: 'sm', preset: { day: selected, data: { fixedDate: true } } })}${addBtn('block', 'Compromisso', { cls: 'sm', preset: { day: selected } })}${addBill}</div>`, { cls: 'mc-day-card' })}
     </div></div>
     <div class="mc-details">
       ${card('Próximos 14 dias', agenda.length ? `<ul class="mc-upcoming mc-agenda-list">${agenda.map(entry => calendarUpcomingRow(entry)).join('')}</ul>` : '<p class="small muted">Nenhum item nos próximos 14 dias.</p>')}
