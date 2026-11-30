@@ -2321,3 +2321,23 @@ main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Ti
   .mc-agenda-list > li.mc-upcoming-row { grid-template-columns: 32px minmax(0, 1fr); }
   .mc-row-action, .mc-autopay { grid-column: 2; justify-self: start; }
 }
+
+.mc-selected .mc-day-card > .card-head { height: auto; min-height: 50px; padding-block: .4rem; }
+.mc-selected .mc-day-card > .card-head h2 { font: 400 1.25rem/1.1 "DM Serif Display", var(--serif); text-transform: none; letter-spacing: 0; }
+.mc-selected .mc-day-card > .card-head .label { font-size: .65rem; letter-spacing: .07em; }
+.mc-selected-list { display: grid; gap: .55rem; }
+.mc-selected-list > li.mc-upcoming-row {
+  grid-template-columns: 32px minmax(0, 1fr);
+  padding: .55rem;
+  gap: .4rem .55rem;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--surface2);
+}
+.mc-selected-list .mc-row-action, .mc-selected-list .mc-autopay { grid-column: 2; justify-self: end; }
+.mc-selected-list .mc-selected-edit { grid-column: 1; grid-row: 2; }
+.mc-selected .mc-add { gap: .35rem; }
+@media (min-width: 1250px) {
+  .mc-selected-list > li.mc-upcoming-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .mc-selected-list .mc-row-action, .mc-selected-list .mc-autopay { grid-column: 3; grid-row: 1; }
+}
