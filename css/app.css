@@ -2337,6 +2337,16 @@ main.hub > .ftabs > .ftab[href="#/career?tab=projects"] { font-family: "Inter Ti
 }
 .mc-selected-list .mc-row-action, .mc-selected-list .mc-autopay { grid-column: 2; justify-self: end; }
 .mc-selected-list .mc-selected-edit { grid-column: 1; grid-row: 2; }
+.mc-selected-list .mc-kind-task > .btn.sm.mc-row-action {
+  min-height: 22.69px;
+  padding: 0 5px;
+  gap: 4px;
+  font-size: 11.8px;
+  line-height: 1.2;
+  justify-content: center;
+}
+.mc-selected-list .mc-kind-task > .mc-row-action[aria-pressed="false"] { width: 73.03px; }
+.mc-selected-list .mc-kind-task > .mc-row-action .ic { width: 12px; height: 12px; }
 .mc-selected .mc-add { gap: .35rem; }
 @media (min-width: 1250px) {
   .mc-selected-list > li.mc-upcoming-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
