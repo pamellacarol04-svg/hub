@@ -9,7 +9,7 @@ import { photosOf, PICK_HOOKS, addPhotos, img } from '../photos.js';
 import { donut, lineChart, groupBars } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
-import { visionBand } from './home-vision-board.js';
+import { visionBand } from './home-vision-board.js?v=widget-handles';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -100,15 +100,88 @@ hooks.after.push(() => {
   agendaClockInterval = document.querySelector('[data-agenda-clock]') ? setInterval(updateAgendaClock, 30_000) : null;
   if (agendaClockInterval) updateAgendaClock();
 });
+function widgetHandle(handle, begin, save) {
+  let drag;
+  handle.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || drag) return;
+    handle.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.pageX, y: event.pageY, update: begin() };
+  });
+  handle.addEventListener('pointermove', event => {
+    if (drag?.id === event.pointerId) drag.update(event.pageX - drag.x, event.pageY - drag.y);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    handle.addEventListener(type, event => {
+      if (drag?.id !== event.pointerId) return;
+      drag = null;
+      save();
+    });
+  }
+  handle.addEventListener('keydown', event => {
+    const delta = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    begin()(...delta);
+    save();
+  });
+}
+
+hooks.after.push(() => {
+  const board = document.querySelector('.home-vb-widget');
+  const canvas = board?.querySelector('.home-vb-canvas');
+  const main = board?.closest('main');
+  if (!canvas || !main || board.querySelector('.home-vb-present')) return;
+  const storageKey = 'hub-home-vision-layout';
+  let layout = {};
+  try { layout = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+  let x = 0;
+  let y = 0;
+  const position = (nextX, nextY) => {
+    const bounds = main.getBoundingClientRect();
+    const rect = board.getBoundingClientRect();
+    x = Math.max(bounds.left - rect.left + x, Math.min(bounds.right - rect.right + x, nextX));
+    y = Math.max(bounds.top - rect.top + y, Math.min(bounds.bottom - rect.bottom + y, nextY));
+    board.style.transform = x || y ? 'translate(' + x + 'px,' + y + 'px)' : '';
+    board.classList.toggle('is-moved', Boolean(x || y));
+  };
+  const resize = (width, height) => {
+    if (Number.isFinite(width)) board.style.width = Math.min(board.parentElement.clientWidth, Math.max(260, width)) + 'px';
+    if (Number.isFinite(height)) canvas.style.setProperty('--home-vb-height', Math.max(160, Math.min(900, height)) + 'px');
+  };
+  const save = () => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({
+        x, y, width: parseFloat(board.style.width),
+        height: parseFloat(canvas.style.getPropertyValue('--home-vb-height')),
+      }));
+    } catch {}
+  };
+  resize(layout.width, layout.height);
+  position(Number.isFinite(layout.x) ? layout.x : 0, Number.isFinite(layout.y) ? layout.y : 0);
+  widgetHandle(board.querySelector('[data-board-move]'), () => {
+    const startX = x;
+    const startY = y;
+    return (dx, dy) => position(startX + dx, startY + dy);
+  }, save);
+  widgetHandle(board.querySelector('[data-board-resize]'), () => {
+    const width = board.getBoundingClientRect().width;
+    const height = canvas.getBoundingClientRect().height;
+    return (dx, dy) => {
+      resize(width + dx, height + dy);
+      position(x, y);
+    };
+  }, save);
+});
+
 const dayClockSizeKey = 'hub-day-clock-size';
 const dayClockPositionKey = 'hub-day-clock-position';
 
 hooks.after.push(() => {
   const clock = document.querySelector('[data-agenda-clock]');
   const svg = clock?.querySelector('.day-clock-svg');
-  const range = clock?.querySelector('[data-day-clock-size]');
+  const handle = clock?.querySelector('[data-clock-resize]');
   const main = clock?.closest('main');
-  if (!svg || !range || !main) return;
+  if (!svg || !handle || !main) return;
 
   let size = 600;
   let x = 0;
@@ -122,9 +195,8 @@ hooks.after.push(() => {
   } catch {}
 
   const applySize = nextSize => {
-    size = Math.max(Number(range.min), Math.min(Number(range.max), Math.round(nextSize)));
+    size = Math.max(160, Math.min(600, Math.round(nextSize)));
     clock.style.setProperty('--day-clock-size', size + 'px');
-    range.value = String(size);
   };
   const applyPosition = (nextX, nextY) => {
     const page = main.getBoundingClientRect();
@@ -145,15 +217,13 @@ hooks.after.push(() => {
   const savedPosition = { x, y };
   x = y = 0;
   applyPosition(savedPosition.x, savedPosition.y);
-  range.addEventListener('input', () => {
-    applySize(Number(range.value));
-    applyPosition(x, y);
-    saveLayout();
-  });
-  clock.querySelector('[data-day-clock-reset]').addEventListener('click', () => {
-    applyPosition(0, 0);
-    saveLayout();
-  });
+  widgetHandle(handle, () => {
+    const width = svg.getBoundingClientRect().width;
+    return (dx, dy) => {
+      applySize(width + (Math.abs(dx) > Math.abs(dy) ? dx : dy));
+      applyPosition(x, y);
+    };
+  }, saveLayout);
 
   const pointers = new Map();
   let origin;
@@ -215,7 +285,7 @@ function agendaClock() {
     return `<circle class="day-clock-dot ${isPast ? 'is-past' : ''}" data-clock-minute="${dotMinute}" cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="4.5"></circle>`;
   }).join('');
   return `<div class="day-clock" data-agenda-clock data-day="${today()}">
-    <svg class="day-clock-svg" viewBox="0 0 240 240" role="img" aria-label="Relógio de 24 horas com os compromissos de hoje">
+    <div class="day-clock-frame"><svg class="day-clock-svg" viewBox="0 0 240 240" role="img" aria-label="Relógio de 24 horas com os compromissos de hoje">
       <circle class="day-clock-track" cx="120" cy="120" r="76"></circle>${arcs}${dots}${markers}
       <text class="day-clock-hour" x="120" y="61">12h</text><text class="day-clock-hour" x="179" y="123">18h</text>
       <text class="day-clock-hour" x="120" y="187">00h</text><text class="day-clock-hour" x="61" y="123">06h</text>
@@ -223,7 +293,7 @@ function agendaClock() {
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
       <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>
     </svg>
-    <div class="day-clock-tools"><label>Tamanho <input type="range" min="160" max="600" step="1" value="600" data-day-clock-size aria-label="Tamanho do relógio"></label><button type="button" class="btn sm ghost" data-day-clock-reset>Centralizar</button></div>
+    <button type="button" class="widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar">◢</button></div>
   </div>`;
 }
 /** The evergreen summary: the date, week, quarter and the year so far. Nothing to set up, ever. */
