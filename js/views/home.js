@@ -365,7 +365,59 @@ hooks.after.push(() => {
     svg.addEventListener(event, releasePointer);
   }
 });
+const clockColorKey = 'hub-day-clock-colors';
+const clockColorFields = [
+  ['track', 'Aro', '#E0E0E0'],
+  ['dot', 'Pontos futuros', '#FDDDEC'],
+  ['past', 'Pontos já passados', '#E9FBA7'],
+  ['hour', 'Marcações das horas', 'Automático'],
+  ['now', 'Rótulo Agora', 'Automático'],
+  ['time', 'Hora atual', 'Automático'],
+  ['message', 'Texto dos compromissos', 'Automático'],
+  ['event', 'Arcos e marcas dos compromissos', 'Cor de cada compromisso'],
+  ['marker', 'Fundo dos marcadores', 'Automático'],
+];
+const clockHex = /^#[0-9a-f]{6}$/i;
+function clockColors() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(clockColorKey)); } catch {}
+  return Object.fromEntries(clockColorFields.flatMap(([key]) => {
+    const value = saved?.[key];
+    return typeof value === 'string' && clockHex.test(value) ? [[key, value]] : [];
+  }));
+}
+
+ACTIONS['clock-colors'] = () => {
+  const colors = clockColors();
+  const fields = clockColorFields.map(([key, label, placeholder]) =>
+    '<label class="field"><span>' + label + '</span><input class="input" type="text" name="' + key +
+    '" value="' + (colors[key] || '') + '" placeholder="' + placeholder +
+    '" pattern="#[0-9A-Fa-f]{6}" maxlength="7" autocomplete="off" spellcheck="false" title="Use # seguido de seis dígitos hexadecimais"></label>'
+  ).join('');
+  openModal(modalShell('Cores do relógio',
+    '<p class="small muted">Use o formato #RRGGBB. Campos vazios usam a cor padrão.</p><div class="form-grid">' + fields + '</div>',
+    '<button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">Salvar cores</button>',
+    { form: 'clock-colors' }));
+};
+
+FORMS['clock-colors'] = form => {
+  if (!form.reportValidity()) return;
+  const colors = Object.fromEntries(clockColorFields.flatMap(([key]) => {
+    const value = form.elements.namedItem(key).value;
+    return clockHex.test(value) ? [[key, value.toUpperCase()]] : [];
+  }));
+  try {
+    localStorage.setItem(clockColorKey, JSON.stringify(colors));
+  } catch {
+    toast('Não foi possível salvar as cores neste navegador.');
+    return;
+  }
+  closeModal();
+  rerender();
+};
+
 function agendaClock() {
+  const colors = Object.entries(clockColors()).map(([key, value]) => '--clock-' + key + ':' + value).join(';');
   const now = new Date(); const minute = now.getHours() * 60 + now.getMinutes();
   const events = agendaClockEvents();
   const arcs = events.filter(event => event.end !== null).map(event => {
@@ -382,7 +434,7 @@ function agendaClock() {
     const dotMinute = index * 30; const point = clockPoint(dotMinute, 93); const isPast = dotMinute <= minute;
     return `<circle class="day-clock-dot ${isPast ? 'is-past' : ''}" data-clock-minute="${dotMinute}" cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="4.5"></circle>`;
   }).join('');
-  return `<div class="day-clock" data-agenda-clock data-day="${today()}">
+  return `<div class="day-clock" data-agenda-clock data-day="${today()}" style="${colors}">
     <div class="day-clock-frame"><svg class="day-clock-svg" viewBox="0 0 240 240" role="img" aria-label="Relógio de 24 horas com os compromissos de hoje">
       <circle class="day-clock-track" cx="120" cy="120" r="76"></circle>${arcs}${dots}${markers}
       <text class="day-clock-hour" x="120" y="61">12h</text><text class="day-clock-hour" x="179" y="123">18h</text>
@@ -391,7 +443,7 @@ function agendaClock() {
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
       <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>
     </svg>
-    <button type="button" class="home-widget-move" data-clock-move aria-label="Mover relógio" title="Arraste ou use as setas para mover">⠿</button><button type="button" class="widget-resize home-widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button></div>
+    <button type="button" class="btn sm ghost clock-colors-button" data-action="clock-colors" aria-label="Cores do relógio">${icon('palette')} Cores</button><button type="button" class="home-widget-move" data-clock-move aria-label="Mover relógio" title="Arraste ou use as setas para mover">⠿</button><button type="button" class="widget-resize home-widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button></div>
   </div>`;
 }
 /** The evergreen summary: the date, week, quarter and the year so far. Nothing to set up, ever. */
