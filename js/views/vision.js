@@ -266,9 +266,9 @@ function tabWeek() {
     const x = parseDay(d); const l = dayTasks(d); const done = l.filter(task => task.status === 'done');
     const total = l.length; const pctDone = total ? Math.round(done.length / total * 100) : 0;
     const weekdayPalette = weekdayPalettes[x.getDay()];
-    const dayTone = weekdayPalette?.[0] || ['#B980FA', '#C9E64D', '#FF9E70', '#F78CCC', '#7FCDA9', '#92BBF3', '#E6BA59'][x.getDay()];
-    const headerColor = normalizeHexColor(D().weekDayHeaderColors?.[x.getDay()]);
-    const defaultHeaderColor = weekdayPalette?.[1] || dayTone;
+    const configuredColor = normalizeHexColor(D().weekDayHeaderColors?.[x.getDay()]);
+    const dayTone = configuredColor || weekdayPalette?.[0] || ['#B980FA', '#C9E64D', '#FF9E70', '#F78CCC', '#7FCDA9', '#92BBF3', '#E6BA59'][x.getDay()];
+    const headerColor = configuredColor || weekdayPalette?.[1] || dayTone;
     const blocks = dayBlocks(d); const priorities = l.filter(task => dget(task, 'weekPriority'));
     const pendingOnly = Boolean(S.ui.weekPending?.[d]);
     const dailyTasks = l.filter(task => !dget(task, 'weekPriority'));

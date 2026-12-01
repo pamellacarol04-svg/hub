@@ -91,10 +91,10 @@ export function viewSettings() {
           <button class="btn solid sm" type="submit">Aplicar cores</button>
         </form>
       </details>
-      <div class="week-header-colors"><h3>Cabeçalhos da semana</h3><p class="small muted">Escolha uma cor para cada dia no Planejamento Semanal.</p>
+      <div class="week-header-colors"><h3>Cores da semana</h3><p class="small muted">Escolha uma cor para cada dia no Planejamento Semanal; ela será aplicada ao cabeçalho, aos detalhes e à sombra. O fundo do cartão permanece branco.</p>
         <div class="week-color-settings">${WEEKDAY_COLOR_SETTINGS.map(([day, label, tone, fallback]) => {
           const color = normalizeHexColor(d.weekDayHeaderColors?.[day]) || themeToneColor(tone, fallback);
-          return `<label class="week-color-setting"><span>${label}</span><input type="color" value="${esc(color)}" data-bind="week-day-color" data-day="${day}" aria-label="Cor do cabeçalho de ${label}"></label>`;
+          return `<label class="week-color-setting"><span>${label}</span><input type="color" value="${esc(color)}" data-bind="week-day-color" data-day="${day}" aria-label="Cor do cartão de ${label}"></label>`;
         }).join('')}</div>
       </div>
       <div class="set-row"><span class="sr-t"><b>Tamanho do texto</b><small>Texto maior, mesma disposição</small></span><div class="tsizes" role="group" aria-label="Tamanho do texto">${[0, 1, 2, 3].map(i => `<button data-action="text-size" data-v="${i}" aria-pressed="${ts === i}" aria-label="Tamanho do texto ${i + 1}" style="font-size:${[.8, 1, 1.2, 1.4][i]}rem">A</button>`).join('')}</div></div>

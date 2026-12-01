@@ -557,11 +557,11 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
   overflow: hidden;
   border: 1.7px solid var(--edge);
   border-radius: 18px;
-  background: var(--surface);
-  box-shadow: 6px 7px 0 #7FCDA9;
+  background: #fff;
+  box-shadow: 6px 7px 0 var(--week-tone);
 }
 .week-day-head, .week-day-heading, .week-day-date { display: flex; align-items: center; }
-.week-day-head { height: 32px; flex: none; justify-content: space-between; gap: .35rem; padding: 0 .65rem; background: #C9E9D7; }
+.week-day-head { height: 32px; flex: none; justify-content: space-between; gap: .35rem; padding: 0 .65rem; background: var(--week-pastel); }
 .week-day-heading { gap: .45rem; min-width: 0; }
 .week-day-heading .spk { width: .9rem; height: .9rem; flex: none; fill: var(--ink); }
 .week-day-heading h2 { margin: 0; color: var(--ink); font: 700 clamp(.9rem, 1.25vw, 1.2rem)/1 var(--serif); }
@@ -577,7 +577,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .week-progress-main .ring { width: clamp(60px, 6.15vw, 90px); height: auto; aspect-ratio: 1; flex: none; }
 .week-progress-main .ring b { color: var(--ink); font: 800 1.12rem/1 var(--sans); }
 .week-progress-main .r-bg, .week-progress-main .r-fg { stroke-width: 7; }
-.week-progress-main .r-bg { stroke: #C9E9D7; }
+.week-progress-main .r-bg { stroke: var(--week-pastel); }
 .week-progress-main .ring .r-fg { stroke: var(--week-header-color); stroke-linecap: butt; }
 .week-task-filters { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
 .week-task-filters button { padding: .2rem .38rem; border: 1px solid var(--hair); border-radius: 7px; background: var(--surface); color: var(--ink); font: 700 .7rem/1.2 var(--sans); cursor: pointer; }
