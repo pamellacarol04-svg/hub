@@ -2566,3 +2566,17 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   border: 1px solid var(--edge); background: #FF8FC6; color: #1C1A1F;
 }
 .clock-colors-button { position: absolute; top: 4px; left: 4px; z-index: 3; }
+
+.home-layout-guides {
+  position: fixed; inset: 0; z-index: 80; pointer-events: none;
+  --layout-guide: #a63568;
+}
+.home-layout-guides > span { position: absolute; }
+.layout-outline { border: 1px dashed var(--layout-guide); border-radius: 8px; box-sizing: border-box; }
+.layout-line-x { inset-block: 0; border-left: 1px dashed var(--layout-guide); }
+.layout-line-y { inset-inline: 0; border-top: 1px dashed var(--layout-guide); }
+.layout-size {
+  padding: 3px 8px; border-radius: 999px; background: #fff4f9;
+  border: 1px solid var(--layout-guide); color: #502138;
+  font: 600 11px/1.2 var(--sans); white-space: nowrap;
+}
