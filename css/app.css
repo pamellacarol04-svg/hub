@@ -169,7 +169,7 @@
   --cbl: color-mix(in srgb, var(--t1) 45%, var(--surface)); --cp: color-mix(in srgb, var(--t5) 45%, var(--surface)); --cpk: color-mix(in srgb, var(--t2) 45%, var(--surface)); --cr: color-mix(in srgb, var(--t2) 55%, var(--surface));
   --tg: var(--surface2); --tb: var(--t6); --to: var(--t6); --ty: var(--t3); --tgr: var(--t4); --tbl: var(--t1); --tp: var(--t5); --tpk: var(--t2); --tr: var(--t2);
   --tape: color-mix(in srgb, var(--t3) 70%, transparent); --tape-pink: color-mix(in srgb, var(--t2) 70%, transparent); --tape-butter: color-mix(in srgb, var(--t3) 70%, transparent);
-  --seal: var(--t2); --seal-ink: var(--on); --env: var(--surface2); --shadow-lift: var(--soft); --hard: 3px 3px 0 var(--edge);
+  --seal: var(--t2); --seal-ink: var(--on); --env: var(--surface2); --shadow-lift: var(--soft); --hard: 7px 7px 0 var(--edge);
 }
 html { font-size: 16px; background: var(--paper); } html[data-text="0"] { font-size: 14.5px; } html[data-text="2"] { font-size: 17.5px; } html[data-text="3"] { font-size: 19px; }
 
@@ -558,7 +558,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
   border: 1.7px solid var(--edge);
   border-radius: 18px;
   background: #fff;
-  box-shadow: 6px 7px 0 var(--week-tone);
+  box-shadow: 7px 7px 0 var(--week-tone);
 }
 .week-day-head, .week-day-heading, .week-day-date { display: flex; align-items: center; }
 .week-day-head { height: 32px; flex: none; justify-content: space-between; gap: .35rem; padding: 0 .65rem; background: var(--week-pastel); }
@@ -671,7 +671,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
 .pj-toolbar .chip[aria-current="page"] { border-color: var(--edge); background: var(--t2); color: var(--ink); }
 .pj-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
-.pj-col { --pj-tone: #DCCEF3; min-width: 0; min-height: 260px; border: var(--bw) solid var(--edge); border-radius: var(--r); background: var(--surface); box-shadow: 5px 5px 0 var(--pj-tone); }
+.pj-col { --pj-tone: #DCCEF3; min-width: 0; min-height: 260px; border: var(--bw) solid var(--edge); border-radius: var(--r); background: var(--surface); box-shadow: 7px 7px 0 var(--pj-tone); }
 .pj-col.col-doing { --pj-tone: #F9C9DF; }
 .pj-col.col-review { --pj-tone: #F6E3A1; }
 .pj-col.col-done { --pj-tone: #CBE6CF; }
@@ -714,7 +714,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-move:hover { background: var(--pj-tone); }
 .pj-card .grip { flex: none; color: var(--muted); }
 .grip .ic { width: 14px; height: 14px; }
-.pj-timeline-scroll { overflow-x: auto; border: var(--bw) solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 4px 4px 0 var(--t2); }
+.pj-timeline-scroll { overflow-x: auto; border: var(--bw) solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 7px 7px 0 var(--t2); }
 .pj-timeline { width: 100%; min-width: calc(10rem + var(--timeline-width)); border-spacing: 0; table-layout: fixed; text-align: left; }
 .pj-timeline th:first-child { position: sticky; left: 0; z-index: 3; width: clamp(8rem, 23vw, 13rem); padding: .55rem .7rem; border-right: 1px solid var(--hair); background: var(--surface); overflow-wrap: anywhere; }
 .pj-timeline thead th:first-child, .pj-months { height: 32px; background: var(--t2); }
@@ -758,7 +758,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .proj-detail .task-t > small { font-size: 12.5px; color: #000; }
 .proj-detail .pj-reference-add { width: min(100%, 175px); margin-inline: 0 auto; } .sp-top { margin-top: 1rem; }
 .contact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.2rem; }
-.contact { min-width: 0; min-height: 440px; display: grid; grid-template-rows: auto 1fr; padding: 0; overflow: hidden; border: var(--bw) solid var(--edge); border-radius: 5px; background: var(--card); box-shadow: 6px 6px 0 #F487B5; }
+.contact { min-width: 0; min-height: 440px; display: grid; grid-template-rows: auto 1fr; padding: 0; overflow: hidden; border: var(--bw) solid var(--edge); border-radius: 5px; background: var(--card); box-shadow: 7px 7px 0 #F487B5; }
 .contact.late { border-left: var(--bw) solid var(--edge); }
 .contact-cover { position: relative; display: grid; place-items: center; aspect-ratio: 1.8; overflow: hidden; border-bottom: var(--bw) solid var(--edge); background: radial-gradient(circle at 20% 20%, #FFF8F3 0 8%, transparent 42%), linear-gradient(125deg, #F9C9DF, #F0DFF0 55%, #BFDCF5); }
 .contact-cover::before, .contact-cover::after { position: absolute; content: ""; border: 1px solid rgb(31 28 44 / 12%); border-radius: 50%; }
@@ -807,7 +807,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 }
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: GO"]) {
   --go-course-pink: #FFD7F7;
-  box-shadow: 5px 5px 0 var(--go-course-pink);
+  box-shadow: 7px 7px 0 var(--go-course-pink);
 }
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: GO"]) > header .btn.sm,
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: GO"]) > .btn.sm {
@@ -818,7 +818,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 }
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Cirurgia"]) {
   --surgery-course-peach: #FFE8D9;
-  box-shadow: 5px 5px 0 #FFBA8F !important;
+  box-shadow: 7px 7px 0 #FFBA8F !important;
 }
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Cirurgia"]) > header .btn.sm,
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Cirurgia"]) > .btn.sm {
@@ -834,7 +834,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) {
   --clinic-course-accent: #DDFB46;
   --clinic-course-base: #F4FEC1;
-  box-shadow: 5px 5px 0 var(--clinic-course-accent) !important;
+  box-shadow: 7px 7px 0 var(--clinic-course-accent) !important;
 }
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) > header .btn.sm,
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) > .btn.sm {
@@ -864,7 +864,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .lbox { display: grid; justify-items: center; padding: .8rem; border: 0; border-top: 4px solid var(--c5); background: var(--card); box-shadow: var(--shadow); color: var(--ink); cursor: pointer; } .lbox b { font: 600 2rem/1 var(--serif); } .lbox small { color: var(--muted); }
 .lbox[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
 .box-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: .8rem; margin: 0 0 1.4rem; }
-.box-card { display: grid; gap: .35rem; padding: 1rem; border: var(--bw) solid var(--edge); border-radius: 12px; background: #FFFDF8; box-shadow: 4px 5px 0 #ECFFA0; }
+.box-card { display: grid; gap: .35rem; padding: 1rem; border: var(--bw) solid var(--edge); border-radius: 12px; background: #FFFDF8; box-shadow: 7px 7px 0 #ECFFA0; }
 .box-card b { font: 600 1.05rem/1.25 var(--serif); }
 .box-card p { margin: 0; color: var(--ink2); }
 .lbox.b2 { border-color: var(--t1); } .lbox.b3 { border-color: var(--c1); } .lbox.b4 { border-color: var(--c4); } .lbox.b5 { border-color: var(--c3); }
@@ -1027,8 +1027,8 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .focus-estimator-head h2 em { color: #FF8FC6; }
 .focus-estimator-head .lede { max-width: 60ch; margin: 0; }
 .focus-estimator-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 1.2rem; align-items: start; }
-body.with-side main#main.hub .focus-clock-card.timer-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.7px solid var(--edge); border-radius: 22px; background: var(--paper); --panel-shadow: #f091c4; box-shadow: 5px 5px 0 #f091c4; }
-body.with-side main#main.hub .focus-clock-card.timer-card.is-running { --panel-shadow: #f091c4; box-shadow: 5px 5px 0 #f091c4; }
+body.with-side main#main.hub .focus-clock-card.timer-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.7px solid var(--edge); border-radius: 22px; background: var(--paper); --panel-shadow: #f091c4; box-shadow: 7px 7px 0 #f091c4; }
+body.with-side main#main.hub .focus-clock-card.timer-card.is-running { --panel-shadow: #f091c4; box-shadow: 7px 7px 0 #f091c4; }
 .focus-clock-card { min-width: 0; padding: 1.35rem; }
 .focus-estimator-form .field > span:first-child { color: var(--ink2); font: 600 .95rem/1.2 var(--sans); letter-spacing: 0; text-transform: none; }
 .focus-estimator-form .field > input.input { height: 46px; padding: 0 .85rem; border: 2px solid var(--edge); border-radius: 14px; background: var(--surface); }
@@ -1047,11 +1047,13 @@ body.with-side main#main.hub .focus-clock-card.timer-card.is-running { --panel-s
 .focus-estimator-insights { min-width: 0; display: grid; gap: .85rem; }
 body.with-side main#main.hub .focus-cheat-card,
 body.with-side main#main.hub .focus-sessions-card,
-body.with-side main#main.hub .focus-chart-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.7px solid var(--edge); border-radius: 22px; background: var(--paper); box-shadow: 5px 5px 0 var(--edge); }
-body.with-side main#main.hub .focus-cheat-card { box-shadow: 5px 5px 0 #A6ACFF; }
-body.with-side main#main.hub .focus-estimator-charts .focus-chart-card:first-child { box-shadow: 5px 5px 0 #7FCDA9; }
-body.with-side main#main.hub .focus-estimator-charts .focus-chart-card:last-child { box-shadow: 5px 5px 0 #b980fa; }
-body.with-side main#main.hub .focus-sessions-card { box-shadow: 5px 5px 0 #d3e647; }
+body.with-side main#main.hub .focus-cheat-card,
+body.with-side main#main.hub .focus-sessions-card,
+body.with-side main#main.hub .focus-chart-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.7px solid var(--edge); border-radius: 22px; background: var(--paper); box-shadow: 7px 7px 0 var(--edge); }
+body.with-side main#main.hub .focus-cheat-card { box-shadow: 7px 7px 0 #A6ACFF; }
+body.with-side main#main.hub .focus-estimator-charts .focus-chart-card:first-child { box-shadow: 7px 7px 0 #7FCDA9; }
+body.with-side main#main.hub .focus-estimator-charts .focus-chart-card:last-child { box-shadow: 7px 7px 0 #b980fa; }
+body.with-side main#main.hub .focus-sessions-card { box-shadow: 7px 7px 0 #d3e647; }
 body.with-side main#main.hub .focus-cheat-card > .card-head,
 body.with-side main#main.hub .focus-sessions-card > .card-head,
 body.with-side main#main.hub .focus-chart-card > .card-head { position: static; height: auto; margin: 0 0 .8rem; padding: 0; border: 0; border-radius: 0; background: none; align-items: flex-start; }
@@ -1067,13 +1069,13 @@ body.with-side main#main.hub .focus-cheat-card > .card-head::after,
 body.with-side main#main.hub .focus-sessions-card > .card-head::after,
 body.with-side main#main.hub .focus-chart-card > .card-head::after { content: none; display: none; }
 .focus-estimator-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
-.focus-stat { position: relative; min-width: 0; min-height: 88px; display: grid; align-content: center; gap: .25rem; overflow: hidden; padding: .8rem 1rem .75rem; border: 1.7px solid var(--edge); border-radius: 14px; background: #fff; box-shadow: 3px 3px 0 var(--ink); }
+.focus-stat { position: relative; min-width: 0; min-height: 88px; display: grid; align-content: center; gap: .25rem; overflow: hidden; padding: .8rem 1rem .75rem; border: 1.7px solid var(--edge); border-radius: 14px; background: #fff; box-shadow: 7px 7px 0 var(--ink); }
 .focus-stat::before { content: ""; position: absolute; inset: 0 0 auto; height: 12px; background: #FF8FC6; }
-.focus-stat.t2 { box-shadow: 3px 3px 0 #A6ACFF; }
+.focus-stat.t2 { box-shadow: 7px 7px 0 #A6ACFF; }
 .focus-stat.t2::before { background: #A6ACFF; }
-.focus-stat.t5 { box-shadow: 3px 3px 0 #7FCDA9; }
+.focus-stat.t5 { box-shadow: 7px 7px 0 #7FCDA9; }
 .focus-stat.t5::before { background: #7FCDA9; }
-.focus-stat.t3 { box-shadow: 3px 3px 0 #D3E647; }
+.focus-stat.t3 { box-shadow: 7px 7px 0 #D3E647; }
 .focus-stat.t3::before { background: #D3E647; }
 .focus-stat b { font: 600 clamp(1.35rem, 2.2vw, 2rem)/1 var(--serif); }
 .focus-stat span { font-size: .72rem; line-height: 1.2; color: var(--muted); }
@@ -1667,7 +1669,7 @@ label.home-vb-tool { margin: 0; }
 .home-vb-sticker-section { margin: 1rem 0 .55rem; color: #D1186A; font: 700 .85rem/1 var(--sans); letter-spacing: .18em; }
 .home-vb-sticker-shape { display: block; width: 100%; height: 100%; overflow: visible; }
 .home-vb-color-input { width: 100%; height: 48px; border: 0; background: transparent; cursor: pointer; }
-.plain .home-vb-preview { box-shadow: 3px 3px 0 #F091C4; }
+.plain .home-vb-preview { box-shadow: 7px 7px 0 #F091C4; }
 @media (max-width: 760px) {
   .home-vb-preview { padding: .65rem; }
   .home-vb-toolbar { align-items: flex-start; overflow-x: auto; padding-bottom: .2rem; }
@@ -1700,7 +1702,7 @@ label.home-vb-tool { margin: 0; }
 }
 
 /* The home vision board is a movable, persistent canvas. */
-.home-vb-preview { overflow: hidden; padding: 0; border: 1.5px solid #1C1A1F; border-radius: 27px; background: var(--surface); box-shadow: 3px 3px 0 #F091C4; }
+.home-vb-preview { overflow: hidden; padding: 0; border: 1.5px solid #1C1A1F; border-radius: 27px; background: var(--surface); box-shadow: 7px 7px 0 #F091C4; }
 .home-vb-preview:not(.home-vb-present) { display: flex; flex-direction: column; border: 0; box-shadow: 7px 7px 0 #F091C4; }
 .home-vb-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; overflow-x: auto; margin: 0; padding: 8px 12px; border: 1px solid #1C1A1F; border-radius: 27px 27px 0 0; background: #FFFEFC; scrollbar-width: thin; }
 .home-vb-context { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; overflow: visible; margin: 0; padding: 6px 12px; border-right: 1px solid #1C1A1F; border-bottom: 1px solid #1C1A1F; border-left: 1px solid #1C1A1F; background: #E5E8FF; }
@@ -2275,15 +2277,15 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
 .with-side main.hub .card:nth-child(5n + 3) { --panel-chrome: #BFE2D1; --panel-shadow: #8FBDA9; }
 .with-side main.hub .card:nth-child(5n + 4) { --panel-chrome: var(--reference-yellow); }
 .with-side main.hub .card:nth-child(5n + 5) { --panel-chrome: var(--reference-blue); }
-.with-side main.hub .card.inbox-card { --panel-chrome: #BFE2D1; --panel-shadow: #8FBDA9; }
+.with-side main.hub .card.inbox-card { --panel-chrome: #C9E9D7; --panel-shadow: #7FCDA9; }
 .with-side main.hub .card.m-mood { --panel-chrome: #BFE2D1; --panel-shadow: #8FBDA9; }
 .with-side main.hub .card {
   --panel-chrome: var(--reference-pink);
   background: var(--surface);
-  box-shadow: 5px 5px 0 var(--panel-shadow, var(--panel-chrome));
+  box-shadow: 7px 7px 0 var(--panel-shadow, var(--panel-chrome));
 }
 .with-side main.hub .block {
-  box-shadow: 5px 5px 0 var(--edge);
+  box-shadow: 7px 7px 0 var(--edge);
 }
 .with-side main.hub .card.focus-card,
 .with-side main.hub .card:nth-child(5n + 1):not(:nth-child(6n)):not(.inbox-card):not(.m-mood):not(.habits-settings-card) {
@@ -2292,7 +2294,7 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
   --panel-shadow: #E4729F;
   border: var(--bw) solid var(--edge);
   border-radius: 18px;
-  box-shadow: 5px 5px 0 var(--panel-shadow);
+  box-shadow: 7px 7px 0 var(--panel-shadow);
   overflow: hidden;
 }
 .with-side main.hub .card.mood-calendar-card {
@@ -2301,7 +2303,7 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
   --panel-shadow: #8E95DE;
   border: var(--bw) solid var(--edge);
   border-radius: 18px;
-  box-shadow: 5px 5px 0 var(--panel-shadow);
+  box-shadow: 7px 7px 0 var(--panel-shadow);
   overflow: hidden;
 }
 .card > .card-head,
@@ -2444,7 +2446,7 @@ html[data-theme="noite"] :is(.side-link[aria-current="page"], .pillar > summary[
   --panel-shadow: #8E95DE;
   border: var(--bw) solid var(--edge);
   border-radius: 18px;
-  box-shadow: 5px 5px 0 var(--panel-shadow);
+  box-shadow: 7px 7px 0 var(--panel-shadow);
   overflow: hidden;
 }
 .with-side main.hub .card.day-notes-card {
@@ -2453,7 +2455,7 @@ html[data-theme="noite"] :is(.side-link[aria-current="page"], .pillar > summary[
   --panel-shadow: #FE8E01;
   border: var(--bw) solid var(--edge);
   border-radius: 18px;
-  box-shadow: 5px 5px 0 var(--panel-shadow);
+  box-shadow: 7px 7px 0 var(--panel-shadow);
   overflow: hidden;
 }
 .with-side main.hub .card:nth-child(5n + 4):not(:nth-child(6n)):not(.inbox-card):not(.m-mood):not(.focus-card):not(.habits-settings-card):not(.mood-calendar-card) {
@@ -2462,7 +2464,7 @@ html[data-theme="noite"] :is(.side-link[aria-current="page"], .pillar > summary[
   --panel-shadow: #FE8E01;
   border: var(--bw) solid var(--edge);
   border-radius: 18px;
-  box-shadow: 5px 5px 0 var(--panel-shadow);
+  box-shadow: 7px 7px 0 var(--panel-shadow);
   overflow: hidden;
 }
 button.btn.sm.ghost,
@@ -2476,7 +2478,7 @@ dialog#modal:has(> form.modal-inner[data-form]) {
   border: 1px solid var(--edge);
   border-radius: 16px;
   background: var(--surface);
-  box-shadow: 5px 5px 0 var(--editor-pink);
+  box-shadow: 7px 7px 0 var(--editor-pink);
 }
 dialog#modal > form.modal-inner[data-form] > .modal-head {
   padding: .65rem 1.2rem;
@@ -2530,7 +2532,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   --mc-grid-surface: #FFFDF9;
   --mc-grid-pink: #F9C9DF;
   --mc-grid-stripe: #F5EFE7;
-  overflow-x: auto; border: 1px solid var(--edge); border-radius: 14px; background: var(--mc-grid-surface); box-shadow: 5px 5px 0 var(--mc-grid-pink);
+  overflow-x: auto; border: 1px solid var(--edge); border-radius: 14px; background: var(--mc-grid-surface); box-shadow: 7px 7px 0 var(--mc-grid-pink);
 }
 .mc-grid { width: 100%; min-width: 560px; table-layout: fixed; border-spacing: 0; }
 .mc-grid th { height: 32px; padding: 0 .45rem; background: var(--mc-grid-pink); color: #1F1C2C; text-align: left; font-size: .76rem; text-transform: uppercase; }
