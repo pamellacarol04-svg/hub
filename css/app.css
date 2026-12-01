@@ -1767,7 +1767,8 @@ body.home-vb-presenting { overflow: hidden; }
 .day-clock:is(.is-moved, .is-adjusting) { position: relative; z-index: 2; }
 .hg-right > .day-clock { grid-column: 1 / -1; justify-self: center; width: min(600px, calc(100% + 4rem), calc(100vw - 2rem)); }
 .day-clock-frame { position: relative; width: min(100%, var(--day-clock-size)); }
-.day-clock-svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; touch-action: none; cursor: grab; }
+.day-clock-svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; }
+.is-editing-home-layout .day-clock-svg { touch-action: none; cursor: grab; }
 .day-clock.is-adjusting .day-clock-svg { cursor: grabbing; }
 .day-clock-track { fill: none; stroke: #e0e0e0; stroke-width: 10; }
 .day-clock-dot { fill: #fdddec; transition: fill .2s; }
@@ -2493,14 +2494,12 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   border: 1px solid var(--edge); border-radius: 7px;
   background: var(--surface); color: var(--ink); cursor: nwse-resize; touch-action: none;
 }
-.day-clock-frame:is(:hover, :focus-within)::after {
+.is-editing-home-layout .day-clock-frame:is(:hover, :focus-within)::after {
   content: ''; position: absolute; inset: 0; border: 1px dashed var(--edge);
   border-radius: 10px; pointer-events: none;
 }
 .home-vb-widget { position: relative; max-width: 100%; min-width: 0; }
 .home-vb-widget.is-moved { z-index: 3; }
-.home-vb-widget .board-move { border: 0; padding: .3rem; background: none; cursor: grab; touch-action: none; }
-.home-vb-widget .board-move:active { cursor: grabbing; }
 .home-vb-widget .home-vb-canvas[style*="--home-vb-height"] {
   height: var(--home-vb-height) !important;
   flex: none !important;
@@ -2543,3 +2542,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   content: ''; width: 12px; height: 12px; transform: rotate(-45deg);
   background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 0 / 4px 4px;
 }
+
+.home-vb-widget > .home-widget-move { inset: 4px auto auto 4px; }
+.is-editing-home-layout .home-vb-widget > .vb-head { padding-inline-start: 36px; }
+.topbar .topbar-layout { white-space: nowrap; }
