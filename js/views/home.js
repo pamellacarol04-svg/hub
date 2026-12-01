@@ -9,7 +9,7 @@ import { photosOf, PICK_HOOKS, addPhotos, img } from '../photos.js';
 import { donut, lineChart, groupBars } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
-import { visionBand } from './home-vision-board.js?v=home-layout';
+import { visionBand } from './home-vision-board.js?v=edit-layout';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -261,7 +261,7 @@ hooks.after.push(() => {
 ACTIONS['home-layout-edit'] = button => {
   const editing = !S.ui.editHomeLayout;
   S.ui.editHomeLayout = editing;
-  button.closest('main')?.classList.toggle('is-editing-home-layout', editing);
+  document.querySelector('main#main')?.classList.toggle('is-editing-home-layout', editing);
   button.setAttribute('aria-pressed', String(editing));
   button.textContent = editing ? 'Concluir edição' : 'Editar layout';
 };
@@ -310,6 +310,11 @@ hooks.after.push(() => {
   const savedPosition = { x, y };
   x = y = 0;
   applyPosition(savedPosition.x, savedPosition.y);
+  widgetHandle(clock.querySelector('[data-clock-move]'), () => {
+    const startX = x;
+    const startY = y;
+    return (dx, dy) => applyPosition(startX + dx, startY + dy);
+  }, saveLayout);
   widgetHandle(handle, () => {
     const width = svg.getBoundingClientRect().width;
     return (dx, dy) => {
@@ -335,7 +340,7 @@ hooks.after.push(() => {
   const point = event => ({ x: event.pageX, y: event.pageY });
 
   svg.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || pointers.size >= 2) return;
+    if (!S.ui.editHomeLayout || event.button !== 0 || pointers.size >= 2) return;
     svg.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, point(event));
     startGesture();
@@ -386,7 +391,7 @@ function agendaClock() {
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
       <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>
     </svg>
-    <button type="button" class="widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button></div>
+    <button type="button" class="home-widget-move" data-clock-move aria-label="Mover relógio" title="Arraste ou use as setas para mover">⠿</button><button type="button" class="widget-resize home-widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button></div>
   </div>`;
 }
 /** The evergreen summary: the date, week, quarter and the year so far. Nothing to set up, ever. */
@@ -489,7 +494,6 @@ function greetRow() {
 function viewHome(r) {
   return `${greetRow()}
     <div class="home-acts"><button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button><button class="btn sm" data-action="quick" data-v="task">${icon('checkCircle')} Tarefa</button><button class="btn sm" data-action="quick" data-v="block">${icon('clock')} Reunião</button><button class="btn sm" data-action="quick" data-v="txn">${icon('wallet')} Dinheiro</button></div>
-    <div class="home-layout-toolbar"><button type="button" class="btn sm" data-action="home-layout-edit" aria-pressed="${Boolean(S.ui.editHomeLayout)}">${S.ui.editHomeLayout ? 'Concluir edição' : 'Editar layout'}</button></div>
     ${visionBand()}
     <div class="home-grid">
       <div class="hg-main">${focus()}${plannerCards()}${inbox()}</div>
