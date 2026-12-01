@@ -776,7 +776,6 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 /* ---------- 5 Â· Learning & 6 Â· Health ---------- */
 .course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 2rem 1.4rem; padding-top: .8rem; }
 .course[style*="--course-color"] { background-color: color-mix(in srgb, var(--course-color) 28%, var(--surface)); }
-.course-card-link { box-shadow: 6px 7px 0 #ECFFA0; }
 .course-grid .course > header .btn.sm,
 .course-grid .course > .btn.sm {
   background: color-mix(in srgb, var(--course-color, var(--t1)) 35%, var(--surface));
