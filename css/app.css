@@ -807,6 +807,22 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Cirurgia"]) > .reset-row .meter > i {
   background-color: #FFBA8F;
 }
+.course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) {
+  --clinic-course-accent: #DDFB46;
+  --clinic-course-base: #F4FEC1;
+  box-shadow: 5px 5px 0 var(--clinic-course-accent);
+}
+.course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) > header .btn.sm,
+.course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) > .btn.sm {
+  background-color: var(--clinic-course-base);
+}
+.course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) > .reset-row .meter {
+  background-color: var(--clinic-course-base);
+  border: 1px solid #000;
+}
+.course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) > .reset-row .meter > i {
+  background-color: var(--clinic-course-accent);
+}
 .course h3 { font: 600 1.6rem/1.05 var(--serif); color: var(--ink); margin: .2rem 0 .6rem; }
 .course-card-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .course-card-link:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
