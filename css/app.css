@@ -2505,3 +2505,20 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   height: var(--home-vb-height) !important;
   flex: none !important;
 }
+
+.notes-layout .note-list ul { gap: .65rem; }
+.notes-layout .note-list .nl {
+  gap: .25rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.notes-layout .note-list .nl:hover { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.notes-layout .note-list .nl.on {
+  background: color-mix(in srgb, var(--reference-lilac, var(--t1)) 32%, var(--surface));
+  box-shadow: 3px 3px 0 var(--reference-lilac, var(--t1));
+}
+.notes-layout .zettel-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
