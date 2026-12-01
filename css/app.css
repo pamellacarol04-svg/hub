@@ -451,6 +451,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .task-t { flex: 1; min-width: 0; display: grid; font-size: .9rem; } .task-t small { color: var(--muted); display: flex; gap: .3rem; align-items: center; font-size: .74rem; } .task-t small .ic { width: 12px; height: 12px; color: var(--c2); }
 .prio { font: 800 .8rem var(--sans); color: var(--c2); }
 .tasks.top { counter-reset: t; } .tasks.top .task::before { counter-increment: t; content: counter(t); font: italic 500 1.6rem/.8 var(--hand); color: var(--accent); width: 1rem; }
+.tasks.top .task.pr-med::before,
 .focus-card .tasks.top .task::before { color: #FF8FC6; }
 .habits { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .hab { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: .5rem; width: 100%; padding: .34rem .5rem; border-radius: 3px; border: 1px solid var(--hair); font-size: .84rem; background: var(--card); }
@@ -1767,7 +1768,7 @@ body.home-vb-presenting { overflow: hidden; }
 .hg-right > .day-clock { grid-column: 1 / -1; justify-self: center; width: min(600px, calc(100% + 4rem), calc(100vw - 2rem)); }
 .day-clock-svg { display: block; width: min(100%, var(--day-clock-size)); max-width: 100%; height: auto; overflow: visible; touch-action: none; cursor: grab; }
 .day-clock.is-adjusting .day-clock-svg { cursor: grabbing; }
-.day-clock-tools { display: flex; align-items: center; justify-content: center; gap: .5rem; width: min(100%, var(--day-clock-size)); margin-top: -.2rem; }
+.day-clock-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; width: min(100%, var(--day-clock-size)); margin-top: -.2rem; }
 .day-clock-tools label { display: flex; align-items: center; gap: .45rem; color: var(--muted); font: 700 .68rem var(--sans); }
 .day-clock-tools input[type="range"] { width: min(180px, 38vw); accent-color: var(--accent); cursor: pointer; }
 .day-clock-track { fill: none; stroke: #e0e0e0; stroke-width: 10; }
