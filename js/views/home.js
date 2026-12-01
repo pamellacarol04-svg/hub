@@ -100,20 +100,81 @@ hooks.after.push(() => {
   agendaClockInterval = document.querySelector('[data-agenda-clock]') ? setInterval(updateAgendaClock, 30_000) : null;
   if (agendaClockInterval) updateAgendaClock();
 });
+let guideTimer;
+function clearLayoutGuides() {
+  clearTimeout(guideTimer);
+  document.querySelector('.home-layout-guides')?.remove();
+}
+
+function showLayoutGuides(block) {
+  const main = block?.closest('.is-editing-home-layout');
+  if (!main) return;
+  let overlay = main.querySelector('.home-layout-guides');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.className = 'home-layout-guides';
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.innerHTML = '<span class="layout-outline"></span><span class="layout-line-x"></span><span class="layout-line-y"></span><span class="layout-size"></span>';
+    main.append(overlay);
+  }
+  const rect = block.getBoundingClientRect();
+  const peers = [...main.querySelectorAll('.home-layout-widget, .home-vb-widget, .day-clock-frame')]
+    .filter(node => node !== block && !node.contains(block) && !block.contains(node))
+    .map(node => node.getBoundingClientRect())
+    .filter(box => box.width && box.height && box.bottom > 0 && box.top < window.innerHeight);
+  const marks = (box, start, end) => [box[start], (box[start] + box[end]) / 2, box[end]];
+  const match = (start, end) => {
+    let closest;
+    let distance = 7;
+    for (const peer of [main.getBoundingClientRect(), ...peers]) {
+      for (const line of marks(peer, start, end)) {
+        for (const point of marks(rect, start, end)) {
+          const gap = Math.abs(line - point);
+          if (gap < distance) {
+            distance = gap;
+            closest = line;
+          }
+        }
+      }
+    }
+    return closest;
+  };
+  const [outline, vertical, horizontal, size] = overlay.children;
+  Object.assign(outline.style, {
+    left: rect.left + 'px', top: rect.top + 'px',
+    width: rect.width + 'px', height: rect.height + 'px',
+  });
+  const x = match('left', 'right');
+  const y = match('top', 'bottom');
+  vertical.hidden = x === undefined;
+  horizontal.hidden = y === undefined;
+  if (x !== undefined) vertical.style.left = x + 'px';
+  if (y !== undefined) horizontal.style.top = y + 'px';
+  size.textContent = Math.round(rect.width) + ' × ' + Math.round(rect.height) + ' px';
+  size.style.left = Math.max(4, Math.min(window.innerWidth - 110, rect.left + 8)) + 'px';
+  size.style.top = Math.max(4, Math.min(window.innerHeight - 28, rect.bottom + 6)) + 'px';
+}
+
 function widgetHandle(handle, begin, save) {
+  const block = handle.closest('.home-layout-widget, .home-vb-widget, .day-clock-frame');
   let drag;
   handle.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag) return;
+    clearLayoutGuides();
+    showLayoutGuides(block);
     handle.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, x: event.pageX, y: event.pageY, update: begin() };
   });
   handle.addEventListener('pointermove', event => {
-    if (drag?.id === event.pointerId) drag.update(event.pageX - drag.x, event.pageY - drag.y);
+    if (drag?.id !== event.pointerId) return;
+    drag.update(event.pageX - drag.x, event.pageY - drag.y);
+    showLayoutGuides(block);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     handle.addEventListener(type, event => {
       if (drag?.id !== event.pointerId) return;
       drag = null;
+      clearLayoutGuides();
       save();
     });
   }
@@ -122,6 +183,9 @@ function widgetHandle(handle, begin, save) {
     if (!delta) return;
     event.preventDefault();
     begin()(...delta);
+    clearLayoutGuides();
+    showLayoutGuides(block);
+    guideTimer = setTimeout(clearLayoutGuides, 700);
     save();
   });
 }
@@ -261,6 +325,7 @@ hooks.after.push(() => {
 ACTIONS['home-layout-edit'] = button => {
   const editing = !S.ui.editHomeLayout;
   S.ui.editHomeLayout = editing;
+  if (!editing) clearLayoutGuides();
   document.querySelector('main#main')?.classList.toggle('is-editing-home-layout', editing);
   button.setAttribute('aria-pressed', String(editing));
   button.textContent = editing ? 'Concluir edição' : 'Editar layout';
@@ -344,6 +409,8 @@ hooks.after.push(() => {
     svg.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, point(event));
     startGesture();
+    clearLayoutGuides();
+    showLayoutGuides(svg.parentElement);
     clock.classList.add('is-adjusting');
   });
   svg.addEventListener('pointermove', event => {
@@ -352,12 +419,14 @@ hooks.after.push(() => {
     const current = gesture();
     if (origin.distance) applySize(origin.size * current.distance / origin.distance);
     applyPosition(origin.offsetX + current.x - origin.x, origin.offsetY + current.y - origin.y);
+    showLayoutGuides(svg.parentElement);
   });
   const releasePointer = event => {
     if (!pointers.delete(event.pointerId)) return;
     if (pointers.size) startGesture();
     else {
       clock.classList.remove('is-adjusting');
+      clearLayoutGuides();
       saveLayout();
     }
   };
