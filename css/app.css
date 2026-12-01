@@ -792,7 +792,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: GO"]) > .reset-row .meter {
   border: 1px solid #000;
 }
-.course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Cirurgia"]) {
+.course-grid .course.card:has(> .course-card-link[aria-label="Abrir curso: Cirurgia"]) {
   --surgery-course-peach: #FFE8D9;
   box-shadow: 5px 5px 0 #FFBA8F;
 }
@@ -807,7 +807,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Cirurgia"]) > .reset-row .meter > i {
   background-color: #FFBA8F;
 }
-.course-grid .course:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) {
+.course-grid .course.card:has(> .course-card-link[aria-label="Abrir curso: Clínica"]) {
   --clinic-course-accent: #DDFB46;
   --clinic-course-base: #F4FEC1;
   box-shadow: 5px 5px 0 var(--clinic-course-accent);
