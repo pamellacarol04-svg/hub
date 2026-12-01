@@ -1076,6 +1076,9 @@ body.with-side main#main.hub .focus-chart-card > .card-head::after { content: no
 .focus-stat.t5 { box-shadow: 7px 7px 0 #7FCDA9; }
 .focus-stat.t3 { box-shadow: 7px 7px 0 #D3E647; }
 .focus-stat b { font: 600 40px/1 "Fraunces", var(--serif); }
+.focus-stat.t2 b { color: #A6ACFF; }
+.focus-stat.t5 b { color: #7FCDA9; }
+.focus-stat.t3 b { color: #D3E647; }
 .focus-stat span { font-size: .72rem; line-height: 1.2; color: var(--muted); }
 .focus-estimator-trend { margin: 0; padding: 0; border: 0; background: none; font-size: .88rem; }
 .focus-cheat-card > p.small { margin-top: 0; }
@@ -1120,14 +1123,14 @@ body.with-side main#main.hub .focus-chart-card > .card-head::after { content: no
 .focus-clock-dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .focus-clock-track { fill: #f4f0eb; stroke: color-mix(in srgb, var(--ink) 76%, transparent); stroke-width: 1.5; }
 .focus-clock-tick { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
-.focus-clock-progress { fill: none; stroke: var(--t2); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
+.focus-clock-progress { fill: none; stroke: #f487b5; stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
 .focus-clock-overtime { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
 .focus-clock-mid { position: relative; display: grid; justify-items: center; gap: .05rem; text-align: center; }
 .focus-clock-mid .label, .focus-clock-task .label { color: var(--ink2); font: 800 .66rem/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
 .focus-clock-mid #focus-clock-readout.num { color: var(--ink); font: 800 clamp(2.55rem, 6vw, 3.2rem)/1 "Fraunces", var(--serif); letter-spacing: .015em; }
 .focus-clock-mid small { font-size: .78rem; color: var(--ink2); }
 .focus-clock-task { display: grid; justify-items: center; gap: .1rem; max-width: 100%; }
-.focus-clock-task b { max-width: 100%; color: var(--ink); font: 800 clamp(1.05rem, 2.5vw, 1.35rem)/1.12 var(--sans); text-transform: uppercase; overflow-wrap: anywhere; }
+.focus-clock-task b { max-width: 100%; color: var(--ink); font: 400 clamp(1.05rem, 2.5vw, 1.35rem)/1.12 "DM Serif Display", var(--serif); text-transform: uppercase; overflow-wrap: anywhere; }
 .focus-clock-plan { color: var(--muted); }
 .focus-clock-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 @media (max-width: 900px) {
@@ -2672,10 +2675,12 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 
 .study-year-bar > .btn.sm { display: inline-flex; align-items: center; height: 32px; }
 .widget-resize {
-  position: absolute; right: 4px; bottom: 4px; z-index: 3;
-  display: grid; place-items: center; width: 28px; height: 28px;
-  border: 1px solid var(--edge); border-radius: 7px;
-  background: var(--surface); color: var(--ink); cursor: nwse-resize; touch-action: none;
+  position: absolute; inset: auto 4px 4px auto; z-index: 5;
+  display: grid; place-items: center; width: 24px; height: 24px;
+  border: 0; border-radius: 7px;
+  background: transparent; color: var(--ink2); cursor: nwse-resize; touch-action: none;
+  opacity: 0; pointer-events: none; transform: translateY(-2px);
+  transition: opacity .15s ease, transform .15s ease, background-color .15s ease, color .15s ease;
 }
 .is-editing-home-layout .day-clock:is(:hover, :focus-within)::after {
   content: ''; position: absolute; inset: 0; border: 1px dashed var(--edge);
@@ -2708,39 +2713,54 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .home-layout-widget { position: relative; min-width: 0; }
 .is-layout-moved { z-index: 2; }
 .home-widget-move, .home-widget-resize { display: none; }
+.is-editing-home-layout .home-widget-move,
 .is-editing-home-layout .home-widget-resize { display: grid; }
 .is-editing-home-layout .home-widget-move {
-  position: absolute; inset: 4px 4px auto auto; z-index: 5;
-  display: grid; place-items: center; width: 28px; height: 28px;
-  border: 1px solid var(--edge); border-radius: 50%;
-  background: var(--surface); color: var(--ink); cursor: grab; touch-action: none;
+  position: absolute; inset: auto 32px 4px auto; z-index: 5;
+  display: grid; place-items: center; width: 24px; height: 24px;
+  border: 0; border-radius: 7px;
+  background: transparent; color: var(--ink2); cursor: grab; touch-action: none;
+  font-size: 0; opacity: 0; pointer-events: none; transform: translateY(-2px);
+  transition: opacity .15s ease, transform .15s ease, background-color .15s ease, color .15s ease;
 }
 .home-widget-move:active { cursor: grabbing; }
-.widget-resize {
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--reference-pink, #FF8FC6) 25%, var(--surface));
-  box-shadow: 2px 2px 0 var(--edge);
+.home-widget-move::after {
+  content: ''; width: 10px; height: 12px;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.3px) 0 0 / 4px 4px;
 }
 .widget-resize::after {
-  content: ''; width: 12px; height: 12px; transform: rotate(-45deg);
-  background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 0 / 4px 4px;
+  content: ''; width: 8px; height: 8px;
+  border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor;
+}
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-widget, .day-clock):is(:hover, :focus-within) > :is(.home-widget-move, .home-widget-resize),
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-widget, .day-clock) > :is(.home-widget-move, .home-widget-resize):active {
+  opacity: 1; pointer-events: auto; transform: none;
+}
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-widget, .day-clock):is(:hover, :focus-within) > .home-widget-move:hover {
+  background: transparent; color: var(--ink);
+}
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-widget, .day-clock):is(:hover, :focus-within) > .home-widget-resize:hover {
+  background: transparent; color: var(--ink);
+}
+@media (hover: none) {
+  .is-editing-home-layout :is(.home-layout-widget, .home-vb-widget, .day-clock) > :is(.home-widget-move, .home-widget-resize) {
+    opacity: 1; pointer-events: auto; transform: none;
+  }
 }
 
-.home-vb-widget > .home-widget-move { inset: 4px auto auto 4px; }
+.home-vb-widget > .home-widget-move { inset: auto 32px 4px auto; }
+.home-vb-widget > .home-widget-resize { inset: auto 4px 4px auto; }
 .is-editing-home-layout .home-vb-widget > .vb-head { padding-inline-start: 36px; }
 .topbar .topbar-layout { white-space: nowrap; }
 
-/* Keep shortcut layout handles clear of the buttons and of each other. */
+/* Reserve space inside the shortcut block so its layout handles stay within it. */
 .home-acts.home-layout-widget {
   align-self: flex-start;
   width: fit-content;
   max-width: max-content;
 }
-.is-editing-home-layout .home-acts > .home-widget-move {
-  inset: calc(100% + 4px) auto auto 0;
-}
-.is-editing-home-layout .home-acts > .home-widget-resize {
-  inset: calc(100% + 4px) 0 auto auto;
+.is-editing-home-layout .home-acts.home-layout-widget {
+  padding-bottom: 28px;
 }
 
 .topbar-home-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: .4rem; align-items: stretch; }

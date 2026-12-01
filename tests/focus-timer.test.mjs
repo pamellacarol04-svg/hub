@@ -71,6 +71,42 @@ test('focus estimator calculates personal accuracy from its own completed sessio
   assert.match(scoreChart, /<circle class="dot-mark c1"/);
 });
 
+test('focus timer sessions stay out of the focus log but remain in estimator history', () => {
+  const previousItems = S.items, previousUi = S.ui;
+  S.items = [
+    {
+      id: 'timer-session',
+      kind: 'session',
+      title: 'Tarefa exclusiva do temporizador',
+      day: today(),
+      num: 25,
+      created_at: '2026-12-01T10:00:00Z',
+      data: { focusTimer: true, guessMin: 25 },
+    },
+    {
+      id: 'manual-session',
+      kind: 'session',
+      title: 'Sessão registrada manualmente',
+      day: today(),
+      num: 30,
+      created_at: '2026-12-01T09:00:00Z',
+    },
+  ];
+  S.ui = {};
+
+  try {
+    const log = VIEWS_VAULT.focus({ tab: 'log' });
+    const estimator = VIEWS_VAULT.focus({ tab: 'estimate' });
+
+    assert.match(log, /Sessão registrada manualmente/);
+    assert.doesNotMatch(log, /Tarefa exclusiva do temporizador/);
+    assert.match(estimator, /Tarefa exclusiva do temporizador/);
+  } finally {
+    S.items = previousItems;
+    S.ui = previousUi;
+  }
+});
+
 test('running focus timer uses the dial face and running-card treatment', async () => {
   const previousItems = S.items, previousUi = S.ui;
   const testUi = {
