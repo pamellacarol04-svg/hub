@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-globalThis.location = { hash: '#/home', pathname: '/', search: '' };
+globalThis.location = { hash: '#/home', pathname: '/', search: '?demo=1' };
 const { ACTIONS, S, today } = await import('../js/core.js');
 const C = await import('../js/hub.js');
 const importDocument = globalThis.document;
@@ -16,12 +16,12 @@ const { HUBS } = await import('../js/hubs.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
 
-test('home widget layout save persists edited positions and sizes', () => {
+test('home widget layout save persists edited positions and sizes', async () => {
   let saved;
   const storage = { setItem: (key, value) => { saved = { key, value }; } };
   const layouts = { greeting: { x: 24, y: -12, width: 420, height: 180 } };
 
-  persistHomeWidgetLayouts(layouts, storage);
+  await persistHomeWidgetLayouts(layouts, storage);
 
   assert.equal(saved.key, 'hub-home-widget-layouts');
   assert.deepEqual(JSON.parse(saved.value), layouts);

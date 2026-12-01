@@ -3,10 +3,11 @@
 // the top three), the inbox, the numbers (money in vs out, task velocity, mood)
 // and, down the side, money this month, what's coming up, the month on one card, the month's vibe
 // photo and an evergreen summary of the day, week, quarter and year.
-import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, firstName, plural, moneyWhole, hhmm, openModal, modalShell, closeModal, confirmButton } from '../core.js';
+import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, firstName, plural, moneyWhole, hhmm, openModal, modalShell, closeModal, confirmButton, DEMO } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, PRIORITIES, LIFE_AREAS, EXP_CATS, blockColor } from '../kinds.js';
 import { photosOf, PICK_HOOKS, addPhotos, img } from '../photos.js';
 import { donut, lineChart, groupBars } from '../ui.js';
+import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
 import { visionBand } from './home-vision-board.js?v=edit-layout';
@@ -256,15 +257,24 @@ const homeWidgetLayoutKey = 'hub-home-widget-layouts';
 let homeWidgetLayouts = null;
 let homeWidgetLayoutsDirty = false;
 
-export function persistHomeWidgetLayouts(layouts, storage = localStorage) {
-  storage.setItem(homeWidgetLayoutKey, JSON.stringify(layouts));
+export async function persistHomeWidgetLayouts(layouts, storage = localStorage) {
+  if (DEMO) {
+    storage.setItem(homeWidgetLayoutKey, JSON.stringify(layouts));
+    return;
+  }
+  const settings = await db.saveSettings({ data: { ...D(), homeWidgetLayouts: layouts } });
+  S.settings = { ...S.settings, ...settings };
 }
 
 hooks.after.push(() => {
   const main = document.querySelector('main > .home-grid')?.closest('main');
   if (!main?.querySelector('.home-acts')) return;
   if (!homeWidgetLayoutsDirty || !homeWidgetLayouts) {
-    try { homeWidgetLayouts = JSON.parse(localStorage.getItem(homeWidgetLayoutKey)) || {}; } catch { homeWidgetLayouts = {}; }
+    if (DEMO) {
+      try { homeWidgetLayouts = JSON.parse(localStorage.getItem(homeWidgetLayoutKey)) || {}; } catch { homeWidgetLayouts = {}; }
+    } else {
+      homeWidgetLayouts = D().homeWidgetLayouts || {};
+    }
   }
   const layouts = homeWidgetLayouts;
   main.classList.toggle('is-editing-home-layout', Boolean(S.ui.editHomeLayout));
@@ -336,9 +346,9 @@ ACTIONS['home-layout-edit'] = button => {
   button.setAttribute('aria-pressed', 'true');
   button.textContent = 'Salvar edições';
 };
-ACTIONS['home-layout-save'] = button => {
+ACTIONS['home-layout-save'] = async button => {
   try {
-    persistHomeWidgetLayouts(homeWidgetLayouts || {});
+    await persistHomeWidgetLayouts(homeWidgetLayouts || {});
     homeWidgetLayoutsDirty = false;
     S.ui.editHomeLayout = false;
     clearLayoutGuides();
@@ -346,7 +356,7 @@ ACTIONS['home-layout-save'] = button => {
     button.dataset.action = 'home-layout-edit';
     button.setAttribute('aria-pressed', 'false');
     button.textContent = 'Editar layout';
-    toast('Layout salvo.');
+    toast(DEMO ? 'Layout salvo neste navegador.' : 'Layout salvo na sua conta.');
   } catch (e) {
     fail(e);
   }
