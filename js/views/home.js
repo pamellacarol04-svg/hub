@@ -11,7 +11,7 @@ import { donut, lineChart, groupBars } from '../ui.js';
 import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
-import { visionBand } from './home-vision-board.js?v=todo-sticky-note';
+import { visionBand } from './home-vision-board.js?v=home-vb-todo-hex-color';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -489,7 +489,7 @@ function agendaClock() {
   }).join('');
   const dots = Array.from({ length: 48 }, (_, index) => {
     const dotMinute = index * 30; const point = clockPoint(dotMinute, 93); const isPast = dotMinute <= minute;
-    return `<circle class="day-clock-dot ${isPast ? 'is-past' : ''}" data-clock-minute="${dotMinute}" cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="4.5"></circle>`;
+    return `<circle class="day-clock-dot ${isPast ? 'is-past' : ''}" data-clock-minute="${dotMinute}" cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="5"></circle>`;
   }).join('');
   return `<div class="day-clock card" data-agenda-clock data-day="${today()}" style="${colors}">
     <div class="day-clock-frame"><svg class="day-clock-svg" viewBox="18 18 204 204" role="img" aria-label="Relógio de 24 horas com os compromissos de hoje">

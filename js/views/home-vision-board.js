@@ -381,6 +381,24 @@ ACTIONS['home-vb-todo-color'] = async button => {
     rerender();
   } catch (error) { fail(error); }
 };
+BINDS['home-vb-todo-custom-color'] = async (input, type) => {
+  if (type !== 'change') return;
+  const item = byId(input.dataset.id);
+  if (!item || item.data?.boardType !== 'todo') return;
+  const color = input.value.trim().toUpperCase();
+  const controls = input.closest('.home-vb-todo-colors');
+  if (!HEX.test(color)) {
+    toast('Informe uma cor HEX válida.', { error: true });
+    const previousColor = HEX.test(item.data.todoColor || '') ? item.data.todoColor : TODO_COLORS[0].value;
+    controls?.querySelectorAll('[data-bind="home-vb-todo-custom-color"]').forEach(field => { field.value = previousColor; });
+    return;
+  }
+  try {
+    await updateBoardItem(item, { data: { ...item.data, todoColor: color } });
+    S.ui.homeVbSelectedId = item.id;
+    rerender();
+  } catch (error) { fail(error); }
+};
 ACTIONS['home-vb-color-menu'] = () => openColorEditor();
 FORMS['home-vb-color-form'] = async form => {
   try {
@@ -713,6 +731,7 @@ function renderObject(item, index, selectedId) {
   const hideCaption = position.hideCaption === true;
   const colorShapeMarkup = colorShape?.path ? colorShapeSvg(colorShape) : '';
   const todoItems = Array.isArray(item.data?.todoItems) ? item.data.todoItems.slice(0, 100) : [];
+  const todoColor = HEX.test(item.data?.todoColor || '') ? item.data.todoColor.toUpperCase() : TODO_COLORS[0].value;
   const todoMarkup = type === 'todo' ? `<article class="home-vb-todo-card">
     <h3 class="home-vb-todo-title">${esc(item.title || 'Minha lista')}</h3>
     <ul class="home-vb-todo-items">${todoItems.map((task, taskIndex) => {
@@ -727,7 +746,7 @@ function renderObject(item, index, selectedId) {
       <input class="home-vb-todo-input" data-vb-todo-field name="task" type="text" maxlength="80" autocomplete="off" placeholder="Adicionar tarefa..." aria-label="Nova tarefa">
       <button type="submit" data-vb-todo-field aria-label="Adicionar tarefa">${icon('plus')}</button>
     </form>
-    <div class="home-vb-todo-colors" role="group" aria-label="Cor da nota">${TODO_COLORS.map(color => `<button type="button" data-action="home-vb-todo-color" data-id="${esc(item.id)}" data-v="${color.value}" aria-label="Cor ${color.label}" aria-pressed="${(item.data?.todoColor || TODO_COLORS[0].value) === color.value}" style="--vb-todo-swatch:${color.value}"></button>`).join('')}</div>
+    <div class="home-vb-todo-colors" role="group" aria-label="Cor da nota">${TODO_COLORS.map(color => `<button type="button" data-action="home-vb-todo-color" data-id="${esc(item.id)}" data-v="${color.value}" aria-label="Cor ${color.label}" aria-pressed="${todoColor === color.value}" style="--vb-todo-swatch:${color.value}"></button>`).join('')}<span class="home-vb-todo-custom-color"><input class="home-vb-todo-color-picker" type="color" value="${todoColor}" data-bind="home-vb-todo-custom-color" data-id="${esc(item.id)}" data-vb-todo-field aria-label="Escolher cor personalizada da nota"><input class="home-vb-todo-color-hex" type="text" value="${todoColor}" maxlength="7" pattern="#[0-9A-Fa-f]{6}" spellcheck="false" inputmode="text" data-bind="home-vb-todo-custom-color" data-id="${esc(item.id)}" data-vb-todo-field aria-label="Código HEX da cor da nota"></span></div>
   </article>` : '';
   const bubbleTailMarkup = objectStyle === 'bubble' && type !== 'photo' && type !== 'sticker'
     ? '<svg class="home-vb-bubble-tail" viewBox="0 0 24 14" aria-hidden="true"><path d="M1 0 L12 12 L23 0 Z" fill="var(--vb-style-color, #F8D8E6)"></path><path d="M2.8 2 L12 12 L21.2 2" fill="none" stroke="#1C1A1F" stroke-width="2"></path></svg>'
@@ -932,21 +951,22 @@ export function visionBand() {
   const toolbar = `<nav class="home-vb-toolbar" aria-label="Cabeçalho e ferramentas do quadro"><div class="home-vb-tools">
     <label class="home-vb-tool" data-drop="" data-hook="vpin-home">${icon('camera')}<span>Foto</span><input type="file" accept="image/*" multiple class="sr-only" data-bind="photo-pick" data-hook="vpin-home"></label>
     <button class="home-vb-tool" data-action="home-vb-text" data-v="affirmation">${icon('sparkle')}<span>Afirmação</span></button><button class="home-vb-tool" data-action="home-vb-todo-add">${icon('check')}<span>Lista de tarefas</span></button><button class="home-vb-tool" data-action="home-vb-sticker-menu">${icon('star')}<span>Adesivo</span></button><button class="home-vb-tool" data-action="home-vb-color-menu">${icon('gridFour')}<span>Bloco de cor</span></button>
-    </div><div class="home-vb-tools home-vb-tools-view"><button class="home-vb-tool" data-action="home-vb-background-menu">${icon('palette')}<span>Fundo</span></button><button class="home-vb-tool" data-action="home-vb-layout-menu">${icon('gridFour')}<span>Layouts</span></button><button class="home-vb-tool" data-action="home-vb-present">${icon('sparkle')}<span>Apresentar</span></button></div></nav>`;
+    </div><div class="home-vb-tools home-vb-tools-view"><button class="home-vb-tool" data-action="home-vb-background-menu">${icon('palette')}<span>Fundo</span></button><button class="home-vb-tool" data-action="home-vb-layout-menu">${icon('gridFour')}<span>Layouts</span></button></div></nav>`;
   const itemMarkup = objects.map((item, index) => renderObject(item, index, selectedId)).join('');
   const isPresenting = Boolean(S.ui.homeVbPresent);
   const locked = Boolean(boardConfig.locked);
   const boards = homeBoards();
   const canDeleteBoard = boards.length > 1;
   const deleteTitle = canDeleteBoard ? 'Apagar o quadro atual' : 'Crie outro quadro para poder apagar este';
-  const head = `<div class="vb-head"><div class="vb-pick"><span class="kick">vision board</span><select class="input home-vb-board-select" aria-label="Selecionar quadro" data-bind="home-vb-board">${boards.map(board => `<option value="${esc(board.id)}" ${board.id === currentBoardId() ? 'selected' : ''}>${esc(board.title || 'Meu quadro')}</option>`).join('')}</select><button class="btn sm ghost home-vb-board-new" data-action="home-vb-board-new">${icon('plus')} Novo quadro</button><button type="button" class="btn sm ghost home-vb-board-delete" data-action="home-vb-board-delete" aria-label="Apagar quadro atual" title="${esc(deleteTitle)}" ${canDeleteBoard ? '' : 'disabled'}>${icon('trash')} Apagar</button></div><div class="vb-right"><button class="btn sm" data-action="home-vb-lock" aria-pressed="${locked}">${icon(locked ? 'lockOpen' : 'lock')} ${locked ? 'Unlock board' : 'Lock board'}</button><button class="btn sm blue" data-action="home-vb-present" aria-pressed="${isPresenting}">${icon('eye')} Visualize</button></div></div>`;
+  const head = `<div class="vb-head"><div class="vb-pick"><span class="kick">vision board</span><select class="input home-vb-board-select" aria-label="Selecionar quadro" data-bind="home-vb-board">${boards.map(board => `<option value="${esc(board.id)}" ${board.id === currentBoardId() ? 'selected' : ''}>${esc(board.title || 'Meu quadro')}</option>`).join('')}</select><button class="btn sm ghost home-vb-board-new" data-action="home-vb-board-new">${icon('plus')} Novo quadro</button><button type="button" class="btn sm ghost home-vb-board-delete" data-action="home-vb-board-delete" aria-label="Apagar quadro atual" title="${esc(deleteTitle)}" ${canDeleteBoard ? '' : 'disabled'}>${icon('trash')} Apagar</button></div><div class="vb-right"><button class="btn sm" data-action="home-vb-lock" aria-pressed="${locked}">${icon(locked ? 'lockOpen' : 'lock')} ${locked ? 'Unlock board' : 'Lock board'}</button></div></div>`;
   return `<div class="home-vb-widget">${head}<section class="vision-hero home-vb-preview ${isPresenting ? 'home-vb-present' : ''} ${locked ? 'is-locked' : ''}" aria-label="Quadro de visão">
     ${toolbar}${contextToolbar(selected)}
     <div class="home-vb-canvas${legacyBackground ? ` ${legacyBackground}` : ''} home-vb-layout-${LAYOUTS.some(([value]) => value === boardConfig.layout) ? boardConfig.layout : 'scattered'}" data-action="home-vb-deselect" data-drop="" data-hook="vpin-home" style="${background ? `background:${background}` : ''}">
       ${backgroundPhoto ? `<div class="home-vb-background-photo">${img(backgroundPhoto, { ratio: false, alt: 'Fundo do quadro' })}</div>` : ''}
       ${itemMarkup}
+      ${isPresenting ? '' : '<button type="button" class="home-widget-move" data-board-move aria-label="Mover quadro de visão" title="Arraste ou use as setas para mover">⠿</button><button type="button" class="widget-resize home-widget-resize" data-board-resize aria-label="Redimensionar quadro de visão" title="Arraste ou use as setas para redimensionar"></button>'}
     </div>
     ${isPresenting ? `<div class="home-vb-presentation-controls"><span>Momento de inspiração</span><strong data-vb-timer>05:00</strong><button class="btn" data-action="home-vb-present-close">${icon('close')} Sair da apresentação</button></div>` : ''}
     <p class="home-vb-hint">${locked ? 'Quadro bloqueado. Desbloqueie para mover os elementos.' : selected ? 'Arraste para mover · use os controles para redimensionar e girar.' : 'Selecione e arraste os elementos para compor seu quadro.'}</p>
-  </section>${isPresenting ? '' : '<button type="button" class="home-widget-move" data-board-move aria-label="Mover quadro de visão" title="Arraste ou use as setas para mover">⠿</button><button type="button" class="widget-resize home-widget-resize" data-board-resize aria-label="Redimensionar quadro de visão" title="Arraste ou use as setas para redimensionar"></button>'}</div>`;
+  </section></div>`;
 }

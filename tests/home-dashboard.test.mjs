@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/home', pathname: '/', search: '?demo=1' };
-const { ACTIONS, FORMS, S, today } = await import('../js/core.js');
+const { ACTIONS, BINDS, FORMS, S, today } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const C = await import('../js/hub.js');
 const importDocument = globalThis.document;
@@ -40,7 +40,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=clock-svg-tight'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-vb-todo-hex-color'));
 });
 
 test('clock color editing is available in settings and removed from the clock', () => {
@@ -222,22 +222,28 @@ test('empty home vision board uses the toolbar as its header and leaves the canv
 
   try {
     const html = VIEWS_HOME.home({}, HUBS);
-    assert.match(html, /<div class="vb-head">[\s\S]*?<div class="vb-right">[\s\S]*?data-action="home-vb-lock"[\s\S]*?data-action="home-vb-present"/);
+    assert.match(html, /<div class="vb-head">[\s\S]*?<div class="vb-right"><button class="btn sm" data-action="home-vb-lock"/);
     assert.match(html, /data-action="home-vb-lock" aria-pressed="false"/);
-    assert.match(html, /data-action="home-vb-present" aria-pressed="false"/);
+    assert.doesNotMatch(html, /class="btn sm blue" data-action="home-vb-present"/);
     assert.match(html, /class="btn sm ghost home-vb-board-delete" data-action="home-vb-board-delete"[^>]*disabled/);
     assert.ok(html.indexOf('<div class="vb-head">') < html.indexOf('<section class="vision-hero home-vb-preview'));
     assert.match(html, /aria-label="Quadro de visão">\s*<nav class="home-vb-toolbar"/);
     assert.doesNotMatch(html, /class="home-vb-head"/);
     assert.match(html, /class="home-vb-canvas home-vb-layout-scattered"/);
     assert.match(html, /class="home-vb-canvas home-vb-layout-scattered" data-action="home-vb-deselect" data-drop="" data-hook="vpin-home"/);
+    const canvasStart = html.indexOf('<div class="home-vb-canvas home-vb-layout-scattered"');
+    const canvasEnd = html.indexOf('</div>', canvasStart);
+    const canvas = html.slice(canvasStart, canvasEnd);
+    assert.match(canvas, /data-board-move/);
+    assert.match(canvas, /data-board-resize/);
     assert.doesNotMatch(html, /home-vb-empty-cta|class="pdrop vdrop"|Comece seu quadro de visão/);
     for (const tool of ['home-vb-text', 'home-vb-sticker-menu', 'home-vb-color-menu', 'home-vb-background-menu', 'home-vb-layout-menu']) {
       assert.match(html, new RegExp(`data-action="${tool}"`));
     }
-    for (const label of ['Foto', 'Afirmação', 'Adesivo', 'Bloco de cor', 'Fundo', 'Layouts', 'Apresentar']) {
+    for (const label of ['Foto', 'Afirmação', 'Adesivo', 'Bloco de cor', 'Fundo', 'Layouts']) {
       assert.match(html, new RegExp(`<span>${label}</span>`));
     }
+    assert.doesNotMatch(html, /class="home-vb-tool" data-action="home-vb-present"/);
     assert.doesNotMatch(html, /data-action="home-vb-text" data-v="text"/);
     assert.doesNotMatch(html, /data-action="home-vb-text" data-v="quote"/);
     assert.doesNotMatch(html, /data-action="home-vb-journey-menu"|<span>Jornada<\/span>/);
@@ -251,7 +257,7 @@ test('empty home vision board uses the toolbar as its header and leaves the canv
   }
 });
 
-test('home vision board buttons expose their selected state', () => {
+test('home vision board lock state remains accessible without the presentation button', () => {
   const originalSettingsData = S.settings.data;
   const originalPresenting = S.ui.homeVbPresent;
   S.settings.data = { homeVisionBoard: { locked: true } };
@@ -260,7 +266,9 @@ test('home vision board buttons expose their selected state', () => {
   try {
     const html = VIEWS_HOME.home({}, HUBS);
     assert.match(html, /data-action="home-vb-lock" aria-pressed="true"/);
-    assert.match(html, /data-action="home-vb-present" aria-pressed="true"/);
+    assert.doesNotMatch(html, /class="btn sm blue" data-action="home-vb-present"/);
+    assert.match(html, /data-action="home-vb-present-close"/);
+    assert.doesNotMatch(html, /data-board-(?:move|resize)/);
   } finally {
     S.settings.data = originalSettingsData;
     S.ui.homeVbPresent = originalPresenting;
@@ -413,6 +421,7 @@ test('home vision board renders an editable sticky task list safely', () => {
     assert.doesNotMatch(html, /<li class="[^"]*"><button[^>]*><img src=x>/);
     assert.match(html, /data-form="home-vb-todo-add" data-id="home-vb-todo"/);
     assert.match(html, /data-action="home-vb-todo-color"[^>]*data-v="#FFE58F"[^>]*aria-pressed="true"/);
+    assert.match(html, /data-bind="home-vb-todo-custom-color" data-id="home-vb-todo" data-vb-todo-field aria-label="Código HEX da cor da nota"/);
     assert.match(html, /data-action="home-vb-edit-item" data-id="home-vb-todo" aria-label="Editar lista"/);
     assert.match(html, /data-vb-handle="resize"/);
     assert.match(html, /data-vb-handle="rotate"/);
@@ -457,9 +466,16 @@ test('home vision board task list saves creation, additions, completion, color, 
     await ACTIONS['home-vb-todo-color']({ dataset: { id: item.id, v: '#FFE58F' } });
     assert.equal(S.items[0].data.todoColor, '#FFE58F');
 
+    await BINDS['home-vb-todo-custom-color']({
+      dataset: { id: item.id },
+      value: '#A6ACFF',
+      closest: () => null,
+    }, 'change');
+    assert.equal(S.items[0].data.todoColor, '#A6ACFF');
+
     await ACTIONS['home-vb-todo-remove']({ dataset: { id: item.id, i: '0' } });
     assert.deepEqual(S.items[0].data.todoItems, []);
-    assert.ok(savedRows.length >= 5);
+    assert.ok(savedRows.length >= 6);
   } finally {
     db.save = originalSave;
     S.items = originalItems;
@@ -774,7 +790,7 @@ test('home dashboard shows the larger 24-hour clock directly above the monthly m
     assert.match(html, /class="day-clock-hour" x="61" y="123">06h/);
     const clockDots = [...html.matchAll(/<circle class="day-clock-dot[^"]*"[^>]*r="([^"]+)"/g)];
     assert.equal(clockDots.length, 48);
-    assert.ok(clockDots.every(([, radius]) => radius === '4.5'));
+    assert.ok(clockDots.every(([, radius]) => radius === '5'));
   } finally {
     S.items = originalItems;
   }

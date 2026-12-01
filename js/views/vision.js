@@ -8,7 +8,7 @@ import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js';
-import { taskRow } from './home.js?v=clock-svg-tight';
+import { taskRow } from './home.js?v=home-vb-todo-hex-color';
 import { tabDay, tabQuarterPlan, tabYear } from './planners.js';
 import * as C from '../hub.js';
 

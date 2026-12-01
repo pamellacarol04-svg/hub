@@ -7,7 +7,7 @@ import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor } from './kinds.js';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js';
-import { VIEWS_HOME } from './views/home.js?v=clock-svg-tight';
+import { VIEWS_HOME } from './views/home.js?v=home-vb-todo-hex-color';
 import { VIEWS_VISION } from './views/vision.js?v=custom-plan-categories';
 import { VIEWS_WORK } from './views/work.js?v=b5ba922';
 import { VIEWS_GROWTH } from './views/growth.js?v=study-toolbar';

@@ -8,7 +8,7 @@ import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
 import { donut, lineChart, groupBars, dragCards } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, amt, polaroid } from './common.js';
-import { taskRow } from './home.js?v=clock-svg-tight';
+import { taskRow } from './home.js?v=home-vb-todo-hex-color';
 import * as C from '../hub.js';
 
 // =====================================================================
