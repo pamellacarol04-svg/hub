@@ -181,6 +181,10 @@ const homeWidgets = [
   ['.focus-cols > .fc:nth-child(2)', 'top', 'Top 3'],
   ['.focus-cols > .fc:nth-child(3)', 'habits', 'Hábitos'],
   ['.planners-blk', 'planners', 'Seus planejadores'],
+  ['.pcard[href="#/plan?tab=day"]', 'daily', 'Hoje'],
+  ['.pcard[href="#/plan?tab=week"]', 'weekly', 'Esta semana'],
+  ['.pcard[href="#/plan?tab=quarter"]', 'quarterly', 'Trimestre'],
+  ['.pcard[href="#/plan?tab=year"]', 'yearly', 'Ano'],
   ['.inbox-card', 'inbox', 'Caixa de entrada'],
   ['.hg-right > :nth-child(2)', 'money', 'Dinheiro deste mês'],
   ['.hg-right > :nth-child(3)', 'calendar', 'Calendário'],
@@ -195,8 +199,15 @@ hooks.after.push(() => {
   main.classList.toggle('is-editing-home-layout', Boolean(S.ui.editHomeLayout));
 
   for (const [selector, id, label] of homeWidgets) {
-    const block = main.querySelector(selector);
+    let block = main.querySelector(selector);
     if (!block) continue;
+    if (block.matches('a')) {
+      const frame = document.createElement('div');
+      frame.style.display = 'grid';
+      block.before(frame);
+      frame.append(block);
+      block = frame;
+    }
     const saved = layouts[id] || {};
     block.classList.add('home-layout-widget');
     let x = 0;
