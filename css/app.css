@@ -451,7 +451,8 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .task-t { flex: 1; min-width: 0; display: grid; font-size: .9rem; } .task-t small { color: var(--muted); display: flex; gap: .3rem; align-items: center; font-size: .74rem; } .task-t small .ic { width: 12px; height: 12px; color: var(--c2); }
 .prio { font: 800 .8rem var(--sans); color: var(--c2); }
 .tasks.top { counter-reset: t; } .tasks.top .task::before { counter-increment: t; content: counter(t); font: italic 500 1.6rem/.8 var(--hand); color: var(--accent); width: 1rem; }
-.tasks.top .task.pr-med::before { color: #FF8FC6; }
+.tasks.top .task.pr-med::before,
+.focus-card .tasks.top .task::before { color: #FF8FC6; }
 .habits { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .hab { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: .5rem; width: 100%; padding: .34rem .5rem; border-radius: 3px; border: 1px solid var(--hair); font-size: .84rem; background: var(--card); }
 .hab .ic { color: var(--muted); } .hab span { flex: 1; } .hab small { color: var(--muted); font-size: .72rem; }
@@ -1742,6 +1743,7 @@ body.home-vb-presenting { overflow: hidden; }
 .pcard .label { color: var(--on); opacity: .8; }
 .pc-t { font: 600 1.5rem/1.05 var(--serif); letter-spacing: -.02em; }
 .pcard .tag { background: var(--surface); color: var(--ink); }
+.pcard[href="#/plan?tab=day"] .folder-body > .tag { border-color: #000; }
 /* the hubs as coloured tiles */
 .hubs-sec .sec-head { margin-top: 2.6rem; }
 .folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 228px), 1fr)); gap: .9rem; margin: 0 0 1rem; }
@@ -1761,14 +1763,16 @@ body.home-vb-presenting { overflow: hidden; }
 .mm-last li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .55rem; align-items: center; font-size: .9rem; }
 .mm-last .ic { width: 16px; height: 16px; color: var(--ink2); }
 .mm-actions { display: flex; justify-content: flex-end; margin-top: .8rem; }
-.day-clock { --day-clock-size: 600px; display: grid; place-items: center; width: 100%; touch-action: none; }
+.day-clock { --day-clock-size: 600px; display: grid; place-items: center; width: 100%; }
+.day-clock:is(.is-moved, .is-adjusting) { position: relative; z-index: 2; }
 .hg-right > .day-clock { grid-column: 1 / -1; justify-self: center; width: min(600px, calc(100% + 4rem), calc(100vw - 2rem)); }
-.day-clock-svg { display: block; width: min(100%, var(--day-clock-size)); max-width: 100%; height: auto; overflow: visible; }
-.day-clock-tools { display: flex; align-items: center; justify-content: center; gap: .5rem; width: min(100%, var(--day-clock-size)); margin-top: -.2rem; }
+.day-clock-svg { display: block; width: min(100%, var(--day-clock-size)); max-width: 100%; height: auto; overflow: visible; touch-action: none; cursor: grab; }
+.day-clock.is-adjusting .day-clock-svg { cursor: grabbing; }
+.day-clock-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; width: min(100%, var(--day-clock-size)); margin-top: -.2rem; }
 .day-clock-tools label { display: flex; align-items: center; gap: .45rem; color: var(--muted); font: 700 .68rem var(--sans); }
 .day-clock-tools input[type="range"] { width: min(180px, 38vw); accent-color: var(--accent); cursor: pointer; }
-.day-clock-track { fill: none; stroke: #fdddec; stroke-width: 10; }
-.day-clock-dot { fill: #e0e0e0; transition: fill .2s; }
+.day-clock-track { fill: none; stroke: #e0e0e0; stroke-width: 10; }
+.day-clock-dot { fill: #fdddec; transition: fill .2s; }
 .day-clock-dot.is-past { fill: #E9FBA7; }
 .day-clock-event-arc { fill: none; stroke: var(--clock-event-color); stroke-width: 10; stroke-linecap: round; opacity: 1; }
 .day-clock-event-marker > circle:first-of-type { fill: var(--surface); stroke: var(--clock-event-color); stroke-width: 2.5; }

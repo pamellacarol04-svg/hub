@@ -101,47 +101,101 @@ hooks.after.push(() => {
   if (agendaClockInterval) updateAgendaClock();
 });
 const dayClockSizeKey = 'hub-day-clock-size';
+const dayClockPositionKey = 'hub-day-clock-position';
+
 hooks.after.push(() => {
-  document.querySelectorAll('[data-agenda-clock]').forEach(clock => {
-    const svg = clock.querySelector('.day-clock-svg');
-    const range = clock.querySelector('[data-day-clock-size]');
-    let size = 600;
-    try { size = Number(localStorage.getItem(dayClockSizeKey)) || 600; } catch {}
-    size = Math.max(280, Math.min(600, size));
-    const applySize = (nextSize, store = true) => {
-      size = Math.max(280, Math.min(600, Math.round(nextSize)));
-      clock.style.setProperty('--day-clock-size', `${size}px`);
-      if (svg) svg.style.width = `${size}px`;
-      if (range) range.value = String(size);
-      if (store) try { localStorage.setItem(dayClockSizeKey, String(size)); } catch {}
-    };
-    applySize(size, false);
-    range?.addEventListener('input', () => applySize(Number(range.value)));
-    const pointers = new Map();
-    let pinchDistance = 0;
-    let pinchSize = size;
-    clock.addEventListener('pointerdown', event => {
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pointers.size === 2) {
-        const [a, b] = [...pointers.values()];
-        pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
-        pinchSize = size;
-      }
-    });
-    clock.addEventListener('pointermove', event => {
-      if (!pointers.has(event.pointerId)) return;
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pointers.size === 2 && pinchDistance) {
-        const [a, b] = [...pointers.values()];
-        const distance = Math.hypot(a.x - b.x, a.y - b.y);
-        applySize(pinchSize * (distance / pinchDistance));
-        event.preventDefault();
-      }
-    });
-    const releasePointer = event => pointers.delete(event.pointerId);
-    clock.addEventListener('pointerup', releasePointer);
-    clock.addEventListener('pointercancel', releasePointer);
+  const clock = document.querySelector('[data-agenda-clock]');
+  const svg = clock?.querySelector('.day-clock-svg');
+  const range = clock?.querySelector('[data-day-clock-size]');
+  const main = clock?.closest('main');
+  if (!svg || !range || !main) return;
+
+  let size = 600;
+  let x = 0;
+  let y = 0;
+  try {
+    size = Number(localStorage.getItem(dayClockSizeKey)) || size;
+    const position = JSON.parse(localStorage.getItem(dayClockPositionKey));
+    if (Number.isFinite(position?.x) && Number.isFinite(position?.y)) {
+      ({ x, y } = position);
+    }
+  } catch {}
+
+  const applySize = nextSize => {
+    size = Math.max(Number(range.min), Math.min(Number(range.max), Math.round(nextSize)));
+    clock.style.setProperty('--day-clock-size', size + 'px');
+    range.value = String(size);
+  };
+  const applyPosition = (nextX, nextY) => {
+    const page = main.getBoundingClientRect();
+    const dial = svg.getBoundingClientRect();
+    x = Math.round(Math.max(page.left - dial.left + x, Math.min(page.right - dial.right + x, nextX)));
+    y = Math.round(Math.max(page.top - dial.top + y, Math.min(page.bottom - dial.bottom + y, nextY)));
+    clock.style.transform = x || y ? 'translate(' + x + 'px, ' + y + 'px)' : '';
+    clock.classList.toggle('is-moved', Boolean(x || y));
+  };
+  const saveLayout = () => {
+    try {
+      localStorage.setItem(dayClockSizeKey, String(size));
+      localStorage.setItem(dayClockPositionKey, JSON.stringify({ x, y }));
+    } catch {}
+  };
+
+  applySize(size);
+  const savedPosition = { x, y };
+  x = y = 0;
+  applyPosition(savedPosition.x, savedPosition.y);
+  range.addEventListener('input', () => {
+    applySize(Number(range.value));
+    applyPosition(x, y);
+    saveLayout();
   });
+  clock.querySelector('[data-day-clock-reset]').addEventListener('click', () => {
+    applyPosition(0, 0);
+    saveLayout();
+  });
+
+  const pointers = new Map();
+  let origin;
+  const gesture = () => {
+    const [first, second] = pointers.values();
+    if (!second) return { ...first, distance: 0 };
+    return {
+      x: (first.x + second.x) / 2,
+      y: (first.y + second.y) / 2,
+      distance: Math.hypot(first.x - second.x, first.y - second.y),
+    };
+  };
+  const startGesture = () => {
+    origin = { ...gesture(), offsetX: x, offsetY: y, size: svg.getBoundingClientRect().width };
+  };
+  const point = event => ({ x: event.pageX, y: event.pageY });
+
+  svg.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || pointers.size >= 2) return;
+    svg.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, point(event));
+    startGesture();
+    clock.classList.add('is-adjusting');
+  });
+  svg.addEventListener('pointermove', event => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, point(event));
+    const current = gesture();
+    if (origin.distance) applySize(origin.size * current.distance / origin.distance);
+    applyPosition(origin.offsetX + current.x - origin.x, origin.offsetY + current.y - origin.y);
+  });
+  const releasePointer = event => {
+    if (!pointers.delete(event.pointerId)) return;
+    if (pointers.size) startGesture();
+    else {
+      clock.classList.remove('is-adjusting');
+      saveLayout();
+    }
+  };
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    svg.addEventListener(event, releasePointer);
+  }
 });
 function agendaClock() {
   const now = new Date(); const minute = now.getHours() * 60 + now.getMinutes();
@@ -169,7 +223,7 @@ function agendaClock() {
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
       <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>
     </svg>
-    <div class="day-clock-tools"><label>Tamanho <input type="range" min="280" max="600" step="10" value="600" data-day-clock-size aria-label="Tamanho do relógio"></label></div>
+    <div class="day-clock-tools"><label>Tamanho <input type="range" min="160" max="600" step="1" value="600" data-day-clock-size aria-label="Tamanho do relógio"></label><button type="button" class="btn sm ghost" data-day-clock-reset>Centralizar</button></div>
   </div>`;
 }
 /** The evergreen summary: the date, week, quarter and the year so far. Nothing to set up, ever. */
