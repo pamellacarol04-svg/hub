@@ -7,7 +7,7 @@ import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor } from './kinds.js';
 import { viewSettings } from './views/settings.js';
 import { viewGuide } from './views/guide.js';
-import { VIEWS_HOME } from './views/home.js?v=edit-layout';
+import { VIEWS_HOME } from './views/home.js?v=clock-colors';
 import { VIEWS_VISION } from './views/vision.js?v=month-pending-tasks';
 import { VIEWS_WORK } from './views/work.js?v=b5ba922';
 import { VIEWS_GROWTH } from './views/growth.js?v=study-toolbar';
@@ -44,10 +44,9 @@ function header(cur) {
   return `<header class="topbar">
     <button class="tb-btn side-open" data-action="side-toggle" aria-controls="side" aria-expanded="false" aria-label="Abrir barra lateral" title="Abrir barra lateral (Ctrl + \\)">${icon('sidebar')}</button>
     <a class="tb-brand" href="#/home" aria-label="Início">${mark()}</a>
-    <nav class="crumbs" aria-label="Navegação">${cur !== 'home' ? `<a class="cr-home" href="#/home">${icon('house')}<span>Início</span></a><span class="cr-sep">/</span><span class="cr-here">${esc(pageLabel(cur))}</span>` : `<span class="cr-here">${icon('house')}Início</span>`}</nav>
+    <nav class="crumbs" aria-label="Navegação">${cur !== 'home' ? `<a class="cr-home" href="#/home">${icon('house')}<span>Início</span></a><span class="cr-sep">/</span><span class="cr-here">${esc(pageLabel(cur))}</span>` : `<a class="cr-home cr-home-current" href="#/home" aria-current="page">${icon('house')}<span>Início</span></a>`}</nav>
     <div class="tb-tools">
-      <button type="button" class="btn sm topbar-refresh" data-action="home-refresh">${icon('repeat')} Atualizar</button>
-      ${cur === "home" ? `<button type="button" class="btn sm topbar-layout" data-action="home-layout-edit" aria-pressed="${Boolean(S.ui.editHomeLayout)}">${S.ui.editHomeLayout ? "Concluir edição" : "Editar layout"}</button>` : ""}
+      ${cur === "home" ? `<div class="topbar-home-actions"><button type="button" class="btn sm topbar-refresh" data-action="home-refresh">${icon('repeat')} Atualizar</button><button type="button" class="btn sm topbar-layout" data-action="home-layout-edit" aria-pressed="${Boolean(S.ui.editHomeLayout)}">${S.ui.editHomeLayout ? "Concluir edição" : "Editar layout"}</button></div>` : `<button type="button" class="btn sm topbar-refresh" data-action="home-refresh">${icon('repeat')} Atualizar</button>`}
       <div class="search"><label class="sr-only" for="q">Pesquisar no HUB</label>${icon('search')}<input id="q" data-bind="search" placeholder="Pesquisar" autocomplete="off" value="${esc(S.ui.q || '')}"><div class="search-res" id="search-res" role="listbox" aria-label="Resultados da pesquisa"></div></div>
       <button class="tb-btn" data-action="quick" data-v="note" aria-label="Captura rápida" title="Captura rápida (N)">${icon('plus')}</button>
       <a class="tb-btn" href="#/settings" aria-label="Configurações" ${cur === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}</a>
