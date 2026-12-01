@@ -115,7 +115,7 @@ const focusEstimateStats = (metrics = focusSessionMetrics()) => {
     multiplier: recent.length ? recent.reduce((sum, item) => sum + item.actual / item.guess, 0) / recent.length : 1,
   };
 };
-const focusMultiplierText = (value) => `${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}×`;
+const focusMultiplierText = (value) => `${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ×`;
 const focusPlanText = (guess, stats = focusEstimateStats()) => stats.recent.length
   ? `Seu histórico sugere ${focusMultiplierText(stats.multiplier)}; planeje cerca de ${dur(Math.max(1, Math.round(guess * stats.multiplier)))}.`
   : 'Sem histórico por enquanto. Registre algumas sessões para descobrir seu multiplicador pessoal.';

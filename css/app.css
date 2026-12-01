@@ -1027,7 +1027,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .focus-estimator-head h2 em { color: #FF8FC6; }
 .focus-estimator-head .lede { max-width: 60ch; margin: 0; }
 .focus-estimator-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 1.2rem; align-items: start; }
-body.with-side main#main.hub .focus-clock-card.timer-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.7px solid var(--edge); border-radius: 22px; background: var(--paper); --panel-shadow: #f091c4; box-shadow: 7px 7px 0 #f091c4; }
+body.with-side main#main.hub .focus-clock-card.timer-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.8px solid var(--edge); border-radius: 22px; background: var(--paper); --panel-shadow: #f091c4; box-shadow: 7px 7px 0 #f091c4; }
 body.with-side main#main.hub .focus-clock-card.timer-card.is-running { --panel-shadow: #f091c4; box-shadow: 7px 7px 0 #f091c4; }
 .focus-clock-card { min-width: 0; padding: 1.35rem; }
 .focus-estimator-form .field > span:first-child { color: var(--ink2); font: 600 .95rem/1.2 var(--sans); letter-spacing: 0; text-transform: none; }
@@ -1047,9 +1047,7 @@ body.with-side main#main.hub .focus-clock-card.timer-card.is-running { --panel-s
 .focus-estimator-insights { min-width: 0; display: grid; gap: .85rem; }
 body.with-side main#main.hub .focus-cheat-card,
 body.with-side main#main.hub .focus-sessions-card,
-body.with-side main#main.hub .focus-cheat-card,
-body.with-side main#main.hub .focus-sessions-card,
-body.with-side main#main.hub .focus-chart-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.7px solid var(--edge); border-radius: 22px; background: var(--paper); box-shadow: 7px 7px 0 var(--edge); }
+body.with-side main#main.hub .focus-chart-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.8px solid var(--edge); border-radius: 22px; background: var(--paper); box-shadow: 7px 7px 0 var(--edge); }
 body.with-side main#main.hub .focus-cheat-card { box-shadow: 7px 7px 0 #A6ACFF; }
 body.with-side main#main.hub .focus-estimator-charts .focus-chart-card:first-child { box-shadow: 7px 7px 0 #7FCDA9; }
 body.with-side main#main.hub .focus-estimator-charts .focus-chart-card:last-child { box-shadow: 7px 7px 0 #b980fa; }
@@ -1069,15 +1067,13 @@ body.with-side main#main.hub .focus-cheat-card > .card-head::after,
 body.with-side main#main.hub .focus-sessions-card > .card-head::after,
 body.with-side main#main.hub .focus-chart-card > .card-head::after { content: none; display: none; }
 .focus-estimator-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
-.focus-stat { position: relative; min-width: 0; min-height: 88px; display: grid; align-content: center; gap: .25rem; overflow: hidden; padding: .8rem 1rem .75rem; border: 1.7px solid var(--edge); border-radius: 14px; background: #fff; box-shadow: 7px 7px 0 var(--ink); }
+.focus-stat { position: relative; min-width: 0; min-height: 88px; display: grid; align-content: center; gap: .25rem; overflow: hidden; padding: .8rem 1rem .75rem; border: 1.8px solid var(--edge); border-radius: 14px; background: #fff; box-shadow: 7px 7px 0 var(--ink); }
 .focus-stat::before { content: ""; position: absolute; inset: 0 0 auto; height: 12px; background: #FF8FC6; }
 .focus-stat.t2 { box-shadow: 7px 7px 0 #A6ACFF; }
-.focus-stat.t2::before { background: #A6ACFF; }
+.focus-stat.t2::before, .focus-stat.t5::before, .focus-stat.t3::before { content: none; display: none; }
 .focus-stat.t5 { box-shadow: 7px 7px 0 #7FCDA9; }
-.focus-stat.t5::before { background: #7FCDA9; }
 .focus-stat.t3 { box-shadow: 7px 7px 0 #D3E647; }
-.focus-stat.t3::before { background: #D3E647; }
-.focus-stat b { font: 600 clamp(1.35rem, 2.2vw, 2rem)/1 var(--serif); }
+.focus-stat b { font: 600 40px/1 "Fraunces", var(--serif); }
 .focus-stat span { font-size: .72rem; line-height: 1.2; color: var(--muted); }
 .focus-estimator-trend { margin: 0; padding: 0; border: 0; background: none; font-size: .88rem; }
 .focus-cheat-card > p.small { margin-top: 0; }
@@ -1087,7 +1083,7 @@ body.with-side main#main.hub .focus-chart-card > .card-head::after { content: no
 .focus-cheat-row[aria-pressed="true"] { background: #FFE5F1; }
 .focus-cheat-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .focus-cheat-row:disabled { cursor: default; opacity: .7; }
-.focus-cheat-row b { color: var(--accent2); font: 700 clamp(.8rem, 1.3vw, 1rem)/1 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+.focus-cheat-row b { color: #E4729F; font: 700 clamp(.8rem, 1.3vw, 1rem)/1 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
 .focus-estimator-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; margin-bottom: 1.1rem; }
 .focus-chart-card { min-width: 0; }
 .focus-estimator-charts .line-mark.c1,
@@ -1126,7 +1122,7 @@ body.with-side main#main.hub .focus-chart-card > .card-head::after { content: no
 .focus-clock-overtime { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
 .focus-clock-mid { position: relative; display: grid; justify-items: center; gap: .05rem; text-align: center; }
 .focus-clock-mid .label, .focus-clock-task .label { color: var(--ink2); font: 800 .66rem/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
-.focus-clock-mid .num { color: var(--ink); font: 800 clamp(2.55rem, 6vw, 3.2rem)/1 var(--sans); letter-spacing: .015em; }
+.focus-clock-mid #focus-clock-readout.num { color: var(--ink); font: 800 clamp(2.55rem, 6vw, 3.2rem)/1 "Fraunces", var(--serif); letter-spacing: .015em; }
 .focus-clock-mid small { font-size: .78rem; color: var(--ink2); }
 .focus-clock-task { display: grid; justify-items: center; gap: .1rem; max-width: 100%; }
 .focus-clock-task b { max-width: 100%; color: var(--ink); font: 800 clamp(1.05rem, 2.5vw, 1.35rem)/1.12 var(--sans); text-transform: uppercase; overflow-wrap: anywhere; }
@@ -1908,7 +1904,7 @@ body.home-vb-presenting { overflow: hidden; }
 .pcard.folder.t3 .folder-body { --tc: #FFC1F3; }
 .pcard.folder.t4 .folder-body { --tc: #EDFD9E; }
 .pcard.folder { position: relative; display: flex; text-decoration: none; color: var(--on); padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; }
-.pcard .folder-body { position: relative; z-index: 1; flex: 1; display: grid; gap: .35rem; align-content: start; justify-items: start; padding: 1rem 1rem .9rem; border: var(--bw) solid var(--edge); border-radius: 0 var(--r) var(--r) var(--r); background: var(--tc, var(--t1)); color: var(--on); box-shadow: var(--hard); transition: transform .15s; }
+.pcard .folder-body { position: relative; z-index: 1; flex: 1; display: grid; gap: .35rem; align-content: start; justify-items: start; padding: 1rem 1rem .9rem; border: var(--bw) solid var(--edge); border-radius: 0 var(--r) var(--r) var(--r); background: var(--tc, var(--t1)); color: var(--on); box-shadow: 5px 5px 0 var(--edge); transition: transform .15s; }
 .pcard .folder-body::before { content: ""; position: absolute; left: -1.5px; top: -1.2rem; width: 46%; height: 1.3rem; background: var(--tc, var(--t1)); border: var(--bw) solid var(--edge); border-bottom: 0; border-radius: 12px 16px 0 0; }
 .pcard .folder-body::after { content: ""; position: absolute; left: 0; right: calc(54% + var(--bw)); top: -1px; height: 3px; background: var(--tc, var(--t1)); }
 .pcard:hover .folder-body { transform: translateY(-2px); }

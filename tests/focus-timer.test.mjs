@@ -61,7 +61,7 @@ test('focus estimator calculates personal accuracy from its own completed sessio
     },
   ]);
 
-  assert.match(html, /1,50×/);
+  assert.match(html, /1,50 ×/);
   assert.match(html, /<b class="num">67<\/b><span>precisão média<\/span>/);
   assert.match(html, /Escrever proposta/);
   assert.doesNotMatch(html, /Pomodoro<\/b>/);
