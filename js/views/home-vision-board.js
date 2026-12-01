@@ -849,5 +849,5 @@ export function visionBand() {
     </div>
     ${isPresenting ? `<div class="home-vb-presentation-controls"><span>Momento de inspiração</span><strong data-vb-timer>05:00</strong><button class="btn" data-action="home-vb-present-close">${icon('close')} Sair da apresentação</button></div>` : ''}
     <p class="home-vb-hint">${locked ? 'Quadro bloqueado. Desbloqueie para mover os elementos.' : selected ? 'Arraste para mover · use os controles para redimensionar e girar.' : 'Selecione e arraste os elementos para compor seu quadro.'}</p>
-  </section>${isPresenting ? '' : '<button type="button" class="widget-resize" data-board-resize aria-label="Redimensionar quadro de visão" title="Arraste ou use as setas para redimensionar">◢</button>'}</div>`;
+  </section>${isPresenting ? '' : '<button type="button" class="widget-resize" data-board-resize aria-label="Redimensionar quadro de visão" title="Arraste ou use as setas para redimensionar"></button>'}</div>`;
 }
