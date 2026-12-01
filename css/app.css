@@ -779,7 +779,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .course-grid .course > header .btn.sm,
 .course-grid .course > .btn.sm {
   background: color-mix(in srgb, var(--course-color, var(--t1)) 35%, var(--surface));
-  box-shadow: 2px 2px 0 #ECFFA0;
+  box-shadow: 2px 2px 0 #000;
 }
 .course h3 { font: 600 1.6rem/1.05 var(--serif); color: var(--ink); margin: .2rem 0 .6rem; }
 .course-card-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
