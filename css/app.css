@@ -154,7 +154,7 @@
   --stripe-a: #6D315E; --stripe-b: #37283F;
 }
 :root {
-  --bw: 1.7px; --r: 18px; --r-sm: 12px; --side: 276px;
+  --bw: 1.8px; --r: 18px; --r-sm: 12px; --side: 276px;
   --serif: "Fraunces", "Iowan Old Style", Georgia, serif; --sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --heading-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --script: "Yellowtail", "Brush Script MT", cursive; --hand: "Fraunces", "Iowan Old Style", Georgia, serif; --clock: "Fraunces", Georgia, serif;
@@ -175,6 +175,8 @@ html { font-size: 16px; background: var(--paper); } html[data-text="0"] { font-s
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+/* Keep visible CSS borders at one consistent site-wide width. */
+*, *::before, *::after { border-width: 1.8px !important; }
 body { margin: 0; color: var(--ink); background: var(--paper); font: 400 .95rem/1.55 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; }
 :where(h1, h2, h3, h4, h5, h6, .hh-lede) { --sans: var(--heading-sans); }
 :where(button, input, select, textarea) { font-family: var(--sans); }
