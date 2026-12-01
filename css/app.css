@@ -782,12 +782,12 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
   box-shadow: 2px 2px 0 #000;
 }
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: GO"]) {
-  --go-course-background: #FFD7F7;
-  background-color: var(--go-course-background);
+  --go-course-pink: #FFD7F7;
+  box-shadow: 5px 5px 0 var(--go-course-pink);
 }
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: GO"]) > header .btn.sm,
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: GO"]) > .btn.sm {
-  background-color: var(--go-course-background);
+  background-color: var(--go-course-pink);
 }
 .course-grid .course:has(> .course-card-link[aria-label="Abrir curso: GO"]) > .reset-row .meter {
   border: 1px solid #000;
