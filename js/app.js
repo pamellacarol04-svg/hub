@@ -10,7 +10,7 @@ import { viewGuide } from './views/guide.js';
 import { VIEWS_HOME } from './views/home.js?v=home-clock-layout';
 import { VIEWS_VISION } from './views/vision.js?v=month-pending-tasks';
 import { VIEWS_WORK } from './views/work.js?v=b5ba922';
-import { VIEWS_GROWTH } from './views/growth.js';
+import { VIEWS_GROWTH } from './views/growth.js?v=manual-study-entry';
 import { VIEWS_LIFE } from './views/life.js';
 import { VIEWS_WORLD } from './views/world.js';
 import { VIEWS_VAULT } from './views/mindvault.js';
