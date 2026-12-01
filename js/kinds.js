@@ -57,6 +57,12 @@ export const normalizeHexColor = (value) => {
 export const blockColor = (item) => normalizeHexColor(dget(item, 'color'));
 export const PRIORITIES = { high: 'Alta', med: 'Média', low: 'Baixa' };
 export const PLAN_CATEGORIES = { pessoal: 'Pessoal', residencia: 'Residência', medicina: 'Medicina', comissao: 'Comissão', formatura: 'Formatura' };
+export const PLAN_CATEGORY_COLORS = { pessoal: '#BFDCF5', residencia: '#CBE6CF', medicina: '#F9C9DF', comissao: '#F6E3A1', formatura: '#DCCEF3' };
+export const planCategories = () => Object.assign(
+  Object.create(null),
+  PLAN_CATEGORIES,
+  S.settings?.data?.planCustomCategories || {},
+);
 export const APPOINTMENT_TYPES = { '': 'Selecione o tipo', prova: 'Prova', evento: 'Evento', reuniao: 'Reunião', consulta: 'Consulta', viagem: 'Viagem' };
 export const LIFE_AREAS = { self: 'Eu', health: 'Saúde', career: 'Carreira', money: 'Dinheiro', love: 'Amor e amigos', home: 'Casa', travel: 'Viagens', growth: 'Crescimento' };
 export const HABIT_ICONS = { drop: 'Água', sun: 'Luz da manhã', barbell: 'Movimento', book: 'Leitura', moon: 'Sono', leaf: 'Vegetais', heart: 'Autocuidado', notePencil: 'Diário', brain: 'Aprendizado', sparkle: 'Outro' };
@@ -134,6 +140,7 @@ const F = {
 };
 
 const sel = (k, label, o, x = {}) => ({ k, label, type: 'select', options: typeof o === 'function' ? o : opts(o), ...x });
+const planCategoryOptions = () => opts(planCategories());
 const num = (name, label, x = {}) => F.d(name, label, 'number', x);
 const tags = (label = 'Tags (comma separated)') => ({ k: 'd.tags', label, type: 'csv', wide: true, ph: 'e.g. focus, habits, writing' });
 
@@ -142,8 +149,8 @@ export const DEFS = {
   cover:    { label: 'Banner de capa', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 120, wide: true }], photos: 'one', photoLabel: 'Adicionar foto de capa' },
   vibe:     { label: 'Vibe atual', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 140, wide: true, ph: 'Ex.: manhãs tranquilas, grandes planos' }, F.day('Mês', true)], photos: 'one', photoLabel: 'Adicionar foto da vibe ou quadro de visão' },
   habit:    { label: 'Hábito', fields: [F.title('Hábito', 'Ex.: Ler 20 páginas'), sel('d.icon', 'Ícone', HABIT_ICONS), F.cat('Área da vida', LIFE_AREAS)] },
-  task:     { label: 'Tarefa', fields: [F.title('Tarefa', 'Ex.: Enviar a proposta'), F.day('Fazer em'), sel('d.category', 'Categoria', PLAN_CATEGORIES), F.cat('Prioridade', PRIORITIES), sel('parent_id', 'Projeto', refOpts('project', 'Sem projeto')), F.status('Status', { todo: 'Pendente', done: 'Concluído' }), F.body('Notas', '', 2)] },
-  block:    { label: 'Reunião ou bloco de tempo', fields: [F.title('O que', 'Ex.: Reunião rápida da equipe'), F.day('Dia', true), F.d('start', 'Começa', 'time', { req: true }), F.d('end', 'Termina', 'time', { req: true }), sel('d.appointmentType', 'Tipo de compromisso', APPOINTMENT_TYPES, { req: true }), sel('d.category', 'Categoria', PLAN_CATEGORIES), F.body('Nota', '', 2)] },
+  task:     { label: 'Tarefa', fields: [F.title('Tarefa', 'Ex.: Enviar a proposta'), F.day('Fazer em'), sel('d.category', 'Categoria', planCategoryOptions), F.cat('Prioridade', PRIORITIES), sel('parent_id', 'Projeto', refOpts('project', 'Sem projeto')), F.status('Status', { todo: 'Pendente', done: 'Concluído' }), F.body('Notas', '', 2)] },
+  block:    { label: 'Reunião ou bloco de tempo', fields: [F.title('O que', 'Ex.: Reunião rápida da equipe'), F.day('Dia', true), F.d('start', 'Começa', 'time', { req: true }), F.d('end', 'Termina', 'time', { req: true }), sel('d.appointmentType', 'Tipo de compromisso', APPOINTMENT_TYPES, { req: true }), sel('d.category', 'Categoria', planCategoryOptions), F.body('Nota', '', 2)] },
   capture:  { label: 'Item da caixa de entrada', fields: [F.title('O que', 'Uma ideia, tarefa ou link'), F.cat('Tipo', CAPTURE_KINDS), F.url('Link')] },
   // 1 Vision & Identity
   vpin:     { label: 'Foto do quadro de visão', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 140, wide: true, ph: 'Ex.: um verão tranquilo em Lisboa' }, F.cat('Área da vida', LIFE_AREAS)], photos: 'one', photoLabel: 'Adicionar foto' },

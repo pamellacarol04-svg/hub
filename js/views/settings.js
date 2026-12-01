@@ -1,13 +1,13 @@
 // Settings: how it looks (theme, text size, motion, celebrations, sound), the basics (name,
-// currency, week start, the planner year), your daily habits, and your data.
+// currency, week start, the planner year), and your data.
 import { S, esc, icon, ACTIONS, BINDS, FORMS, rerender, today, toast, fail, applyTheme, THEMES, themeId, APP, CURRENCIES, openModal, closeModal, modalShell, confirmButton } from '../core.js';
 import { db, hasCloud } from '../data.js';
 import { saveSettings, download } from '../ui.js';
-import { items, dget, sortBy, addBtn, EXP_CATS, INC_CATS, normalizeHexColor } from '../kinds.js';
+import { items, dget, sortBy, EXP_CATS, INC_CATS, PLAN_CATEGORY_COLORS, planCategories, normalizeHexColor } from '../kinds.js';
 import { photoBytes, fmtBytes, makeZip, isPdf } from '../photos.js';
-import { habits, habitStreak } from '../hub.js';
 import { D, saveData, seg, hubHead } from './common.js';
 import { calendarIcs } from '../calendar-export.mjs';
+import { CLOCK_COLOR_KEY, CLOCK_COLOR_FIELDS, CLOCK_COLOR_HEX, readClockColors } from '../clock-colors.js';
 
 const tog = (key, on, label, sub, kind = 'data') => `<div class="set-row"><span class="sr-t"><b>${esc(label)}</b><small>${esc(sub)}</small></span><label class="tog-wrap"><span class="sr-only">${esc(label)}</span><input type="checkbox" class="tog" data-bind="set-tog" data-k="${key}" data-kind="${kind}" ${on ? 'checked' : ''}></label></div>`;
 const THEME_PT = {
@@ -73,6 +73,7 @@ export function viewSettings() {
     ['accent2', 'Destaque secundário'], ['t1', 'Tonalidade azul'], ['t2', 'Tonalidade rosa'],
     ['t3', 'Tonalidade dourada'], ['t4', 'Tonalidade verde'], ['t5', 'Tonalidade lilás'],
   ];
+  const savedClockColors = readClockColors();
   const calendarResult = new URLSearchParams(location.hash.split('?')[1] || '').get('calendar');
   const calendarFeedback = {
     connected: 'Google Agenda conectado. A sincronização automática está ativa.',
@@ -80,7 +81,7 @@ export function viewSettings() {
     error: 'Não foi possível conectar o Google Agenda. Verifique a configuração OAuth e tente novamente.',
     reauthorize: 'O Google não forneceu um token de renovação. Tente conectar novamente e aceite as permissões.',
   }[calendarResult] || '';
-  return `${hubHead(0, 'Personalize', 'Suas <em>Configurações</em>', 'A aparência, os dados básicos, seus hábitos e suas informações.')}
+  return `${hubHead(0, 'Personalize', 'Suas <em>Configurações</em>', 'A aparência, os dados básicos e suas informações.')}
   <div class="set-cols"><div class="set-col">
     <section class="card box"><h2>Aparência</h2>
       <div class="set-row"><span class="sr-t"><b>Paleta</b><small>Escolha entre opções suaves, neutras e noturnas.</small></span></div>${[['soft', 'Suaves'], ['neutral', 'Neutras'], ['dark', 'Modo noturno']].map(([g, gl]) => `<h4 class="pal-g">${gl}</h4><div class="palettes" role="group" aria-label="Paletas ${gl.toLowerCase()}">${THEMES.filter(t => t.group === g).map(t => { const pt = THEME_PT[t.id] || [t.name, t.note]; return `<button class="pal" data-action="theme" data-v="${t.id}" aria-pressed="${themeId() === t.id}"><span class="pal-sw">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${esc(pt[0])}</b><small>${esc(pt[1])}</small></button>`; }).join('')}</div>`).join('')}
@@ -91,12 +92,33 @@ export function viewSettings() {
           <button class="btn solid sm" type="submit">Aplicar cores</button>
         </form>
       </details>
-      <div class="week-header-colors"><h3>Cores da semana</h3><p class="small muted">Escolha uma cor para cada dia no Planejamento Semanal; ela será aplicada ao cabeçalho, aos detalhes e à sombra. O fundo do cartão permanece branco.</p>
+      <details class="week-header-colors" ${S.ui.settingsPanels?.week ? 'open' : ''}>
+        <summary data-action="settings-panel" data-panel="week"><b>Cores da semana</b><small>Personalize as cores por dia</small></summary>
+        <p class="small muted">Escolha uma cor para cada dia no Planejamento Semanal; ela será aplicada ao cabeçalho, aos detalhes e à sombra. O fundo do cartão permanece branco.</p>
         <div class="week-color-settings">${WEEKDAY_COLOR_SETTINGS.map(([day, label, tone, fallback]) => {
           const color = normalizeHexColor(d.weekDayHeaderColors?.[day]) || themeToneColor(tone, fallback);
           return `<label class="week-color-setting"><span>${label}</span><input type="color" value="${esc(color)}" data-bind="week-day-color" data-day="${day}" aria-label="Cor do cartão de ${label}"></label>`;
         }).join('')}</div>
-      </div>
+      </details>
+      <details class="clock-color-settings" ${S.ui.settingsPanels?.clock ? 'open' : ''}>
+        <summary data-action="settings-panel" data-panel="clock"><b>Cores do relógio</b><small>Personalize o relógio do dia</small></summary>
+        <p class="small muted">Use #RRGGBB. Deixe em branco para usar as cores padrão.</p>
+        <form data-form="clock-colors"><div class="form-grid">${CLOCK_COLOR_FIELDS.map(([key, label, placeholder]) =>
+          `<label class="field"><span>${esc(label)}</span><input class="input" type="text" name="${key}" value="${esc(savedClockColors[key] || '')}" placeholder="${esc(placeholder)}" pattern="#[0-9A-Fa-f]{6}" maxlength="7" autocomplete="off" spellcheck="false" title="Use # seguido de seis dígitos hexadecimais"></label>`
+        ).join('')}</div><button class="btn solid sm" type="submit">Salvar cores</button></form>
+      </details>
+      <details class="category-color-settings" ${S.ui.settingsPanels?.categories ? 'open' : ''}>
+        <summary data-action="settings-panel" data-panel="categories"><b>Cores das categorias</b><small>Personalize as etiquetas da agenda</small></summary>
+        <p class="small muted">Personalize as etiquetas de categoria dos blocos da agenda semanal. A cor do cartão do evento não será alterada.</p>
+        <div class="week-color-settings">${Object.entries(planCategories()).map(([category, label]) => {
+          const color = normalizeHexColor(d.planCategoryColors?.[category]) || PLAN_CATEGORY_COLORS[category];
+          return `<label class="week-color-setting"><span>${esc(label)}</span><input type="color" value="${esc(color)}" data-bind="plan-category-color" data-category="${esc(category)}" aria-label="Cor da categoria ${esc(label)}"></label>`;
+        }).join('')}</div>
+        <form class="category-create-form" data-form="plan-category-add">
+          <label class="field"><span>Nova categoria</span><input class="input" name="category" maxlength="40" placeholder="Ex.: Estudos" required></label>
+          <button class="btn solid sm" type="submit">Adicionar categoria</button>
+        </form>
+      </details>
       <div class="set-row"><span class="sr-t"><b>Tamanho do texto</b><small>Texto maior, mesma disposição</small></span><div class="tsizes" role="group" aria-label="Tamanho do texto">${[0, 1, 2, 3].map(i => `<button data-action="text-size" data-v="${i}" aria-pressed="${ts === i}" aria-label="Tamanho do texto ${i + 1}" style="font-size:${[.8, 1, 1.2, 1.4][i]}rem">A</button>`).join('')}</div></div>
       ${tog('calm', s.calm, 'Reduzir movimento', 'Sem animações, etiquetas flutuantes ou confetes', 'col')}
       ${tog('decor', s.decor !== false, 'Detalhes visuais', 'Brilhos, fotos inclinadas, escrita manual e confetes', 'col')}
@@ -113,8 +135,6 @@ export function viewSettings() {
         ${calendarFeedback ? `<p class="small" role="status">${esc(calendarFeedback)}</p>` : ''}
         <p class="small muted">A integração usa a agenda principal. A conexão segura e a sincronização automática só funcionarão depois que o OAuth do Google e a função do Supabase forem configurados.</p>` : `<p class="small muted">A sincronização com Google Agenda exige uma conta HUB conectada, não está disponível na prévia.</p>`}
       <button class="btn sm ghost" data-action="calendar-export">${icon('download')} Exportar agenda (.ics)</button></section>
-    <section class="card box habits-settings-card"><header class="box-head"><h2>Hábitos diários</h2>${addBtn('habit', 'Adicionar hábito', { cls: 'sm ghost', preset: { data: { icon: 'sparkle' } } })}</header><p class="small muted">Marcados no Início, contados no mapa de hábitos e no Arquivo de Memórias.</p>
-      <ul class="rows">${habits().map(h => `<li><span class="sk-ic">${icon(dget(h, 'icon') || 'sparkle')}</span><span class="r-t"><button class="link-plain" data-action="edit" data-id="${esc(h.id)}"><b>${esc(h.title)}</b></button><small>${habitStreak(h.id)} dias seguidos</small></span></li>`).join('') || '<li class="muted small">Nenhum hábito ainda.</li>'}</ul></section>
     <section class="card box"><h2>Seus dados</h2>
       <div class="inline"><button class="btn" data-action="backup">${icon('download')} Exportar tudo</button><button class="btn" data-action="csv" data-v="money">${icon('download')} Dinheiro (.csv)</button><button class="btn" data-action="csv" data-v="books">${icon('download')} Livros (.csv)</button><button class="btn" data-action="photos-zip">${icon('download')} Fotos (.zip)</button></div>
       <p class="small muted">${S.photos.length} fotos, ${fmtBytes(photoBytes())}. As fotos são reduzidas no dispositivo e guardadas em uma pasta privada.</p>
@@ -125,6 +145,13 @@ export function viewSettings() {
 }
 ACTIONS.theme = async (b) => { await saveSettings({ theme: b.dataset.v }); applyTheme(); rerender(); };
 ACTIONS['text-size'] = async (b) => { await saveData({ textSize: Number(b.dataset.v) }); applyTheme(); rerender(); };
+ACTIONS['settings-panel'] = (summary) => {
+  const panel = summary.dataset.panel;
+  if (!['week', 'clock', 'categories'].includes(panel)) return;
+  const open = !summary.parentElement.open;
+  summary.parentElement.open = open;
+  S.ui.settingsPanels = { ...(S.ui.settingsPanels || {}), [panel]: open };
+};
 BINDS['set-tog'] = async (t, type) => { if (type !== 'change') return; const k = t.dataset.k; if (t.dataset.kind === 'col') await saveSettings({ [k]: t.checked }); else await saveData({ [k]: t.checked }); applyTheme(); rerender(); };
 BINDS['custom-color'] = (input, type) => {
   if (type !== 'change') return;
@@ -141,6 +168,39 @@ BINDS['week-day-color'] = async (input, type) => {
   await saveData({ weekDayHeaderColors: { ...(D().weekDayHeaderColors || {}), [day]: color } });
   rerender();
 };
+BINDS['plan-category-color'] = async (input, type) => {
+  if (type !== 'change') return;
+  const category = input.dataset.category;
+  const color = normalizeHexColor(input.value);
+  if (!Object.hasOwn(planCategories(), category) || !color) {
+    toast('Selecione uma categoria e uma cor válida.', { error: true }); return;
+  }
+  await saveData({ planCategoryColors: { ...(D().planCategoryColors || {}), [category]: color } });
+  rerender();
+};
+FORMS['plan-category-add'] = async (form) => {
+  if (!form.reportValidity()) return;
+  const label = String(form.elements.category?.value || '').trim().replace(/\s+/g, ' ');
+  if (!label || label.length > 40) { toast('Informe um nome de até 40 caracteres.'); return; }
+  const categories = planCategories();
+  const comparableName = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  if (Object.values(categories).some(existing => comparableName(existing) === comparableName(label))) {
+    toast('Essa categoria já existe.'); return;
+  }
+  const slug = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'categoria';
+  let category = `custom-${slug}`;
+  let suffix = 2;
+  while (Object.hasOwn(categories, category)) category = `custom-${slug}-${suffix++}`;
+  const defaultColors = Object.values(PLAN_CATEGORY_COLORS);
+  const color = defaultColors[Object.keys(categories).length % defaultColors.length];
+  await saveData({
+    planCustomCategories: { ...(D().planCustomCategories || {}), [category]: label },
+    planCategoryColors: { ...(D().planCategoryColors || {}), [category]: color },
+  });
+  S.ui.settingsPanels = { ...(S.ui.settingsPanels || {}), categories: true };
+  rerender();
+  toast('Categoria adicionada.');
+};
 FORMS['custom-theme'] = async (form) => {
   const keys = ['paper','surface','surface2','ink','muted','accent','accent2','t1','t2','t3','t4','t5'];
   const customTheme = {};
@@ -154,6 +214,22 @@ FORMS['custom-theme'] = async (form) => {
   applyTheme();
   rerender();
   toast('Cores personalizadas aplicadas.');
+};
+FORMS['clock-colors'] = form => {
+  if (!form.reportValidity()) return;
+  const colors = Object.fromEntries(CLOCK_COLOR_FIELDS.flatMap(([key]) => {
+    const value = String(form.elements.namedItem(key)?.value || '').trim();
+    return CLOCK_COLOR_HEX.test(value) ? [[key, value.toUpperCase()]] : [];
+  }));
+  try {
+    localStorage.setItem(CLOCK_COLOR_KEY, JSON.stringify(colors));
+  } catch {
+    toast('Não foi possível salvar as cores neste navegador.');
+    return;
+  }
+  S.ui.settingsPanels = { ...(S.ui.settingsPanels || {}), clock: true };
+  rerender();
+  toast('Cores do relógio salvas.');
 };
 ACTIONS['calendar-export'] = () => {
   const entries = S.items.filter(item => ['event', 'block'].includes(item.kind) && /^\d{4}-\d{2}-\d{2}$/.test(item.day || ''));

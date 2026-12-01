@@ -6,7 +6,7 @@
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, hhmm } from '../core.js';
 import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, blockColor } from '../kinds.js';
 import { D, saveData, card, emptyNote, label, meter, sparkleWin, bigWin, pin, binder } from './common.js';
-import { taskRow } from './home.js';
+import { taskRow } from './home.js?v=clock-svg-tight';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------

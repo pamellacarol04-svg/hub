@@ -1,4 +1,4 @@
-import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, fail, toast, today, clamp, openModal, modal, modalShell, closeModal, confirmButton } from '../core.js';
+import { S, esc, icon, uid, ACTIONS, FORMS, BINDS, hooks, rerender, fail, toast, today, clamp, openModal, modal, modalShell, closeModal, confirmButton } from '../core.js';
 import { items, byId, save, patch, remove, sortBy } from '../kinds.js';
 import { photosOf, PICK_HOOKS, addPhotos, deletePhotos, img } from '../photos.js';
 import { GROUPS } from './lightbox.js';
@@ -45,6 +45,12 @@ const TEXT_FONTS = [
 ];
 const LEGACY_CONTENT_STYLES = { plain: 'popup', paper: 'sticky', highlight: 'label', pill: 'bubble' };
 const HEX = /^#[\da-f]{6}$/i;
+const TODO_COLORS = [
+  { label: 'Rosa', value: '#FF8FC6' }, { label: 'Manteiga', value: '#FFE58F' },
+  { label: 'Lima', value: '#C9ED8A' }, { label: 'Azul', value: '#A9DDF7' },
+  { label: 'Lilás', value: '#D6C1F5' }, { label: 'Pêssego', value: '#FFB27A' },
+  { label: 'Creme', value: '#FFFEFC' },
+];
 const DEFAULT_SPOTS = [
   { x: 3, y: 7, w: 20, h: 42, rotation: -4 }, { x: 26, y: 5, w: 19, h: 39, rotation: 2 },
   { x: 51, y: 7, w: 18, h: 40, rotation: -2 }, { x: 76, y: 6, w: 20, h: 41, rotation: 3 },
@@ -87,6 +93,7 @@ const defaultPosition = (type, index) => {
   const spot = (photo ? DEFAULT_SPOTS : CONTENT_SPOTS)[index % (photo ? DEFAULT_SPOTS : CONTENT_SPOTS).length];
   if (!photo && type === 'sticker') return { ...spot, w: 12, h: 19 };
   if (!photo && type === 'color') return { ...spot, w: 18, h: 25 };
+  if (!photo && type === 'todo') return { ...spot, w: 27, h: 44 };
   return { ...spot };
 };
 const positionOf = (item, index) => {
@@ -255,6 +262,12 @@ function openTextEditor(type, existing = null) {
     });
   });
 }
+function openTodoEditor(existing) {
+  openModal(modalShell('Editar lista de tarefas',
+    `<label class="field"><span>Título da lista</span><input class="input" name="title" maxlength="60" required autofocus value="${esc(existing.title || '')}"></label>`,
+    `<span></span><div class="right"><button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">Salvar</button></div>`,
+    { form: 'home-vb-todo-title-form', attrs: `data-id="${esc(existing.id)}"` }), { size: 'narrow' });
+}
 function openColorEditor(existing = null) {
   const selectedShape = colorShapeFor(existing || {}).id;
   openModal(modalShell(existing ? 'Editar bloco de cor' : 'Adicionar bloco de cor',
@@ -282,6 +295,13 @@ function openBackgroundEditor() {
 }
 
 ACTIONS['home-vb-text'] = button => openTextEditor(button.dataset.v || 'text');
+ACTIONS['home-vb-todo-add'] = async () => {
+  try {
+    const item = await createElement('todo', 'Minha lista', { todoItems: [], todoColor: TODO_COLORS[0].value });
+    S.ui.homeVbSelectedId = item.id;
+    rerender();
+  } catch (error) { fail(error); }
+};
 FORMS['home-vb-text-form'] = async form => {
   const title = form.elements.content.value.trim();
   if (!title) { toast('Escreva o conteúdo antes de adicionar.', { error: true }); return; }
@@ -301,6 +321,64 @@ FORMS['home-vb-text-form'] = async form => {
     if (existing) await updateBoardItem(existing, { title, data });
     else await createElement(type, title, data);
     closeModal(); rerender();
+  } catch (error) { fail(error); }
+};
+FORMS['home-vb-todo-title-form'] = async form => {
+  const title = form.elements.title.value.trim();
+  const item = byId(form.dataset.id);
+  if (!title) { toast('Informe um título para a lista.', { error: true }); return; }
+  if (!item || item.data?.boardType !== 'todo') return;
+  try {
+    await updateBoardItem(item, { title: title.slice(0, 60) });
+    S.ui.homeVbSelectedId = item.id;
+    closeModal(); rerender();
+  } catch (error) { fail(error); }
+};
+FORMS['home-vb-todo-add'] = async form => {
+  const title = form.elements.task.value.trim();
+  const item = byId(form.dataset.id);
+  if (!title) { toast('Escreva uma tarefa antes de adicionar.', { error: true }); return; }
+  if (!item || item.data?.boardType !== 'todo') return;
+  const todoItems = Array.isArray(item.data.todoItems) ? item.data.todoItems : [];
+  if (todoItems.length >= 100) { toast('A lista pode ter no máximo 100 tarefas.', { error: true }); return; }
+  if (title.length > 80) { toast('A tarefa deve ter até 80 caracteres.', { error: true }); return; }
+  try {
+    await updateBoardItem(item, { data: { ...item.data, todoItems: [...todoItems, { id: uid(), text: title, done: false }] } });
+    S.ui.homeVbSelectedId = item.id;
+    rerender();
+  } catch (error) { fail(error); }
+};
+ACTIONS['home-vb-todo-toggle'] = async button => {
+  const item = byId(button.dataset.id);
+  const index = Number(button.dataset.i);
+  const todoItems = Array.isArray(item?.data?.todoItems) ? [...item.data.todoItems] : [];
+  if (!item || item.data?.boardType !== 'todo' || !Number.isInteger(index) || index < 0 || index >= todoItems.length || !todoItems[index] || typeof todoItems[index].text !== 'string') return;
+  todoItems[index] = { ...todoItems[index], done: todoItems[index].done !== true };
+  try {
+    await updateBoardItem(item, { data: { ...item.data, todoItems } });
+    S.ui.homeVbSelectedId = item.id;
+    rerender();
+  } catch (error) { fail(error); }
+};
+ACTIONS['home-vb-todo-remove'] = async button => {
+  const item = byId(button.dataset.id);
+  const index = Number(button.dataset.i);
+  const todoItems = Array.isArray(item?.data?.todoItems) ? item.data.todoItems : [];
+  if (!item || item.data?.boardType !== 'todo' || !Number.isInteger(index) || index < 0 || index >= todoItems.length) return;
+  try {
+    await updateBoardItem(item, { data: { ...item.data, todoItems: todoItems.filter((_, position) => position !== index) } });
+    S.ui.homeVbSelectedId = item.id;
+    rerender();
+  } catch (error) { fail(error); }
+};
+ACTIONS['home-vb-todo-color'] = async button => {
+  const item = byId(button.dataset.id);
+  const color = TODO_COLORS.find(option => option.value === button.dataset.v)?.value;
+  if (!item || item.data?.boardType !== 'todo' || !color) return;
+  try {
+    await updateBoardItem(item, { data: { ...item.data, todoColor: color } });
+    S.ui.homeVbSelectedId = item.id;
+    rerender();
   } catch (error) { fail(error); }
 };
 ACTIONS['home-vb-color-menu'] = () => openColorEditor();
@@ -407,7 +485,8 @@ ACTIONS['home-vb-deselect'] = (button, event) => {
 ACTIONS['home-vb-edit-item'] = button => {
   const item = byId(button.dataset.id);
   if (!item) return;
-  if (item.data?.boardType === 'color') openColorEditor(item);
+  if (item.data?.boardType === 'todo') openTodoEditor(item);
+  else if (item.data?.boardType === 'color') openColorEditor(item);
   else openTextEditor(item.kind === 'vpin' ? 'caption' : item.data?.boardType || 'text', item);
 };
 ACTIONS['home-vb-delete-item'] = button => confirmButton(button, 'Excluir elemento?', async () => {
@@ -625,6 +704,7 @@ function renderObject(item, index, selectedId) {
   const customStyle = [
     type === 'photo' ? `--vb-tape-color:${position.tapeColor || '#E9D6A5'};--vb-caption-color:${position.captionColor || '#B0185E'};--vb-caption-size:${safeNumber(position.captionFontSize, 30, 12, 48)}px` : '',
     type === 'color' && HEX.test(item.data?.color || '') ? `--vb-card-color:${item.data.color}` : '',
+    type === 'todo' ? `--vb-todo-color:${HEX.test(item.data?.todoColor || '') ? item.data.todoColor : TODO_COLORS[0].value}` : '',
     stickerShape ? `--vb-sticker-color:${HEX.test(item.data?.stickerColor || '') ? item.data.stickerColor : stickerShape.color}` : '',
     type !== 'photo' && type !== 'sticker' ? `--vb-text-color:${HEX.test(item.data?.textColor || '') ? item.data.textColor : '#1C1A1F'};--vb-text-size:${safeNumber(item.data?.fontSize, 36, 12, 48)}px;--vb-style-color:${HEX.test(item.data?.styleColor || '') ? item.data.styleColor : objectStyle === 'label' ? '#E3F58A' : '#F8D8E6'};--vb-font:${TEXT_FONTS.find(([font]) => font === item.data?.font)?.[2] || 'var(--serif)'}` : '',
   ].filter(Boolean).join(';');
@@ -632,11 +712,28 @@ function renderObject(item, index, selectedId) {
   const isPhoto = type === 'photo' && item.photo;
   const hideCaption = position.hideCaption === true;
   const colorShapeMarkup = colorShape?.path ? colorShapeSvg(colorShape) : '';
+  const todoItems = Array.isArray(item.data?.todoItems) ? item.data.todoItems.slice(0, 100) : [];
+  const todoMarkup = type === 'todo' ? `<article class="home-vb-todo-card">
+    <h3 class="home-vb-todo-title">${esc(item.title || 'Minha lista')}</h3>
+    <ul class="home-vb-todo-items">${todoItems.map((task, taskIndex) => {
+      if (!task || typeof task.text !== 'string') return '';
+      return `<li class="${task.done === true ? 'is-done' : ''}">
+        <button type="button" class="home-vb-todo-check" data-action="home-vb-todo-toggle" data-id="${esc(item.id)}" data-i="${taskIndex}" aria-label="${task.done === true ? 'Reabrir' : 'Concluir'}: ${esc(task.text)}" aria-pressed="${task.done === true}">${task.done === true ? icon('check') : ''}</button>
+        <span>${esc(task.text)}</span>
+        <button type="button" class="home-vb-todo-remove" data-action="home-vb-todo-remove" data-id="${esc(item.id)}" data-i="${taskIndex}" aria-label="Remover tarefa: ${esc(task.text)}">${icon('close')}</button>
+      </li>`;
+    }).join('')}</ul>
+    <form class="home-vb-todo-add" data-form="home-vb-todo-add" data-id="${esc(item.id)}">
+      <input class="home-vb-todo-input" data-vb-todo-field name="task" type="text" maxlength="80" autocomplete="off" placeholder="Adicionar tarefa..." aria-label="Nova tarefa">
+      <button type="submit" data-vb-todo-field aria-label="Adicionar tarefa">${icon('plus')}</button>
+    </form>
+    <div class="home-vb-todo-colors" role="group" aria-label="Cor da nota">${TODO_COLORS.map(color => `<button type="button" data-action="home-vb-todo-color" data-id="${esc(item.id)}" data-v="${color.value}" aria-label="Cor ${color.label}" aria-pressed="${(item.data?.todoColor || TODO_COLORS[0].value) === color.value}" style="--vb-todo-swatch:${color.value}"></button>`).join('')}</div>
+  </article>` : '';
   const bubbleTailMarkup = objectStyle === 'bubble' && type !== 'photo' && type !== 'sticker'
     ? '<svg class="home-vb-bubble-tail" viewBox="0 0 24 14" aria-hidden="true"><path d="M1 0 L12 12 L23 0 Z" fill="var(--vb-style-color, #F8D8E6)"></path><path d="M2.8 2 L12 12 L21.2 2" fill="none" stroke="#1C1A1F" stroke-width="2"></path></svg>'
     : '';
-  const text = type === 'sticker' ? stickerShape ? stickerSvg(stickerShape, item.data) : `<span class="home-vb-sticker" aria-label="Adesivo">${esc(item.title)}</span>` : isPhoto ? img(item.photo, { ratio: false, alt: item.title || 'Foto do quadro' }) : `<span class="home-vb-content-text" style="text-align:${textAlign}${textWeight}">${esc(item.title)}</span>`;
-  const edit = type === 'sticker' ? '' : `<button type="button" data-action="home-vb-edit-item" data-id="${esc(item.id)}" aria-label="${isPhoto ? 'Editar legenda' : 'Editar elemento'}">${icon('edit')}</button>`;
+  const text = type === 'todo' ? todoMarkup : type === 'sticker' ? stickerShape ? stickerSvg(stickerShape, item.data) : `<span class="home-vb-sticker" aria-label="Adesivo">${esc(item.title)}</span>` : isPhoto ? img(item.photo, { ratio: false, alt: item.title || 'Foto do quadro' }) : `<span class="home-vb-content-text" style="text-align:${textAlign}${textWeight}">${esc(item.title)}</span>`;
+  const edit = type === 'sticker' ? '' : `<button type="button" data-action="home-vb-edit-item" data-id="${esc(item.id)}" aria-label="${isPhoto ? 'Editar legenda' : type === 'todo' ? 'Editar lista' : 'Editar elemento'}">${icon('edit')}</button>`;
   return `<figure class="home-vb-object home-vb-item ${isPhoto ? `home-vb-photo home-vb-frame-${frame}` : `home-vb-content home-vb-content-${type}${colorShapeClass} home-vb-style-${objectStyle}`} ${selected ? 'is-selected' : ''}" style="${positionStyle(position)};${customStyle}" data-vb-object data-id="${esc(item.id)}" data-action="home-vb-select" role="group" tabindex="0" aria-label="${esc(isPhoto ? item.title || 'Foto do quadro' : item.title || 'Elemento do quadro')}">
     ${colorShapeMarkup}${bubbleTailMarkup}${text}${isPhoto && item.title && !hideCaption ? `<figcaption class="home-vb-caption">${esc(item.title)}</figcaption>` : ''}
     ${selected ? `<button type="button" class="home-vb-handle home-vb-resize" data-vb-handle="resize" aria-label="Redimensionar elemento"></button><button type="button" class="home-vb-handle home-vb-rotate" data-vb-handle="rotate" aria-label="Girar elemento">↻</button>` : ''}
@@ -716,6 +813,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', event => {
     const target = event.target;
     if (!target?.closest) return;
+    if (target.closest('[data-vb-todo-field]')) return;
     const object = target.closest('[data-vb-object]');
     if (!object || target.closest('.home-vb-object-actions') || config().locked) return;
     const canvas = object.closest('.home-vb-canvas');
@@ -763,6 +861,7 @@ if (typeof document !== 'undefined') {
     catch (error) { fail(error); }
   });
   document.addEventListener('click', event => {
+    if (event.target.closest?.('[data-vb-todo-field]')) { event.stopPropagation(); return; }
     if (!suppressBoardClick || !event.target.closest?.('[data-vb-object]')) return;
     suppressBoardClick = false; event.preventDefault(); event.stopImmediatePropagation();
   }, true);
@@ -832,7 +931,7 @@ export function visionBand() {
   const legacyBackground = ['paper', 'grid', 'blush', 'sage'].includes(boardConfig.background) ? `home-vb-background-${boardConfig.background}` : '';
   const toolbar = `<nav class="home-vb-toolbar" aria-label="Cabeçalho e ferramentas do quadro"><div class="home-vb-tools">
     <label class="home-vb-tool" data-drop="" data-hook="vpin-home">${icon('camera')}<span>Foto</span><input type="file" accept="image/*" multiple class="sr-only" data-bind="photo-pick" data-hook="vpin-home"></label>
-    <button class="home-vb-tool" data-action="home-vb-text" data-v="affirmation">${icon('sparkle')}<span>Afirmação</span></button><button class="home-vb-tool" data-action="home-vb-sticker-menu">${icon('star')}<span>Adesivo</span></button><button class="home-vb-tool" data-action="home-vb-color-menu">${icon('gridFour')}<span>Bloco de cor</span></button>
+    <button class="home-vb-tool" data-action="home-vb-text" data-v="affirmation">${icon('sparkle')}<span>Afirmação</span></button><button class="home-vb-tool" data-action="home-vb-todo-add">${icon('check')}<span>Lista de tarefas</span></button><button class="home-vb-tool" data-action="home-vb-sticker-menu">${icon('star')}<span>Adesivo</span></button><button class="home-vb-tool" data-action="home-vb-color-menu">${icon('gridFour')}<span>Bloco de cor</span></button>
     </div><div class="home-vb-tools home-vb-tools-view"><button class="home-vb-tool" data-action="home-vb-background-menu">${icon('palette')}<span>Fundo</span></button><button class="home-vb-tool" data-action="home-vb-layout-menu">${icon('gridFour')}<span>Layouts</span></button><button class="home-vb-tool" data-action="home-vb-present">${icon('sparkle')}<span>Apresentar</span></button></div></nav>`;
   const itemMarkup = objects.map((item, index) => renderObject(item, index, selectedId)).join('');
   const isPresenting = Boolean(S.ui.homeVbPresent);

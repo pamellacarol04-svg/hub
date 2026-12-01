@@ -4,7 +4,7 @@
 import { S, esc, icon, ACTIONS, FORMS, rerender, route, fail, toast, today, moneyWhole, pop, buzz, openModal, closeModal, plural, calm, sparkle } from '../core.js';
 import { saveSettings, confetti, chime } from '../ui.js';
 import { HUBS, HUB_TABS } from '../hubs.js';
-import { items, save, patch, remove, sortBy, byId, dget, addBtn, EXP_CATS, INC_CATS, PRIORITIES, PLAN_CATEGORIES, APPOINTMENT_TYPES } from '../kinds.js';
+import { items, save, patch, remove, sortBy, byId, dget, addBtn, EXP_CATS, INC_CATS, PRIORITIES, planCategories, APPOINTMENT_TYPES } from '../kinds.js';
 import { img, photosOf, addPhotos, PICK_HOOKS } from '../photos.js';
 
 export const D = () => S.settings.data || {};
@@ -94,7 +94,7 @@ export const bigWin = (msg) => { if (S.settings.decor !== false) confetti(110); 
 // Quick capture from anywhere: the inbox, a task, a meeting, money in or out
 // ---------------------------------------------------------------------
 const QUICK = [['note', 'Entrada', 'inbox'], ['task', 'Tarefa', 'checkCircle'], ['block', 'Compromisso', 'clock'], ['txn', 'Dinheiro', 'wallet']];
-const planCategoryField = () => `<label class="field"><span>Categoria</span><select class="input" name="category"><option value="">Sem categoria</option>${Object.entries(PLAN_CATEGORIES).map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join('')}</select></label>`;
+const planCategoryField = () => `<label class="field"><span>Categoria</span><select class="input" name="category"><option value="">Sem categoria</option>${Object.entries(planCategories()).map(([k, label]) => `<option value="${esc(k)}">${esc(label)}</option>`).join('')}</select></label>`;
 const appointmentTypeField = () => `<label class="field"><span>Tipo de compromisso</span><select class="input" name="appointmentType" required>${Object.entries(APPOINTMENT_TYPES).map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join('')}</select></label>`;
 export function openQuick(mode = 'note') {
   const tabs = `<div class="q-tabs" role="tablist">${QUICK.map(([v, l, ic]) => `<button type="button" role="tab" class="q-tab" data-action="quick" data-v="${v}" aria-selected="${mode === v}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;

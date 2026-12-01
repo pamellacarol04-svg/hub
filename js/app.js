@@ -5,10 +5,10 @@ import { S, $, esc, icon, APP, ACTIONS, FORMS, BINDS, hooks, route, toast, modal
 import { renderAuth, friendlyAuthError } from './views/auth.js';
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor } from './kinds.js';
-import { viewSettings } from './views/settings.js';
+import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js';
-import { VIEWS_HOME } from './views/home.js';
-import { VIEWS_VISION } from './views/vision.js?v=month-pending-tasks';
+import { VIEWS_HOME } from './views/home.js?v=clock-svg-tight';
+import { VIEWS_VISION } from './views/vision.js?v=custom-plan-categories';
 import { VIEWS_WORK } from './views/work.js?v=b5ba922';
 import { VIEWS_GROWTH } from './views/growth.js?v=study-toolbar';
 import { VIEWS_LIFE } from './views/life.js';

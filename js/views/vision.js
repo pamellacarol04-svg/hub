@@ -3,12 +3,12 @@
 // roll forward), a weekly reset checklist, the 12-week year with an execution score, OKRs with key
 // results that add themselves up, and quarterly reviews that start with the quarter's numbers.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, money, moneyWhole, round2, sparkle, weekStart, MONTHS_LONG } from '../core.js';
-import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORIES, SUB_CYCLES, blockColor, normalizeHexColor } from '../kinds.js';
+import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORY_COLORS, planCategories, SUB_CYCLES, blockColor, normalizeHexColor } from '../kinds.js';
 import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js';
-import { taskRow } from './home.js';
+import { taskRow } from './home.js?v=clock-svg-tight';
 import { tabDay, tabQuarterPlan, tabYear } from './planners.js';
 import * as C from '../hub.js';
 
@@ -294,7 +294,7 @@ function tabWeek() {
       <section class="week-day-section week-tasks"><div class="week-section-title"><h3>Tarefas do dia</h3><small>${dailyDone}/${dailyTasks.length}</small></div>${visibleTasks.length ? `<ul class="tasks">${visibleTasks.map(task => taskRow(task, { weekPriority: true })).join('')}</ul>` : `<p>${pendingOnly && dailyTasks.length ? 'Nenhuma tarefa pendente.' : 'Nenhuma tarefa.'}</p>`}
         <form class="week-task-form" data-form="week-task" data-day="${d}" autocomplete="off"><label class="sr-only" for="week-task-${d}">Adicionar tarefa</label><input class="input" id="week-task-${d}" name="task" maxlength="300" placeholder="Adicionar tarefa..."><button class="btn square" aria-label="Adicionar tarefa">${icon('plus')}</button></form>
       </section>
-      <section class="week-day-section week-agenda"><h3>Agenda</h3>${blocks.length ? `<ul class="week-blocks">${blocks.map(block => { const start = dget(block, 'start'); const end = dget(block, 'end'); const time = start || end ? `${start ? hhmm(start) : '—'}–${end ? hhmm(end) : '—'}` : 'Horário flexível'; const category = PLAN_CATEGORIES[dget(block, 'category')] || 'Sem categoria'; return `<li><div class="week-block-meta"><span class="week-block-time">${esc(time)}</span><span class="week-block-category">${esc(category)}</span></div><button class="link-plain" data-action="edit" data-id="${esc(block.id)}">${esc(block.title)}</button></li>`; }).join('')}</ul>` : '<p>Nenhum compromisso.</p>'}<button type="button" class="week-event" data-action="add" data-kind="block" data-preset="${esc(JSON.stringify({ day: d, cat: 'sky', data: { start: '09:00', end: '10:00' } }))}">${icon('plus')}<span>Adicionar à agenda</span></button></section>
+      <section class="week-day-section week-agenda"><h3>Agenda</h3>${blocks.length ? `<ul class="week-blocks">${blocks.map(block => { const start = dget(block, 'start'); const end = dget(block, 'end'); const time = start || end ? `${start ? hhmm(start) : '—'}–${end ? hhmm(end) : '—'}` : 'Horário flexível'; const categoryKey = dget(block, 'category'); const category = planCategories()[categoryKey] || 'Sem categoria'; const categoryColor = normalizeHexColor(D().planCategoryColors?.[categoryKey]) || PLAN_CATEGORY_COLORS[categoryKey]; return `<li><div class="week-block-meta"><span class="week-block-time">${esc(time)}</span><span class="week-block-category"${categoryColor ? ` style="--category-color:${categoryColor}"` : ''}>${esc(category)}</span></div><button class="link-plain" data-action="edit" data-id="${esc(block.id)}">${esc(block.title)}</button></li>`; }).join('')}</ul>` : '<p>Nenhum compromisso.</p>'}<button type="button" class="week-event" data-action="add" data-kind="block" data-preset="${esc(JSON.stringify({ day: d, cat: 'sky', data: { start: '09:00', end: '10:00' } }))}">${icon('plus')}<span>Adicionar à agenda</span></button></section>
     </section>`;
   }).join('')}</div>`;
 }

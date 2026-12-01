@@ -3,11 +3,13 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/home', pathname: '/', search: '?demo=1' };
-const { ACTIONS, S, today } = await import('../js/core.js');
+const { ACTIONS, FORMS, S, today } = await import('../js/core.js');
+const { db } = await import('../js/data.js');
 const C = await import('../js/hub.js');
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
 const { VIEWS_HOME, persistHomeWidgetLayouts } = await import('../js/views/home.js');
+const { viewSettings } = await import('../js/views/settings.js');
 const { VIEWS_VISION } = await import('../js/views/vision.js');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 const { VIEWS_LIFE } = await import('../js/views/life.js');
@@ -28,9 +30,32 @@ test('home widget layout save persists edited positions and sizes', async () => 
   assert.deepEqual(JSON.parse(saved.value), layouts);
 });
 
-test('the app imports the shared home view module without a duplicate query URL', async () => {
-  const source = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.match(source, /import \{ VIEWS_HOME \} from '\.\/views\/home\.js';/);
+test('home view consumers share one cache-busted module URL', async () => {
+  const sources = await Promise.all([
+    '../js/app.js', '../js/views/work.js', '../js/views/planners.js', '../js/views/vision.js',
+  ].map(path => readFile(new URL(path, import.meta.url), 'utf8')));
+  const queries = sources.map((source, index) => {
+    const pattern = index === 0
+      ? /import \{ VIEWS_HOME \} from '\.\/views\/home\.js(\?[^']*)';/
+      : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
+    return source.match(pattern)?.[1];
+  });
+  assert.deepEqual(queries, Array(4).fill('?v=clock-svg-tight'));
+});
+
+test('clock color editing is available in settings and removed from the clock', () => {
+  const settings = viewSettings();
+  const home = VIEWS_HOME.home({}, HUBS);
+  assert.match(settings, /<summary[^>]*><b>Cores do relógio<\/b>/);
+  assert.match(settings, /<form data-form="clock-colors"/);
+  for (const key of ['track', 'dot', 'past', 'hour', 'now', 'time', 'message', 'event', 'marker']) {
+    assert.match(settings, new RegExp(`name="${key}"`));
+  }
+  assert.doesNotMatch(home, /clock-colors-button|data-action="clock-colors"/);
+});
+
+test('settings no longer renders the daily habits card', () => {
+  assert.doesNotMatch(viewSettings(), /habits-settings-card|Hábitos diários|seus hábitos/);
 });
 
 test('home dashboard omits the lower metrics and summary section', () => {
@@ -355,6 +380,94 @@ test('home vision board renders saved text tiles as escaped, editable items', ()
   }
 });
 
+test('home vision board renders an editable sticky task list safely', () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  S.items = [{
+    id: 'home-vb-todo',
+    kind: 'vboard',
+    title: 'Rotina semanal',
+    position: 0,
+    data: {
+      boardType: 'todo',
+      todoColor: '#FFE58F',
+      todoItems: [
+        { id: 'todo-one', text: 'Planejar a semana', done: true },
+        { id: 'todo-two', text: '<img src=x>', done: false },
+      ],
+      homeBoard: { x: 20, y: 25, w: 27, h: 44, rotation: -2, z: 3 },
+    },
+  }];
+  S.photos = [];
+  S.ui.homeVbSelectedId = 'home-vb-todo';
+
+  try {
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.match(html, /data-action="home-vb-todo-add"/);
+    assert.match(html, /class="home-vb-object home-vb-item home-vb-content home-vb-content-todo home-vb-style-sticky is-selected"/);
+    assert.match(html, /<article class="home-vb-todo-card">/);
+    assert.match(html, /<h3 class="home-vb-todo-title">Rotina semanal<\/h3>/);
+    assert.match(html, /class="home-vb-todo-check"[^>]*aria-pressed="true"/);
+    assert.match(html, /&lt;img src=x&gt;/);
+    assert.doesNotMatch(html, /<li class="[^"]*"><button[^>]*><img src=x>/);
+    assert.match(html, /data-form="home-vb-todo-add" data-id="home-vb-todo"/);
+    assert.match(html, /data-action="home-vb-todo-color"[^>]*data-v="#FFE58F"[^>]*aria-pressed="true"/);
+    assert.match(html, /data-action="home-vb-edit-item" data-id="home-vb-todo" aria-label="Editar lista"/);
+    assert.match(html, /data-vb-handle="resize"/);
+    assert.match(html, /data-vb-handle="rotate"/);
+  } finally {
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
+test('home vision board task list saves creation, additions, completion, color, and removal', async () => {
+  const originalItems = S.items;
+  const originalPhotos = S.photos;
+  const originalSelected = S.ui.homeVbSelectedId;
+  const originalSave = db.save;
+  const savedRows = [];
+  let nextId = 0;
+  S.items = [];
+  S.photos = [];
+  db.save = async (_kind, row) => {
+    const saved = { ...row, id: row.id || `home-vb-todo-${++nextId}` };
+    savedRows.push(saved);
+    return saved;
+  };
+
+  try {
+    await ACTIONS['home-vb-todo-add']();
+    const item = S.items.find(entry => entry.data?.boardType === 'todo');
+    assert.ok(item);
+    assert.equal(item.data.todoColor, '#FF8FC6');
+
+    await FORMS['home-vb-todo-add']({
+      dataset: { id: item.id },
+      elements: { task: { value: '  Planejar a semana  ' } },
+    });
+    assert.equal(S.items[0].data.todoItems[0].text, 'Planejar a semana');
+    assert.equal(S.items[0].data.todoItems[0].done, false);
+
+    await ACTIONS['home-vb-todo-toggle']({ dataset: { id: item.id, i: '0' } });
+    assert.equal(S.items[0].data.todoItems[0].done, true);
+
+    await ACTIONS['home-vb-todo-color']({ dataset: { id: item.id, v: '#FFE58F' } });
+    assert.equal(S.items[0].data.todoColor, '#FFE58F');
+
+    await ACTIONS['home-vb-todo-remove']({ dataset: { id: item.id, i: '0' } });
+    assert.deepEqual(S.items[0].data.todoItems, []);
+    assert.ok(savedRows.length >= 5);
+  } finally {
+    db.save = originalSave;
+    S.items = originalItems;
+    S.photos = originalPhotos;
+    S.ui.homeVbSelectedId = originalSelected;
+  }
+});
+
 test('home vision board renders all five text styles and maps saved legacy styles', () => {
   const originalItems = S.items;
   const originalPhotos = S.photos;
@@ -647,7 +760,9 @@ test('home dashboard shows the larger 24-hour clock directly above the monthly m
     assert.ok(clockPosition >= 0);
     assert.ok(moneyPosition > clockPosition);
     assert.match(html, /<div class="day-clock card" data-agenda-clock/);
-    assert.match(html, /<\/svg>\s*<button type="button" class="btn sm ghost clock-colors-button"[\s\S]*?<\/button><\/div>\s*<button type="button" class="home-widget-move" data-clock-move/);
+    assert.match(html, /class="day-clock-svg" viewBox="18 18 204 204"/);
+    assert.doesNotMatch(html, /clock-colors-button|data-action="clock-colors"/);
+    assert.match(html, /<\/svg>\s*<\/div>\s*<button type="button" class="home-widget-move" data-clock-move/);
     assert.match(html, /data-clock-move[\s\S]*?<\/button><button type="button" class="widget-resize home-widget-resize" data-clock-resize/);
     assert.doesNotMatch(html, /agenda-clock-card|Relógio <em>de hoje<\/em>|Abrir agenda/);
     assert.doesNotMatch(html, /day-clock-now-marker|data-clock-now-marker|day-clock-now-tick|data-clock-now-tick/);
