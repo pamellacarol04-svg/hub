@@ -240,9 +240,18 @@ function tabCrm() {
   const f = S.ui.crmF; const l = sortBy(items('contact').filter(c => !f || c.cat === f), c => dget(c, 'next') || '9999'); const due = items('contact').filter(c => dget(c, 'next') && dget(c, 'next') <= today());
   return `<div class="okr-bar"><div class="chips"><button class="chip" data-action="crm-f" data-v="" aria-pressed="${!f}">Todos</button>${Object.entries(CONTACT_KINDS).map(([k, l2]) => `<button class="chip" data-action="crm-f" data-v="${k}" aria-pressed="${f === k}">${esc(l2)}</button>`).join('')}</div>${addBtn('contact', 'Contato', { cls: 'sm right' })}</div>
   ${due.length ? `<p class="nudge-line">${icon('bell')} ${plural(due.length, 'contato')} para retornar: ${due.map(c => esc(c.title)).join(', ')}.</p>` : ''}
-  <div class="contact-grid">${l.map(c => { const n = dget(c, 'next'); const late = n && n <= today(); return `<article class="contact ${late ? 'late' : ''}"><span class="c-av">${esc((c.title || '?')[0])}</span><div class="c-b"><h3><button class="link-plain" data-action="edit" data-id="${esc(c.id)}">${esc(c.title)}</button></h3><small>${esc([dget(c, 'role'), dget(c, 'company')].filter(Boolean).join(', '))}</small>
-    <dl><div><dt>Tipo</dt><dd>${esc(CONTACT_KINDS[c.cat] || '—')}</dd></div><div><dt>Último contato</dt><dd>${c.day ? esc(`${daysBetween(c.day, today())} dias atrás`) : '—'}</dd></div><div><dt>Retorno</dt><dd class="${late ? 'bad' : ''}">${n ? esc(relDay(n)) : '—'}</dd></div></dl>${c.body ? `<p class="small muted">${esc(c.body)}</p>` : ''}
-    <div class="inline"><button class="btn sm" data-action="talked" data-id="${esc(c.id)}">${icon('chat')} Conversamos hoje</button>${c.url ? `<a class="btn sm ghost" href="${esc(c.url)}" target="_blank" rel="noopener">${icon('external')}</a>` : ''}</div></div></article>`; }).join('') || emptyNote('Sua rede de contatos também é parte do seu patrimônio.')}</div>`;
+  <div class="contact-grid">${l.map(c => {
+    const n = dget(c, 'next'); const late = n && n <= today();
+    const kind = CONTACT_KINDS[c.cat] || 'Outro';
+    const initials = String(c.title || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('');
+    const role = [dget(c, 'role'), dget(c, 'company')].filter(Boolean).join(', ');
+    const lastContact = c.day ? `${daysBetween(c.day, today())} dias atrás` : '—';
+    return `<article class="contact ${late ? 'late' : ''}"><div class="contact-cover" aria-hidden="true"><span class="c-av">${esc(initials)}</span></div><div class="c-b">
+      <div class="contact-tags"><span class="contact-tag">${esc(kind)}</span><span class="contact-tag contact-status${late ? ' is-late' : ''}">${late ? 'Retorno atrasado' : n ? 'Em dia' : 'Sem retorno'}</span></div>
+      <h3><button class="link-plain" data-action="edit" data-id="${esc(c.id)}">${esc(c.title)}</button></h3><small class="c-role">${esc(role || 'Sem cargo ou empresa registrados')}</small>
+      <dl class="contact-meta"><div><dt>Último contato</dt><dd>${esc(lastContact)}</dd></div><div><dt>Retorno</dt><dd class="${late ? 'bad' : ''}">${n ? esc(relDay(n)) : '—'}</dd></div></dl>${c.body ? `<p class="small muted">${esc(c.body)}</p>` : ''}
+      <div class="inline contact-actions"><button class="btn sm" data-action="talked" data-id="${esc(c.id)}">${icon('chat')} Conversamos hoje</button>${c.url ? `<a class="btn sm ghost" href="${esc(c.url)}" target="_blank" rel="noopener">${icon('external')}</a>` : ''}</div></div></article>`;
+  }).join('') || emptyNote('Sua rede de contatos também é parte do seu patrimônio.')}</div>`;
 }
 ACTIONS['act-task'] = async (b) => { const m = byId(b.dataset.id); if (!m) return; const a = (dget(m, 'actions') || [])[Number(b.dataset.i)]; if (!a) return; try { await save({ kind: 'task', title: a, day: today(), cat: 'med', status: 'todo', parent_id: dget(m, 'project') || null, data: { from: m.id } }); await patch(m, { data: { sent: [...(dget(m, 'sent') || []), Number(b.dataset.i)] } }); toast(dget(m, 'project') ? 'Agora é uma tarefa do projeto.' : 'Agora é uma tarefa para hoje.'); rerender(); } catch (e) { fail(e); } };
 function tabMeetings() {

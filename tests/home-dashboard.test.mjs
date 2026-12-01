@@ -6,7 +6,7 @@ const { ACTIONS, S, today } = await import('../js/core.js');
 const C = await import('../js/hub.js');
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
-const { VIEWS_HOME } = await import('../js/views/home.js');
+const { VIEWS_HOME, persistHomeWidgetLayouts } = await import('../js/views/home.js');
 const { VIEWS_VISION } = await import('../js/views/vision.js');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 const { VIEWS_LIFE } = await import('../js/views/life.js');
@@ -15,6 +15,17 @@ const { tabDay } = await import('../js/views/planners.js');
 const { HUBS } = await import('../js/hubs.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
+
+test('home widget layout save persists edited positions and sizes', () => {
+  let saved;
+  const storage = { setItem: (key, value) => { saved = { key, value }; } };
+  const layouts = { greeting: { x: 24, y: -12, width: 420, height: 180 } };
+
+  persistHomeWidgetLayouts(layouts, storage);
+
+  assert.equal(saved.key, 'hub-home-widget-layouts');
+  assert.deepEqual(JSON.parse(saved.value), layouts);
+});
 
 test('home dashboard omits the lower metrics and summary section', () => {
   const html = VIEWS_HOME.home({}, HUBS);
@@ -35,6 +46,16 @@ test('home dashboard omits the task velocity card', () => {
   const html = VIEWS_HOME.home({});
   assert.doesNotMatch(html, /m-vel|Velocidade das <em>tarefas<\/em>/);
   assert.doesNotMatch(html, /m-mood/);
+});
+
+test('home focus keeps meetings and top three without the habits block', () => {
+  const html = VIEWS_HOME.home({});
+  const focusStart = html.indexOf('<div class="focus-cols">');
+  const focusCard = html.slice(focusStart, html.indexOf('</section>', focusStart));
+
+  assert.match(focusCard, /Reuniões e blocos/);
+  assert.match(focusCard, /Top 3/);
+  assert.doesNotMatch(focusCard, /Hábitos|habit-tick/);
 });
 
 test('home dashboard removes the selected header labels and planner shortcut', () => {
@@ -113,16 +134,30 @@ test('planner, money, journal, and focus actions appear in their page headers', 
   assert.equal((focus.match(/data-kind="session"/g) || []).length, 1);
 });
 
-test('day planner places block creation beside the task add button', () => {
+test('day planner places block creation beside the date picker and removes the habits card', () => {
   const html = tabDay();
+  const toolbarStart = html.indexOf('<div class="wk-bar">');
+  const toolbarEnd = html.indexOf('<div class="day-grid">', toolbarStart);
+  const toolbar = html.slice(toolbarStart, toolbarEnd);
+  const datePickerIndex = toolbar.indexOf('id="day-pick"');
+  const blockButtonIndex = toolbar.indexOf('class="btn sm ghost" data-action="add" data-kind="block"');
   const formStart = html.indexOf('<form class="cap-form day-task"');
   const formEnd = html.indexOf('</form>', formStart);
   const form = html.slice(formStart, formEnd);
+
+  assert.ok(datePickerIndex >= 0);
+  assert.ok(blockButtonIndex > datePickerIndex);
   assert.match(form, /<button class="btn solid" aria-label="Adicionar">/);
-  assert.match(form, /<\/button><button type="button" class="btn sm ghost" data-action="add" data-kind="block"/);
+  assert.doesNotMatch(form, /data-kind="block"/);
+  assert.doesNotMatch(html, /Hábitos e <em>humor<\/em>/);
 
   const timelineHeader = html.match(/<section class="timeline card day-tl">[\s\S]*?<header class="card-head">([\s\S]*?)<\/header>/)?.[1] || '';
   assert.doesNotMatch(timelineHeader, /data-kind="block"/);
+});
+
+test('plan navigation hides the quarterly review tab', () => {
+  const plan = VIEWS_VISION.plan({ tab: 'day' });
+  assert.doesNotMatch(plan, /href="#\/plan\?tab=review"/);
 });
 
 test('home greeting and quick actions appear above the vision board without the now/next summary', () => {
@@ -605,6 +640,9 @@ test('home dashboard shows the larger 24-hour clock directly above the monthly m
     const moneyPosition = html.indexOf('money-card');
     assert.ok(clockPosition >= 0);
     assert.ok(moneyPosition > clockPosition);
+    assert.match(html, /<div class="day-clock card" data-agenda-clock/);
+    assert.match(html, /<\/svg>\s*<button type="button" class="btn sm ghost clock-colors-button"[\s\S]*?<\/button><\/div>\s*<button type="button" class="home-widget-move" data-clock-move/);
+    assert.match(html, /data-clock-move[\s\S]*?<\/button><button type="button" class="widget-resize home-widget-resize" data-clock-resize/);
     assert.doesNotMatch(html, /agenda-clock-card|Relógio <em>de hoje<\/em>|Abrir agenda/);
     assert.doesNotMatch(html, /day-clock-now-marker|data-clock-now-marker|day-clock-now-tick|data-clock-now-tick/);
     assert.match(html, /data-clock-time/);

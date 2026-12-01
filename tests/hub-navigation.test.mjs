@@ -11,3 +11,7 @@ test('health, kitchen, and house hubs are removed from navigation and tabs', () 
     assert.equal(route in HUB_TABS, false);
   }
 });
+
+test('quarterly review is removed from the planning sidebar tabs', () => {
+  assert.equal(HUB_TABS.plan.some(([tab]) => tab === 'review'), false);
+});

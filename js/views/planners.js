@@ -5,7 +5,7 @@
 // work out their dates from today and step forward or back, so they never run out.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, hhmm } from '../core.js';
 import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, blockColor } from '../kinds.js';
-import { D, saveData, card, emptyNote, label, meter, sparkleWin, bigWin, pin, binder, faces } from './common.js';
+import { D, saveData, card, emptyNote, label, meter, sparkleWin, bigWin, pin, binder } from './common.js';
 import { taskRow } from './home.js';
 import * as C from '../hub.js';
 
@@ -44,13 +44,30 @@ ACTIONS['goto-day'] = (b) => { S.ui.pday = b.dataset.v; location.hash = '#/plan?
 // ---------------------------------------------------------------------
 ACTIONS['day-nav'] = (b) => { S.ui.pday = b.dataset.v === '0' ? null : addDays(S.ui.pday || today(), Number(b.dataset.v)); rerender(); };
 BINDS['day-pick'] = (t, type) => { if (type === 'change' && t.value) { S.ui.pday = t.value === today() ? null : t.value; rerender(); } };
+ACTIONS['timeline-night-toggle'] = (b) => {
+  S.ui.expandNightTimelineDay = S.ui.expandNightTimelineDay === b.dataset.day ? null : b.dataset.day;
+  rerender();
+};
 BINDS['day-note'] = async (t, type) => { if (type !== 'change') return; await saveData({ dayNotes: { ...(D().dayNotes || {}), [t.dataset.day]: t.value.slice(0, 4000) } }); toast('Saved.'); };
 FORMS['day-task'] = async (f) => { const t = f.elements.t.value.trim(); if (!t) return; try { await save({ kind: 'task', title: t.slice(0, 300), day: f.dataset.day, cat: f.elements.p.value || 'med', status: 'todo' }); f.reset(); rerender(); setTimeout(() => document.getElementById('dt-in')?.focus(), 30); } catch (e) { fail(e); } };
 const H0 = 0, H1 = 24, SLOT_MINUTES = 30;
 const TIMELINE_ROWS = ((H1 - H0) * 60) / SLOT_MINUTES;
+const NIGHT_END_MINUTES = 6 * 60;
+const NIGHT_ROWS = NIGHT_END_MINUTES / SLOT_MINUTES;
+const VISIBLE_DAY_MINUTES = H1 * 60 - NIGHT_END_MINUTES;
+const COLLAPSED_TIMELINE_ROWS = TIMELINE_ROWS - NIGHT_ROWS;
 const toM = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
-function timelineSlots(day) {
-  return Array.from({ length: TIMELINE_ROWS }, (_, i) => {
+const timelineTop = (minute, nightExpanded) => {
+  if (nightExpanded) return (minute / (H1 * 60)) * 100;
+  return ((Math.max(NIGHT_END_MINUTES, minute) - NIGHT_END_MINUTES) / VISIBLE_DAY_MINUTES) * 100;
+};
+const timelineBlockHeight = (start, end, nightExpanded) => nightExpanded
+  ? ((end - start) / (H1 * 60)) * 100
+  : ((end - start) / VISIBLE_DAY_MINUTES) * 100;
+function timelineSlots(day, nightExpanded) {
+  const firstSlot = nightExpanded ? 0 : NIGHT_ROWS;
+  return Array.from({ length: TIMELINE_ROWS - firstSlot }, (_, index) => {
+    const i = firstSlot + index;
     const startMinutes = H0 * 60 + i * SLOT_MINUTES; const h = Math.floor(startMinutes / 60); const minute = startMinutes % 60;
     const start = `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`; const endMinutes = startMinutes + SLOT_MINUTES;
     const end = endMinutes >= H1 * 60 ? '23:59' : `${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`;
@@ -62,24 +79,31 @@ function timelineSlots(day) {
 export function tabDay() {
   const d = S.ui.pday || today(); const x = parseDay(d); const isToday = d === today(); const past = d < today();
   const bl = blocksOn(d); const ts = tasksDue(d); const open = sortBy(ts.filter(t => t.status !== 'done'), t => (C.PRIO[t.cat] ?? 1) * 1000 - C.carried(t)); const top = open.slice(0, 3); const rest = [...open.slice(3), ...ts.filter(t => t.status === 'done')];
-  const hs = C.habits(); const hd = new Set(C.habitsDone(d)); const kd = keyDates(d, d); const plan = C.mealPlan(C.weekOf(d)); const di = C.weekDays(C.weekOf(d)).indexOf(d);
+  const hasNightBlock = bl.some(b => {
+    const rawStart = dget(b, 'start'); const rawEnd = dget(b, 'end');
+    if (!rawStart) return true;
+    const start = toM(rawStart); const end = rawEnd ? toM(rawEnd) : start + 20;
+    return start < NIGHT_END_MINUTES || (end < start && end > 0);
+  });
+  const nightExpanded = hasNightBlock || S.ui.expandNightTimelineDay === d;
+  const kd = keyDates(d, d); const plan = C.mealPlan(C.weekOf(d)); const di = C.weekDays(C.weekOf(d)).indexOf(d);
   const meals = Object.entries(C.SLOTS).map(([k, l]) => [l, plan[`${di}${k}`] && byId(plan[`${di}${k}`])]).filter(([, r]) => r);
   const chores = items('chore').filter(c => C.choreNext(c) === d || (isToday && C.choreNext(c) < d)); const plants = items('plant').filter(p => C.plantNext(p) === d || (isToday && C.plantNext(p) < d));
   const now = new Date(); const nowM = now.getHours() * 60 + now.getMinutes();
   const addTimeBlockButton = `<button type="button" class="btn sm ghost" data-action="add" data-kind="block" data-preset="${esc(JSON.stringify({ day: d, cat: 'sky', data: { start: '09:00', end: '10:00' } }))}">${icon('plus')} Bloco de tempo</button>`;
   return `<div class="wk-bar"><button class="icon-btn" data-action="day-nav" data-v="-1" aria-label="Dia anterior">${icon('back')}</button><b>${esc(DAYS_LONG[x.getDay()])}, ${x.getDate()} de ${esc(MONTHS_LONG[x.getMonth()])}</b><button class="icon-btn" data-action="day-nav" data-v="1" aria-label="Próximo dia">${icon('fwd')}</button>
-    ${label(`Semana ${C.isoWeek(d)}`, 'blue')}${label(`T${C.quarterOf(d)}`, 'butter')}${isToday ? label('Hoje', 'pink') : `<button class="btn sm ghost" data-action="day-nav" data-v="0">Hoje</button>`}<label class="right sr-only" for="day-pick">Ir para uma data</label><input class="input sm day-pick right" id="day-pick" type="date" value="${d}" data-bind="day-pick"></div>
+    ${label(`Semana ${C.isoWeek(d)}`, 'blue')}${label(`T${C.quarterOf(d)}`, 'butter')}${isToday ? label('Hoje', 'pink') : `<button class="btn sm ghost" data-action="day-nav" data-v="0">Hoje</button>`}<label class="right sr-only" for="day-pick">Ir para uma data</label><input class="input sm day-pick right" id="day-pick" type="date" value="${d}" data-bind="day-pick">${addTimeBlockButton}</div>
   <div class="day-grid">
     <section class="timeline card day-tl">${pin()}<header class="card-head"><h2>A <em>agenda</em></h2></header>
-      <div class="tl" style="--rows:${TIMELINE_ROWS}">${timelineSlots(d)}
-      ${bl.map(b => { const s = Math.max(H0 * 60, toM(dget(b, 'start'))), e = Math.min(H1 * 60, Math.max(s + 20, toM(dget(b, 'end')))); const color = blockColor(b); return `<button class="tl-b tn-${esc(b.cat || 'sky')}" style="${color ? `--block-color:${color};` : ''}top:${((s - H0 * 60) / ((H1 - H0) * 60) * 100).toFixed(2)}%;height:${((e - s) / ((H1 - H0) * 60) * 100).toFixed(2)}%" data-action="edit" data-id="${esc(b.id)}"><b>${dget(b, 'meet') ? `${icon('users')} ` : ''}${esc(b.title)}</b><small>${esc(hhmm(dget(b, 'start')))}–${esc(hhmm(dget(b, 'end')))}</small></button>`; }).join('')}
-      ${isToday && nowM >= H0 * 60 && nowM <= H1 * 60 ? `<i class="tl-now" style="top:${((nowM - H0 * 60) / ((H1 - H0) * 60) * 100).toFixed(2)}%" aria-hidden="true"></i>` : ''}</div>
+      ${hasNightBlock ? '' : `<button type="button" class="tl-night-toggle" data-action="timeline-night-toggle" data-day="${d}" aria-expanded="${nightExpanded}">${nightExpanded ? 'Recolher' : 'Mostrar'} horários de 00h a 06h</button>`}
+      <div class="tl${nightExpanded ? '' : ' tl-night-compressed'}" style="--rows:${nightExpanded ? TIMELINE_ROWS : COLLAPSED_TIMELINE_ROWS}">${timelineSlots(d, nightExpanded)}
+      ${bl.map(b => { const s = Math.max(H0 * 60, toM(dget(b, 'start'))), e = Math.min(H1 * 60, Math.max(s + 20, toM(dget(b, 'end')))); const color = blockColor(b); return `<button class="tl-b tn-${esc(b.cat || 'sky')}" style="${color ? `--block-color:${color};` : ''}top:${timelineTop(s, nightExpanded).toFixed(2)}%;height:${timelineBlockHeight(s, e, nightExpanded).toFixed(2)}%" data-action="edit" data-id="${esc(b.id)}"><b>${dget(b, 'meet') ? `${icon('users')} ` : ''}${esc(b.title)}</b><small>${esc(hhmm(dget(b, 'start')))}–${esc(hhmm(dget(b, 'end')))}</small></button>`; }).join('')}
+      ${isToday && nowM >= (nightExpanded ? H0 * 60 : NIGHT_END_MINUTES) && nowM <= H1 * 60 ? `<i class="tl-now" style="top:${timelineTop(nowM, nightExpanded).toFixed(2)}%" aria-hidden="true"></i>` : ''}</div>
       <p class="small muted">Toque em qualquer horário para planejar algo.</p></section>
     <div class="day-side">
       ${card(`Top <em>3</em>`, `${top.length ? `<ol class="tasks top">${top.map(t => taskRow(t)).join('')}</ol>` : `<p class="small muted">${past ? 'Não havia nada pendente.' : 'Nada planejado ainda. O que faria este dia valer a pena?'}</p>`}
         ${rest.length ? `<h4>Outras tarefas</h4><ul class="tasks">${rest.map(t => taskRow(t)).join('')}</ul>` : ''}
-        <form class="cap-form day-task" data-form="day-task" data-day="${d}" autocomplete="off"><label class="sr-only" for="dt-in">Adicionar tarefa</label><input class="input" id="dt-in" name="t" maxlength="300" placeholder="Adicionar tarefa para este dia"><label class="sr-only" for="dt-p">Prioridade</label><select class="input dt-p" id="dt-p" name="p"><option value="high">Alta</option><option value="med" selected>Média</option><option value="low">Baixa</option></select><button class="btn solid" aria-label="Adicionar">${icon('plus')}</button>${addTimeBlockButton}</form>`, { cls: 'lined', clip: true })}
-      ${d <= today() ? card('Hábitos e <em>humor</em>', `<ul class="habits">${hs.map(h => `<li><button class="hab ${hd.has(h.id) ? 'on' : ''}" data-action="habit-tick" data-id="${esc(h.id)}" data-day="${d}" aria-pressed="${hd.has(h.id)}">${icon(dget(h, 'icon') || 'sparkle')}<span>${esc(h.title)}</span></button></li>`).join('') || '<li class="small muted">Nenhum hábito ainda.</li>'}</ul><div class="mood-today"><span class="small muted">Humor:</span>${faces('mood-set', C.moodOn(d), `data-day="${d}"`)}</div>`) : ''}
+        <form class="cap-form day-task" data-form="day-task" data-day="${d}" autocomplete="off"><label class="sr-only" for="dt-in">Adicionar tarefa</label><input class="input" id="dt-in" name="t" maxlength="300" placeholder="Adicionar tarefa para este dia"><label class="sr-only" for="dt-p">Prioridade</label><select class="input dt-p" id="dt-p" name="p"><option value="high">Alta</option><option value="med" selected>Média</option><option value="low">Baixa</option></select><button class="btn solid" aria-label="Adicionar">${icon('plus')}</button></form>`, { cls: 'lined', clip: true })}
       ${card('Mais <em>hoje</em>', `<ul class="also">${[
         ...kd.map(k => `<li><a href="${k.href}">${icon(k.ic)} ${esc(k.t)}</a></li>`),
         ...meals.map(([l, r]) => `<li><a href="#/home">${icon('chef')} ${esc(l)}: ${esc(r.title)}</a></li>`),

@@ -4,7 +4,7 @@
 import { S, esc, icon, ACTIONS, FORMS, rerender, route, fail, toast, today, moneyWhole, pop, buzz, openModal, closeModal, plural, calm, sparkle } from '../core.js';
 import { saveSettings, confetti, chime } from '../ui.js';
 import { HUBS, HUB_TABS } from '../hubs.js';
-import { items, save, patch, remove, sortBy, byId, dget, addBtn, EXP_CATS, INC_CATS, PRIORITIES, PLAN_CATEGORIES, APPOINTMENT_TYPES, normalizeHexColor } from '../kinds.js';
+import { items, save, patch, remove, sortBy, byId, dget, addBtn, EXP_CATS, INC_CATS, PRIORITIES, PLAN_CATEGORIES, APPOINTMENT_TYPES } from '../kinds.js';
 import { img, photosOf, addPhotos, PICK_HOOKS } from '../photos.js';
 
 export const D = () => S.settings.data || {};
@@ -96,13 +96,12 @@ export const bigWin = (msg) => { if (S.settings.decor !== false) confetti(110); 
 const QUICK = [['note', 'Entrada', 'inbox'], ['task', 'Tarefa', 'checkCircle'], ['block', 'Compromisso', 'clock'], ['txn', 'Dinheiro', 'wallet']];
 const planCategoryField = () => `<label class="field"><span>Categoria</span><select class="input" name="category"><option value="">Sem categoria</option>${Object.entries(PLAN_CATEGORIES).map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join('')}</select></label>`;
 const appointmentTypeField = () => `<label class="field"><span>Tipo de compromisso</span><select class="input" name="appointmentType" required>${Object.entries(APPOINTMENT_TYPES).map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join('')}</select></label>`;
-const appointmentColorField = () => `<label class="field"><span>Cor do compromisso (HEX)</span><span class="hex-wrap"><input type="color" value="#BFDCF5" data-bind="hex-color-picker" aria-label="Escolher cor do compromisso"><input class="input" type="text" name="color" value="#BFDCF5" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" spellcheck="false" inputmode="text" data-bind="hex-color-input" required aria-label="Código hexadecimal da cor"></span></label>`;
 export function openQuick(mode = 'note') {
   const tabs = `<div class="q-tabs" role="tablist">${QUICK.map(([v, l, ic]) => `<button type="button" role="tab" class="q-tab" data-action="quick" data-v="${v}" aria-selected="${mode === v}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
   let body = '';
   if (mode === 'block') body = `<form class="q-form" data-form="qblock" autocomplete="off"><label class="field"><span>Título</span><input class="input" name="title" maxlength="200" placeholder="Ex.: Reunião com cliente" autofocus></label>
     <div class="form-grid three"><label class="field"><span>Data</span><input class="input" type="date" name="day" value="${today()}"></label><label class="field"><span>Início</span><input class="input" type="time" name="start" value="09:00"></label><label class="field"><span>Término</span><input class="input" type="time" name="end" value="10:00"></label></div>${planCategoryField()}
-    ${appointmentTypeField()}${appointmentColorField()}<button class="btn solid block">Adicionar à agenda</button></form>`;
+    ${appointmentTypeField()}<button class="btn solid block">Adicionar à agenda</button></form>`;
   else if (mode === 'txn') body = `<form class="q-form" data-form="qtxn" autocomplete="off"><div class="q-io" role="radiogroup" aria-label="Entrada ou saída"><label><input type="radio" name="io" value="out" checked><span>Despesa</span></label><label><input type="radio" name="io" value="in"><span>Receita</span></label></div><label class="field"><span>Valor</span><input class="input big-in" name="amount" inputmode="decimal" placeholder="0" autofocus></label><label class="field"><span>Descrição</span><input class="input" name="title" maxlength="200" placeholder="Ex.: Café"></label>
     <label class="field"><span>Categoria</span><select class="input" name="cat">${Object.entries(EXP_CATS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}${Object.entries(INC_CATS).map(([k, l]) => `<option value="${k}">${esc(l)} (receita)</option>`).join('')}</select></label><button class="btn solid block">Registrar</button></form>`;
   else if (mode === 'task') body = `<form class="q-form" data-form="qtask" autocomplete="off"><label class="field"><span>Tarefa</span><input class="input" name="title" maxlength="200" placeholder="Ex.: Enviar a fatura" autofocus></label><div class="form-grid"><label class="field"><span>Data</span><input class="input" type="date" name="day" value="${today()}"></label><label class="field"><span>Prioridade</span><select class="input" name="cat">${Object.entries(PRIORITIES).map(([k, l]) => `<option value="${k}" ${k === 'med' ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>${planCategoryField()}
@@ -133,9 +132,7 @@ FORMS.qblock = async (f) => {
   const t = f.elements.title.value.trim(); if (!t) { toast('Digite um título.', { error: true }); return; }
   const appointmentType = f.elements.appointmentType.value;
   if (!appointmentType) { toast('Selecione o tipo de compromisso.', { error: true }); return; }
-  const color = normalizeHexColor(f.elements.color.value);
-  if (!color) { toast('Informe uma cor hexadecimal válida, como #AABBCC.', { error: true }); return; }
-  try { await save({ kind: 'block', title: t.slice(0, 200), day: f.elements.day.value || today(), cat: 'sky', data: { start: f.elements.start.value || '09:00', end: f.elements.end.value || '10:00', appointmentType, color, meet: appointmentType === 'reuniao', category: f.elements.category.value || null } }); closeModal(); toast('Adicionado à agenda.'); rerender(); } catch (e) { fail(e); }
+  try { await save({ kind: 'block', title: t.slice(0, 200), day: f.elements.day.value || today(), cat: 'sky', data: { start: f.elements.start.value || '09:00', end: f.elements.end.value || '10:00', appointmentType, meet: appointmentType === 'reuniao', category: f.elements.category.value || null } }); closeModal(); toast('Adicionado à agenda.'); rerender(); } catch (e) { fail(e); }
 };
 FORMS.qtxn = async (f) => {
   const a = Number(String(f.elements.amount.value).replace(/[^\d.]/g, '')); if (!a) { toast('Informe um valor.', { error: true }); return; }

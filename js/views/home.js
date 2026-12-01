@@ -1,6 +1,6 @@
 // Home: the front page, in the atelier style. The grand vision board in a pinstriped frame with the
-// year's word, a big greeting with what's on now and next, the four planners as file folders, Today's focus (meetings, the
-// top three, habits), the inbox, the numbers (money in vs out, task velocity, mood)
+// year's word, a big greeting with what's on now and next, the four planners as file folders, Today's focus (meetings and
+// the top three), the inbox, the numbers (money in vs out, task velocity, mood)
 // and, down the side, money this month, what's coming up, the month on one card, the month's vibe
 // photo and an evergreen summary of the day, week, quarter and year.
 import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, firstName, plural, moneyWhole, hhmm, openModal, modalShell, closeModal, confirmButton } from '../core.js';
@@ -118,7 +118,7 @@ function showLayoutGuides(block) {
     main.append(overlay);
   }
   const rect = block.getBoundingClientRect();
-  const peers = [...main.querySelectorAll('.home-layout-widget, .home-vb-widget, .day-clock-frame')]
+  const peers = [...main.querySelectorAll('.home-layout-widget, .home-vb-widget, .day-clock')]
     .filter(node => node !== block && !node.contains(block) && !block.contains(node))
     .map(node => node.getBoundingClientRect())
     .filter(box => box.width && box.height && box.bottom > 0 && box.top < window.innerHeight);
@@ -156,7 +156,7 @@ function showLayoutGuides(block) {
 }
 
 function widgetHandle(handle, begin, save) {
-  const block = handle.closest('.home-layout-widget, .home-vb-widget, .day-clock-frame');
+  const block = handle.closest('.home-layout-widget, .home-vb-widget, .day-clock-frame, .day-clock');
   let drag;
   handle.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag) return;
@@ -243,7 +243,6 @@ const homeWidgets = [
   ['.focus-card', 'focus', 'Foco de hoje'],
   ['.focus-cols > .fc:nth-child(1)', 'meetings', 'Reuniões e blocos'],
   ['.focus-cols > .fc:nth-child(2)', 'top', 'Top 3'],
-  ['.focus-cols > .fc:nth-child(3)', 'habits', 'Hábitos'],
   ['.planners-blk', 'planners', 'Seus planejadores'],
   ['.pcard[href="#/plan?tab=day"]', 'daily', 'Hoje'],
   ['.pcard[href="#/plan?tab=week"]', 'weekly', 'Esta semana'],
@@ -253,13 +252,21 @@ const homeWidgets = [
   ['.hg-right > :nth-child(2)', 'money', 'Dinheiro deste mês'],
   ['.hg-right > :nth-child(3)', 'calendar', 'Calendário'],
 ];
+const homeWidgetLayoutKey = 'hub-home-widget-layouts';
+let homeWidgetLayouts = null;
+let homeWidgetLayoutsDirty = false;
+
+export function persistHomeWidgetLayouts(layouts, storage = localStorage) {
+  storage.setItem(homeWidgetLayoutKey, JSON.stringify(layouts));
+}
 
 hooks.after.push(() => {
   const main = document.querySelector('main > .home-grid')?.closest('main');
   if (!main?.querySelector('.home-acts')) return;
-  const key = 'hub-home-widget-layouts';
-  let layouts = {};
-  try { layouts = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+  if (!homeWidgetLayoutsDirty || !homeWidgetLayouts) {
+    try { homeWidgetLayouts = JSON.parse(localStorage.getItem(homeWidgetLayoutKey)) || {}; } catch { homeWidgetLayouts = {}; }
+  }
+  const layouts = homeWidgetLayouts;
   main.classList.toggle('is-editing-home-layout', Boolean(S.ui.editHomeLayout));
 
   for (const [selector, id, label] of homeWidgets) {
@@ -293,7 +300,7 @@ hooks.after.push(() => {
     };
     const save = () => {
       layouts[id] = { x, y, width: parseFloat(block.style.width), height: parseFloat(block.style.minHeight) };
-      try { localStorage.setItem(key, JSON.stringify(layouts)); } catch {}
+      homeWidgetLayoutsDirty = true;
     };
     resize(saved.width, saved.height);
     move(Number.isFinite(saved.x) ? saved.x : 0, Number.isFinite(saved.y) ? saved.y : 0);
@@ -323,13 +330,34 @@ hooks.after.push(() => {
 });
 
 ACTIONS['home-layout-edit'] = button => {
-  const editing = !S.ui.editHomeLayout;
-  S.ui.editHomeLayout = editing;
-  if (!editing) clearLayoutGuides();
-  document.querySelector('main#main')?.classList.toggle('is-editing-home-layout', editing);
-  button.setAttribute('aria-pressed', String(editing));
-  button.textContent = editing ? 'Concluir edição' : 'Editar layout';
+  S.ui.editHomeLayout = true;
+  document.querySelector('main#main')?.classList.add('is-editing-home-layout');
+  button.dataset.action = 'home-layout-save';
+  button.setAttribute('aria-pressed', 'true');
+  button.textContent = 'Salvar edições';
 };
+ACTIONS['home-layout-save'] = button => {
+  try {
+    persistHomeWidgetLayouts(homeWidgetLayouts || {});
+    homeWidgetLayoutsDirty = false;
+    S.ui.editHomeLayout = false;
+    clearLayoutGuides();
+    document.querySelector('main#main')?.classList.remove('is-editing-home-layout');
+    button.dataset.action = 'home-layout-edit';
+    button.setAttribute('aria-pressed', 'false');
+    button.textContent = 'Editar layout';
+    toast('Layout salvo.');
+  } catch (e) {
+    fail(e);
+  }
+};
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', event => {
+    if (!homeWidgetLayoutsDirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+}
 
 const dayClockSizeKey = 'hub-day-clock-size';
 const dayClockPositionKey = 'hub-day-clock-position';
@@ -410,7 +438,7 @@ hooks.after.push(() => {
     pointers.set(event.pointerId, point(event));
     startGesture();
     clearLayoutGuides();
-    showLayoutGuides(svg.parentElement);
+    showLayoutGuides(clock);
     clock.classList.add('is-adjusting');
   });
   svg.addEventListener('pointermove', event => {
@@ -419,7 +447,7 @@ hooks.after.push(() => {
     const current = gesture();
     if (origin.distance) applySize(origin.size * current.distance / origin.distance);
     applyPosition(origin.offsetX + current.x - origin.x, origin.offsetY + current.y - origin.y);
-    showLayoutGuides(svg.parentElement);
+    showLayoutGuides(clock);
   });
   const releasePointer = event => {
     if (!pointers.delete(event.pointerId)) return;
@@ -503,7 +531,7 @@ function agendaClock() {
     const dotMinute = index * 30; const point = clockPoint(dotMinute, 93); const isPast = dotMinute <= minute;
     return `<circle class="day-clock-dot ${isPast ? 'is-past' : ''}" data-clock-minute="${dotMinute}" cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="4.5"></circle>`;
   }).join('');
-  return `<div class="day-clock" data-agenda-clock data-day="${today()}" style="${colors}">
+  return `<div class="day-clock card" data-agenda-clock data-day="${today()}" style="${colors}">
     <div class="day-clock-frame"><svg class="day-clock-svg" viewBox="0 0 240 240" role="img" aria-label="Relógio de 24 horas com os compromissos de hoje">
       <circle class="day-clock-track" cx="120" cy="120" r="76"></circle>${arcs}${dots}${markers}
       <text class="day-clock-hour" x="120" y="61">12h</text><text class="day-clock-hour" x="179" y="123">18h</text>
@@ -512,7 +540,8 @@ function agendaClock() {
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
       <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>
     </svg>
-    <button type="button" class="btn sm ghost clock-colors-button" data-action="clock-colors" aria-label="Cores do relógio">${icon('palette')} Cores</button><button type="button" class="home-widget-move" data-clock-move aria-label="Mover relógio" title="Arraste ou use as setas para mover">⠿</button><button type="button" class="widget-resize home-widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button></div>
+    <button type="button" class="btn sm ghost clock-colors-button" data-action="clock-colors" aria-label="Cores do relógio">${icon('palette')} Cores</button></div>
+    <button type="button" class="home-widget-move" data-clock-move aria-label="Mover relógio" title="Arraste ou use as setas para mover">⠿</button><button type="button" class="widget-resize home-widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button>
   </div>`;
 }
 /** The evergreen summary: the date, week, quarter and the year so far. Nothing to set up, ever. */
@@ -537,7 +566,7 @@ function plannerCards() {
 }
 
 // ---------------------------------------------------------------------
-// Today's focus: meetings, the top three, habits
+// Today's focus: meetings and the top three
 // ---------------------------------------------------------------------
 ACTIONS['task-done'] = async (b) => { const t = byId(b.dataset.id); if (!t) return; const done = t.status !== 'done'; try { await patch(t, { status: done ? 'done' : 'todo', data: { doneOn: done ? today() : null } }); if (done) await sparkleWin('Concluído. Ótimo.', b); rerender(); } catch (e) { fail(e); } };
 ACTIONS['habit-tick'] = async (b) => { const d = b.dataset.day || today(); const all = { ...(D().habitsDone || {}) }; const l = new Set(all[d] || []); const on = !l.has(b.dataset.id); on ? l.add(b.dataset.id) : l.delete(b.dataset.id); all[d] = [...l]; await saveData({ habitsDone: all }); if (on) await sparkleWin('', b); rerender(); };
@@ -549,11 +578,10 @@ export const meetingsOn = (d = today()) => sortBy([
 ], m => m.at || '99');
 export const taskRow = (t, opts = {}) => { const c = C.carried(t); const p = t.parent_id && byId(t.parent_id); return `<li class="task ${t.status === 'done' ? 'done' : ''} pr-${t.cat || 'med'}"><button class="tick" data-action="task-done" data-id="${esc(t.id)}" aria-pressed="${t.status === 'done'}" aria-label="${t.status === 'done' ? 'Marcar como pendente' : 'Concluir'}: ${esc(t.title)}">${icon('check')}</button><span class="task-t"><button class="link-plain" data-action="edit" data-id="${esc(t.id)}">${esc(t.title)}</button><small>${[c ? `${icon('arrowCircle')} adiada ${plural(c, 'dia')}` : '', p ? esc(p.title) : '', opts.day && t.day ? esc(C.taskDay(t) === today() ? 'hoje' : t.day) : ''].filter(Boolean).join(' · ')}</small></span>${t.cat === 'high' ? '<span class="prio" aria-label="Prioridade alta">!</span>' : ''}${opts.weekPriority ? `<button class="week-priority-toggle" data-action="week-priority" data-id="${esc(t.id)}" aria-pressed="${Boolean(dget(t, 'weekPriority'))}" aria-label="${dget(t, 'weekPriority') ? 'Remover das prioridades' : 'Definir como prioridade'}">${icon('star')}</button>` : ''}</li>`; };
 function focus() {
-  const t = today(); const m = meetingsOn(t); const top = C.top3(t); const hs = C.habits(); const done = new Set(C.habitsDone(t)); const openToday = C.tasksOn(t).filter(x => x.status !== 'done').length;
+  const t = today(); const m = meetingsOn(t); const top = C.top3(t); const openToday = C.tasksOn(t).filter(x => x.status !== 'done').length;
   return card(`Foco de <em>Hoje</em>`, `<div class="focus-cols">
     <div class="fc"><h3>${icon('clock')} Reuniões e blocos</h3>${m.length ? `<ul class="meets">${m.map(x => `<li class="tn-${esc(x.tone)}" ${x.color ? `style="--block-color:${x.color}"` : ''}><span class="mt-at">${x.at ? esc(hhmm(x.at)) : 'Dia inteiro'}</span><button class="link-plain" data-action="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${x.meet ? `<small>${icon('users')}</small>` : ''}</li>`).join('')}</ul>` : `<p class="small muted">Nada marcado. Seu dia está livre.</p>`}<button class="btn sm ghost" data-action="quick" data-v="block">${icon('plus')} Reunião</button></div>
     <div class="fc"><h3>${icon('target')} Top 3</h3>${top.length ? `<ol class="tasks top">${top.map(x => taskRow(x)).join('')}</ol>` : `<p class="small muted">Nenhuma tarefa aberta para hoje.</p>`}${openToday > 3 ? `<a class="small" href="#/plan?tab=day">+ ${openToday - 3} mais hoje</a>` : ''}<button class="btn sm ghost" data-action="quick" data-v="task">${icon('plus')} Tarefa</button></div>
-    <div class="fc"><h3>${icon('repeat')} Hábitos <small class="muted">${done.size}/${hs.length}</small></h3><ul class="habits">${hs.map(h => `<li><button class="hab ${done.has(h.id) ? 'on' : ''}" data-action="habit-tick" data-id="${esc(h.id)}" aria-pressed="${done.has(h.id)}">${icon(dget(h, 'icon') || 'sparkle')}<span>${esc(h.title)}</span><small>${C.habitStreak(h.id)}d</small></button></li>`).join('')}</ul>${addBtn('habit', 'Hábito', { cls: 'sm ghost' })}</div>
   </div>`, { cls: 'focus-card', tone: 't2' });
 }
 
@@ -604,7 +632,10 @@ function metrics() {
 }
 
 /** The greeting, with what's on now and what's next. */
-ACTIONS['home-refresh'] = () => window.location.reload();
+ACTIONS['home-refresh'] = () => {
+  if (homeWidgetLayoutsDirty) { toast('Salve as edições do layout antes de atualizar.', { error: true }); return; }
+  window.location.reload();
+};
 
 function greetRow() {
   const name = firstName(); const t = today(); const d = parseDay(t);

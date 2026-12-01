@@ -3,10 +3,10 @@
 // today's time boxes, a deep work log, a time-waster audit and an energy map.  15 · The Memory
 // Archive: a highlight reel (one photo a month), annual reflections, letters to your future self,
 // and the year in numbers.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, hhmm, hooks, $ } from '../core.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $ } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, CLIP_KINDS, CLIP_STATUS, SESSION_KINDS, WASTE_KINDS, blockColor } from '../kinds.js';
 import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
-import { barChart, chime, confetti } from '../ui.js';
+import { barChart, lineChart, chime, confetti } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, polaroid, seal, postmark, amt, itemsFromFiles } from './common.js';
 import * as C from '../hub.js';
@@ -60,7 +60,7 @@ function viewKnowledge(r) {
 // =====================================================================
 // 14 · Time-Boxing & Deep Work
 // =====================================================================
-const FTABS = [['timer', 'Pomodoro'], ['boxes', 'Blocos de tempo'], ['log', 'Registro de foco'], ['audit', 'Perdas de tempo'], ['energy', 'Mapa de energia']];
+const FTABS = [['timer', 'Pomodoro'], ['estimate', 'Temporizador de foco'], ['boxes', 'Blocos de tempo'], ['log', 'Registro de foco'], ['audit', 'Perdas de tempo'], ['energy', 'Mapa de energia']];
 const P = () => (S.ui.pomo ||= { mode: 'focus', mins: Number(D().pomoMins) || 25, brk: Number(D().pomoBreak) || 5, start: null, paused: null, task: '', label: '' });
 const left = () => { const p = P(); const total = (p.mode === 'focus' ? p.mins : p.brk) * 60000; if (!p.start) return total; const used = (p.paused || Date.now()) - p.start; return Math.max(0, total - used); };
 const mmss = (ms) => `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
@@ -85,6 +85,172 @@ function tabTimer() {
     <div class="pomo-btns">${!p.start ? `<button class="btn solid" data-action="pomo" data-v="start">${icon('play')} Iniciar</button>` : p.paused ? `<button class="btn solid" data-action="pomo" data-v="resume">${icon('play')} Retomar</button>` : `<button class="btn" data-action="pomo" data-v="pause">${icon('pause')} Pausar</button>`}${p.start ? `<button class="btn ghost" data-action="pomo" data-v="reset">${icon('undo')} Reiniciar</button><button class="btn ghost" data-action="pomo" data-v="skip">${icon('fwd')} ${p.mode === 'focus' ? 'Concluir agora' : 'Pular pausa'}</button>` : ''}</div>
     <div class="pomo-set"><label class="field"><span>Em que está trabalhando</span><select class="input" data-bind="pomo-task"><option value="">Outra atividade</option>${open.map(t => `<option value="${esc(t.id)}" ${p.task === t.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select></label><label class="field"><span>Ou dê um nome</span><input class="input" data-bind="pomo-label" value="${esc(p.label)}" placeholder="Ex.: Escrever o brief"></label><label class="field"><span>Minutos</span><input class="input num" type="number" min="5" max="120" value="${p.mins}" data-bind="pomo-len"></label></div></section>`,
     card(`Pomodoros de <em>hoje</em>`, `<p class="tomatoes">${todays.map(() => `<span class="tomato" aria-hidden="true">${icon('timer')}</span>`).join('') || '<small class="muted">Nenhum ainda.</small>'}</p><p class="small">${plural(todays.length, 'pomodoro')} · ${C.deepMins(today())} min de foco hoje</p><ul class="rows">${todays.map(s => `<li><span class="r-t"><b>${esc(s.title)}</b><small>${s.num} min</small></span></li>`).join('')}</ul>`, { cls: 'lined' }))}`;
+}
+const FOCUS_GUESS_PRESETS = [5, 10, 15, 25, 45, 60, 90];
+const focusClock = () => (S.ui.focusClock ||= { title: '', guessMin: 25, elapsedMs: 0, startedAt: null, paused: false, taskId: null, savedSessionId: null, saving: false });
+const focusElapsed = (t = focusClock()) => Math.max(0, (Number(t.elapsedMs) || 0) + (t.startedAt ? Date.now() - t.startedAt : 0));
+const focusClockText = (ms) => {
+  const total = Math.floor(ms / 1000), hours = Math.floor(total / 3600), minutes = Math.floor(total / 60) % 60, seconds = total % 60;
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}` : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+};
+const FOCUS_CLOCK_ARCS = { elapsed: 2 * Math.PI * 88, overtime: 2 * Math.PI * 74 };
+const focusClockArcs = (elapsedMs, guessMin) => {
+  const progress = Math.max(0, elapsedMs / (Math.max(1, Number(guessMin)) * 60000));
+  return {
+    elapsed: FOCUS_CLOCK_ARCS.elapsed * (1 - Math.min(1, progress)),
+    overtime: FOCUS_CLOCK_ARCS.overtime * (1 - Math.min(1, Math.max(0, progress - 1))),
+  };
+};
+const focusClockActive = (t) => Boolean(t.startedAt || t.paused || t.elapsedMs > 0);
+const focusTimerSessions = () => sortBy(items('session').filter(s => dget(s, 'focusTimer') === true && Number(dget(s, 'guessMin')) > 0 && Number(s.num) > 0), s => s.created_at || s.day || '', -1);
+const focusSessionMetrics = (sessions = focusTimerSessions()) => sessions.map(session => {
+  const guess = Number(dget(session, 'guessMin')), actual = Number(session.num);
+  return { session, guess, actual, score: Math.round(100 * Math.min(guess, actual) / Math.max(guess, actual)) };
+});
+const focusEstimateStats = (metrics = focusSessionMetrics()) => {
+  const recent = metrics.slice(0, 10);
+  return {
+    recent,
+    score: recent.length ? Math.round(recent.reduce((sum, item) => sum + item.score, 0) / recent.length) : null,
+    multiplier: recent.length ? recent.reduce((sum, item) => sum + item.actual / item.guess, 0) / recent.length : 1,
+  };
+};
+const focusMultiplierText = (value) => `${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}×`;
+const focusPlanText = (guess, stats = focusEstimateStats()) => stats.recent.length
+  ? `Seu histórico sugere ${focusMultiplierText(stats.multiplier)}; planeje cerca de ${dur(Math.max(1, Math.round(guess * stats.multiplier)))}.`
+  : 'Sem histórico por enquanto. Registre algumas sessões para descobrir seu multiplicador pessoal.';
+let focusClockTick = null;
+function runFocusClock() {
+  clearInterval(focusClockTick);
+  focusClockTick = setInterval(() => {
+    const timer = focusClock();
+    if (!timer.startedAt) { clearInterval(focusClockTick); focusClockTick = null; return; }
+    const elapsed = focusElapsed(timer);
+    const display = $('#focus-clock-readout');
+    if (display) display.textContent = focusClockText(elapsed);
+    const arcs = focusClockArcs(elapsed, timer.guessMin);
+    $('#focus-clock-progress')?.setAttribute('stroke-dashoffset', arcs.elapsed.toFixed(1));
+    $('#focus-clock-overtime')?.setAttribute('stroke-dashoffset', arcs.overtime.toFixed(1));
+  }, 250);
+}
+BINDS['focus-task-title'] = (input) => { focusClock().title = input.value; };
+BINDS['focus-estimate-guess'] = (input) => {
+  const timer = focusClock(), value = Number(input.value);
+  if (Number.isInteger(value) && value >= 1 && value <= 600) timer.guessMin = value;
+  document.querySelectorAll('[data-action="focus-estimate-guess"]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.v) === value)));
+  const note = $('#focus-estimate-hint');
+  if (note) note.textContent = focusPlanText(timer.guessMin);
+};
+ACTIONS['focus-estimate-guess'] = (button) => {
+  const timer = focusClock(), value = Number(button.dataset.v);
+  if (focusClockActive(timer) || !FOCUS_GUESS_PRESETS.includes(value)) return;
+  timer.guessMin = value;
+  rerender();
+};
+FORMS['focus-clock-start'] = (form) => {
+  const title = String(form.elements.task.value || '').trim(), guess = Number(form.elements.guessMin.value);
+  if (!title) { toast('Dê um nome à tarefa antes de iniciar.', { error: true }); return; }
+  if (!Number.isInteger(guess) || guess < 1 || guess > 600) { toast('Escolha uma estimativa entre 1 e 600 minutos.', { error: true }); return; }
+  const timer = focusClock();
+  if (focusClockActive(timer)) { toast('Conclua ou pause a sessão atual antes de iniciar outra.', { error: true }); return; }
+  const task = C.tasks().find(item => item.status !== 'done' && String(item.title || '').trim().toLowerCase() === title.toLowerCase());
+  Object.assign(timer, { title, guessMin: guess, elapsedMs: 0, startedAt: Date.now(), paused: false, taskId: task?.id || null, savedSessionId: null, saving: false });
+  runFocusClock(); toast('Cronômetro iniciado.'); rerender();
+};
+async function saveFocusClock() {
+  const timer = focusClock();
+  if (timer.saving || !focusClockActive(timer)) return;
+  const elapsed = focusElapsed(timer);
+  if (elapsed < 1000) { toast('Deixe o cronômetro rodar por pelo menos um segundo.', { error: true }); return; }
+  timer.elapsedMs = elapsed; timer.startedAt = null; timer.paused = true; timer.saving = true;
+  clearInterval(focusClockTick); focusClockTick = null; rerender();
+  const minutes = Math.max(1, Math.round(elapsed / 60000));
+  try {
+    if (!timer.savedSessionId) {
+      const session = await save({ kind: 'session', title: timer.title, day: today(), num: minutes, cat: 'deep', parent_id: timer.taskId, data: { focusTimer: true, guessMin: timer.guessMin } });
+      timer.savedSessionId = session.id;
+    } else if (!byId(timer.savedSessionId)) {
+      throw new Error('A sessão salva não foi encontrada para concluir a tarefa vinculada.');
+    }
+    if (timer.taskId) {
+      const task = byId(timer.taskId);
+      if (!task || task.kind !== 'task') throw new Error('A tarefa associada ao cronômetro não foi encontrada.');
+      if (task.status !== 'done') await patch(task, { status: 'done', data: { doneOn: today() } });
+    }
+    const completedTask = Boolean(timer.taskId);
+    Object.assign(timer, { title: '', elapsedMs: 0, startedAt: null, paused: false, taskId: null, savedSessionId: null, saving: false });
+    toast(completedTask ? 'Sessão salva e tarefa concluída.' : `Sessão registrada: ${dur(minutes)} de foco.`); rerender();
+  } catch (e) { timer.saving = false; fail(e); rerender(); }
+}
+ACTIONS['focus-clock-control'] = async (button) => {
+  const timer = focusClock();
+  if (button.dataset.v === 'pause' && timer.startedAt) {
+    timer.elapsedMs = focusElapsed(timer); timer.startedAt = null; timer.paused = true;
+    clearInterval(focusClockTick); focusClockTick = null; rerender();
+  } else if (button.dataset.v === 'resume' && timer.paused && !timer.saving) {
+    timer.startedAt = Date.now(); timer.paused = false; runFocusClock(); rerender();
+  } else if (button.dataset.v === 'finish') await saveFocusClock();
+};
+ACTIONS['focus-session-delete'] = async (button) => {
+  const session = byId(button.dataset.id);
+  if (!session || dget(session, 'focusTimer') !== true) return;
+  try { await remove(session.id); toast('Sessão removida.'); rerender(); } catch (e) { fail(e); }
+};
+function tabFocusEstimator() {
+  const timer = focusClock(), active = focusClockActive(timer), running = Boolean(timer.startedAt);
+  const metrics = focusSessionMetrics(), stats = focusEstimateStats(metrics);
+  if (running && !focusClockTick) runFocusClock();
+  const planned = Math.max(1, Math.round(Number(timer.guessMin) * stats.multiplier));
+  const elapsed = focusElapsed(timer), arcs = focusClockArcs(elapsed, timer.guessMin);
+  const clockTicks = Array.from({ length: 12 }, (_, i) => `<line x1="100" y1="6" x2="100" y2="14" transform="rotate(${i * 30} 100 100)" class="focus-clock-tick"/>`).join('');
+  const timerPanel = active
+    ? `<div class="focus-clock-active">
+        <div class="focus-clock-face" role="timer" aria-label="Tempo de foco decorrido ${focusClockText(elapsed)}">
+          <svg class="focus-clock-dial" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" class="focus-clock-track"/>${clockTicks}
+            <circle cx="100" cy="100" r="88" class="focus-clock-progress" id="focus-clock-progress" stroke-dasharray="${FOCUS_CLOCK_ARCS.elapsed.toFixed(1)}" stroke-dashoffset="${arcs.elapsed.toFixed(1)}" transform="rotate(-90 100 100)"/>
+            <circle cx="100" cy="100" r="74" class="focus-clock-overtime" id="focus-clock-overtime" stroke-dasharray="${FOCUS_CLOCK_ARCS.overtime.toFixed(1)}" stroke-dashoffset="${arcs.overtime.toFixed(1)}" transform="rotate(-90 100 100)"/>
+          </svg><div class="focus-clock-mid"><span class="label">Tempo decorrido</span><b class="num" id="focus-clock-readout" aria-live="off">${focusClockText(elapsed)}</b><small>Você estimou <b>${dur(timer.guessMin)}</b></small></div>
+        </div>
+        <p class="focus-clock-task"><span class="label">${running ? 'Trabalhando em' : 'Sessão pausada'}</span><b>${esc(timer.title)}</b></p>
+        <p class="small center focus-clock-plan">Estimativa: ${dur(timer.guessMin)} · Planeje cerca de ${dur(planned)}</p>
+        <div class="focus-clock-actions">${running ? `<button type="button" class="btn" data-action="focus-clock-control" data-v="pause">${icon('pause')} Pausar</button>` : `<button type="button" class="btn solid" data-action="focus-clock-control" data-v="resume">${icon('play')} Continuar</button>`}<button type="button" class="btn solid" data-action="focus-clock-control" data-v="finish" ${timer.saving ? 'disabled' : ''}>${icon('check')} Concluir e salvar</button></div></div>`
+    : `<form class="stack focus-estimator-form" data-form="focus-clock-start">
+        <label class="field"><span>O que você vai fazer?</span><input class="input" name="task" maxlength="200" required placeholder="Ex.: Escrever a proposta" list="focus-estimate-ideas" autocomplete="off" data-bind="focus-task-title" value="${esc(timer.title)}"><datalist id="focus-estimate-ideas">${C.tasks().filter(task => task.status !== 'done').slice(0, 20).map(task => `<option value="${esc(task.title)}"></option>`).join('')}</datalist></label>
+        <div class="field"><span>Seu palpite</span><div class="segs wrap" role="group" aria-label="Estimativa em minutos">${FOCUS_GUESS_PRESETS.map(value => `<button type="button" data-action="focus-estimate-guess" data-v="${value}" aria-pressed="${Number(timer.guessMin) === value}">${value}<small>min</small></button>`).join('')}</div></div>
+        <label class="field inline-field"><span>ou digite</span><input class="input num sm" type="number" name="guessMin" min="1" max="600" step="1" inputmode="numeric" value="${esc(timer.guessMin)}" required aria-label="Estimativa em minutos" data-bind="focus-estimate-guess"><span class="small muted">minutos</span></label>
+        <p class="hint-note">${icon('lightning')}<span id="focus-estimate-hint">${esc(focusPlanText(timer.guessMin, stats))}</span></p>
+        <button class="btn solid big-btn">${icon('play')} Iniciar cronômetro</button>
+      </form>`;
+  const trend = !stats.recent.length
+    ? 'Conclua algumas sessões para descobrir como sua estimativa se compara ao tempo real.'
+    : stats.multiplier > 1.05
+      ? `Você costuma subestimar: ${stats.recent.filter(item => item.actual > item.guess).length} de ${stats.recent.length} tarefas demoraram mais que o esperado.`
+      : stats.multiplier < .95
+        ? `Você costuma superestimar: ${stats.recent.filter(item => item.actual < item.guess).length} de ${stats.recent.length} tarefas terminaram antes do previsto.`
+        : 'Suas estimativas estão próximas do tempo real nas últimas sessões.';
+  const cheatSheet = `<p class="small muted" style="margin-top:0">Quando seu palpite for… planeje:</p><div class="focus-cheat">${[...FOCUS_GUESS_PRESETS, 120].map(value => `<button type="button" class="focus-cheat-row" data-action="focus-estimate-guess" data-v="${value}" aria-pressed="${Number(timer.guessMin) === value}" ${active ? 'disabled' : ''}><span>${dur(value)}</span><b>${dur(Math.max(1, Math.round(value * stats.multiplier)))}</b></button>`).join('')}</div>`;
+  const chartMetrics = metrics.slice(0, 16).reverse(), labels = chartMetrics.map(item => fmtShort(item.session.day));
+  let runningTotal = 0;
+  const scoreLine = chartMetrics.map((item, index) => { runningTotal += item.score; return Math.round(runningTotal / (index + 1)); });
+  const maxMinutes = Math.max(5, ...chartMetrics.flatMap(item => [item.guess, item.actual]));
+  const chartEmpty = emptyNote('As comparações aparecem depois da primeira sessão concluída.');
+  const scoreChart = chartMetrics.length ? lineChart(labels, [{ name: 'Pontuação', tone: 'c1', values: chartMetrics.map(item => item.score) }, { name: 'Média acumulada', tone: 'c2', values: scoreLine }], { min: 0, max: 100, ticks: [0, 50, 100], fmt: value => Math.round(value), label: 'Precisão das estimativas por sessão' }) : chartEmpty;
+  const timeChart = chartMetrics.length ? lineChart(labels, [{ name: 'Estimado', tone: 'c3', values: chartMetrics.map(item => item.guess) }, { name: 'Real', tone: 'c1', values: chartMetrics.map(item => item.actual) }], { min: 0, max: Math.ceil(maxMinutes / 5) * 5, label: 'Tempo estimado e real em minutos', fmt: value => Math.round(value) }) : chartEmpty;
+  const recentSessions = metrics.slice(0, 8);
+  const recentList = recentSessions.length ? `<ul class="focus-timed-sessions">${recentSessions.map(item => {
+    const difference = item.actual - item.guess;
+    const comparison = difference === 0 ? 'na medida' : `${dur(Math.abs(difference))} ${difference > 0 ? 'a mais' : 'a menos'}`;
+    return `<li><span class="focus-score ${item.score >= 80 ? 'good' : item.score >= 50 ? 'ok' : 'off'}">${item.score}</span><span class="focus-session-copy"><button class="link-plain" data-action="edit" data-id="${esc(item.session.id)}"><b>${esc(item.session.title)}</b></button><small>${esc(fmtShort(item.session.day))} · estimou ${esc(dur(item.guess))} · levou ${esc(dur(item.actual))} · ${comparison}</small></span><button class="icon-btn sm" data-action="focus-session-delete" data-id="${esc(item.session.id)}" aria-label="Excluir sessão: ${esc(item.session.title)}">${icon('trash')}</button></li>`;
+  }).join('')}</ul>` : emptyNote('As sessões concluídas aqui formarão seu histórico de foco.');
+  return `<section class="focus-estimator">
+    <header class="focus-estimator-head"><span class="script-kicker">Adivinhe, depois confira</span><h2>Seu relógio de <em>foco</em> <span class="sticker" aria-hidden="true">SEM PRESSA</span></h2><p class="lede">Estime o tempo, acompanhe a tarefa e compare com a realidade. Com algumas sessões, você descobre seu multiplicador pessoal — sem pressão e sem julgamentos.</p></header>
+    <div class="focus-estimator-grid"><section class="card focus-clock-card timer-card${running ? ' is-running' : active ? ' is-paused' : ''}" aria-label="Temporizador de foco">${timerPanel}</section>
+      <div class="focus-estimator-insights"><div class="focus-estimator-stats"><div class="focus-stat t2"><b class="num">${stats.score == null ? '—' : stats.score}</b><span>precisão média</span></div><div class="focus-stat t5"><b class="num">${focusMultiplierText(stats.multiplier)}</b><span>seu multiplicador</span></div><div class="focus-stat t3"><b class="num">${metrics.length}</b><span>sessões medidas</span></div></div><p class="focus-estimator-trend">${esc(trend)}</p>
+        ${card(`Sua cola de <em>tempo</em>`, cheatSheet, { cls: 'focus-cheat-card' })}</div>
+    </div>
+    <div class="focus-estimator-charts">${card(`Precisão das <em>estimativas</em>`, scoreChart, { cls: 'focus-chart-card' })}${card(`Estimativa <em>vs. realidade</em>`, timeChart, { cls: 'focus-chart-card' })}</div>
+    ${card(`Sessões <em>recentes</em>`, recentList, { cls: 'focus-sessions-card' })}
+  </section>`;
 }
 function tabBoxes() {
   const d = today(); const bl = sortBy(items('block').filter(b => b.day === d), b => dget(b, 'start') || ''); const H0 = 6, H1 = 22; const toM = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
@@ -121,7 +287,7 @@ function tabEnergy() {
 function viewFocus(r) {
   const tab = pickTab(FTABS, r.tab);
   const actions = tab === 'log' ? addBtn('session', 'Registrar sessão', { cls: 'sm ghost', preset: { day: today(), cat: 'deep', num: 60 } }) : '';
-  return `${hubHead(14, 'Proteja Suas Horas', 'Trabalho Profundo e <em>Blocos de Tempo</em>', 'Concentre-se em Pomodoros, organize o dia em blocos, veja para onde o tempo realmente vai e descubra quando você trabalha melhor.', actions)}${folderTabs('focus', FTABS, tab)}<div class="tab-body">${{ timer: tabTimer, boxes: tabBoxes, log: tabLog, audit: tabAudit, energy: tabEnergy }[tab]()}</div>`;
+  return `${hubHead(14, 'Proteja Suas Horas', 'Trabalho Profundo e <em>Blocos de Tempo</em>', 'Concentre-se em Pomodoros, organize o dia em blocos, veja para onde o tempo realmente vai e descubra quando você trabalha melhor.', actions)}${folderTabs('focus', FTABS, tab)}<div class="tab-body">${{ timer: tabTimer, estimate: tabFocusEstimator, boxes: tabBoxes, log: tabLog, audit: tabAudit, energy: tabEnergy }[tab]()}</div>`;
 }
 
 // =====================================================================

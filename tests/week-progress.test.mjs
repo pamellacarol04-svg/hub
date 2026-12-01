@@ -78,7 +78,7 @@ test('weekly cards show circular progress and styled schedule entries', () => {
     kind: 'block',
     title: 'Revisão de conteúdo',
     day,
-    data: { start: '09:00', end: '09:30', category: 'pessoal' },
+    data: { start: '09:00', end: '09:30', category: 'pessoal', color: '#ABCDEF' },
   }];
   S.ui.weekPage = 0;
   globalThis.location.hash = '#/plan?tab=week';
@@ -90,12 +90,41 @@ test('weekly cards show circular progress and styled schedule entries', () => {
     assert.match(html, /r="38\.63793" class="r-fg"/);
     assert.match(html, /--week-header-color:#123ABC/);
     assert.doesNotMatch(html, /week-day-color|data-bind="week-day-color"/);
+    assert.doesNotMatch(html, /style="--block-color:#ABCDEF"/);
     assert.match(html, /class="week-block-time">9:00 AM–9:30 AM<\/span>/);
     assert.match(html, /class="week-block-category">Pessoal<\/span>/);
     assert.match(html, /class="week-event"[^>]*>[\s\S]*Adicionar à agenda/);
   } finally {
     S.items = originalItems;
     S.settings = originalSettings;
+    S.ui.weekPage = originalWeekPage;
+    globalThis.location.hash = originalHash;
+  }
+});
+
+test('weekly events follow their day card color instead of saved custom colors', () => {
+  const originalItems = S.items;
+  const originalWeekPage = S.ui.weekPage;
+  const originalHash = globalThis.location.hash;
+  S.items = [{
+    id: 'colored-week-block',
+    kind: 'block',
+    title: 'Reunião',
+    day: weekOf(),
+    data: { start: '09:00', end: '09:30', color: '#ABCDEF' },
+  }];
+  S.ui.weekPage = 0;
+  globalThis.location.hash = '#/plan?tab=week';
+
+  try {
+    const html = VIEWS_VISION.plan({ tab: 'week' });
+    const start = html.indexOf('<ul class="week-blocks">');
+    const end = html.indexOf('</ul>', start);
+    const event = html.slice(start, end);
+    assert.match(event, /<li><div class="week-block-meta">/);
+    assert.doesNotMatch(event, /--block-color|#ABCDEF/);
+  } finally {
+    S.items = originalItems;
     S.ui.weekPage = originalWeekPage;
     globalThis.location.hash = originalHash;
   }

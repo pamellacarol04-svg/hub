@@ -1,0 +1,163 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+globalThis.location = { hash: '#/focus?tab=estimate', pathname: '/', search: '?demo' };
+const { S, ACTIONS, hooks, today } = await import('../js/core.js');
+const { HUB_TABS } = await import('../js/hubs.js');
+const { db } = await import('../js/data.js');
+const { byId } = await import('../js/kinds.js');
+const importDocument = globalThis.document;
+globalThis.document = { addEventListener() {} };
+const { VIEWS_VAULT } = await import('../js/views/mindvault.js');
+if (importDocument === undefined) delete globalThis.document;
+else globalThis.document = importDocument;
+const originalItems = S.items;
+const originalUi = S.ui;
+
+test.after(() => {
+  S.items = originalItems;
+  S.ui = originalUi;
+});
+
+function renderEstimator(items = []) {
+  S.items = items;
+  S.ui = {};
+  return VIEWS_VAULT.focus({ tab: 'estimate' });
+}
+
+test('focus estimator is available as a deep-work tab and renders an empty-state timer', () => {
+  const html = renderEstimator();
+
+  assert.ok(HUB_TABS.focus.some(([tab, label]) => tab === 'estimate' && label === 'Temporizador de foco'));
+  assert.deepEqual(HUB_TABS.focus[0], ['timer', 'Pomodoro']);
+  assert.match(html, /data-form="focus-clock-start"/);
+  assert.match(html, /class="script-kicker">Adivinhe, depois confira<\/span>/);
+  assert.match(html, /<em>foco<\/em> <span class="sticker"/);
+  assert.match(html, /name="task"/);
+  assert.match(html, /Seu palpite/);
+  assert.match(html, /Sem histórico por enquanto/);
+  assert.match(html, /As comparações aparecem depois da primeira sessão concluída/);
+});
+
+test('focus estimator calculates personal accuracy from its own completed sessions only', () => {
+  const html = renderEstimator([
+    {
+      id: 'measured-session',
+      kind: 'session',
+      title: 'Escrever proposta',
+      day: '2026-11-30',
+      num: 30,
+      created_at: '2026-11-30T12:00:00Z',
+      data: { focusTimer: true, guessMin: 20 },
+    },
+    {
+      id: 'pomodoro-session',
+      kind: 'session',
+      title: 'Pomodoro',
+      day: '2026-11-30',
+      num: 25,
+      created_at: '2026-11-30T11:00:00Z',
+      data: { focusTimer: false, guessMin: 25 },
+    },
+  ]);
+
+  assert.match(html, /1,50×/);
+  assert.match(html, /<b class="num">67<\/b><span>precisão média<\/span>/);
+  assert.match(html, /Escrever proposta/);
+  assert.doesNotMatch(html, /Pomodoro<\/b>/);
+  const chartsStart = html.indexOf('focus-estimator-charts');
+  const scoreChart = html.slice(chartsStart, html.indexOf('</section>', chartsStart));
+  assert.match(scoreChart, /<path class="line-mark c1"/);
+  assert.match(scoreChart, /<circle class="dot-mark c1"/);
+});
+
+test('running focus timer uses the dial face and running-card treatment', async () => {
+  const previousItems = S.items, previousUi = S.ui;
+  const testUi = {
+    focusClock: {
+      title: 'Escrever proposta',
+      guessMin: 5,
+      elapsedMs: 0,
+      startedAt: Date.now() - 75000,
+      paused: false,
+      taskId: null,
+      saving: false,
+    },
+  };
+  S.items = [];
+  S.ui = testUi;
+
+  try {
+    const html = VIEWS_VAULT.focus({ tab: 'estimate' });
+
+    assert.match(html, /class="card focus-clock-card timer-card is-running"/);
+    assert.match(html, /class="focus-clock-face" role="timer"/);
+    assert.match(html, /id="focus-clock-progress"/);
+    assert.match(html, /id="focus-clock-overtime"/);
+    assert.equal((html.match(/class="focus-clock-tick"/g) || []).length, 12);
+  } finally {
+    testUi.focusClock.startedAt = null;
+    await new Promise(resolve => setTimeout(resolve, 300));
+    S.items = previousItems;
+    S.ui = previousUi;
+  }
+});
+
+test('finishing a focus timer completes its linked task without duplicating a saved session on retry', async () => {
+  const previousItems = S.items, previousUi = S.ui;
+  const previousSave = db.save, previousRerender = hooks.rerender;
+  const previousDocument = globalThis.document, previousTimeout = globalThis.setTimeout;
+  const previousConsoleError = console.error;
+  const task = { id: 'linked-task', kind: 'task', title: 'Escrever proposta', status: 'todo', data: { keep: true } };
+  const toasts = [];
+  let saveCalls = 0;
+  S.items = [task];
+  S.ui = {
+    focusClock: {
+      title: task.title,
+      guessMin: 25,
+      elapsedMs: 60000,
+      startedAt: null,
+      paused: true,
+      taskId: task.id,
+      savedSessionId: null,
+      saving: false,
+    },
+  };
+  hooks.rerender = () => {};
+  db.save = async (_kind, row) => {
+    saveCalls += 1;
+    if (saveCalls === 2) throw new Error('Simulated task update failure');
+    return { ...row, id: row.id || 'saved-session', created_at: '2026-11-30T12:00:00Z' };
+  };
+  globalThis.document = {
+    addEventListener() {},
+    createElement() { return { className: '', innerHTML: '', remove() {} }; },
+    querySelector() { return { appendChild(element) { toasts.push(element.innerHTML); } }; },
+  };
+  globalThis.setTimeout = () => 0;
+  console.error = () => {};
+
+  try {
+    await ACTIONS['focus-clock-control']({ dataset: { v: 'finish' } });
+    assert.equal(S.ui.focusClock.savedSessionId, 'saved-session');
+    assert.equal(S.items.filter(item => item.kind === 'session').length, 1);
+
+    await ACTIONS['focus-clock-control']({ dataset: { v: 'finish' } });
+
+    assert.equal(saveCalls, 3);
+    assert.equal(S.items.filter(item => item.kind === 'session').length, 1);
+    assert.equal(byId(task.id).status, 'done');
+    assert.equal(byId(task.id).data.doneOn, today());
+    assert.equal(byId(task.id).data.keep, true);
+    assert.ok(toasts.some(message => message.includes('Sessão salva e tarefa concluída.')));
+  } finally {
+    db.save = previousSave;
+    hooks.rerender = previousRerender;
+    globalThis.document = previousDocument;
+    globalThis.setTimeout = previousTimeout;
+    console.error = previousConsoleError;
+    S.items = previousItems;
+    S.ui = previousUi;
+  }
+});

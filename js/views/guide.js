@@ -14,7 +14,7 @@ const PARTS = [
   ['books', 'media', 'Conteúdo e Mídia', 'Livros com progresso, lista para assistir, notas de podcasts e jogos pendentes, todos com capas.'],
   ['users', 'social', 'Relacionamentos', 'Contagem de aniversários e datas especiais, tamanhos e preferências, presentes com links, eventos e diário de conflitos.'],
   ['network', 'knowledge', 'Cofre de Conhecimento', 'Captura da web e caixa de ler depois, biblioteca etiquetada, rede de notas vinculadas e arquivos inspiradores.'],
-  ['timer', 'focus', 'Trabalho Profundo', 'Pomodoro que registra sessões, blocos do dia, registro de foco, análise de distrações e mapa de energia.'],
+  ['timer', 'focus', 'Trabalho Profundo', 'Pomodoro e cronômetro de foco com estimativas personalizadas, blocos do dia, registro de foco, análise de distrações e mapa de energia.'],
   ['archive', 'archive', 'Arquivo de Memórias', 'Melhores momentos mensais, reflexões anuais, cartas fechadas para o futuro e o ano resumido em números.'],
 ];
 const LINKS = ['Tarefas pertencem a projetos e o progresso do projeto vem das tarefas concluídas.', 'Itens de ação das reuniões se tornam tarefas no projeto correspondente.', 'Presentes e conflitos estão ligados às pessoas do hub Relacionamentos.', 'Baralhos de flashcards e notas Cornell pertencem aos cursos.', 'Pomodoros são registrados como trabalho profundo e ligados à tarefa escolhida.', 'Viagens e registros no diário atualizam o mapa mundial.', 'Início, revisões trimestrais e Arquivo de Memórias reúnem tudo automaticamente.'];

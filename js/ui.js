@@ -59,7 +59,7 @@ export function barChart(data, opts = {}) { const W = opts.w || W0;
     <line class="base" x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}"/>
   </svg>${opts.caption ? `<figcaption class="small muted">${opts.caption}</figcaption>` : ''}</figure>`;
 }
-/** Lines over shared x labels. series: [{ name, tone, values: [number|null] }]. */
+/** Lines over shared x labels. series: [{ name, tone, dotTone?, values: [number|null] }]. */
 export function lineChart(labels, series, opts = {}) { const W = opts.w || W0;
   const H = opts.h || 200, pad = { l: 44, r: 12, t: 12, b: 26 }; const all = series.flatMap(s => s.values).filter(v => v != null);
   const min = opts.min != null && opts.min < 0 ? -niceMax(-opts.min) : (opts.min ?? 0), max = opts.max ?? niceMax(Math.max(...all, 0));
@@ -71,7 +71,7 @@ export function lineChart(labels, series, opts = {}) { const W = opts.w || W0;
     ${ticks.map(t => `<line class="grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="${pad.l - 6}" y="${y(t) + 4}" text-anchor="end">${esc(fmt(t))}</text>`).join('')}
     ${labels.map((l, i) => (labels.length <= 14 || i % Math.ceil(labels.length / 10) === 0 ? `<text class="axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(l)}</text>` : '')).join('')}
     ${series.map(s => `<path class="line-mark ${s.tone}" d="${path(s.values)}"/>`).join('')}
-    ${series.map(s => s.values.map((v, i) => (v == null ? '' : `<g class="mark" tabindex="0" data-tip="${esc(`${labels[i]} · ${s.name}: ${fmt(v)}`)}"><circle class="hit" cx="${x(i)}" cy="${y(v)}" r="12"/><circle class="dot-mark ${s.tone}" cx="${x(i)}" cy="${y(v)}" r="${labels.length > 40 ? 0 : 4}"/></g>`)).join('')).join('')}
+    ${series.map(s => s.values.map((v, i) => (v == null ? '' : `<g class="mark" tabindex="0" data-tip="${esc(`${labels[i]} · ${s.name}: ${fmt(v)}`)}"><circle class="hit" cx="${x(i)}" cy="${y(v)}" r="12"/><circle class="dot-mark ${s.dotTone || s.tone}" cx="${x(i)}" cy="${y(v)}" r="${labels.length > 40 ? 0 : 4}"/></g>`)).join('')).join('')}
   </svg>${series.length > 1 ? legend(series) : ''}${opts.caption ? `<figcaption class="small muted">${opts.caption}</figcaption>` : ''}</figure>`;
 }
 /** Dots. points: [{ x, y, tip }]. */

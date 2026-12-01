@@ -19,7 +19,7 @@ export const HUBS = [
 /** Each hub's pages, shown under it in the sidebar and as tabs on the page. */
 export const HUB_TABS = {
   vision: [['board', 'Quadro de visão'], ['identity', 'Identidade'], ['manifest', 'Diário de realizações']],
-  plan: [['day', 'Diário'], ['week', 'Semanal'], ['quarter', 'Trimestral'], ['year', 'Anual'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs'], ['review', 'Revisão trimestral']],
+  plan: [['day', 'Diário'], ['week', 'Semanal'], ['quarter', 'Trimestral'], ['year', 'Anual'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs']],
   money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos']],
   career: [['projects', 'Projetos'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']],
   learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'Notas Cornell'], ['certs', 'Certificados'], ['study', 'Tempo de estudo']],
@@ -28,6 +28,6 @@ export const HUB_TABS = {
   media: [['books', 'Livros'], ['watch', 'Lista para assistir'], ['pods', 'Notas de podcasts'], ['games', 'Jogos']],
   social: [['people', 'Pessoas e encontros'], ['gifts', 'Ideias de presentes'], ['events', 'Eventos'], ['repair', 'Diário de conflitos']],
   knowledge: [['inbox', 'Ler depois'], ['library', 'Biblioteca'], ['network', 'Etiquetas e notas'], ['swipe', 'Arquivos inspiradores']],
-  focus: [['timer', 'Pomodoro'], ['boxes', 'Blocos de tempo'], ['log', 'Registro de foco'], ['audit', 'Perdas de tempo'], ['energy', 'Mapa de energia']],
+  focus: [['timer', 'Pomodoro'], ['estimate', 'Temporizador de foco'], ['boxes', 'Blocos de tempo'], ['log', 'Registro de foco'], ['audit', 'Perdas de tempo'], ['energy', 'Mapa de energia']],
   archive: [['reel', 'Melhores momentos'], ['reflect', 'Reflexões'], ['letters', 'Cartas para o futuro'], ['numbers', 'O ano em números']],
 };
