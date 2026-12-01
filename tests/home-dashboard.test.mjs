@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/home', pathname: '/', search: '?demo=1' };
@@ -25,6 +26,11 @@ test('home widget layout save persists edited positions and sizes', async () => 
 
   assert.equal(saved.key, 'hub-home-widget-layouts');
   assert.deepEqual(JSON.parse(saved.value), layouts);
+});
+
+test('the app imports the shared home view module without a duplicate query URL', async () => {
+  const source = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  assert.match(source, /import \{ VIEWS_HOME \} from '\.\/views\/home\.js';/);
 });
 
 test('home dashboard omits the lower metrics and summary section', () => {

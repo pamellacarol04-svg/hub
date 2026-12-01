@@ -7,7 +7,7 @@ import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor } from './kinds.js';
 import { viewSettings } from './views/settings.js';
 import { viewGuide } from './views/guide.js';
-import { VIEWS_HOME } from './views/home.js?v=home-layout-save';
+import { VIEWS_HOME } from './views/home.js';
 import { VIEWS_VISION } from './views/vision.js?v=month-pending-tasks';
 import { VIEWS_WORK } from './views/work.js?v=b5ba922';
 import { VIEWS_GROWTH } from './views/growth.js?v=study-toolbar';
