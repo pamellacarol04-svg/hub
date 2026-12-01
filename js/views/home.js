@@ -9,7 +9,7 @@ import { photosOf, PICK_HOOKS, addPhotos, img } from '../photos.js';
 import { donut, lineChart, groupBars } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
-import { visionBand } from './home-vision-board.js?v=widget-handles';
+import { visionBand } from './home-vision-board.js?v=home-layout';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -173,6 +173,88 @@ hooks.after.push(() => {
   }, save);
 });
 
+const homeWidgets = [
+  ['.greet', 'greeting', 'Saudação'],
+  ['.home-acts', 'shortcuts', 'Atalhos'],
+  ['.focus-card', 'focus', 'Foco de hoje'],
+  ['.focus-cols > .fc:nth-child(1)', 'meetings', 'Reuniões e blocos'],
+  ['.focus-cols > .fc:nth-child(2)', 'top', 'Top 3'],
+  ['.focus-cols > .fc:nth-child(3)', 'habits', 'Hábitos'],
+  ['.planners-blk', 'planners', 'Seus planejadores'],
+  ['.inbox-card', 'inbox', 'Caixa de entrada'],
+  ['.hg-right > :nth-child(2)', 'money', 'Dinheiro deste mês'],
+  ['.hg-right > :nth-child(3)', 'calendar', 'Calendário'],
+];
+
+hooks.after.push(() => {
+  const main = document.querySelector('main > .home-grid')?.closest('main');
+  if (!main?.querySelector('.home-acts')) return;
+  const key = 'hub-home-widget-layouts';
+  let layouts = {};
+  try { layouts = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+  main.classList.toggle('is-editing-home-layout', Boolean(S.ui.editHomeLayout));
+
+  for (const [selector, id, label] of homeWidgets) {
+    const block = main.querySelector(selector);
+    if (!block) continue;
+    const saved = layouts[id] || {};
+    block.classList.add('home-layout-widget');
+    let x = 0;
+    let y = 0;
+    const resize = (width, height) => {
+      if (Number.isFinite(width)) {
+        const max = block.parentElement.clientWidth;
+        block.style.width = Math.min(max, Math.max(Math.min(125, max), width)) + 'px';
+      }
+      if (Number.isFinite(height)) block.style.minHeight = Math.max(36, Math.min(1000, height)) + 'px';
+    };
+    const move = (nextX, nextY) => {
+      const bounds = main.getBoundingClientRect();
+      const rect = block.getBoundingClientRect();
+      x = Math.max(bounds.left - rect.left + x, Math.min(bounds.right - rect.right + x, nextX));
+      y = Math.max(bounds.top - rect.top + y, Math.min(bounds.bottom - rect.bottom + y, nextY));
+      block.style.translate = x || y ? x + 'px ' + y + 'px' : '';
+      block.classList.toggle('is-layout-moved', Boolean(x || y));
+    };
+    const save = () => {
+      layouts[id] = { x, y, width: parseFloat(block.style.width), height: parseFloat(block.style.minHeight) };
+      try { localStorage.setItem(key, JSON.stringify(layouts)); } catch {}
+    };
+    resize(saved.width, saved.height);
+    move(Number.isFinite(saved.x) ? saved.x : 0, Number.isFinite(saved.y) ? saved.y : 0);
+    const control = (action, className, glyph) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.textContent = glyph;
+      button.setAttribute('aria-label', action + ' ' + label);
+      button.title = action + ' ' + label + ' (arraste ou use as setas)';
+      block.append(button);
+      return button;
+    };
+    widgetHandle(control('Mover', 'home-widget-move', '⠿'), () => {
+      const startX = x;
+      const startY = y;
+      return (dx, dy) => move(startX + dx, startY + dy);
+    }, save);
+    widgetHandle(control('Redimensionar', 'widget-resize home-widget-resize', ''), () => {
+      const { width, height } = block.getBoundingClientRect();
+      return (dx, dy) => {
+        resize(width + dx, height + dy);
+        move(x, y);
+      };
+    }, save);
+  }
+});
+
+ACTIONS['home-layout-edit'] = button => {
+  const editing = !S.ui.editHomeLayout;
+  S.ui.editHomeLayout = editing;
+  button.closest('main')?.classList.toggle('is-editing-home-layout', editing);
+  button.setAttribute('aria-pressed', String(editing));
+  button.textContent = editing ? 'Concluir edição' : 'Editar layout';
+};
+
 const dayClockSizeKey = 'hub-day-clock-size';
 const dayClockPositionKey = 'hub-day-clock-position';
 
@@ -293,7 +375,7 @@ function agendaClock() {
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
       <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>
     </svg>
-    <button type="button" class="widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar">◢</button></div>
+    <button type="button" class="widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button></div>
   </div>`;
 }
 /** The evergreen summary: the date, week, quarter and the year so far. Nothing to set up, ever. */
@@ -396,6 +478,7 @@ function greetRow() {
 function viewHome(r) {
   return `${greetRow()}
     <div class="home-acts"><button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button><button class="btn sm" data-action="quick" data-v="task">${icon('checkCircle')} Tarefa</button><button class="btn sm" data-action="quick" data-v="block">${icon('clock')} Reunião</button><button class="btn sm" data-action="quick" data-v="txn">${icon('wallet')} Dinheiro</button></div>
+    <div class="home-layout-toolbar"><button type="button" class="btn sm" data-action="home-layout-edit" aria-pressed="${Boolean(S.ui.editHomeLayout)}">${S.ui.editHomeLayout ? 'Concluir edição' : 'Editar layout'}</button></div>
     ${visionBand()}
     <div class="home-grid">
       <div class="hg-main">${focus()}${plannerCards()}${inbox()}</div>
