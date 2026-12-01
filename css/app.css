@@ -1766,11 +1766,9 @@ body.home-vb-presenting { overflow: hidden; }
 .day-clock { --day-clock-size: 600px; display: grid; place-items: center; width: 100%; }
 .day-clock:is(.is-moved, .is-adjusting) { position: relative; z-index: 2; }
 .hg-right > .day-clock { grid-column: 1 / -1; justify-self: center; width: min(600px, calc(100% + 4rem), calc(100vw - 2rem)); }
-.day-clock-svg { display: block; width: min(100%, var(--day-clock-size)); max-width: 100%; height: auto; overflow: visible; touch-action: none; cursor: grab; }
+.day-clock-frame { position: relative; width: min(100%, var(--day-clock-size)); }
+.day-clock-svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; touch-action: none; cursor: grab; }
 .day-clock.is-adjusting .day-clock-svg { cursor: grabbing; }
-.day-clock-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; width: min(100%, var(--day-clock-size)); margin-top: -.2rem; }
-.day-clock-tools label { display: flex; align-items: center; gap: .45rem; color: var(--muted); font: 700 .68rem var(--sans); }
-.day-clock-tools input[type="range"] { width: min(180px, 38vw); accent-color: var(--accent); cursor: pointer; }
 .day-clock-track { fill: none; stroke: #e0e0e0; stroke-width: 10; }
 .day-clock-dot { fill: #fdddec; transition: fill .2s; }
 .day-clock-dot.is-past { fill: #E9FBA7; }
@@ -2289,30 +2287,30 @@ a.btn.sm.ghost,
 a.btn.sm.ghost:hover { border-color: var(--edge); }
 
 /* Task editor follows the HUB panel style. */
-dialog#modal:has(> form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"])) {
+dialog#modal:has(> form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"], [data-kind="study"])) {
   --editor-pink: var(--reference-pink, #FF8FC6);
   border: 1px solid var(--edge);
   border-radius: 16px;
   background: var(--surface);
   box-shadow: 5px 5px 0 var(--editor-pink);
 }
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) > .modal-head {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"], [data-kind="study"]) > .modal-head {
   padding: .65rem 1.2rem;
   border-bottom: 1px solid var(--edge);
   background: var(--editor-pink);
 }
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) > .modal-head h2 {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"], [data-kind="study"]) > .modal-head h2 {
   font: 400 1.75rem/1.15 "Gloock", var(--serif);
   color: var(--ink);
 }
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) .modal-body .input {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"], [data-kind="study"]) .modal-body .input {
   border-color: var(--edge);
 }
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) > .modal-foot {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"], [data-kind="study"]) > .modal-foot {
   border-top: 1px solid var(--edge);
 }
 
-dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"]) #f-title:focus {
+dialog#modal > form[data-form="item"]:is([data-kind="task"], [data-kind="block"], [data-kind="creditcard"], [data-kind="study"]) #f-title:focus {
   border-color: #000;
   box-shadow: 0 0 0 1px #000;
   outline: none;
@@ -2487,3 +2485,23 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   .mc-selected-list .mc-row-action, .mc-selected-list .mc-autopay { grid-column: 3; grid-row: 1; }
 }
 
+
+.study-year-bar > .btn.sm { display: inline-flex; align-items: center; height: 32px; }
+.widget-resize {
+  position: absolute; right: 4px; bottom: 4px; z-index: 3;
+  display: grid; place-items: center; width: 28px; height: 28px;
+  border: 1px solid var(--edge); border-radius: 7px;
+  background: var(--surface); color: var(--ink); cursor: nwse-resize; touch-action: none;
+}
+.day-clock-frame:is(:hover, :focus-within)::after {
+  content: ''; position: absolute; inset: 0; border: 1px dashed var(--edge);
+  border-radius: 10px; pointer-events: none;
+}
+.home-vb-widget { position: relative; max-width: 100%; min-width: 0; }
+.home-vb-widget.is-moved { z-index: 3; }
+.home-vb-widget .board-move { border: 0; padding: .3rem; background: none; cursor: grab; touch-action: none; }
+.home-vb-widget .board-move:active { cursor: grabbing; }
+.home-vb-widget .home-vb-canvas[style*="--home-vb-height"] {
+  height: var(--home-vb-height) !important;
+  flex: none !important;
+}
