@@ -2546,3 +2546,16 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .home-vb-widget > .home-widget-move { inset: 4px auto auto 4px; }
 .is-editing-home-layout .home-vb-widget > .vb-head { padding-inline-start: 36px; }
 .topbar .topbar-layout { white-space: nowrap; }
+
+/* Keep shortcut layout handles clear of the buttons and of each other. */
+.home-acts.home-layout-widget {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: max-content;
+}
+.is-editing-home-layout .home-acts > .home-widget-move {
+  inset: calc(100% + 4px) auto auto 0;
+}
+.is-editing-home-layout .home-acts > .home-widget-resize {
+  inset: calc(100% + 4px) 0 auto auto;
+}
