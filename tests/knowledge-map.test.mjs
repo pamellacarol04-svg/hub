@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/knowledge?tab=map', pathname: '/', search: '?demo=1' };
-const { ACTIONS, S, hooks } = await import('../js/core.js');
+const { ACTIONS, BINDS, S, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
+const { createKnowledgeSimulation, dragKnowledgeNode, KNOWLEDGE_PHYSICS_DEFAULTS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } = await import('../js/knowledge-graph-physics.js');
 const originalDocument = globalThis.document;
 const documentListeners = [];
 globalThis.document = { addEventListener: (type, listener) => documentListeners.push({ type, listener }) };
@@ -29,22 +30,204 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
     assert.match(html, /Pesquisar conhecimento/);
     assert.match(html, /Grupos/);
     assert.match(html, /Filtros/);
-    assert.match(html, /aria-label="Grafo com 3 nós e 4 conexões"/);
+    assert.match(html, /aria-label="Grafo com 5 nós e 8 conexões"/);
     assert.match(html, /class="knowledge-edge wikilink"/);
     assert.match(html, /class="knowledge-edge tag"/);
+    assert.match(html, /data-id="knowledge-tag:biologia" data-is-tag="true"/);
+    assert.match(html, /Etiqueta #biologia/);
     assert.match(html, /data-id="zettel-cell"/);
     assert.match(html, /Artigo de estudo/);
     assert.match(html, /Nó selecionado/);
     assert.match(html, /Grafo global/);
     assert.match(html, /Grafo local/);
+    assert.match(html, /Força central/);
+    assert.match(html, /Força de repulsão/);
+    assert.match(html, /Força dos links/);
+    assert.match(html, /Distância dos links/);
+    assert.match(html, /Restaurar padrão/);
 
     S.ui.kmapSearch = 'unidade';
     const searched = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
     assert.match(searched, /knowledge-node is-search-dimmed/);
     assert.match(searched, /1 resultados para “unidade”/);
+
+    S.items = [...notes, { id: 'zettel-new', kind: 'zettel', title: 'Neuroplasticidade', body: 'Uma nota recente.', data: { tags: ['neuroplasticidade'] } }];
+    const updated = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(updated, /data-id="knowledge-tag:neuroplasticidade" data-is-tag="true"/);
+    assert.match(updated, /data-from="knowledge-tag:neuroplasticidade" data-to="zettel-new"/);
+    assert.match(updated, /<title>Etiqueta #neuroplasticidade<\/title>/);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
+  }
+});
+
+test('knowledge network keeps its graph without the outer card wrapper', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  S.items = notes;
+  S.ui = {};
+  try {
+    const html = VIEWS_VAULT.knowledge({ tab: 'network', params: new URLSearchParams() });
+    assert.match(html, /class="knowledge-tag-network"/);
+    assert.match(html, /A rede de <em>etiquetas<\/em>/);
+    assert.match(html, /<svg class="net"/);
+    assert.doesNotMatch(html, /<section class="card[^"]*">[\s\S]*class="net"/);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+  }
+});
+
+test('knowledge map keeps its SVG viewport fixed and applies zoom only to graph contents', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  S.items = notes;
+  S.ui = { kmapZoom: 1.5 };
+  try {
+    const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /<svg class="knowledge-map-svg"[^>]*><g class="knowledge-map-content" transform="translate\(500 310\) scale\(1\.5\) translate\(-500 -310\)">/);
+    assert.match(html, /class="knowledge-map-zoom"/);
+    assert.doesNotMatch(html, /class="knowledge-map-graph" style="--knowledge-zoom/);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+  }
+});
+
+test('knowledge physics controls are moved into the right-side details panel', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  S.items = notes;
+  S.ui = {};
+  try {
+    const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    const sidebarEnd = html.indexOf('</aside>');
+    const detailsStart = html.indexOf('<aside class="knowledge-map-details"');
+    const physicsStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-physics">');
+    assert.ok(sidebarEnd < detailsStart);
+    assert.ok(physicsStart > detailsStart);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+  }
+});
+
+test('knowledge details are split into selection and physics blocks', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  S.items = notes;
+  S.ui = {};
+  try {
+    const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    const detailsStart = html.indexOf('<aside class="knowledge-map-details"');
+    const selectionStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-selection">');
+    const physicsStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-physics">');
+    assert.ok(selectionStart > detailsStart);
+    assert.ok(physicsStart > selectionStart);
+    assert.equal((html.slice(detailsStart, html.indexOf('</aside>', detailsStart)).match(/class="knowledge-map-panel/g) || []).length, 2);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+  }
+});
+
+test('knowledge map tags have editable, persisted hexadecimal colors', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  const originalRerender = hooks.rerender;
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const saved = new Map();
+  S.items = notes;
+  S.ui = {};
+  hooks.rerender = () => {};
+  globalThis.localStorage = { getItem: key => saved.get(key) || null, setItem: (key, value) => saved.set(key, value) };
+  try {
+    let html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /type="color" value="#[A-Fa-f0-9]{6}" data-bind="knowledge-map-tag-color" data-color-key="tag:biologia"/);
+    BINDS['knowledge-map-tag-color']({ dataset: { colorKey: 'tag:biologia' }, value: '#12aBcF' }, 'change');
+    assert.equal(JSON.parse(saved.get('hub-knowledge-map-tag-colors-v1'))['tag:biologia'], '#12aBcF');
+    html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /type="color" value="#12aBcF" data-bind="knowledge-map-tag-color" data-color-key="tag:biologia"/);
+    assert.match(html, /style="--knowledge-node:#12aBcF"/);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+    hooks.rerender = originalRerender;
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('knowledge physics clamps independent settings and springs linked nodes toward their target distance', () => {
+  assert.deepEqual(normalizeKnowledgePhysics({ centerForce: 2, repelForce: -1, linkForce: 0.4, linkDistance: 900 }), {
+    centerForce: 1, repelForce: 0, linkForce: 0.4, linkDistance: 500,
+  });
+  const state = createKnowledgeSimulation([
+    { id: 'a', radius: 2, degree: 1, position: { x: 350, y: 310 } },
+    { id: 'b', radius: 2, degree: 1, position: { x: 650, y: 310 } },
+  ], [{ a: 'a', b: 'b' }], { ...KNOWLEDGE_PHYSICS_DEFAULTS, centerForce: 0, repelForce: 0, linkDistance: 100 });
+  const before = Math.abs(state.nodes[1].x - state.nodes[0].x);
+  stepKnowledgeSimulation(state);
+  assert.ok(Math.abs(state.nodes[1].x - state.nodes[0].x) < before);
+  const dragged = dragKnowledgeNode(state, 'a', { x: 300, y: 300 });
+  assert.equal(dragged, true);
+  pinKnowledgeNode(state, 'a', true);
+  releaseKnowledgeNode(state, 'a');
+  assert.equal(state.nodes[0].fixed, true);
+  assert.equal(state.nodes[0].manuallyFixed, true);
+});
+
+test('knowledge map physics controls update and persist the selected setting', () => {
+  const originalUi = S.ui;
+  const originalDocument = globalThis.document;
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const saved = new Map();
+  const output = {};
+  const control = {};
+  globalThis.localStorage = { getItem: key => saved.get(key) || null, setItem: (key, value) => saved.set(key, value) };
+  globalThis.document = {
+    querySelector: selector => selector === '[data-kmap-value="centerForce"]' ? output : null,
+    getElementById: id => id === 'kmap-centerForce' ? control : null,
+  };
+  S.ui = {};
+  try {
+    BINDS['knowledge-map-physics']({ dataset: { kmapParameter: 'centerForce' }, value: '0.73' });
+    assert.equal(S.ui.kmapPhysics.centerForce, 0.73);
+    assert.equal(output.textContent, '0.73');
+    assert.equal(JSON.parse(saved.get('hub-knowledge-map-physics-v1')).centerForce, 0.73);
+
+    ACTIONS['knowledge-map-physics-reset']();
+    assert.deepEqual(S.ui.kmapPhysics, KNOWLEDGE_PHYSICS_DEFAULTS);
+    assert.equal(control.value, String(KNOWLEDGE_PHYSICS_DEFAULTS.centerForce));
+  } finally {
+    S.ui = originalUi;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('knowledge map can pin and unpin a selected node persistently', async () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  const originalSave = db.save;
+  const originalRerender = hooks.rerender;
+  S.items = notes.map(item => ({ ...item, data: { ...item.data } }));
+  S.ui = {};
+  db.save = async (_table, row) => ({ ...row });
+  hooks.rerender = () => {};
+  try {
+    await ACTIONS['knowledge-map-pin']({ dataset: { id: 'zettel-cell' } });
+    assert.equal(S.items.find(item => item.id === 'zettel-cell').data.knowledgeMapFixed, true);
+    await ACTIONS['knowledge-map-pin']({ dataset: { id: 'zettel-cell' } });
+    assert.equal(S.items.find(item => item.id === 'zettel-cell').data.knowledgeMapFixed, false);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+    db.save = originalSave;
+    hooks.rerender = originalRerender;
   }
 });
 
@@ -64,15 +247,22 @@ test('knowledge map selection, local mode, and category filter use existing node
 
     ACTIONS['knowledge-map-mode']({ dataset: { v: 'local' } });
     html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    assert.match(html, /aria-label="Grafo com 3 nós e 4 conexões"/);
+    assert.match(html, /aria-label="Grafo com 4 nós e 7 conexões"/);
 
     ACTIONS['knowledge-map-mode']({ dataset: { v: 'global' } });
     ACTIONS['knowledge-map-category']({ dataset: { v: 'tag:estudo' } });
     html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    assert.match(html, /Grafo com 1 nó e 0 conexões/);
+    assert.match(html, /Grafo com 2 nós e 1 conexão/);
     assert.equal(S.ui.kmapSelected, null);
     assert.match(html, /data-id="zettel-cell"/);
     assert.doesNotMatch(html, /data-id="zettel-bio"/);
+
+    ACTIONS['knowledge-map-category']({ dataset: { v: '' } });
+    ACTIONS['knowledge-map-select']({ dataset: { id: 'knowledge-tag:biologia' } });
+    html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /Etiqueta selecionada/);
+    assert.match(html, /class="knowledge-map-details"[\s\S]*Artigo de estudo/);
+    assert.doesNotMatch(html, /knowledge-map-favorite|data-action="edit" data-id="knowledge-tag:biologia"/);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
@@ -91,11 +281,12 @@ test('dragging a knowledge node saves its graph position to that record', async 
     classList: { add: value => nodeClasses.add(value), remove: value => nodeClasses.delete(value) },
     setAttribute(name, value) { this[name] = value; },
   };
+  const relatedNode = { dataset: { id: 'zettel-bio' }, setAttribute(name, value) { this[name] = value; } };
   const edge = { dataset: { from: 'zettel-cell', to: 'zettel-bio' }, setAttribute(name, value) { this[name] = value; } };
   const svg = {
     createSVGPoint: () => ({ x: 0, y: 0, matrixTransform() { return { x: this.x, y: this.y }; } }),
     getScreenCTM: () => ({ inverse() { return this; } }),
-    querySelectorAll: () => [edge],
+    querySelectorAll: selector => selector === '.knowledge-node[data-id]' ? [node, relatedNode] : [edge],
   };
   node.ownerSVGElement = svg;
   const handlers = Object.fromEntries(documentListeners.filter(({ type }) => ['pointerdown', 'pointermove', 'pointerup'].includes(type)).map(({ type, listener }) => [type, listener]));
@@ -117,8 +308,8 @@ test('dragging a knowledge node saves its graph position to that record', async 
 
     assert.deepEqual(S.items.find(item => item.id === 'zettel-cell').data.knowledgeMapPosition, { x: 260, y: 320 });
     assert.equal(nodeClasses.has('is-dragging'), false);
-    assert.equal(edge.x1, 260);
-    assert.equal(edge.y1, 320);
+    assert.equal(edge.x1, '260.0');
+    assert.equal(edge.y1, '320.0');
   } finally {
     S.items = originalItems;
     S.ui = originalUi;

@@ -1011,6 +1011,8 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .cl-k { font: 700 .62rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding-top: .25rem; } .cl-b { display: grid; gap: .1rem; min-width: 0; } .cl-b > a { overflow-wrap: anywhere; } .cl-acts { display: flex; gap: .2rem; align-items: center; }
 .clip-row.archived { opacity: .6; }
 .tag-cloud { margin-bottom: 1.2rem; } #kq { max-width: 360px; }
+.knowledge-tag-network { margin-bottom: 1.4rem; }
+.knowledge-tag-network > header h2 { margin: 0 0 .8rem; font: 400 1.4rem/1.2 "Gloock", Georgia, serif; color: var(--ink); }
 .net { width: 100%; max-width: 720px; height: auto; display: block; margin: 0 auto; } .net line { stroke: color-mix(in srgb, var(--accent) 40%, transparent); stroke-linecap: round; }
 .net .node { cursor: pointer; } .net .node circle { fill: var(--card); stroke: var(--accent); stroke-width: 2; } .net .node:hover circle, .net .node:focus circle { fill: var(--t1); } .net .node:focus { outline: none; }
 .net .node text { font: 700 11px var(--sans); fill: var(--ink); text-anchor: middle; }
@@ -2991,33 +2993,46 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .knowledge-map-title { min-width: 0; gap: 0; }
 .knowledge-map-title h2 { font: 400 1.9rem/1.1 "Gloock", Georgia, serif; letter-spacing: 0; color: #252231; }
 .knowledge-map-title h2 em { color: inherit; }
-.knowledge-map-search { width: min(350px, 42%); min-height: 42px; padding: .55rem 1rem; border: 2px solid #000; border-radius: 16px; background: #fff; text-align: center; font-size: .95rem; }
+.knowledge-map-search { width: min(350px, 42%); min-height: 42px; padding: .55rem 1rem; border: 2px solid #000; border-radius: 0; background: #fff; text-align: center; font-size: .95rem; }
 .knowledge-map-layout { grid-template-columns: minmax(155px, 18%) minmax(0, 1fr) minmax(210px, 22%); gap: .8rem; min-height: 680px; padding: 0; }
-.knowledge-map-sidebar { gap: 0; padding: 1.4rem 1.15rem; border: 1px solid #000; border-radius: 0; background: #FFFDF9; box-shadow: 7px 7px 0 #7FCDA9; }
+.knowledge-map-sidebar { gap: 1rem; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .knowledge-map-panel, .knowledge-map-details { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.knowledge-map-sidebar > .knowledge-map-panel, .knowledge-map-details > .knowledge-map-panel { padding: 1rem; border: 1px solid #000; background: #FFFDF9; box-shadow: 5px 5px 0 #7FCDA9; }
 .knowledge-map-panel h3, .knowledge-map-selected-label { margin: 0 0 .85rem; color: #252231; font-size: 1rem; font-weight: 800; letter-spacing: .01em; text-transform: uppercase; }
 .knowledge-map-categories { gap: .2rem; }
-.knowledge-map-categories button { min-height: 34px; gap: .55rem; padding: .22rem .1rem; }
+.knowledge-map-category-row { display: flex; align-items: center; gap: .45rem; }
+.knowledge-map-categories button { min-width: 0; min-height: 34px; gap: .55rem; padding: .22rem .1rem; }
+.knowledge-map-categories button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.knowledge-map-tag-color { width: 20px; height: 20px; flex: 0 0 20px; padding: 1px; border: 1px solid #000; border-radius: 0 !important; background: #fff; cursor: pointer !important; }
 .knowledge-map-categories button:hover, .knowledge-map-categories button.is-active { background: transparent; }
-.knowledge-map-categories i { width: 17px; height: 17px; border: 0; }
+.knowledge-map-categories i { width: 17px; height: 17px; border: 1px solid #000; }
+.knowledge-map i { width: 20px; height: 20px; border: 1px solid #000 !important; }
 .knowledge-map-categories span { color: #393644; font-size: .92rem; }
 .knowledge-map-categories small { display: none; }
-.knowledge-map-filter-panel { margin-top: 1.35rem; padding-top: 1.2rem; border-top: 2px solid #D8C9E8; }
+.knowledge-map-filter-panel { margin-top: 0; padding-top: 1rem !important; border-top: 1px solid #000 !important; }
 .knowledge-map-filter { display: flex; align-items: center; width: 100%; gap: .55rem; padding: .4rem 0; border: 0; background: transparent; color: #393644; text-align: left; font-size: .87rem; cursor: pointer; }
 .knowledge-map-filter i { display: block; width: 16px; height: 16px; flex: 0 0 auto; border: 2px solid #B79AD2; border-radius: 4px; background: #FAF6EF; }
 .knowledge-map-filter.is-active i { background: #B79AD2; box-shadow: inset 0 0 0 3px #FAF6EF; }
+.knowledge-map-details > .knowledge-map-physics { margin-top: 0; }
+.knowledge-map-physics-control { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .25rem .5rem; margin: .75rem 0; color: #393644; font-size: .78rem; }
+.knowledge-map-physics-control output { color: #6C3450; font-variant-numeric: tabular-nums; font-weight: 700; }
+.knowledge-map-physics-control input { grid-column: 1 / -1; width: 100%; margin: .15rem 0 0; border: 1px solid #000; border-radius: 0; accent-color: #9C75B7; cursor: pointer; }
+.knowledge-map-physics-reset, .knowledge-map-pin { min-height: 34px; padding: .35rem .65rem; border: 1px solid #B79AD2; border-radius: 9px; background: #fff; color: #393644; font-size: .78rem; cursor: pointer; }
+.knowledge-map-physics-reset { width: 100%; margin-top: .3rem; border-color: #000; }
+.knowledge-map-pin { width: 100%; margin-top: 1rem; }
+.knowledge-map-pin.is-fixed { background: #D8C9E8; }
 .knowledge-map-canvas { position: relative; min-height: 680px; overflow: visible; border: 0; border-radius: 0; background: transparent; }
-.knowledge-map-viewport { min-height: 680px; }
-.knowledge-map-graph { min-height: 680px; }
-.knowledge-map-svg { min-height: 680px; border: 1px solid #000; border-radius: 0; background-color: #FFFDF9; background-image: none; box-shadow: 7px 7px 0 #7FCDA9; }
+.knowledge-map-viewport { height: 680px; min-height: 680px; }
+.knowledge-map-graph { width: 100%; height: 100%; min-height: 0; transform: none; }
+.knowledge-map-svg { display: block; width: 100%; height: 100%; min-height: 0; border: 1px solid #000; border-radius: 0; background-color: #FFFDF9; background-image: none; box-shadow: 8px 8px 0 #7FCDA9; }
 .knowledge-map-edge, .knowledge-edge { stroke: #C8BFCC; stroke-width: 2; }
-.knowledge-node circle { stroke: #fff; stroke-width: 3; }
+.knowledge-node circle { stroke: #000; stroke-width: 1.5; }
 .knowledge-node text { fill: #302C38; font: 500 15px var(--sans); stroke: #FAF6EF; stroke-width: 3px; }
 .knowledge-node.is-selected circle { stroke-width: 4; }
 .knowledge-map-zoom { position: absolute; right: 1.1rem; bottom: 1.1rem; gap: .25rem; padding: .2rem; border: 2px solid #D8C9E8; border-radius: 13px; background: #fff; }
 .knowledge-map-zoom button { width: 34px; height: 34px; border: 0; background: transparent; font-size: 1.35rem; }
 .knowledge-map-zoom span { display: none; }
-.knowledge-map-details { min-width: 0; padding: 1.4rem 1.2rem; border: 1px solid #000; border-radius: 0; background: #FFFDF9; box-shadow: 7px 7px 0 #7FCDA9; }
+.knowledge-map-details { min-width: 0; gap: 1rem; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .knowledge-map-selected-label { color: #898493; font-size: .95rem; font-weight: 500; }
 .knowledge-map-detail-head { position: relative; display: block; }
 .knowledge-map-selected-card { display: grid; min-height: 96px; place-items: center; padding: .8rem; border-radius: 15px; background: color-mix(in srgb, var(--knowledge-node) 75%, #fff); color: #6C3450; text-align: center; font-size: 1.25rem; font-weight: 750; line-height: 1.25; }
@@ -3041,7 +3056,8 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   .knowledge-map-search { width: min(50%, 280px); }
   .knowledge-map-layout { grid-template-columns: 1fr; }
   .knowledge-map-canvas { grid-column: 1; grid-row: 1; min-height: 520px; }
-  .knowledge-map-viewport, .knowledge-map-graph, .knowledge-map-svg { min-height: 520px; }
+  .knowledge-map-viewport { height: 520px; min-height: 520px; }
+  .knowledge-map-graph, .knowledge-map-svg { min-height: 0; }
   .knowledge-map-sidebar { grid-column: 1; grid-row: 2; }
   .knowledge-map-details { grid-column: 1; grid-row: 3; }
 }

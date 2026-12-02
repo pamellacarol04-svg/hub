@@ -1,0 +1,172 @@
+export const KNOWLEDGE_PHYSICS_DEFAULTS = Object.freeze({
+  centerForce: 0.5,
+  repelForce: 12,
+  linkForce: 0.8,
+  linkDistance: 100,
+});
+
+export const KNOWLEDGE_PHYSICS_RANGES = Object.freeze({
+  centerForce: [0, 1],
+  repelForce: [0, 20],
+  linkForce: [0, 1],
+  linkDistance: [0, 500],
+});
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+export function normalizeKnowledgePhysics(values = {}) {
+  return Object.fromEntries(Object.entries(KNOWLEDGE_PHYSICS_RANGES).map(([key, [min, max]]) => {
+    const value = Number(values[key] ?? KNOWLEDGE_PHYSICS_DEFAULTS[key]);
+    return [key, clamp(Number.isFinite(value) ? value : KNOWLEDGE_PHYSICS_DEFAULTS[key], min, max)];
+  }));
+}
+
+export function createKnowledgeSimulation(nodes, edges, params, previous = null) {
+  const settings = normalizeKnowledgePhysics(params);
+  const previousNodes = new Map((previous?.nodes || []).map(node => [node.id, node]));
+  const count = Math.max(1, nodes.length);
+  const graphNodes = nodes.map((node, index) => {
+    const old = previousNodes.get(node.id);
+    const saved = node.position;
+    const angle = index * 2.399963229728653;
+    const radius = 30 + 230 * Math.sqrt((index + 1) / count);
+    const point = old || saved || {
+      x: 500 + Math.cos(angle) * radius,
+      y: 310 + Math.sin(angle) * radius,
+    };
+    return {
+      id: node.id,
+      x: clamp(point.x, node.radius, 1000 - node.radius),
+      y: clamp(point.y, node.radius, 620 - node.radius),
+      vx: old?.vx || 0,
+      vy: old?.vy || 0,
+      radius: node.radius,
+      fixed: Boolean(node.fixed),
+      manuallyFixed: Boolean(node.fixed),
+      degree: node.degree,
+    };
+  });
+  const indexById = new Map(graphNodes.map((node, index) => [node.id, index]));
+  const links = edges.map(edge => ({
+    source: indexById.get(edge.a),
+    target: indexById.get(edge.b),
+  })).filter(link => link.source != null && link.target != null);
+  const previousNodeIds = new Set((previous?.nodes || []).map(node => node.id));
+  const sameNodes = previousNodeIds.size === graphNodes.length && graphNodes.every(node => previousNodeIds.has(node.id));
+  const linkKey = link => `${graphNodes[link.source].id}|${graphNodes[link.target].id}`;
+  const previousLinkKeys = new Set((previous?.links || []).map(link => linkKey(link)));
+  const sameLinks = sameNodes && previousLinkKeys.size === links.length && links.every(link => previousLinkKeys.has(linkKey(link)));
+  return {
+    nodes: graphNodes,
+    links,
+    params: settings,
+    alpha: sameLinks ? previous.alpha : 1,
+    draggingId: null,
+  };
+}
+
+export function stepKnowledgeSimulation(state) {
+  if (state.alpha < 0.012 || !state.nodes.length) {
+    state.alpha = 0;
+    return false;
+  }
+  const { nodes, links, params, alpha } = state;
+  const forces = nodes.map(() => ({ x: 0, y: 0 }));
+  const degrees = nodes.map(() => 0);
+  for (const { source, target } of links) {
+    degrees[source] += 1;
+    degrees[target] += 1;
+  }
+
+  for (let i = 0; i < nodes.length; i++) {
+    const a = nodes[i];
+    forces[i].x += (500 - a.x) * params.centerForce * 0.00055;
+    forces[i].y += (310 - a.y) * params.centerForce * 0.00055;
+    for (let j = i + 1; j < nodes.length; j++) {
+      const b = nodes[j];
+      let dx = a.x - b.x, dy = a.y - b.y;
+      let distanceSquared = dx * dx + dy * dy;
+      if (distanceSquared < 0.01) {
+        const angle = ((i + 1) * 2.399963229728653 + j) % (Math.PI * 2);
+        dx = Math.cos(angle) * 0.1;
+        dy = Math.sin(angle) * 0.1;
+        distanceSquared = 0.01;
+      }
+      const distance = Math.sqrt(distanceSquared);
+      const repel = params.repelForce * 2.1 / distanceSquared;
+      forces[i].x += dx * repel;
+      forces[i].y += dy * repel;
+      forces[j].x -= dx * repel;
+      forces[j].y -= dy * repel;
+
+      const collisionDistance = a.radius + b.radius + 10;
+      if (distance < collisionDistance) {
+        const collision = (collisionDistance - distance) * 0.22 / distance;
+        forces[i].x += dx * collision;
+        forces[i].y += dy * collision;
+        forces[j].x -= dx * collision;
+        forces[j].y -= dy * collision;
+      }
+    }
+  }
+
+  for (const { source, target } of links) {
+    const a = nodes[source], b = nodes[target];
+    let dx = b.x - a.x, dy = b.y - a.y;
+    const distance = Math.max(0.1, Math.hypot(dx, dy));
+    const degreeScale = 2 / Math.max(2, degrees[source] + degrees[target]);
+    const spring = (distance - params.linkDistance) * params.linkForce * 0.018 * degreeScale;
+    dx /= distance;
+    dy /= distance;
+    forces[source].x += dx * spring;
+    forces[source].y += dy * spring;
+    forces[target].x -= dx * spring;
+    forces[target].y -= dy * spring;
+  }
+
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (node.fixed) {
+      node.vx = 0;
+      node.vy = 0;
+      continue;
+    }
+    node.vx = clamp((node.vx + forces[i].x * alpha) * 0.84, -14, 14);
+    node.vy = clamp((node.vy + forces[i].y * alpha) * 0.84, -14, 14);
+    node.x = clamp(node.x + node.vx, node.radius, 1000 - node.radius);
+    node.y = clamp(node.y + node.vy, node.radius, 620 - node.radius);
+  }
+  state.alpha *= 0.985;
+  return state.alpha >= 0.012;
+}
+
+export function pinKnowledgeNode(state, id, fixed) {
+  const node = state?.nodes.find(candidate => candidate.id === id);
+  if (!node) return null;
+  node.manuallyFixed = Boolean(fixed);
+  node.fixed = node.manuallyFixed || state.draggingId === id;
+  if (!node.fixed) state.alpha = 1;
+  return { x: node.x, y: node.y, fixed: node.manuallyFixed };
+}
+
+export function dragKnowledgeNode(state, id, point) {
+  const node = state?.nodes.find(candidate => candidate.id === id);
+  if (!node) return false;
+  state.draggingId = id;
+  node.fixed = true;
+  node.x = clamp(point.x, node.radius, 1000 - node.radius);
+  node.y = clamp(point.y, node.radius, 620 - node.radius);
+  node.vx = 0;
+  node.vy = 0;
+  state.alpha = 1;
+  return true;
+}
+
+export function releaseKnowledgeNode(state, id) {
+  const node = state?.nodes.find(candidate => candidate.id === id);
+  if (!node) return null;
+  state.draggingId = null;
+  node.fixed = node.manuallyFixed;
+  state.alpha = 1;
+  return { x: node.x, y: node.y, fixed: node.manuallyFixed };
+}
