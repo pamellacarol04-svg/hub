@@ -263,10 +263,18 @@ function openTextEditor(type, existing = null) {
   });
 }
 function openTodoEditor(existing) {
+  const todoColor = HEX.test(existing.data?.todoColor || '') ? existing.data.todoColor.toUpperCase() : TODO_COLORS[0].value;
   openModal(modalShell('Editar lista de tarefas',
-    `<label class="field"><span>Título da lista</span><input class="input" name="title" maxlength="60" required autofocus value="${esc(existing.title || '')}"></label>`,
+    `<label class="field"><span>Título da lista</span><input class="input" name="title" maxlength="60" required autofocus value="${esc(existing.title || '')}"></label>
+     <label class="field"><span>Cor da nota</span><span class="home-vb-todo-editor-color"><input class="home-vb-todo-color-picker" type="color" name="todoColorPicker" value="${todoColor}" aria-label="Escolher cor da nota"><input class="input home-vb-todo-color-hex" type="text" name="todoColor" value="${todoColor}" maxlength="7" pattern="#[0-9A-Fa-f]{6}" spellcheck="false" inputmode="text" required aria-label="Código HEX da cor da nota"></span></label>`,
     `<span></span><div class="right"><button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">Salvar</button></div>`,
     { form: 'home-vb-todo-title-form', attrs: `data-id="${esc(existing.id)}"` }), { size: 'narrow' });
+  const colorPicker = modal()?.querySelector('[name="todoColorPicker"]');
+  const colorHex = modal()?.querySelector('[name="todoColor"]');
+  colorPicker?.addEventListener('input', () => { if (colorHex) colorHex.value = colorPicker.value.toUpperCase(); });
+  colorHex?.addEventListener('input', () => {
+    if (HEX.test(colorHex.value)) colorPicker.value = colorHex.value;
+  });
 }
 function openColorEditor(existing = null) {
   const selectedShape = colorShapeFor(existing || {}).id;
@@ -325,11 +333,13 @@ FORMS['home-vb-text-form'] = async form => {
 };
 FORMS['home-vb-todo-title-form'] = async form => {
   const title = form.elements.title.value.trim();
+  const color = form.elements.todoColor.value.trim();
   const item = byId(form.dataset.id);
   if (!title) { toast('Informe um título para a lista.', { error: true }); return; }
+  if (!HEX.test(color)) { toast('Informe uma cor HEX válida para a nota.', { error: true }); return; }
   if (!item || item.data?.boardType !== 'todo') return;
   try {
-    await updateBoardItem(item, { title: title.slice(0, 60) });
+    await updateBoardItem(item, { title: title.slice(0, 60), data: { ...item.data, todoColor: color.toUpperCase() } });
     S.ui.homeVbSelectedId = item.id;
     closeModal(); rerender();
   } catch (error) { fail(error); }
@@ -733,18 +743,19 @@ function renderObject(item, index, selectedId) {
   const todoItems = Array.isArray(item.data?.todoItems) ? item.data.todoItems.slice(0, 100) : [];
   const todoColor = HEX.test(item.data?.todoColor || '') ? item.data.todoColor.toUpperCase() : TODO_COLORS[0].value;
   const todoMarkup = type === 'todo' ? `<article class="home-vb-todo-card">
+    <span class="home-vb-todo-tape" aria-hidden="true"></span>
     <h3 class="home-vb-todo-title">${esc(item.title || 'Minha lista')}</h3>
     <ul class="home-vb-todo-items">${todoItems.map((task, taskIndex) => {
       if (!task || typeof task.text !== 'string') return '';
       return `<li class="${task.done === true ? 'is-done' : ''}">
-        <button type="button" class="home-vb-todo-check" data-action="home-vb-todo-toggle" data-id="${esc(item.id)}" data-i="${taskIndex}" aria-label="${task.done === true ? 'Reabrir' : 'Concluir'}: ${esc(task.text)}" aria-pressed="${task.done === true}">${task.done === true ? icon('check') : ''}</button>
+        <button type="button" class="home-vb-todo-check" data-vb-todo-field data-action="home-vb-todo-toggle" data-id="${esc(item.id)}" data-i="${taskIndex}" aria-label="${task.done === true ? 'Reabrir' : 'Concluir'}: ${esc(task.text)}" aria-pressed="${task.done === true}">${task.done === true ? icon('check') : ''}</button>
         <span>${esc(task.text)}</span>
-        <button type="button" class="home-vb-todo-remove" data-action="home-vb-todo-remove" data-id="${esc(item.id)}" data-i="${taskIndex}" aria-label="Remover tarefa: ${esc(task.text)}">${icon('close')}</button>
+        <button type="button" class="home-vb-todo-remove" data-vb-todo-field data-action="home-vb-todo-remove" data-id="${esc(item.id)}" data-i="${taskIndex}" aria-label="Remover tarefa: ${esc(task.text)}">${icon('close')}</button>
       </li>`;
     }).join('')}</ul>
     <form class="home-vb-todo-add" data-form="home-vb-todo-add" data-id="${esc(item.id)}">
-      <input class="home-vb-todo-input" data-vb-todo-field name="task" type="text" maxlength="80" autocomplete="off" placeholder="Adicionar tarefa..." aria-label="Nova tarefa">
       <button type="submit" data-vb-todo-field aria-label="Adicionar tarefa">${icon('plus')}</button>
+      <input class="home-vb-todo-input" data-vb-todo-field name="task" type="text" maxlength="80" autocomplete="off" placeholder="Adicionar uma tarefa..." aria-label="Nova tarefa">
     </form>
     <div class="home-vb-todo-colors" role="group" aria-label="Cor da nota">${TODO_COLORS.map(color => `<button type="button" data-action="home-vb-todo-color" data-id="${esc(item.id)}" data-v="${color.value}" aria-label="Cor ${color.label}" aria-pressed="${todoColor === color.value}" style="--vb-todo-swatch:${color.value}"></button>`).join('')}<span class="home-vb-todo-custom-color"><input class="home-vb-todo-color-picker" type="color" value="${todoColor}" data-bind="home-vb-todo-custom-color" data-id="${esc(item.id)}" data-vb-todo-field aria-label="Escolher cor personalizada da nota"><input class="home-vb-todo-color-hex" type="text" value="${todoColor}" maxlength="7" pattern="#[0-9A-Fa-f]{6}" spellcheck="false" inputmode="text" data-bind="home-vb-todo-custom-color" data-id="${esc(item.id)}" data-vb-todo-field aria-label="Código HEX da cor da nota"></span></div>
   </article>` : '';
@@ -825,6 +836,141 @@ ACTIONS['home-vb-redo'] = async () => {
   } catch (error) { historyIndex -= 1; fail(error); }
 };
 
+const GUIDE_SNAP_DISTANCE = 8;
+const rectAnchors = (rect) => ({
+  x: [rect.left, rect.left + rect.width / 2, rect.left + rect.width],
+  y: [rect.top, rect.top + rect.height / 2, rect.top + rect.height],
+});
+const overlaps = (startA, endA, startB, endB) => startA < endB && startB < endA;
+const nearestSnap = (candidates, threshold) => candidates
+  .filter(candidate => Math.abs(candidate.delta) <= threshold)
+  .sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || (a.kind === b.kind ? 0 : a.kind === 'align' ? -1 : 1))[0] || null;
+
+export function snapVisionBoardRect(rect, peers, { mode = 'move', canvasWidth, canvasHeight, threshold = GUIDE_SNAP_DISTANCE } = {}) {
+  const snapped = { ...rect };
+  const snaps = {};
+  for (const axis of ['x', 'y']) {
+    const horizontal = axis === 'x';
+    const start = horizontal ? 'left' : 'top';
+    const size = horizontal ? 'width' : 'height';
+    const end = snapped[start] + snapped[size];
+    const canvasSize = horizontal ? canvasWidth : canvasHeight;
+    const candidates = [];
+    if (mode === 'resize') {
+      for (const peer of peers) {
+        const peerStart = peer[start];
+        const peerSize = peer[size];
+        const peerEnd = peerStart + peerSize;
+        const peerAnchors = [peerStart, peerStart + peerSize / 2, peerEnd];
+        for (const target of peerAnchors) {
+          candidates.push({ delta: target - end, kind: 'align' });
+        }
+        candidates.push({ delta: peerSize - snapped[size], kind: 'size' });
+      }
+    } else {
+      const anchors = [snapped[start], snapped[start] + snapped[size] / 2, end];
+      for (const peer of peers) {
+        const peerStart = peer[start];
+        const peerSize = peer[size];
+        const peerAnchors = [peerStart, peerStart + peerSize / 2, peerStart + peerSize];
+        for (const ownAnchor of anchors) {
+          for (const target of peerAnchors) candidates.push({ delta: target - ownAnchor, kind: 'align' });
+        }
+      }
+      if (canvasSize > 0) {
+        for (let first = 0; first < peers.length; first += 1) {
+          for (let second = first + 1; second < peers.length; second += 1) {
+            const a = peers[first];
+            const b = peers[second];
+            const crossStart = horizontal ? 'top' : 'left';
+            const crossSize = horizontal ? 'height' : 'width';
+            if (!overlaps(snapped[crossStart], snapped[crossStart] + snapped[crossSize], a[crossStart], a[crossStart] + a[crossSize])
+              || !overlaps(snapped[crossStart], snapped[crossStart] + snapped[crossSize], b[crossStart], b[crossStart] + b[crossSize])) continue;
+            const [before, after] = a[start] <= b[start] ? [a, b] : [b, a];
+            const gap = after[start] - (before[start] + before[size]);
+            if (gap < snapped[size]) continue;
+            const desiredStart = before[start] + before[size] + (gap - snapped[size]) / 2;
+            candidates.push({ delta: desiredStart - snapped[start], kind: 'spacing', before, after });
+          }
+        }
+      }
+    }
+    const best = nearestSnap(candidates, threshold);
+    if (!best) continue;
+    if (mode === 'resize') snapped[size] = clamp(snapped[size] + best.delta, 1, canvasSize - snapped[start]);
+    else snapped[start] = clamp(snapped[start] + best.delta, 0, canvasSize - snapped[size]);
+    snaps[axis] = best;
+  }
+
+  const guides = [];
+  for (const axis of ['x', 'y']) {
+    const horizontal = axis === 'x';
+    const start = horizontal ? 'left' : 'top';
+    const size = horizontal ? 'width' : 'height';
+    const anchors = mode === 'resize'
+      ? [snapped[start] + snapped[size]]
+      : [snapped[start], snapped[start] + snapped[size] / 2, snapped[start] + snapped[size]];
+    const peersAnchors = peers.flatMap(peer => {
+      const peerStart = peer[start];
+      const peerSize = peer[size];
+      return [peerStart, peerStart + peerSize / 2, peerStart + peerSize];
+    });
+    for (const anchor of anchors) {
+      if (peersAnchors.some(target => Math.abs(target - anchor) <= 1)) guides.push({ type: 'align', axis, position: anchor });
+    }
+    const snap = snaps[axis];
+    if (snap?.kind === 'spacing') {
+      const beforeEnd = snap.before[start] + snap.before[size];
+      const afterStart = snap.after[start];
+      const firstGap = snapped[start] - beforeEnd;
+      const secondGap = afterStart - (snapped[start] + snapped[size]);
+      if (horizontal) {
+        const at = snapped.top + snapped.height / 2;
+        guides.push({ type: 'gap', axis, start: beforeEnd, end: snapped.left, at, value: firstGap });
+        guides.push({ type: 'gap', axis, start: snapped.left + snapped.width, end: afterStart, at, value: secondGap });
+      } else {
+        const at = snapped.left + snapped.width / 2;
+        guides.push({ type: 'gap', axis, start: beforeEnd, end: snapped.top, at, value: firstGap });
+        guides.push({ type: 'gap', axis, start: snapped.top + snapped.height, end: afterStart, at, value: secondGap });
+      }
+    }
+    if (mode === 'resize' && snap?.kind === 'size') guides.push({ type: 'size', axis, position: snapped[start] + snapped[size] });
+  }
+  return { rect: snapped, guides };
+}
+
+function showVisionBoardGuides(canvas, guides, width, height) {
+  let overlay = canvas.querySelector('.home-vb-alignment-guides');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.className = 'home-vb-alignment-guides';
+    overlay.setAttribute('aria-hidden', 'true');
+    canvas.append(overlay);
+  }
+  const lines = guides.map(guide => {
+    if (guide.type === 'align') {
+      return guide.axis === 'x'
+        ? `<line class="vb-guide-align" x1="${guide.position}" y1="0" x2="${guide.position}" y2="${height}"/>`
+        : `<line class="vb-guide-align" x1="0" y1="${guide.position}" x2="${width}" y2="${guide.position}"/>`;
+    }
+    if (guide.type === 'size') {
+      const label = guide.axis === 'x' ? 'mesma largura' : 'mesma altura';
+      return guide.axis === 'x'
+        ? `<line class="vb-guide-size" x1="${guide.position}" y1="0" x2="${guide.position}" y2="${height}"/><text class="vb-guide-label" x="${guide.position}" y="14">${label}</text>`
+        : `<line class="vb-guide-size" x1="0" y1="${guide.position}" x2="${width}" y2="${guide.position}"/><text class="vb-guide-label" x="${width - 5}" y="${guide.position - 5}" text-anchor="end">${label}</text>`;
+    }
+    const label = `${Math.max(0, Math.round(guide.value))} px`;
+    return guide.axis === 'x'
+      ? `<line class="vb-guide-gap" x1="${guide.start}" y1="${guide.at}" x2="${guide.end}" y2="${guide.at}"/><text class="vb-guide-label" x="${(guide.start + guide.end) / 2}" y="${guide.at - 5}">${label}</text>`
+      : `<line class="vb-guide-gap" x1="${guide.at}" y1="${guide.start}" x2="${guide.at}" y2="${guide.end}"/><text class="vb-guide-label" x="${guide.at + 5}" y="${(guide.start + guide.end) / 2}">${label}</text>`;
+  }).join('');
+  overlay.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" focusable="false">${lines}</svg>`;
+}
+
+function clearVisionBoardGuides(canvas) {
+  canvas?.querySelector('.home-vb-alignment-guides')?.remove();
+}
+
 let pointerState = null;
 let suppressBoardClick = false;
 let presentationInterval = null;
@@ -841,9 +987,19 @@ if (typeof document !== 'undefined') {
     const position = positionOf(item, boardItems().findIndex(entry => entry.id === item.id));
     const handle = target.closest('[data-vb-handle]');
     const mode = handle?.dataset.vbHandle || 'move';
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    pointerState = { id: item.id, object, rect, mode, startX: event.clientX, startY: event.clientY, position, minSize: stickerShapeFor(item) ? 3 : 8, moved: false };
+    const canvasBounds = canvas.getBoundingClientRect();
+    const bounds = {
+      left: canvasBounds.left + canvas.clientLeft,
+      top: canvasBounds.top + canvas.clientTop,
+      width: canvas.clientWidth,
+      height: canvas.clientHeight,
+    };
+    if (!bounds.width || !bounds.height) return;
+    const rect = { left: object.offsetLeft, top: object.offsetTop, width: object.offsetWidth, height: object.offsetHeight };
+    const peers = [...canvas.querySelectorAll('[data-vb-object]')]
+      .filter(peer => peer !== object)
+      .map(peer => ({ left: peer.offsetLeft, top: peer.offsetTop, width: peer.offsetWidth, height: peer.offsetHeight }));
+    pointerState = { id: item.id, object, canvas, bounds, rect, peers, mode, startX: event.clientX, startY: event.clientY, position, minSize: stickerShapeFor(item) ? 3 : 8, moved: false };
     if (mode !== 'move') event.preventDefault();
   });
   document.addEventListener('pointermove', event => {
@@ -855,32 +1011,66 @@ if (typeof document !== 'undefined') {
     event.preventDefault();
     let { x, y, w, h, rotation } = state.position;
     if (state.mode === 'resize') {
-      w = clamp(w + dx / state.rect.width * 100, state.minSize, 100 - x);
-      h = clamp(h + dy / state.rect.height * 100, state.minSize, 100 - y);
+      w = clamp(w + dx / state.bounds.width * 100, state.minSize, 100 - x);
+      h = clamp(h + dy / state.bounds.height * 100, state.minSize, 100 - y);
     } else if (state.mode === 'rotate') {
-      const centerX = state.rect.left + (x + w / 2) / 100 * state.rect.width;
-      const centerY = state.rect.top + (y + h / 2) / 100 * state.rect.height;
+      const centerX = state.bounds.left + (x + w / 2) / 100 * state.bounds.width;
+      const centerY = state.bounds.top + (y + h / 2) / 100 * state.bounds.height;
       const start = Math.atan2(state.startY - centerY, state.startX - centerX);
       const current = Math.atan2(event.clientY - centerY, event.clientX - centerX);
       rotation = clamp(rotation + (current - start) * 180 / Math.PI, -180, 180);
     } else {
-      x = clamp(x + dx / state.rect.width * 100, 0, 100 - w);
-      y = clamp(y + dy / state.rect.height * 100, 0, 100 - h);
+      x = clamp(x + dx / state.bounds.width * 100, 0, 100 - w);
+      y = clamp(y + dy / state.bounds.height * 100, 0, 100 - h);
+    }
+    let guides = [];
+    if (state.mode !== 'rotate') {
+      const result = snapVisionBoardRect({
+        left: x / 100 * state.bounds.width,
+        top: y / 100 * state.bounds.height,
+        width: w / 100 * state.bounds.width,
+        height: h / 100 * state.bounds.height,
+      }, state.peers, {
+        mode: state.mode,
+        canvasWidth: state.bounds.width,
+        canvasHeight: state.bounds.height,
+      });
+      x = result.rect.left / state.bounds.width * 100;
+      y = result.rect.top / state.bounds.height * 100;
+      w = result.rect.width / state.bounds.width * 100;
+      h = result.rect.height / state.bounds.height * 100;
+      guides = result.guides;
     }
     state.next = { ...state.position, x, y, w, h, rotation };
-    state.object.style.cssText += `;left:${x}%;top:${y}%;width:${w}%;height:${h}%;transform:rotate(${rotation}deg)`;
+    state.object.style.left = `${x}%`;
+    state.object.style.top = `${y}%`;
+    state.object.style.width = `${w}%`;
+    state.object.style.height = `${h}%`;
+    state.object.style.transform = `rotate(${rotation}deg)`;
+    showVisionBoardGuides(state.canvas, guides, state.bounds.width, state.bounds.height);
   });
-  document.addEventListener('pointerup', async () => {
+  const finishPointer = async (cancelled = false) => {
     const state = pointerState; pointerState = null;
-    if (!state?.moved || !state.next) return;
+    clearVisionBoardGuides(state?.canvas);
+    if (!state) return;
+    if (cancelled) {
+      Object.assign(state.object.style, {
+        left: `${state.position.x}%`, top: `${state.position.y}%`,
+        width: `${state.position.w}%`, height: `${state.position.h}%`,
+        transform: `rotate(${state.position.rotation}deg)`,
+      });
+      return;
+    }
+    if (!state.moved || !state.next) return;
     suppressBoardClick = true;
     S.ui.homeVbSelectedId = state.id;
     const item = byId(state.id);
     try { await updateBoardItem(item, { data: { ...item.data, homeBoard: state.next } }); rerender(); }
     catch (error) { fail(error); }
-  });
+  };
+  document.addEventListener('pointerup', () => finishPointer());
+  document.addEventListener('pointercancel', () => finishPointer(true));
   document.addEventListener('click', event => {
-    if (event.target.closest?.('[data-vb-todo-field]')) { event.stopPropagation(); return; }
     if (!suppressBoardClick || !event.target.closest?.('[data-vb-object]')) return;
     suppressBoardClick = false; event.preventDefault(); event.stopImmediatePropagation();
   }, true);

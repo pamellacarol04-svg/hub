@@ -14,7 +14,7 @@ import * as C from '../hub.js';
 // =====================================================================
 // 13 · The Knowledge Vault
 // =====================================================================
-const KTABS = [['inbox', 'Ler depois'], ['library', 'Biblioteca'], ['network', 'Etiquetas e notas'], ['swipe', 'Arquivos inspiradores']];
+const KTABS = [['inbox', 'Ler depois'], ['library', 'Biblioteca'], ['network', 'Etiquetas e notas'], ['map', 'Mapa do Conhecimento'], ['swipe', 'Arquivos inspiradores']];
 ACTIONS['clip-st'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; try { await patch(x, { status: b.dataset.v }); toast(b.dataset.v === 'read' ? 'Lido. Arquivado na biblioteca.' : 'Arquivado.'); rerender(); } catch (e) { fail(e); } };
 ACTIONS['tag'] = (b) => { S.ui.tag = S.ui.tag === b.dataset.v ? null : b.dataset.v; if (b.dataset.go) location.hash = '#/knowledge?tab=library'; else rerender(); };
 FORMS['clip-add'] = async (f) => { const u = f.elements.url.value.trim(); if (!u) return; const url = /^https?:\/\//i.test(u) ? u : `https://${u}`; let host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* fine */ }
@@ -45,6 +45,265 @@ function tabNetwork() {
     ${open ? `<article class="zettel card lined">${binder()}<header class="card-head"><h2>${esc(open.title)}</h2></header><p class="z-body">${linkify(open.body)}</p><p class="tags">${C.tagsOf(open).map(t => `<button class="tg" data-action="tag" data-v="${esc(t)}" data-go="1">#${esc(t)}</button>`).join('')}</p>
       <h4>Referenciado por</h4>${C.backlinks(open).length ? `<p>${C.backlinks(open).map(z => `<button class="zlink" data-action="z-open" data-id="${esc(z.id)}">${esc(z.title)}</button>`).join(' ')}</p>` : '<p class="small muted">Nenhuma nota referencia esta ainda. Escreva [[' + esc(open.title) + ']] em outra nota.</p>'}<footer class="zettel-actions"><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></footer></article>` : emptyNote('Uma ideia por nota. Vincule-as com [[colchetes duplos]].')}</div>`;
 }
+const KNOWLEDGE_COLORS = ['#D8C9E8', '#F6C8DC', '#C8DAFA', '#C9EEDB', '#FFF1AD', '#FFD6BC'];
+const knowledgeHash = value => [...String(value)].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 7);
+function knowledgeGraph() {
+  const nodes = [...items('zettel'), ...items('clip'), ...items('swipe')].map(item => ({
+    item, id: item.id, title: item.title || 'Sem título',
+    kind: item.kind, tags: C.tagsOf(item), category: `${item.kind}:${item.cat || 'other'}`,
+  })).sort((a, b) => a.title.localeCompare(b.title));
+  const byTitle = new Map(nodes.filter(node => node.kind === 'zettel').map(node => [node.title.trim().toLowerCase(), node]));
+  const edges = new Map();
+  const addEdge = (source, target, type, label) => {
+    if (!source || !target || source.id === target.id) return;
+    const [a, b] = [source.id, target.id].sort();
+    const key = `${a}|${b}|${type}`;
+    if (!edges.has(key)) edges.set(key, { a, b, type, label });
+  };
+  for (const node of nodes) {
+    if (node.kind === 'zettel') {
+      for (const title of C.linksIn(node.item.body)) addEdge(node, byTitle.get(title.trim().toLowerCase()), 'wikilink', 'Referência');
+    }
+  }
+  const tagged = new Map();
+  for (const node of nodes) for (const tag of node.tags) {
+    if (!tagged.has(tag)) tagged.set(tag, []);
+    tagged.get(tag).push(node);
+  }
+  for (const [tag, taggedNodes] of tagged) {
+    if (taggedNodes.length > 20) {
+      for (let i = 1; i < taggedNodes.length; i++) addEdge(taggedNodes[0], taggedNodes[i], 'tag', `Etiqueta #${tag}`);
+    } else for (let i = 0; i < taggedNodes.length; i++) {
+      for (let j = i + 1; j < taggedNodes.length; j++) addEdge(taggedNodes[i], taggedNodes[j], 'tag', `Etiqueta #${tag}`);
+    }
+  }
+  return { nodes, edges: [...edges.values()] };
+}
+function knowledgeMapPositions(nodes, edges) {
+  const width = 1000, height = 620, center = { x: width / 2, y: height / 2 };
+  const positions = nodes.map((node, index) => {
+    const angle = index * 2.399963229728653 + knowledgeHash(node.category) % 628 / 100;
+    const radius = 250 * Math.sqrt((index + 1) / Math.max(1, nodes.length));
+    const saved = S.ui.kmapPositions?.[node.id] || dget(node.item, 'knowledgeMapPosition');
+    const fixed = Number.isFinite(saved?.x) && Number.isFinite(saved?.y);
+    return {
+      id: node.id,
+      x: fixed ? saved.x : center.x + Math.cos(angle) * radius,
+      y: fixed ? saved.y : center.y + Math.sin(angle) * radius,
+      fixed,
+    };
+  });
+  const indexById = new Map(positions.map((point, index) => [point.id, index]));
+  const links = edges.map(edge => [indexById.get(edge.a), indexById.get(edge.b)]).filter(([a, b]) => a != null && b != null);
+  const iterations = nodes.length < 250 ? 48 : nodes.length < 700 ? 16 : nodes.length <= 1200 ? 2 : 0;
+  for (let step = 0; step < iterations; step++) {
+    const forces = positions.map(point => ({ x: (center.x - point.x) * .001, y: (center.y - point.y) * .001 }));
+    for (let i = 0; i < positions.length; i++) for (let j = i + 1; j < positions.length; j++) {
+      const a = positions[i], b = positions[j], dx = a.x - b.x, dy = a.y - b.y;
+      const distance2 = Math.max(100, dx * dx + dy * dy), scale = Math.min(1.3, 900 / distance2) / Math.sqrt(distance2);
+      forces[i].x += dx * scale; forces[i].y += dy * scale;
+      forces[j].x -= dx * scale; forces[j].y -= dy * scale;
+    }
+    for (const [aIndex, bIndex] of links) {
+      const a = positions[aIndex], b = positions[bIndex], dx = b.x - a.x, dy = b.y - a.y;
+      const distance = Math.max(1, Math.hypot(dx, dy)), pull = (distance - 125) * .0015;
+      forces[aIndex].x += dx / distance * pull; forces[aIndex].y += dy / distance * pull;
+      forces[bIndex].x -= dx / distance * pull; forces[bIndex].y -= dy / distance * pull;
+    }
+    const temperature = 1 - step / iterations;
+    positions.forEach((point, index) => {
+      if (point.fixed) return;
+      const force = forces[index], magnitude = Math.max(1, Math.hypot(force.x, force.y));
+      point.x = Math.max(28, Math.min(width - 28, point.x + force.x / magnitude * Math.min(5, magnitude) * temperature));
+      point.y = Math.max(28, Math.min(height - 28, point.y + force.y / magnitude * Math.min(5, magnitude) * temperature));
+    });
+  }
+  return Object.fromEntries(positions.map(point => [point.id, point]));
+}
+const knowledgePointerPoint = (svg, event) => {
+  const matrix = svg?.getScreenCTM?.();
+  if (!matrix || !svg.createSVGPoint) return null;
+  const point = svg.createSVGPoint();
+  point.x = event.clientX; point.y = event.clientY;
+  const local = point.matrixTransform(matrix.inverse());
+  return { x: Math.max(0, Math.min(1000, local.x)), y: Math.max(0, Math.min(620, local.y)) };
+};
+document.addEventListener('pointerdown', event => {
+  const node = event.target.closest?.('.knowledge-node[data-id]');
+  if (!node || event.button !== 0) return;
+  const point = knowledgePointerPoint(node.ownerSVGElement, event);
+  if (point) S.ui.kmapDrag = { id: node.dataset.id, node, svg: node.ownerSVGElement, start: point, point, moved: false };
+});
+document.addEventListener('pointermove', event => {
+  const drag = S.ui.kmapDrag;
+  if (!drag) return;
+  const point = knowledgePointerPoint(drag.svg, event);
+  if (!point) return;
+  if (!drag.moved && Math.hypot(point.x - drag.start.x, point.y - drag.start.y) < 4) return;
+  drag.moved = true;
+  drag.point = point;
+  drag.node.classList.add('is-dragging');
+  drag.node.setAttribute('transform', `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`);
+  for (const edge of drag.svg.querySelectorAll('.knowledge-edge')) {
+    if (edge.dataset.from === drag.id) { edge.setAttribute('x1', point.x); edge.setAttribute('y1', point.y); }
+    if (edge.dataset.to === drag.id) { edge.setAttribute('x2', point.x); edge.setAttribute('y2', point.y); }
+  }
+  event.preventDefault();
+});
+document.addEventListener('pointerup', async () => {
+  const drag = S.ui.kmapDrag;
+  if (!drag) return;
+  delete S.ui.kmapDrag;
+  drag.node.classList.remove('is-dragging');
+  if (!drag.moved) return;
+  const position = { x: drag.point.x, y: drag.point.y };
+  S.ui.kmapPositions = { ...S.ui.kmapPositions, [drag.id]: position };
+  const item = byId(drag.id);
+  if (!item) return;
+  try { await patch(item, { data: { knowledgeMapPosition: position } }); }
+  catch (error) { fail(error); }
+});
+document.addEventListener('dblclick', event => {
+  const node = event.target.closest?.('.knowledge-node[data-id]');
+  const item = node && byId(node.dataset.id);
+  if (item) { event.preventDefault(); openEditor(item.kind, item); }
+});
+const knowledgeColor = category => {
+  const kind = category.split(':')[0];
+  const index = { zettel: 0, swipe: 1, clip: 2 }[kind];
+  return KNOWLEDGE_COLORS[index ?? knowledgeHash(category) % KNOWLEDGE_COLORS.length];
+};
+function tabKnowledgeMap() {
+  const graph = knowledgeGraph(), allNodes = graph.nodes, allEdges = graph.edges;
+  const selectedId = S.ui.kmapSelected, selected = allNodes.find(node => node.id === selectedId);
+  const mode = S.ui.kmapMode === 'local' ? 'local' : 'global';
+  const query = String(S.ui.kmapSearch || '').trim().toLowerCase();
+  const category = S.ui.kmapCategory || '';
+  const filters = S.ui.kmapFilters || {};
+  const positions = knowledgeMapPositions(allNodes, allEdges);
+  const degrees = new Map(allNodes.map(node => [node.id, 0]));
+  for (const edge of allEdges) { degrees.set(edge.a, (degrees.get(edge.a) || 0) + 1); degrees.set(edge.b, (degrees.get(edge.b) || 0) + 1); }
+  const relatedIds = new Set(selected ? [selected.id, ...allEdges.filter(edge => edge.a === selected.id || edge.b === selected.id).map(edge => edge.a === selected.id ? edge.b : edge.a)] : []);
+  const groupMatches = node => !category || (category.startsWith('tag:')
+    ? node.tags.includes(category.slice(4))
+    : node.category === category);
+  const isFavorite = node => dget(node.item, 'knowledgeMapFavorite', dget(node.item, 'favorite', false)) === true;
+  const visibleNodes = allNodes.filter(node => groupMatches(node)
+    && (!filters.favorites || isFavorite(node))
+    && (!filters.isolated || degrees.get(node.id) === 0)
+    && (mode !== 'local' || (selected && relatedIds.has(node.id))));
+  const visibleIds = new Set(visibleNodes.map(node => node.id));
+  const visibleEdges = allEdges.filter(edge => visibleIds.has(edge.a) && visibleIds.has(edge.b));
+  const match = node => !query || `${node.title} ${node.item.body || ''} ${node.tags.join(' ')}`.toLowerCase().includes(query);
+  const tags = new Map();
+  for (const node of allNodes) for (const tag of node.tags) tags.set(tag, (tags.get(tag) || 0) + 1);
+  const groups = [...tags].sort(([a], [b]) => a.localeCompare(b)).map(([tag, count]) => ({ key: `tag:${tag}`, label: tag, count }));
+  for (const key of new Set(allNodes.filter(node => !node.tags.length).map(node => node.category))) {
+    const [kind, cat] = key.split(':');
+    const label = kind === 'zettel' ? 'Notas sem etiqueta' : kind === 'clip' ? (CLIP_KINDS[cat] || 'Recortes sem etiqueta') : 'Arquivos sem etiqueta';
+    groups.push({ key, label, count: allNodes.filter(node => node.category === key && !node.tags.length).length });
+  }
+  const connectionMap = new Map();
+  if (selected) for (const edge of allEdges.filter(edge => edge.a === selected.id || edge.b === selected.id)) {
+    const node = allNodes.find(item => item.id === (edge.a === selected.id ? edge.b : edge.a));
+    if (!node) continue;
+    if (!connectionMap.has(node.id)) connectionMap.set(node.id, { node, labels: [] });
+    connectionMap.get(node.id).labels.push(edge.label);
+  }
+  const connections = [...connectionMap.values()].map(({ node, labels }) => ({ node, label: [...new Set(labels)].join(' · ') }));
+  let maxDegree = 1;
+  for (const degree of degrees.values()) maxDegree = Math.max(maxDegree, degree);
+  const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 1000 620" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}">
+    ${visibleEdges.map(edge => {
+      const a = positions[edge.a], b = positions[edge.b];
+      return `<line class="knowledge-edge ${edge.type}" data-from="${esc(edge.a)}" data-to="${esc(edge.b)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"><title>${esc(edge.label)}</title></line>`;
+    }).join('')}
+    ${visibleNodes.map(node => {
+      const point = positions[node.id], active = selectedId === node.id, highlighted = !selected || relatedIds.has(node.id);
+      const radius = 8 + Math.sqrt(degrees.get(node.id) || 0) / Math.sqrt(maxDegree) * 13;
+      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}" data-action="knowledge-map-select" data-id="${esc(node.id)}" role="button" tabindex="0" aria-label="${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · Arraste para reposicionar, clique duas vezes para abrir. ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
+    }).join('')}</svg>` : mode === 'local' && allNodes.length ? `<div class="knowledge-map-empty">${emptyNote('Selecione um nó no modo global para explorar suas conexões diretas.')}</div>` : `<div class="knowledge-map-empty">${emptyNote('Adicione notas ou recortes à sua biblioteca para começar a formar o mapa.')}${addBtn('zettel', 'Criar primeira nota', { cls: 'sm', icon: 'plus', preset: { data: { tags: [] } } })}</div>`;
+  return `<section class="knowledge-map">
+    <header class="knowledge-map-toolbar">
+      <div class="knowledge-map-title"><h2>Knowledge Graph</h2></div>
+      <label class="sr-only" for="knowledge-map-search">Pesquisar conhecimento</label><input id="knowledge-map-search" class="input knowledge-map-search" placeholder="Pesquisar conhecimento" value="${esc(S.ui.kmapSearch || '')}" data-bind="knowledge-map-search">
+    </header>
+    <div class="knowledge-map-layout">
+      <aside class="knowledge-map-sidebar" aria-label="Filtros do mapa">
+        <section class="knowledge-map-panel"><h3>Grupos</h3>${groups.length ? `<ul class="knowledge-map-categories">${groups.map(group => {
+          return `<li><button type="button" class="${category === group.key ? 'is-active' : ''}" data-action="knowledge-map-category" data-v="${esc(category === group.key ? '' : group.key)}" aria-pressed="${category === group.key}"><i style="--knowledge-node:${knowledgeColor(group.key)}"></i><span>${esc(group.label)}</span><small>${group.count}</small></button></li>`;
+        }).join('')}</ul>` : '<p class="small muted">As categorias aparecem conforme você adiciona conteúdos.</p>'}</section>
+        <section class="knowledge-map-panel knowledge-map-filter-panel"><h3>Filtros</h3>
+          <button type="button" class="knowledge-map-filter ${mode === 'global' ? 'is-active' : ''}" data-action="knowledge-map-mode" data-v="global" aria-pressed="${mode === 'global'}"><i></i>Grafo global</button>
+          <button type="button" class="knowledge-map-filter ${mode === 'local' ? 'is-active' : ''}" data-action="knowledge-map-mode" data-v="local" aria-pressed="${mode === 'local'}"><i></i>Grafo local</button>
+          <button type="button" class="knowledge-map-filter ${filters.favorites ? 'is-active' : ''}" data-action="knowledge-map-toggle-filter" data-v="favorites" aria-pressed="${Boolean(filters.favorites)}"><i></i>Favoritos</button>
+          <button type="button" class="knowledge-map-filter ${filters.isolated ? 'is-active' : ''}" data-action="knowledge-map-toggle-filter" data-v="isolated" aria-pressed="${Boolean(filters.isolated)}"><i></i>Isolados</button>
+        </section>
+      </aside>
+      <section class="knowledge-map-canvas" aria-label="Mapa interativo">
+        <div class="knowledge-map-viewport"><div class="knowledge-map-graph" style="--knowledge-zoom:${Math.max(.55, Math.min(1.8, Number(S.ui.kmapZoom) || 1))}">${svg}</div></div>
+        <div class="knowledge-map-zoom"><button type="button" data-action="knowledge-map-zoom" data-v="-1" aria-label="Diminuir zoom">−</button><span>${Math.round((S.ui.kmapZoom || 1) * 100)}%</span><button type="button" data-action="knowledge-map-zoom" data-v="1" aria-label="Aumentar zoom">+</button><button type="button" data-action="knowledge-map-fit" aria-label="Ajustar mapa à tela" title="Ajustar mapa">◎</button></div>
+        ${query ? `<p class="knowledge-map-search-result">${allNodes.filter(match).length} resultados para “${esc(S.ui.kmapSearch)}”</p>` : ''}
+      </section>
+      <aside class="knowledge-map-details" aria-label="Detalhes do conhecimento selecionado">
+        <h3 class="knowledge-map-selected-label">Nó selecionado</h3>
+        ${selected ? `<header class="knowledge-map-detail-head"><div class="knowledge-map-selected-card" style="--knowledge-node:${knowledgeColor(selected.tags.length ? `tag:${selected.tags[0]}` : selected.category)}"><span>${esc(selected.title)}</span></div><button type="button" class="knowledge-map-favorite ${isFavorite(selected) ? 'is-active' : ''}" data-action="knowledge-map-favorite" data-id="${esc(selected.id)}" aria-label="${isFavorite(selected) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}" aria-pressed="${isFavorite(selected)}">★</button></header>
+          <h4>Conexões</h4>${connections.length ? `<ul class="knowledge-map-connections">${connections.map(({ node }) => `<li><button type="button" data-action="knowledge-map-select" data-id="${esc(node.id)}"><i style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}"></i><span>${esc(node.title)}</span></button></li>`).join('')}</ul>` : '<p class="small muted">Nenhuma conexão encontrada.</p>'}
+          <footer class="knowledge-map-detail-actions"><button type="button" class="btn sm solid" data-action="edit" data-id="${esc(selected.id)}">Abrir nota</button></footer>`
+          : `<p class="knowledge-map-no-selection">Selecione um nó para ver suas conexões.</p>`}
+      </aside>
+    </div>
+  </section>`;
+}
+ACTIONS['knowledge-map-select'] = button => { S.ui.kmapSelected = button.dataset.id; rerender(); };
+ACTIONS['knowledge-map-clear'] = () => { S.ui.kmapSelected = null; rerender(); };
+ACTIONS['knowledge-map-mode'] = button => { S.ui.kmapMode = button.dataset.v === 'local' ? 'local' : 'global'; rerender(); };
+ACTIONS['knowledge-map-category'] = button => {
+  S.ui.kmapCategory = button.dataset.v || '';
+  if (S.ui.kmapSelected && S.ui.kmapCategory) {
+    const selected = knowledgeGraph().nodes.find(node => node.id === S.ui.kmapSelected);
+    if (!selected || (S.ui.kmapCategory.startsWith('tag:') ? !selected.tags.includes(S.ui.kmapCategory.slice(4)) : selected.category !== S.ui.kmapCategory)) S.ui.kmapSelected = null;
+  }
+  rerender();
+};
+ACTIONS['knowledge-map-toggle-filter'] = button => {
+  const key = button.dataset.v;
+  if (!['favorites', 'isolated'].includes(key)) return;
+  S.ui.kmapFilters = { ...(S.ui.kmapFilters || {}), [key]: !S.ui.kmapFilters?.[key] };
+  rerender();
+};
+ACTIONS['knowledge-map-favorite'] = async button => {
+  const item = byId(button.dataset.id);
+  if (!item) return;
+  try { await patch(item, { data: { knowledgeMapFavorite: !dget(item, 'knowledgeMapFavorite', dget(item, 'favorite', false)) } }); rerender(); }
+  catch (error) { fail(error); }
+};
+ACTIONS['knowledge-map-zoom'] = button => { S.ui.kmapZoom = Math.max(.55, Math.min(1.8, (Number(S.ui.kmapZoom) || 1) + Number(button.dataset.v) * .15)); rerender(); };
+ACTIONS['knowledge-map-fit'] = () => { S.ui.kmapZoom = 1; rerender(); };
+ACTIONS['knowledge-map-fullscreen'] = async () => {
+  try { await document.querySelector('.knowledge-map-canvas')?.requestFullscreen?.(); }
+  catch (error) { fail(error); }
+};
+ACTIONS['knowledge-map-export'] = () => {
+  try {
+    const { nodes, edges } = knowledgeGraph();
+    const data = JSON.stringify({ exportedAt: new Date().toISOString(), nodes: nodes.map(({ item }) => item), edges }, null, 2);
+    const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'hub-mapa-do-conhecimento.json';
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) { fail(error); }
+};
+BINDS['knowledge-map-search'] = input => {
+  S.ui.kmapSearch = input.value;
+  clearTimeout(BINDS['knowledge-map-search'].timer);
+  BINDS['knowledge-map-search'].timer = setTimeout(() => {
+    rerender();
+    const search = $('#knowledge-map-search');
+    if (search) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
+  }, 200);
+};
 PICK_HOOKS.swipe = async (files) => { await itemsFromFiles(files, 'swipe', { data: { tags: [] } }); toast('Adicionado aos arquivos inspiradores.'); };
 GROUPS.swipe = () => items('swipe').flatMap(x => photosOf(x.id));
 function tabSwipe() {
@@ -54,7 +313,7 @@ function tabSwipe() {
 function viewKnowledge(r) {
   const tab = pickTab(KTABS, r.tab);
   if (r.params.get('clip')) { const u = r.params.get('clip'); const t = r.params.get('title') || ''; history.replaceState(null, '', `${location.pathname}${location.search}#/knowledge?tab=inbox`); setTimeout(async () => { try { const x = await save({ kind: 'clip', title: t.slice(0, 300) || u, url: /^https?:/i.test(u) ? u : null, status: 'unread', cat: 'article', data: { tags: [] } }); toast('Clipped to HUB.'); rerender(); openEditor('clip', x); } catch (e) { fail(e); } }, 0); }
-  return `${hubHead(13, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Capture, etiquete, vincule e encontre novamente. Tudo o que você lê e pensa em um só lugar pesquisável.', `<button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button>`)}${folderTabs('knowledge', KTABS, tab)}<div class="tab-body">${{ inbox: tabInbox, library: tabLibrary, network: tabNetwork, swipe: tabSwipe }[tab]()}</div>`;
+  return `${hubHead(13, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Capture, etiquete, vincule e encontre novamente. Tudo o que você lê e pensa em um só lugar pesquisável.', `<button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button>`)}${folderTabs('knowledge', KTABS, tab)}<div class="tab-body">${{ inbox: tabInbox, library: tabLibrary, network: tabNetwork, map: tabKnowledgeMap, swipe: tabSwipe }[tab]()}</div>`;
 }
 
 // =====================================================================

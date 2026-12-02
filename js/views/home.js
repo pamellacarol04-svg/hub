@@ -494,8 +494,8 @@ function agendaClock() {
   return `<div class="day-clock card" data-agenda-clock data-day="${today()}" style="${colors}">
     <div class="day-clock-frame"><svg class="day-clock-svg" viewBox="18 18 204 204" role="img" aria-label="Relógio de 24 horas com os compromissos de hoje">
       <circle class="day-clock-track" cx="120" cy="120" r="76"></circle>${arcs}${dots}${markers}
-      <text class="day-clock-hour" x="120" y="61">12h</text><text class="day-clock-hour" x="179" y="123">18h</text>
-      <text class="day-clock-hour" x="120" y="187">00h</text><text class="day-clock-hour" x="61" y="123">06h</text>
+      <text class="day-clock-hour" x="120" y="67">12h</text><text class="day-clock-hour" x="173" y="123">18h</text>
+      <text class="day-clock-hour" x="120" y="181">00h</text><text class="day-clock-hour" x="67" y="123">06h</text>
       <text class="day-clock-now-label" x="120" y="105">AGORA</text>
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
       <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>

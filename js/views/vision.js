@@ -3,7 +3,7 @@
 // roll forward), a weekly reset checklist, the 12-week year with an execution score, OKRs with key
 // results that add themselves up, and quarterly reviews that start with the quarter's numbers.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, money, moneyWhole, round2, sparkle, weekStart, MONTHS_LONG } from '../core.js';
-import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORY_COLORS, planCategories, SUB_CYCLES, blockColor, normalizeHexColor } from '../kinds.js';
+import { items, byId, save, saveMany, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORY_COLORS, planCategories, SUB_CYCLES, blockColor, normalizeHexColor } from '../kinds.js';
 import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
@@ -57,7 +57,106 @@ function viewVision(r) {
 // =====================================================================
 // 2 · Strategic Planning
 // =====================================================================
-const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['quarter', 'Trimestral'], ['year', 'Anual'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs']];
+const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['quarter', 'Trimestral'], ['year', 'Anual'], ['dump', 'Brain Dump']];
+const DUMP_ZONES = [
+  { id: 'inbox', title: 'A pilha', hint: 'Ainda não organizado.', icon: 'listChecks', className: 'inbox' },
+  { id: 'now', title: 'Fazer agora', hint: 'Urgente e importante.', icon: 'lightning', className: 'now' },
+  { id: 'schedule', title: 'Agendar', hint: 'Importante, mas pode esperar.', icon: 'calendar', className: 'schedule' },
+  { id: 'delegate', title: 'Delegar', hint: 'Precisa ser feito por outra pessoa.', icon: 'users', className: 'delegate' },
+  { id: 'shiny', title: 'Ideias para depois', hint: 'Interessante, mas não agora.', icon: 'sparkle', className: 'shiny' },
+];
+const DUMP_TASK_MIME = 'application/x-hub-brain-dump-task';
+const clearDumpDropTargets = current => {
+  current?.classList.remove('is-drop-target');
+  globalThis.document?.querySelectorAll?.('.bd-zone.is-drop-target').forEach(zone => zone.classList.remove('is-drop-target'));
+};
+document.addEventListener('dragstart', event => {
+  const card = event.target.closest?.('.bd-task[draggable="true"]');
+  if (!card || !event.dataTransfer) return;
+  event.dataTransfer.setData(DUMP_TASK_MIME, card.dataset.id);
+  event.dataTransfer.effectAllowed = 'move';
+  card.classList.add('is-dragging');
+});
+document.addEventListener('dragend', event => {
+  event.target.closest?.('.bd-task')?.classList.remove('is-dragging');
+  clearDumpDropTargets();
+});
+document.addEventListener('dragover', event => {
+  const zone = event.target.closest?.('[data-dump-zone]');
+  if (!zone || ![...(event.dataTransfer?.types || [])].includes(DUMP_TASK_MIME)) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  clearDumpDropTargets();
+  zone.classList.add('is-drop-target');
+});
+document.addEventListener('dragleave', event => {
+  const zone = event.target.closest?.('[data-dump-zone]');
+  if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove('is-drop-target');
+});
+document.addEventListener('drop', async event => {
+  const zone = event.target.closest?.('[data-dump-zone]');
+  if (!zone || ![...(event.dataTransfer?.types || [])].includes(DUMP_TASK_MIME)) return;
+  event.preventDefault();
+  clearDumpDropTargets(zone);
+  const id = event.dataTransfer.getData(DUMP_TASK_MIME);
+  if (id) await ACTIONS['plan-dump-to']({ dataset: { id, zone: zone.dataset.dumpZone } });
+});
+ACTIONS['plan-dump-to'] = async button => {
+  const task = byId(button.dataset.id);
+  const zone = DUMP_ZONES.some(entry => entry.id === button.dataset.zone) ? button.dataset.zone : null;
+  if (!task || task.kind !== 'task' || !dget(task, 'brainDumpZone') || !zone || zone === dget(task, 'brainDumpZone')) return;
+  try {
+    await patch(task, { data: { brainDumpZone: zone } });
+    rerender();
+  } catch (error) { fail(error); }
+};
+FORMS['plan-brain-dump'] = async form => {
+  const text = form.elements.t.value;
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (!lines.length) { toast('Escreva pelo menos uma ideia para despejar.', { error: true }); return; }
+  if (lines.length > 100) { toast('Adicione no máximo 100 itens de cada vez.', { error: true }); return; }
+  if (lines.some(line => line.length > 300)) { toast('Cada item deve ter até 300 caracteres.', { error: true }); return; }
+  try {
+    await saveMany(lines.map(title => ({
+      kind: 'task', title, cat: 'med', status: 'todo',
+      data: { brainDumpZone: 'inbox' },
+    })));
+    form.reset();
+    toast(`${lines.length} ${lines.length === 1 ? 'ideia capturada' : 'ideias capturadas'}.`);
+    rerender();
+  } catch (error) { fail(error); }
+};
+function brainDumpTask(task) {
+  return `<article class="bd-task ${task.status === 'done' ? 'is-done' : ''}" draggable="true" data-id="${esc(task.id)}" title="Arraste para outra área">
+    <button type="button" class="bd-task-done" data-action="task-done" data-id="${esc(task.id)}" aria-pressed="${task.status === 'done'}" aria-label="${task.status === 'done' ? 'Reabrir' : 'Concluir'}: ${esc(task.title)}">${icon('check')}</button>
+    <button type="button" class="bd-task-title" data-action="edit" data-id="${esc(task.id)}">${esc(task.title)}</button>
+    <span class="bd-task-routes" role="group" aria-label="Organizar item">${DUMP_ZONES.filter(target => target.id !== 'inbox').map(target =>
+      `<button type="button" class="bd-route bd-route-${target.className}" data-action="plan-dump-to" data-id="${esc(task.id)}" data-zone="${target.id}" aria-label="Mover para ${target.title}" title="${target.title}">${icon(target.icon)}</button>`
+    ).join('')}</span>
+  </article>`;
+}
+function tabBrainDump() {
+  const tasks = sortBy(items('task').filter(task => DUMP_ZONES.some(zone => zone.id === dget(task, 'brainDumpZone'))), task => task.created_at || '');
+  const todayDone = tasks.filter(task => task.status === 'done' && (dget(task, 'doneOn') || task.day) === today()).length;
+  const zoneContent = zone => {
+    const list = tasks.filter(task => dget(task, 'brainDumpZone') === zone.id);
+    return `<section class="bd-zone bd-zone-${zone.className}" data-dump-zone="${zone.id}" aria-label="${esc(zone.title)}">
+      <header class="bd-zone-head"><span class="bd-zone-icon">${icon(zone.icon)}</span><h3>${esc(zone.title)}</h3><span class="bd-count">${list.length}</span></header>
+      <p class="bd-zone-hint">${esc(zone.hint)}</p>
+      <div class="bd-task-list">${list.map(brainDumpTask).join('') || `<p class="bd-empty">${zone.id === 'inbox' ? 'Tudo em dia por aqui. Despeje uma ideia acima.' : 'Nenhum item nesta área ainda.'}</p>`}</div>
+    </section>`;
+  };
+  return `<section class="brain-dump">
+    <header class="bd-intro"><div><span class="script-kicker">tire da cabeça, organize depois</span><h2>Brain <em>Dump</em></h2><p>Escreva sem filtrar. Uma ideia por linha; cada linha vira um item que você pode organizar depois.</p></div></header>
+    <form class="bd-capture" data-form="plan-brain-dump" autocomplete="off">
+      <label class="sr-only" for="plan-brain-dump">Brain Dump</label>
+      <textarea class="input" id="plan-brain-dump" name="t" rows="3" maxlength="6000" placeholder="Ligar para o dentista… cancelar aquela assinatura… ideia para um projeto…"></textarea>
+      <div class="bd-capture-foot"><span>Uma ideia por linha · até 100 itens por envio</span><button class="btn solid">${icon('inbox')} Despejar ideias</button></div>
+    </form>
+    <div class="bd-overview"><div><span class="script-kicker">a triagem</span><h2>Para onde vai?</h2></div><p>Itens concluídos hoje: <b>${todayDone}</b></p></div>
+    <div class="bd-layout">${zoneContent(DUMP_ZONES[0])}<div class="bd-matrix">${DUMP_ZONES.slice(1).map(zoneContent).join('')}</div></div>
+  </section>`;
+}
 ACTIONS['wk-nav'] = (b) => { S.ui.wk = b.dataset.v === '0' ? 0 : (S.ui.wk || 0) + Number(b.dataset.v); rerender(); };
 ACTIONS['week-page-nav'] = (b) => { S.ui.weekPage = b.dataset.v === '0' ? 0 : (S.ui.weekPage || 0) + Number(b.dataset.v); rerender(); };
 FORMS['week-task'] = async (form) => {
@@ -348,7 +447,7 @@ function viewPlan(r) {
     const q = C.quarterOf(start);
     actions.push(addBtn('objective', 'Objetivo', { cls: 'sm ghost', preset: { num: y, data: { q: String(q) } } }));
   }
-  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, trimestral e anual, as doze semanas que importam, os objetivos do trimestre e uma visão honesta do que passou.', actions.join(''))}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, quarter: tabQuarterPlan, year: tabYear, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
+  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, mensal, trimestral e anual, com um espaço para despejar ideias e organizar o que importa.', actions.join(''))}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, quarter: tabQuarterPlan, year: tabYear, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
 }
 export const VIEWS_VISION = { vision: viewVision, plan: viewPlan };
 

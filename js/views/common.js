@@ -46,7 +46,8 @@ export const hubHead = (n, kicker, title, lede = '', actions = '') => {
 /** Section tabs: a row of underlined tabs, like the pages of a pillar. */
 const sectionTabIcons = {
   career: { projects: 'briefcase', crm: 'users', meetings: 'notebook', portfolio: 'image' },
-  vision: { board: 'image', identity: 'sparkle', manifest: 'book' }
+  vision: { board: 'image', identity: 'sparkle', manifest: 'book' },
+  knowledge: { map: 'network' }
 };
 export const folderTabs = (route, list, cur) => `<nav class="ftabs tabs" aria-label="Seções">${list.map(([id, l]) => `<a href="#/${route}?tab=${id}" class="ftab" ${cur === id ? 'aria-current="page"' : ''}>${sectionTabIcons[route]?.[id] ? icon(sectionTabIcons[route][id]) : ''}<span>${esc(l)}</span></a>`).join('')}</nav>`;
 export const pickTab = (list, want) => (list.some(t => t[0] === want) ? want : list[0][0]);

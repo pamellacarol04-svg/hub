@@ -13,7 +13,7 @@ import { VIEWS_WORK } from './views/work.js?v=b5ba922';
 import { VIEWS_GROWTH } from './views/growth.js?v=study-toolbar';
 import { VIEWS_LIFE } from './views/life.js';
 import { VIEWS_WORLD } from './views/world.js';
-import { VIEWS_VAULT } from './views/mindvault.js?v=focus-log-separation';
+import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-map-card-panels-v2';
 import { openQuick, capture, badge } from './views/common.js';
 import { HUBS } from './hubs.js';
 import { processRecurringTransactions } from './hub.js';

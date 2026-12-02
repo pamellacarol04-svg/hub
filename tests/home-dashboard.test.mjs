@@ -7,8 +7,10 @@ const { ACTIONS, BINDS, FORMS, S, today } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const C = await import('../js/hub.js');
 const importDocument = globalThis.document;
-globalThis.document = { addEventListener() {} };
+const moduleDocumentListeners = [];
+globalThis.document = { addEventListener: (type, listener, options) => moduleDocumentListeners.push({ type, listener, options }) };
 const { VIEWS_HOME, persistHomeWidgetLayouts } = await import('../js/views/home.js');
+const { snapVisionBoardRect } = await import('../js/views/home-vision-board.js');
 const { viewSettings } = await import('../js/views/settings.js');
 const { VIEWS_VISION } = await import('../js/views/vision.js');
 const { VIEWS_WORK } = await import('../js/views/work.js');
@@ -186,9 +188,161 @@ test('day planner places block creation beside the date picker and removes the h
   assert.doesNotMatch(timelineHeader, /data-kind="block"/);
 });
 
-test('plan navigation hides the quarterly review tab', () => {
+test('plan navigation hides the quarterly review, 12-week year, and OKR tabs', () => {
   const plan = VIEWS_VISION.plan({ tab: 'day' });
   assert.doesNotMatch(plan, /href="#\/plan\?tab=review"/);
+  assert.doesNotMatch(plan, /href="#\/plan\?tab=(?:twelve|okr)"/);
+  assert.match(plan, /href="#\/plan\?tab=year"/);
+});
+
+test('strategic planning includes a Brain Dump tab with an inbox and four sorting areas', () => {
+  const originalItems = S.items;
+  S.items = [{
+    id: 'brain-dump-one', kind: 'task', title: '<script>idea</script>', status: 'todo',
+    data: { brainDumpZone: 'inbox' },
+  }];
+  try {
+    const html = VIEWS_VISION.plan({ tab: 'dump' });
+    assert.match(html, /href="#\/plan\?tab=dump"[^>]*aria-current="page"><span>Brain Dump<\/span>/);
+    assert.match(html, /data-form="plan-brain-dump"/);
+    assert.match(html, /name="t" rows="3"/);
+    for (const zone of ['inbox', 'now', 'schedule', 'delegate', 'shiny']) {
+      assert.match(html, new RegExp(`data-dump-zone="${zone}"`));
+    }
+    assert.match(html, /<article class="bd-task "[^>]*draggable="true" data-id="brain-dump-one"/);
+    const buttonsByZone = zone => {
+      S.items[0].data.brainDumpZone = zone;
+      const card = VIEWS_VISION.plan({ tab: 'dump' }).match(/<article class="bd-task "[\s\S]*?<\/article>/)?.[0];
+      return [...(card?.matchAll(/class="bd-route bd-route-([^"]+)"[^>]*data-zone="([^"]+)"/g) || [])]
+        .map(([, routeClass, targetZone]) => [routeClass, targetZone]);
+    };
+    const routeButtons = buttonsByZone('inbox');
+    for (const zone of ['now', 'schedule', 'delegate', 'shiny']) {
+      assert.deepEqual(buttonsByZone(zone), routeButtons);
+    }
+    assert.deepEqual(routeButtons.map(([, zone]) => zone), ['now', 'schedule', 'delegate', 'shiny']);
+    assert.doesNotMatch(html, /class="bd-route bd-route-inbox"/);
+    assert.match(html, /A pilha/);
+    assert.match(html, /Fazer agora/);
+    assert.match(html, /Agendar/);
+    assert.match(html, /Delegar/);
+    assert.match(html, /Ideias para depois/);
+    assert.match(html, /&lt;script&gt;idea&lt;\/script&gt;/);
+    assert.doesNotMatch(html, /<button[^>]*> <script>idea<\/script>/);
+  } finally {
+    S.items = originalItems;
+  }
+});
+
+test('Brain Dump cards drag and drop into a zone to persist their new location', async () => {
+  const originalItems = S.items;
+  const originalSave = db.save;
+  const task = { id: 'dragged-task', kind: 'task', title: 'Move me', status: 'todo', data: { brainDumpZone: 'inbox' } };
+  const classes = new Set();
+  const card = { dataset: { id: task.id }, classList: { add: name => classes.add(name), remove: name => classes.delete(name) } };
+  const zone = {
+    dataset: { dumpZone: 'schedule' },
+    classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
+    contains: () => true,
+  };
+  const handlers = Object.fromEntries(moduleDocumentListeners.filter(({ type }) => ['dragstart', 'dragend', 'dragover', 'drop'].includes(type)).map(({ type, listener }) => [type, listener]));
+  const dragData = new Map();
+  const dataTransfer = {
+    types: [],
+    setData(type, value) { dragData.set(type, value); this.types.push(type); },
+    getData(type) { return dragData.get(type) || ''; },
+  };
+  let prevented = false;
+  S.items = [task];
+  db.save = async (_table, row) => ({ ...row });
+
+  try {
+    let fileDropPrevented = false;
+    handlers.dragover({
+      target: { closest: selector => selector === '[data-dump-zone]' ? zone : null },
+      dataTransfer: { types: ['Files'] },
+      preventDefault: () => { fileDropPrevented = true; },
+    });
+    await handlers.drop({
+      target: { closest: selector => selector === '[data-dump-zone]' ? zone : null },
+      dataTransfer: { types: ['Files'], getData: () => task.id },
+      preventDefault: () => { fileDropPrevented = true; },
+    });
+    assert.equal(fileDropPrevented, false);
+    assert.equal(S.items[0].data.brainDumpZone, 'inbox');
+
+    handlers.dragstart({
+      target: { closest: selector => selector === '.bd-task[draggable="true"]' ? card : null },
+      dataTransfer,
+    });
+    assert.equal(dragData.get('application/x-hub-brain-dump-task'), task.id);
+    assert.equal(dataTransfer.effectAllowed, 'move');
+    assert.ok(classes.has('is-dragging'));
+
+    handlers.dragover({
+      target: { closest: selector => selector === '[data-dump-zone]' ? zone : null },
+      dataTransfer,
+      preventDefault: () => { prevented = true; },
+    });
+    assert.equal(prevented, true);
+    assert.equal(dataTransfer.dropEffect, 'move');
+    assert.ok(classes.has('is-drop-target'));
+
+    await handlers.drop({
+      target: { closest: selector => selector === '[data-dump-zone]' ? zone : null },
+      dataTransfer,
+      preventDefault: () => { prevented = true; },
+    });
+    assert.equal(S.items[0].data.brainDumpZone, 'schedule');
+    assert.equal(classes.has('is-drop-target'), false);
+
+    handlers.dragend({ target: { closest: selector => selector === '.bd-task' ? card : null } });
+    assert.equal(classes.has('is-dragging'), false);
+  } finally {
+    db.save = originalSave;
+    S.items = originalItems;
+  }
+});
+
+test('Brain Dump creates one task per non-empty line and supports sorting to a zone', async () => {
+  const originalItems = S.items;
+  const originalDocument = globalThis.document;
+  const originalSave = db.save;
+  const originalInsertMany = db.insertMany;
+  const savedRows = [];
+  let nextId = 0;
+  globalThis.document = {
+    addEventListener() {},
+    createElement: () => ({ remove() {} }),
+    querySelector: () => ({ appendChild() {} }),
+  };
+  S.items = [];
+  db.insertMany = async (_table, rows) => rows.map(row => {
+    const saved = { ...row, id: `brain-dump-${++nextId}` };
+    savedRows.push(saved);
+    return saved;
+  });
+  db.save = async (_table, row) => ({ ...row });
+
+  try {
+    let reset = false;
+    await FORMS['plan-brain-dump']({
+      elements: { t: { value: '  Ligar para o dentista  \n\nPlanejar a viagem\n' } },
+      reset: () => { reset = true; },
+    });
+    assert.equal(reset, true);
+    assert.equal(savedRows.length, 2);
+    assert.deepEqual(savedRows.map(row => row.title), ['Ligar para o dentista', 'Planejar a viagem']);
+    assert.ok(savedRows.every(row => row.kind === 'task' && row.data.brainDumpZone === 'inbox' && !row.day));
+
+    await ACTIONS['plan-dump-to']({ dataset: { id: savedRows[0].id, zone: 'now' } });
+    assert.equal(S.items[0].data.brainDumpZone, 'now');
+  } finally {
+    db.save = originalSave;
+    db.insertMany = originalInsertMany;
+    S.items = originalItems;
+    globalThis.document = originalDocument;
+  }
 });
 
 test('home greeting and quick actions appear above the vision board without the now/next summary', () => {
@@ -237,7 +391,7 @@ test('empty home vision board uses the toolbar as its header and leaves the canv
     assert.match(canvas, /data-board-move/);
     assert.match(canvas, /data-board-resize/);
     assert.doesNotMatch(html, /home-vb-empty-cta|class="pdrop vdrop"|Comece seu quadro de visão/);
-    for (const tool of ['home-vb-text', 'home-vb-sticker-menu', 'home-vb-color-menu', 'home-vb-background-menu', 'home-vb-layout-menu']) {
+    for (const tool of ['home-vb-text', 'home-vb-sticker-menu', 'home-vb-color-menu', 'home-vb-background-menu']) {
       assert.match(html, new RegExp(`data-action="${tool}"`));
     }
     for (const label of ['Foto', 'Afirmação', 'Adesivo', 'Bloco de cor', 'Fundo', 'Layouts']) {
@@ -415,6 +569,7 @@ test('home vision board renders an editable sticky task list safely', () => {
     assert.match(html, /data-action="home-vb-todo-add"/);
     assert.match(html, /class="home-vb-object home-vb-item home-vb-content home-vb-content-todo home-vb-style-sticky is-selected"/);
     assert.match(html, /<article class="home-vb-todo-card">/);
+    assert.match(html, /class="home-vb-todo-tape" aria-hidden="true"/);
     assert.match(html, /<h3 class="home-vb-todo-title">Rotina semanal<\/h3>/);
     assert.match(html, /class="home-vb-todo-check"[^>]*aria-pressed="true"/);
     assert.match(html, /&lt;img src=x&gt;/);
@@ -423,8 +578,13 @@ test('home vision board renders an editable sticky task list safely', () => {
     assert.match(html, /data-action="home-vb-todo-color"[^>]*data-v="#FFE58F"[^>]*aria-pressed="true"/);
     assert.match(html, /data-bind="home-vb-todo-custom-color" data-id="home-vb-todo" data-vb-todo-field aria-label="Código HEX da cor da nota"/);
     assert.match(html, /data-action="home-vb-edit-item" data-id="home-vb-todo" aria-label="Editar lista"/);
+    assert.doesNotMatch(html, /home-vb-todo-custom-color/);
     assert.match(html, /data-vb-handle="resize"/);
     assert.match(html, /data-vb-handle="rotate"/);
+
+    S.ui.homeVbSelectedId = null;
+    const unselectedHtml = VIEWS_HOME.home({}, HUBS);
+    assert.doesNotMatch(unselectedHtml, /home-vb-todo-colors|data-action="home-vb-todo-color"/);
   } finally {
     S.items = originalItems;
     S.photos = originalPhotos;
@@ -432,13 +592,28 @@ test('home vision board renders an editable sticky task list safely', () => {
   }
 });
 
+test('vision board lets task control clicks reach delegated actions', () => {
+  const boardClickGuard = moduleDocumentListeners.find(({ type, options }) => type === 'click' && options === true)?.listener;
+  assert.equal(typeof boardClickGuard, 'function');
+  let stopped = false;
+  boardClickGuard({
+    target: { closest: selector => selector === '[data-vb-todo-field]' ? {} : null },
+    stopPropagation: () => { stopped = true; },
+    preventDefault() {},
+    stopImmediatePropagation() {},
+  });
+  assert.equal(stopped, false);
+});
+
 test('home vision board task list saves creation, additions, completion, color, and removal', async () => {
   const originalItems = S.items;
   const originalPhotos = S.photos;
   const originalSelected = S.ui.homeVbSelectedId;
+  const originalDocument = globalThis.document;
   const originalSave = db.save;
   const savedRows = [];
   let nextId = 0;
+  globalThis.document = { querySelector: () => ({ open: false }) };
   S.items = [];
   S.photos = [];
   db.save = async (_kind, row) => {
@@ -459,6 +634,13 @@ test('home vision board task list saves creation, additions, completion, color, 
     });
     assert.equal(S.items[0].data.todoItems[0].text, 'Planejar a semana');
     assert.equal(S.items[0].data.todoItems[0].done, false);
+
+    await FORMS['home-vb-todo-title-form']({
+      dataset: { id: item.id },
+      elements: { title: { value: 'Rotina' }, todoColor: { value: '#A1B2C3' } },
+    });
+    assert.equal(S.items[0].title, 'Rotina');
+    assert.equal(S.items[0].data.todoColor, '#A1B2C3');
 
     await ACTIONS['home-vb-todo-toggle']({ dataset: { id: item.id, i: '0' } });
     assert.equal(S.items[0].data.todoItems[0].done, true);
@@ -481,7 +663,41 @@ test('home vision board task list saves creation, additions, completion, color, 
     S.items = originalItems;
     S.photos = originalPhotos;
     S.ui.homeVbSelectedId = originalSelected;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
   }
+});
+
+test('vision board movement snaps to matching edges and equal gaps between blocks', () => {
+  const aligned = snapVisionBoardRect(
+    { left: 102, top: 20, width: 50, height: 30 },
+    [{ left: 153, top: 20, width: 35, height: 30 }],
+    { canvasWidth: 400, canvasHeight: 200 },
+  );
+  assert.equal(aligned.rect.left, 103);
+  assert.ok(aligned.guides.some(guide => guide.type === 'align' && guide.axis === 'x' && guide.position === 153));
+
+  const evenlySpaced = snapVisionBoardRect(
+    { left: 131, top: 40, width: 36, height: 30 },
+    [
+      { left: 50, top: 40, width: 40, height: 30 },
+      { left: 210, top: 40, width: 40, height: 30 },
+    ],
+    { canvasWidth: 400, canvasHeight: 200 },
+  );
+  assert.equal(evenlySpaced.rect.left, 132);
+  assert.equal(evenlySpaced.guides.filter(guide => guide.type === 'gap' && guide.axis === 'x').length, 2);
+  assert.ok(evenlySpaced.guides.filter(guide => guide.type === 'gap' && guide.axis === 'x').every(guide => guide.value === 42));
+});
+
+test('vision board resize snaps to shared dimensions and neighboring edges', () => {
+  const result = snapVisionBoardRect(
+    { left: 20, top: 15, width: 57, height: 42 },
+    [{ left: 100, top: 15, width: 60, height: 42 }],
+    { mode: 'resize', canvasWidth: 400, canvasHeight: 200 },
+  );
+  assert.equal(result.rect.width, 60);
+  assert.ok(result.guides.some(guide => guide.type === 'size' && guide.axis === 'x'));
 });
 
 test('home vision board renders all five text styles and maps saved legacy styles', () => {
@@ -784,10 +1000,10 @@ test('home dashboard shows the larger 24-hour clock directly above the monthly m
     assert.doesNotMatch(html, /day-clock-now-marker|data-clock-now-marker|day-clock-now-tick|data-clock-now-tick/);
     assert.match(html, /data-clock-time/);
     assert.match(html, /Consulta de hoje/);
-    assert.match(html, /class="day-clock-hour" x="120" y="61">12h/);
-    assert.match(html, /class="day-clock-hour" x="179" y="123">18h/);
-    assert.match(html, /class="day-clock-hour" x="120" y="187">00h/);
-    assert.match(html, /class="day-clock-hour" x="61" y="123">06h/);
+    assert.match(html, /class="day-clock-hour" x="120" y="67">12h/);
+    assert.match(html, /class="day-clock-hour" x="173" y="123">18h/);
+    assert.match(html, /class="day-clock-hour" x="120" y="181">00h/);
+    assert.match(html, /class="day-clock-hour" x="67" y="123">06h/);
     const clockDots = [...html.matchAll(/<circle class="day-clock-dot[^"]*"[^>]*r="([^"]+)"/g)];
     assert.equal(clockDots.length, 48);
     assert.ok(clockDots.every(([, radius]) => radius === '5'));
