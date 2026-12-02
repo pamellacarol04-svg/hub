@@ -578,7 +578,6 @@ test('home vision board renders an editable sticky task list safely', () => {
     assert.match(html, /data-action="home-vb-todo-color"[^>]*data-v="#FFE58F"[^>]*aria-pressed="true"/);
     assert.match(html, /data-bind="home-vb-todo-custom-color" data-id="home-vb-todo" data-vb-todo-field aria-label="Código HEX da cor da nota"/);
     assert.match(html, /data-action="home-vb-edit-item" data-id="home-vb-todo" aria-label="Editar lista"/);
-    assert.doesNotMatch(html, /home-vb-todo-custom-color/);
     assert.match(html, /data-vb-handle="resize"/);
     assert.match(html, /data-vb-handle="rotate"/);
 
