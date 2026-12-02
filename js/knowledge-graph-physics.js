@@ -50,10 +50,12 @@ export function createKnowledgeSimulation(nodes, edges, params, previous = null)
   const links = edges.map(edge => ({
     source: indexById.get(edge.a),
     target: indexById.get(edge.b),
+    weight: Number.isFinite(Number(edge.weight)) ? Number(edge.weight) : 1,
+    key: edge.key,
   })).filter(link => link.source != null && link.target != null);
   const previousNodeIds = new Set((previous?.nodes || []).map(node => node.id));
   const sameNodes = previousNodeIds.size === graphNodes.length && graphNodes.every(node => previousNodeIds.has(node.id));
-  const linkKey = link => `${graphNodes[link.source].id}|${graphNodes[link.target].id}`;
+  const linkKey = link => link.key || `${graphNodes[link.source].id}|${graphNodes[link.target].id}`;
   const previousLinkKeys = new Set((previous?.links || []).map(link => linkKey(link)));
   const sameLinks = sameNodes && previousLinkKeys.size === links.length && links.every(link => previousLinkKeys.has(linkKey(link)));
   return {
@@ -73,7 +75,8 @@ export function stepKnowledgeSimulation(state) {
   const { nodes, links, params, alpha } = state;
   const forces = nodes.map(() => ({ x: 0, y: 0 }));
   const degrees = nodes.map(() => 0);
-  for (const { source, target } of links) {
+  for (const link of links) {
+    const { source, target } = link;
     degrees[source] += 1;
     degrees[target] += 1;
   }
@@ -110,12 +113,13 @@ export function stepKnowledgeSimulation(state) {
     }
   }
 
-  for (const { source, target } of links) {
+  for (const link of links) {
+    const { source, target } = link;
     const a = nodes[source], b = nodes[target];
     let dx = b.x - a.x, dy = b.y - a.y;
     const distance = Math.max(0.1, Math.hypot(dx, dy));
     const degreeScale = 2 / Math.max(2, degrees[source] + degrees[target]);
-    const spring = (distance - params.linkDistance) * params.linkForce * 0.018 * degreeScale;
+    const spring = (distance - params.linkDistance) * params.linkForce * 0.018 * degreeScale * link.weight;
     dx /= distance;
     dy /= distance;
     forces[source].x += dx * spring;

@@ -10,7 +10,8 @@ import { barChart, lineChart, chime, confetti } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, polaroid, seal, postmark, amt, itemsFromFiles } from './common.js';
 import * as C from '../hub.js';
-import { createKnowledgeSimulation, dragKnowledgeNode, KNOWLEDGE_PHYSICS_DEFAULTS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v1';
+import { createKnowledgeSimulation, dragKnowledgeNode, KNOWLEDGE_PHYSICS_DEFAULTS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v2';
+import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
 // =====================================================================
 // 13 · The Knowledge Vault
@@ -38,10 +39,8 @@ BINDS.kq = (t) => { S.ui.kq = t.value; clearTimeout(BINDS.kq.t); BINDS.kq.t = se
 ACTIONS['z-open'] = (b) => { const z = b.dataset.id ? byId(b.dataset.id) : items('zettel').find(x => x.title.toLowerCase() === String(b.dataset.v).toLowerCase()); if (z) { S.ui.zet = z.id; rerender(); } else openEditor('zettel', { kind: 'zettel', title: b.dataset.v, data: { tags: [] } }); };
 const linkify = (body) => esc(body || '').replace(/\[\[([^\]]{1,120})\]\]/g, (_, t) => `<button class="zlink" data-action="z-open" data-v="${t}">${t}</button>`).replace(/\n/g, '<br>');
 function tabNetwork() {
-  const g = C.tagGraph(); const N = g.nodes.length; const W = 640, H = 420, R = 160; const pos = Object.fromEntries(g.nodes.map((n, i) => [n.t, [W / 2 + Math.cos(i / Math.max(1, N) * Math.PI * 2 - Math.PI / 2) * R * (i % 2 ? .78 : 1.08), H / 2 + Math.sin(i / Math.max(1, N) * Math.PI * 2 - Math.PI / 2) * R * (i % 2 ? .62 : .9)]]));
-  const maxN = Math.max(1, ...g.nodes.map(n => n.n)); const zs = sortBy(items('zettel'), z => z.updated_at || z.created_at, -1); const open = (S.ui.zet && byId(S.ui.zet)) || zs[0];
-  return `<section class="knowledge-tag-network"><header><h2>A rede de <em>etiquetas</em></h2></header>${N ? `<svg class="net" viewBox="0 0 ${W} ${H}" role="img" aria-label="Como suas etiquetas se conectam">${g.edges.filter(e => pos[e.a] && pos[e.b]).map(e => `<line x1="${pos[e.a][0].toFixed(1)}" y1="${pos[e.a][1].toFixed(1)}" x2="${pos[e.b][0].toFixed(1)}" y2="${pos[e.b][1].toFixed(1)}" style="stroke-width:${Math.min(6, e.n * 1.3)}"/>`).join('')}
-    ${g.nodes.map(n => `<g class="node" data-action="tag" data-v="${esc(n.t)}" data-go="1" role="button" tabindex="0" aria-label="#${esc(n.t)}, ${n.n}" transform="translate(${pos[n.t][0].toFixed(1)} ${pos[n.t][1].toFixed(1)})"><circle r="${(8 + n.n / maxN * 18).toFixed(1)}"/><text y="${(8 + n.n / maxN * 18 + 14).toFixed(1)}">#${esc(n.t)}</text></g>`).join('')}</svg><p class="small muted">Círculos maiores indicam etiquetas mais usadas; linhas unem etiquetas que aparecem juntas. Toque em uma etiqueta para ver tudo associado a ela.</p>` : emptyNote('Marque seus recortes e notas e a rede será criada.')}</section>
+  const hasTags = C.tagGraph().nodes.length > 0; const zs = sortBy(items('zettel'), z => z.updated_at || z.created_at, -1); const open = (S.ui.zet && byId(S.ui.zet)) || zs[0];
+  return `<section class="knowledge-tag-network"><header><h2>A rede de <em>etiquetas</em></h2></header>${hasTags ? '' : emptyNote('Marque seus recortes e notas e a rede será criada.')}</section>
   </section>
   <div class="notes-layout"><aside class="note-list">${addBtn('zettel', 'Nota', { cls: 'sm', preset: { data: { tags: [] } } })}<ul>${zs.map(z => `<li><button class="nl ${open?.id === z.id ? 'on' : ''}" data-action="z-open" data-id="${esc(z.id)}" aria-pressed="${open?.id === z.id}"><b>${esc(z.title)}</b><small>${C.linksIn(z.body).length} links · ${C.backlinks(z).length} referências</small></button></li>`).join('')}</ul></aside>
     ${open ? `<article class="zettel card lined">${binder()}<header class="card-head"><h2>${esc(open.title)}</h2></header><p class="z-body">${linkify(open.body)}</p><p class="tags">${C.tagsOf(open).map(t => `<button class="tg" data-action="tag" data-v="${esc(t)}" data-go="1">#${esc(t)}</button>`).join('')}</p>
@@ -90,18 +89,113 @@ function saveKnowledgePhysicsSettings(params) {
   try { globalThis.localStorage?.setItem(KNOWLEDGE_PHYSICS_KEY, JSON.stringify(S.ui.kmapPhysics)); }
   catch (error) { fail(error); }
 }
+const KNOWLEDGE_CONNECTIONS_KEY = 'hub-knowledge-map-connections-v1';
+function knowledgeConnectionSettings() {
+  if (S.ui.kmapConnections && S.ui.kmapConnectionsNormalized === S.ui.kmapConnections) return S.ui.kmapConnections;
+  if (S.ui.kmapConnections) {
+    S.ui.kmapConnections = normalizeKnowledgeConnectionConfig(S.ui.kmapConnections);
+    S.ui.kmapConnectionsNormalized = S.ui.kmapConnections;
+    return S.ui.kmapConnections;
+  }
+  try {
+    const saved = globalThis.localStorage?.getItem(KNOWLEDGE_CONNECTIONS_KEY);
+    S.ui.kmapConnections = normalizeKnowledgeConnectionConfig(saved ? JSON.parse(saved) : {});
+    S.ui.kmapConnectionsNormalized = S.ui.kmapConnections;
+  } catch (error) {
+    fail(error);
+    S.ui.kmapConnections = normalizeKnowledgeConnectionConfig();
+    S.ui.kmapConnectionsNormalized = S.ui.kmapConnections;
+  }
+  return S.ui.kmapConnections;
+}
+function saveKnowledgeConnectionSettings(config) {
+  S.ui.kmapConnections = normalizeKnowledgeConnectionConfig(config);
+  S.ui.kmapConnectionsNormalized = S.ui.kmapConnections;
+  try { globalThis.localStorage?.setItem(KNOWLEDGE_CONNECTIONS_KEY, JSON.stringify(S.ui.kmapConnections)); }
+  catch (error) { fail(error); }
+}
+function paintKnowledgeEdge(group, from, to, settings) {
+  const endpoints = connectionEndpoints(from, to, Number(group.dataset.fromRadius), Number(group.dataset.toRadius), settings.format);
+  from = endpoints.from;
+  to = endpoints.to;
+  const paths = [...group.querySelectorAll('path.knowledge-edge')];
+  const weightStyle = weightedConnectionStyle(settings);
+  const doubleOffset = settings.style === 'double' ? Math.max(1.5, weightStyle.width * 1.15) : 0;
+  for (const [index, path] of paths.entries()) {
+    const offset = (index === 0 ? 1 : -1) * doubleOffset;
+    path.style.display = settings.style === 'double' ? '' : index === 0 ? '' : 'none';
+    path.setAttribute('d', connectionPath(from, to, settings, offset));
+    path.style.stroke = settings.color;
+    path.style.strokeWidth = String(settings.style === 'double' ? weightStyle.width * 0.62 : weightStyle.width);
+    path.style.opacity = String(weightStyle.opacity);
+    path.style.setProperty('--knowledge-edge-base-width', String(settings.style === 'double' ? weightStyle.width * 0.62 : weightStyle.width));
+    path.style.strokeDasharray = settings.style === 'dashed' ? `${settings.dashSpacing} ${settings.dashSpacing}`
+      : settings.style === 'dotted' ? `0 ${settings.dashSpacing}`
+        : settings.style === 'dash-dot' ? `${settings.dashSpacing} ${settings.dashSpacing / 2} 1 ${settings.dashSpacing / 2}`
+          : 'none';
+    path.style.strokeLinecap = settings.style === 'dotted' ? 'round' : 'butt';
+    path.style.setProperty('--knowledge-edge-highlight', String(settings.highlight));
+    if (index === 0 && settings.direction === 'both') path.setAttribute('marker-start', `url(#${group.dataset.markerStart})`);
+    else path.removeAttribute('marker-start');
+    if (index === 0 && settings.direction !== 'none') path.setAttribute('marker-end', `url(#${group.dataset.markerEnd})`);
+    else path.removeAttribute('marker-end');
+  }
+  const hitPath = group.querySelector('.knowledge-edge-hit');
+  if (hitPath) hitPath.setAttribute('d', connectionPath(from, to, settings));
+  for (const marker of group.querySelectorAll('marker')) {
+    marker.setAttribute('markerWidth', String(settings.arrowSize));
+    marker.setAttribute('markerHeight', String(settings.arrowSize));
+    marker.querySelector('path')?.setAttribute('fill', settings.color);
+  }
+  const relation = group.dataset.type === 'wikilink' ? 'Referência entre notas' : 'Relação por etiqueta';
+  const tooltip = `${relation} · ${group.dataset.fromTitle} ${group.dataset.type === 'wikilink' ? '→' : '↔'} ${group.dataset.toTitle} · Intensidade ${settings.weight}/5 · ${group.dataset.description}`;
+  group.setAttribute('aria-label', tooltip);
+  const title = group.querySelector('title');
+  if (title) title.textContent = tooltip;
+}
+function paintKnowledgeEdges(svg, positions = null) {
+  const statePositions = positions || new Map(
+    knowledgeSimulation?.nodes.map(node => [node.id, node])
+      || [...svg.querySelectorAll('.knowledge-node[data-id]')].map(node => [node.dataset.id, { x: Number(node.dataset.x), y: Number(node.dataset.y) }]),
+  );
+  const config = knowledgeConnectionSettings();
+  for (const group of svg.querySelectorAll('.knowledge-edge-group')) {
+    const from = statePositions.get(group.dataset.from), to = statePositions.get(group.dataset.to);
+    if (!from || !to) continue;
+    paintKnowledgeEdge(group, from, to, resolveKnowledgeConnection(config, {
+      a: group.dataset.from, b: group.dataset.to, type: group.dataset.type,
+    }));
+  }
+}
+function refreshKnowledgeConnectionSettings() {
+  const svg = document.querySelector?.('.knowledge-map-svg');
+  if (svg) paintKnowledgeEdges(svg);
+  const config = knowledgeConnectionSettings();
+  const edges = new Map(knowledgeGraph().edges.map(edge => [knowledgeConnectionKey(edge), edge]));
+  let physicsChanged = false;
+  for (const link of knowledgeSimulation?.links || []) {
+    const edge = edges.get(link.key);
+    if (!edge) continue;
+    const settings = resolveKnowledgeConnection(config, edge);
+    const weight = knowledgeConnectionForceWeight(settings);
+    if (link.weight !== weight) { link.weight = weight; physicsChanged = true; }
+  }
+  if (physicsChanged && knowledgeSimulation) {
+    knowledgeSimulation.alpha = 1;
+    if (svg) queueKnowledgeSimulationFrame(svg, knowledgeSimulation);
+  }
+}
 function renderKnowledgeSimulation(svg, state) {
   const positions = new Map(state.nodes.map(node => [node.id, node]));
   for (const element of svg.querySelectorAll('.knowledge-node[data-id]')) {
     const point = positions.get(element.dataset.id);
-    if (point) element.setAttribute('transform', `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`);
+    if (point) {
+      element.setAttribute('transform', `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`);
+      element.dataset.x = point.x;
+      element.dataset.y = point.y;
+    }
   }
-  for (const edge of svg.querySelectorAll('.knowledge-edge')) {
-    const a = positions.get(edge.dataset.from), b = positions.get(edge.dataset.to);
-    if (!a || !b) continue;
-    edge.setAttribute('x1', a.x.toFixed(1)); edge.setAttribute('y1', a.y.toFixed(1));
-    edge.setAttribute('x2', b.x.toFixed(1)); edge.setAttribute('y2', b.y.toFixed(1));
-  }
+  paintKnowledgeEdges(svg, positions);
   const runtimePositions = { ...(S.ui.kmapPhysicsPositions || {}) };
   for (const node of state.nodes) runtimePositions[node.id] = { x: node.x, y: node.y };
   S.ui.kmapPhysicsPositions = runtimePositions;
@@ -135,7 +229,16 @@ function startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree
       position: savedPosition,
     };
   });
-  const state = createKnowledgeSimulation(simulationNodes, visibleEdges, knowledgePhysicsSettings(), knowledgeSimulation);
+  const config = knowledgeConnectionSettings();
+  const simulationEdges = visibleEdges.map(edge => {
+    const settings = resolveKnowledgeConnection(config, edge);
+    return {
+      ...edge,
+      key: knowledgeConnectionKey(edge),
+      weight: knowledgeConnectionForceWeight(settings),
+    };
+  });
+  const state = createKnowledgeSimulation(simulationNodes, simulationEdges, knowledgePhysicsSettings(), knowledgeSimulation);
   if (knowledgeSimulationFrame != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(knowledgeSimulationFrame);
   knowledgeSimulationFrame = null;
   knowledgeSimulation = state;
@@ -148,13 +251,15 @@ function initializeKnowledgeSimulationFromSvg(svg) {
   const visibleIds = new Set([...svg.querySelectorAll('.knowledge-node[data-id]')].map(node => node.dataset.id));
   const nodes = graph.nodes.filter(node => visibleIds.has(node.id));
   const degrees = new Map(graph.nodes.map(node => [node.id, 0]));
-  for (const edge of graph.edges) {
+  const config = knowledgeConnectionSettings();
+  const edges = graph.edges.filter(edge => !config.byEdge[knowledgeConnectionKey(edge)]?.deleted);
+  for (const edge of edges) {
     degrees.set(edge.a, (degrees.get(edge.a) || 0) + 1);
     degrees.set(edge.b, (degrees.get(edge.b) || 0) + 1);
   }
-  const edges = graph.edges.filter(edge => visibleIds.has(edge.a) && visibleIds.has(edge.b));
+  const visibleEdges = edges.filter(edge => visibleIds.has(edge.a) && visibleIds.has(edge.b));
   const maxDegree = Math.max(1, ...degrees.values());
-  startKnowledgeSimulation(nodes, edges, degrees, maxDegree, svg);
+  startKnowledgeSimulation(nodes, visibleEdges, degrees, maxDegree, svg);
 }
 function knowledgeMapSeedPositions(nodes) {
   const count = Math.max(1, nodes.length);
@@ -182,7 +287,7 @@ function knowledgeGraph() {
   const edges = new Map();
   const addEdge = (source, target, type, label) => {
     if (!source || !target || source.id === target.id) return;
-    const [a, b] = [source.id, target.id].sort();
+    const [a, b] = type === 'wikilink' ? [source.id, target.id] : [source.id, target.id].sort();
     const key = `${a}|${b}|${type}`;
     if (!edges.has(key)) edges.set(key, { a, b, type, label });
   };
@@ -277,6 +382,93 @@ const knowledgeColor = (category, tagColors = knowledgeTagColors()) => {
   const index = { zettel: 0, swipe: 1, clip: 2 }[kind];
   return KNOWLEDGE_COLORS[index ?? knowledgeHash(category) % KNOWLEDGE_COLORS.length];
 };
+const KNOWLEDGE_CONNECTION_LABELS = {
+  format: [['straight', 'Reta'], ['smooth', 'Curva suave'], ['bezier', 'Curva Bézier'], ['orthogonal', 'Ortogonal'], ['angular', 'Angular'], ['wavy', 'Ondulada']],
+  style: [['solid', 'Contínua'], ['dashed', 'Tracejada'], ['dotted', 'Pontilhada'], ['dash-dot', 'Traço e ponto'], ['double', 'Dupla']],
+  direction: [['none', 'Sem setas'], ['forward', 'Unidirecional'], ['both', 'Bidirecional']],
+};
+function connectionDescription(edge) {
+  return edge.type === 'wikilink'
+    ? 'Uma nota faz referência à outra por um link interno.'
+    : edge.label.startsWith('Etiqueta #')
+      ? `Os nós compartilham ${edge.label.replace('Etiqueta ', 'a etiqueta ')}.`
+      : edge.label;
+}
+function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRadius, toRadius) {
+  const key = knowledgeConnectionKey(edge);
+  const settings = resolveKnowledgeConnection(config, edge);
+  const style = weightedConnectionStyle(settings);
+  const markerId = `knowledge-arrow-${knowledgeHash(key)}`;
+  const fromTitle = nodesById.get(edge.a)?.title || edge.a;
+  const toTitle = nodesById.get(edge.b)?.title || edge.b;
+  const relation = edge.type === 'wikilink' ? 'Referência entre notas' : 'Relação por etiqueta';
+  const description = connectionDescription(edge);
+  const title = `${relation} · ${fromTitle} ${edge.type === 'wikilink' ? '→' : '↔'} ${toTitle} · Intensidade ${settings.weight}/5 · ${description}`;
+  const endpoints = connectionEndpoints(from, to, fromRadius, toRadius, settings.format);
+  from = endpoints.from;
+  to = endpoints.to;
+  const marker = `<defs><marker id="${markerId}-start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${settings.arrowSize}" markerHeight="${settings.arrowSize}" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${esc(settings.color)}"/></marker><marker id="${markerId}-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${settings.arrowSize}" markerHeight="${settings.arrowSize}" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${esc(settings.color)}"/></marker></defs>`;
+  const doubleOffset = settings.style === 'double' ? Math.max(1.5, style.width * 1.15) : 0;
+  const paths = [doubleOffset, -doubleOffset].map((offset, index) => {
+    const visible = index === 0 || settings.style === 'double';
+    const d = connectionPath(from, to, settings, offset);
+    const width = settings.style === 'double' ? style.width * 0.62 : style.width;
+    const dashArray = settings.style === 'dashed' ? `${settings.dashSpacing} ${settings.dashSpacing}`
+      : settings.style === 'dotted' ? `0 ${settings.dashSpacing}`
+        : settings.style === 'dash-dot' ? `${settings.dashSpacing} ${settings.dashSpacing / 2} 1 ${settings.dashSpacing / 2}`
+          : 'none';
+    const inline = `stroke:${settings.color};stroke-width:${width};opacity:${style.opacity};--knowledge-edge-base-width:${width};--knowledge-edge-highlight:${settings.highlight};stroke-dasharray:${dashArray};stroke-linecap:${settings.style === 'dotted' ? 'round' : 'butt'}${visible ? '' : ';display:none'}`;
+    return `<path class="knowledge-edge ${esc(edge.type)}" data-offset="${index ? -1 : 1}" d="${d}" style="${inline}"${!index && settings.direction === 'both' ? ` marker-start="url(#${markerId}-start)"` : ''}${!index && settings.direction !== 'none' ? ` marker-end="url(#${markerId}-end)"` : ''}/>`;
+  }).join('');
+  const hitPath = `<path class="knowledge-edge-hit" d="${connectionPath(from, to, settings)}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>`;
+  return `<g class="knowledge-edge-group${selectedKey === key ? ' is-selected' : ''}" data-action="knowledge-map-edge" data-edge-key="${esc(key)}" data-from="${esc(edge.a)}" data-to="${esc(edge.b)}" data-from-radius="${fromRadius}" data-to-radius="${toRadius}" data-from-title="${esc(fromTitle)}" data-to-title="${esc(toTitle)}" data-description="${esc(description)}" data-type="${esc(edge.type)}" data-marker-start="${markerId}-start" data-marker-end="${markerId}-end" role="button" tabindex="0" aria-label="${esc(title)}">${marker}${paths}${hitPath}<title>${esc(title)}</title><desc>${esc(description)}</desc></g>`;
+}
+function connectionSettingsPanel(allEdges, allNodes) {
+  const config = knowledgeConnectionSettings();
+  const edgeByKey = new Map(allEdges.map(edge => [knowledgeConnectionKey(edge), edge]));
+  const edgeKeys = [...edgeByKey.keys()];
+  const storedScope = S.ui.kmapConnectionScope;
+  const scope = ['global', 'type', 'edge'].includes(storedScope) ? storedScope : 'global';
+  const type = ['tag', 'wikilink'].includes(S.ui.kmapConnectionType) ? S.ui.kmapConnectionType : 'tag';
+  let edgeKey = S.ui.kmapConnectionEdge || S.ui.kmapSelectedEdge || edgeKeys[0] || '';
+  if (!edgeByKey.has(edgeKey)) edgeKey = edgeKeys[0] || '';
+  const edge = edgeByKey.get(edgeKey);
+  const settings = scope === 'edge' && edge ? resolveKnowledgeConnection(config, edge)
+    : scope === 'type' ? { ...config.global, ...(config.byType[type] || {}) }
+      : config.global;
+  const nodeById = new Map(allNodes.map(node => [node.id, node]));
+  const range = (field, label, min, max, step, digits = 0, suffix = '') => {
+    const progress = Math.max(0, Math.min(100, (Number(settings[field]) - min) / (max - min) * 100));
+    return `<label class="knowledge-map-connection-control"><span>${label}</span><output data-connection-value="${field}">${Number(settings[field]).toFixed(digits)}${suffix}</output><input type="range" min="${min}" max="${max}" step="${step}" value="${settings[field]}" style="--range-progress:${progress}%" data-bind="knowledge-map-connection-setting" data-connection-field="${field}" aria-label="${label}"></label>`;
+  };
+  const select = (field, label, choices) =>
+    `<label class="knowledge-map-connection-control"><span>${label}</span><select data-bind="knowledge-map-connection-setting" data-connection-field="${field}" aria-label="${label}">${choices.map(([value, name]) => `<option value="${value}"${settings[field] === value ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`;
+  const selectedEndpoints = edge ? `${nodeById.get(edge.a)?.title || edge.a} → ${nodeById.get(edge.b)?.title || edge.b}` : '';
+  return `<section class="knowledge-map-panel knowledge-map-connections-settings"><h3>Conexões</h3>
+    <label class="knowledge-map-connection-control"><span>Aplicar configurações</span><select data-bind="knowledge-map-connection-target" data-target="scope" aria-label="Escopo das configurações de conexão"><option value="global"${scope === 'global' ? ' selected' : ''}>Global</option><option value="type"${scope === 'type' ? ' selected' : ''}>Por tipo de relação</option><option value="edge"${scope === 'edge' ? ' selected' : ''}>Conexão individual</option></select></label>
+    ${scope === 'type' ? `<label class="knowledge-map-connection-control"><span>Tipo de relação</span><select data-bind="knowledge-map-connection-target" data-target="type" aria-label="Tipo de relação"><option value="tag"${type === 'tag' ? ' selected' : ''}>Etiqueta</option><option value="wikilink"${type === 'wikilink' ? ' selected' : ''}>Referência entre notas</option></select></label>` : ''}
+    ${scope === 'edge' ? `<label class="knowledge-map-connection-control"><span>Conexão</span><select data-bind="knowledge-map-connection-target" data-target="edge" aria-label="Conexão individual">${edgeKeys.map(key => {
+      const current = edgeByKey.get(key);
+      const label = `${current.label} · ${nodeById.get(current.a)?.title || current.a} → ${nodeById.get(current.b)?.title || current.b}`;
+      return `<option value="${esc(key)}"${key === edgeKey ? ' selected' : ''}>${esc(label.slice(0, 100))}</option>`;
+    }).join('')}</select><small>${esc(selectedEndpoints)}</small></label>` : ''}
+    ${select('format', 'Formato da linha', KNOWLEDGE_CONNECTION_LABELS.format)}
+    ${select('style', 'Estilo da linha', KNOWLEDGE_CONNECTION_LABELS.style)}
+    ${select('direction', 'Direcionamento', KNOWLEDGE_CONNECTION_LABELS.direction)}
+    ${range('width', 'Espessura', 0.5, 5, 0.1, 1, ' px')}
+    ${range('opacity', 'Opacidade', 10, 100, 1, 0, '%')}
+    <label class="knowledge-map-connection-control"><span>Cor HEX</span><input type="color" value="${esc(settings.color)}" data-bind="knowledge-map-connection-setting" data-connection-field="color" aria-label="Cor HEX das conexões"></label>
+    ${range('curvature', 'Intensidade da curvatura', 0, 1, 0.05, 2)}
+    ${range('arrowSize', 'Tamanho das setas', 4, 20, 1, 0, ' px')}
+    ${range('dashSpacing', 'Espaçamento dos tracejados', 2, 20, 1, 0, ' px')}
+    ${range('highlight', 'Intensidade do destaque', 1, 4, 0.1, 1)}
+    ${range('weight', 'Peso da conexão', 1, 5, 1, 0, '/5')}
+    <label class="knowledge-map-connection-check"><input type="checkbox" data-bind="knowledge-map-connection-setting" data-connection-field="autoWeight"${settings.autoWeight ? ' checked' : ''}> Espessura e opacidade pelo peso</label>
+    <label class="knowledge-map-connection-check"><input type="checkbox" data-bind="knowledge-map-connection-setting" data-connection-field="weightLinked"${settings.weightLinked ? ' checked' : ''}> Vincular peso à força física</label>
+    ${scope === 'edge' && edge ? `<button type="button" class="knowledge-map-connection-delete" data-action="knowledge-map-connection-delete" data-edge-key="${esc(edgeKey)}" data-deleted="${config.byEdge[edgeKey]?.deleted === true}">${config.byEdge[edgeKey]?.deleted === true ? 'Restaurar conexão no mapa' : 'Excluir conexão do mapa'}</button>` : ''}
+    <button type="button" class="knowledge-map-physics-reset" data-action="knowledge-map-connections-reset">Restaurar padrão</button>
+  </section>`;
+}
 function tabKnowledgeMap() {
   const graph = knowledgeGraph(), allNodes = graph.nodes, allEdges = graph.edges;
   const selectedId = S.ui.kmapSelected, selected = allNodes.find(node => node.id === selectedId);
@@ -284,9 +476,11 @@ function tabKnowledgeMap() {
   const query = String(S.ui.kmapSearch || '').trim().toLowerCase();
   const category = S.ui.kmapCategory || '';
   const filters = S.ui.kmapFilters || {};
+  const connectionConfig = knowledgeConnectionSettings();
   const degrees = new Map(allNodes.map(node => [node.id, 0]));
-  for (const edge of allEdges) { degrees.set(edge.a, (degrees.get(edge.a) || 0) + 1); degrees.set(edge.b, (degrees.get(edge.b) || 0) + 1); }
-  const relatedIds = new Set(selected ? [selected.id, ...allEdges.filter(edge => edge.a === selected.id || edge.b === selected.id).map(edge => edge.a === selected.id ? edge.b : edge.a)] : []);
+  const activeEdges = allEdges.filter(edge => !connectionConfig.byEdge[knowledgeConnectionKey(edge)]?.deleted);
+  for (const edge of activeEdges) { degrees.set(edge.a, (degrees.get(edge.a) || 0) + 1); degrees.set(edge.b, (degrees.get(edge.b) || 0) + 1); }
+  const relatedIds = new Set(selected ? [selected.id, ...activeEdges.filter(edge => edge.a === selected.id || edge.b === selected.id).map(edge => edge.a === selected.id ? edge.b : edge.a)] : []);
   const groupMatches = node => !category || (category.startsWith('tag:')
     ? node.tags.includes(category.slice(4))
     : node.category === category);
@@ -296,7 +490,7 @@ function tabKnowledgeMap() {
     && (!filters.isolated || degrees.get(node.id) === 0)
     && (mode !== 'local' || (selected && relatedIds.has(node.id))));
   const visibleIds = new Set(visibleNodes.map(node => node.id));
-  const visibleEdges = allEdges.filter(edge => visibleIds.has(edge.a) && visibleIds.has(edge.b));
+  const visibleEdges = activeEdges.filter(edge => visibleIds.has(edge.a) && visibleIds.has(edge.b));
   const positions = knowledgeMapSeedPositions(visibleNodes);
   const physics = knowledgePhysicsSettings();
   const tagColors = knowledgeTagColors();
@@ -311,7 +505,7 @@ function tabKnowledgeMap() {
     groups.push({ key, label, count: allNodes.filter(node => !node.isTag && node.category === key && !node.tags.length).length });
   }
   const connectionMap = new Map();
-  if (selected) for (const edge of allEdges.filter(edge => edge.a === selected.id || edge.b === selected.id)) {
+  if (selected) for (const edge of activeEdges.filter(edge => edge.a === selected.id || edge.b === selected.id)) {
     const node = allNodes.find(item => item.id === (edge.a === selected.id ? edge.b : edge.a));
     if (!node) continue;
     if (!connectionMap.has(node.id)) connectionMap.set(node.id, { node, labels: [] });
@@ -329,16 +523,20 @@ function tabKnowledgeMap() {
     ].map(([key, title, ariaLabel, min, max, step, digits]) => `<label class="knowledge-map-physics-control" for="kmap-${key}"><span>${title}</span><output data-kmap-value="${key}">${physics[key].toFixed(digits)}</output><input id="kmap-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${physics[key]}" data-bind="knowledge-map-physics" data-kmap-parameter="${key}" aria-label="${ariaLabel}"></label>`).join('')}
     <button type="button" class="knowledge-map-physics-reset" data-action="knowledge-map-physics-reset">Restaurar padrão</button>
   </section>`;
+  const connectionsPanel = connectionSettingsPanel(allEdges, allNodes);
   const zoom = Math.max(.55, Math.min(1.8, Number(S.ui.kmapZoom) || 1));
+  const selectedEdgeKey = S.ui.kmapSelectedEdge || '';
+  const nodesById = new Map(allNodes.map(node => [node.id, node]));
+  const radiusOfNode = id => 8 + Math.sqrt(degrees.get(id) || 0) / Math.sqrt(maxDegree) * 13;
   const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 1000 620" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"><g class="knowledge-map-content" transform="translate(500 310) scale(${zoom}) translate(-500 -310)">
     ${visibleEdges.map(edge => {
       const a = positions[edge.a], b = positions[edge.b];
-      return `<line class="knowledge-edge ${edge.type}" data-from="${esc(edge.a)}" data-to="${esc(edge.b)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"><title>${esc(edge.label)}</title></line>`;
+      return connectionMarkup(edge, a, b, nodesById, connectionConfig, selectedEdgeKey, radiusOfNode(edge.a), radiusOfNode(edge.b));
     }).join('')}
     ${visibleNodes.map(node => {
       const point = positions[node.id], active = selectedId === node.id, highlighted = !selected || relatedIds.has(node.id);
-      const radius = 8 + Math.sqrt(degrees.get(node.id) || 0) / Math.sqrt(maxDegree) * 13;
-      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}" data-action="knowledge-map-select" data-id="${esc(node.id)}" ${node.isTag ? 'data-is-tag="true"' : ''} role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta conectada às notas e conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
+      const radius = radiusOfNode(node.id);
+      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta conectada às notas e conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
     }).join('')}</g></svg>` : mode === 'local' && allNodes.length ? `<div class="knowledge-map-empty">${emptyNote('Selecione um nó no modo global para explorar suas conexões diretas.')}</div>` : `<div class="knowledge-map-empty">${emptyNote('Adicione notas ou recortes à sua biblioteca para começar a formar o mapa.')}${addBtn('zettel', 'Criar primeira nota', { cls: 'sm', icon: 'plus', preset: { data: { tags: [] } } })}</div>`;
   if (visibleNodes.length && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree));
@@ -359,6 +557,7 @@ function tabKnowledgeMap() {
           <button type="button" class="knowledge-map-filter ${filters.favorites ? 'is-active' : ''}" data-action="knowledge-map-toggle-filter" data-v="favorites" aria-pressed="${Boolean(filters.favorites)}"><i></i>Favoritos</button>
           <button type="button" class="knowledge-map-filter ${filters.isolated ? 'is-active' : ''}" data-action="knowledge-map-toggle-filter" data-v="isolated" aria-pressed="${Boolean(filters.isolated)}"><i></i>Isolados</button>
         </section>
+        ${physicsPanel}
       </aside>
       <section class="knowledge-map-canvas" aria-label="Mapa interativo">
         <div class="knowledge-map-viewport"><div class="knowledge-map-graph">${svg}</div></div>
@@ -374,12 +573,18 @@ function tabKnowledgeMap() {
           ${!selected.isTag ? `<footer class="knowledge-map-detail-actions"><button type="button" class="btn sm solid" data-action="edit" data-id="${esc(selected.id)}">Abrir nota</button></footer>` : ''}
           ` : `<p class="knowledge-map-no-selection">Selecione um nó para ver suas conexões.</p>`}
         </section>
-        ${physicsPanel}
+        ${connectionsPanel}
       </aside>
     </div>
   </section>`;
 }
 ACTIONS['knowledge-map-select'] = button => { S.ui.kmapSelected = button.dataset.id; rerender(); };
+ACTIONS['knowledge-map-edge'] = button => {
+  S.ui.kmapSelectedEdge = button.dataset.edgeKey;
+  S.ui.kmapConnectionEdge = button.dataset.edgeKey;
+  S.ui.kmapConnectionScope = 'edge';
+  rerender();
+};
 ACTIONS['knowledge-map-clear'] = () => { S.ui.kmapSelected = null; rerender(); };
 ACTIONS['knowledge-map-mode'] = button => { S.ui.kmapMode = button.dataset.v === 'local' ? 'local' : 'global'; rerender(); };
 ACTIONS['knowledge-map-category'] = button => {
@@ -431,6 +636,22 @@ ACTIONS['knowledge-map-physics-reset'] = () => {
     if (svg) queueKnowledgeSimulationFrame(svg, knowledgeSimulation);
   }
 };
+ACTIONS['knowledge-map-connections-reset'] = () => {
+  saveKnowledgeConnectionSettings(normalizeKnowledgeConnectionConfig());
+  S.ui.kmapSelectedEdge = null;
+  refreshKnowledgeConnectionSettings();
+  rerender();
+};
+ACTIONS['knowledge-map-connection-delete'] = button => {
+  const key = button.dataset.edgeKey;
+  if (!key) return;
+  const deleted = button.dataset.deleted !== 'true';
+  const config = updateKnowledgeConnectionConfig(knowledgeConnectionSettings(), 'edge', key, 'deleted', deleted);
+  saveKnowledgeConnectionSettings(config);
+  S.ui.kmapSelectedEdge = null;
+  toast(deleted ? 'Conexão removida do mapa. Os dados originais foram preservados.' : 'Conexão restaurada no mapa.');
+  rerender();
+};
 ACTIONS['knowledge-map-zoom'] = button => { S.ui.kmapZoom = Math.max(.55, Math.min(1.8, (Number(S.ui.kmapZoom) || 1) + Number(button.dataset.v) * .15)); rerender(); };
 ACTIONS['knowledge-map-fit'] = () => { S.ui.kmapZoom = 1; rerender(); };
 ACTIONS['knowledge-map-fullscreen'] = async () => {
@@ -478,6 +699,50 @@ BINDS['knowledge-map-tag-color'] = (input, type) => {
   if (!key || !/^#[\da-f]{6}$/i.test(color)) return;
   saveKnowledgeColor(key, color);
   rerender();
+};
+BINDS['knowledge-map-connection-target'] = (input, type) => {
+  if (type !== 'change') return;
+  const target = input.dataset.target;
+  if (target === 'scope' && ['global', 'type', 'edge'].includes(input.value)) S.ui.kmapConnectionScope = input.value;
+  else if (target === 'type' && ['tag', 'wikilink'].includes(input.value)) S.ui.kmapConnectionType = input.value;
+  else if (target === 'edge') {
+    const edgeKeys = knowledgeGraph().edges.map(knowledgeConnectionKey);
+    if (edgeKeys.includes(input.value)) {
+      S.ui.kmapConnectionEdge = input.value;
+      S.ui.kmapSelectedEdge = input.value;
+    }
+  }
+  rerender();
+};
+BINDS['knowledge-map-connection-setting'] = (input, type) => {
+  const field = input.dataset.connectionField;
+  if (!field || (input.type !== 'range' && input.type !== 'color' && type !== 'change')) return;
+  const scope = S.ui.kmapConnectionScope || 'global';
+  const config = knowledgeConnectionSettings();
+  const edgeKey = S.ui.kmapConnectionEdge || S.ui.kmapSelectedEdge || '';
+  const target = scope === 'type' ? (S.ui.kmapConnectionType || 'tag') : scope === 'edge' ? edgeKey : '';
+  if (scope === 'edge' && !target) return;
+  const value = input.type === 'checkbox' ? input.checked
+    : input.type === 'color' ? input.value
+      : ['format', 'style', 'direction'].includes(field) ? input.value
+        : Number(input.value);
+  if (input.type === 'range' && input.style?.setProperty) {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    if (Number.isFinite(min) && Number.isFinite(max) && max > min) {
+      const progress = Math.max(0, Math.min(100, (Number(value) - min) / (max - min) * 100));
+      input.style.setProperty('--range-progress', `${progress}%`);
+    }
+  }
+  saveKnowledgeConnectionSettings(updateKnowledgeConnectionConfig(config, scope, target, field, value));
+  const output = document.querySelector(`[data-connection-value="${field}"]`);
+  if (output) {
+    const suffix = field === 'width' || field === 'arrowSize' || field === 'dashSpacing' ? ' px'
+      : field === 'opacity' ? '%' : field === 'weight' ? '/5' : '';
+    const digits = field === 'curvature' ? 2 : ['width', 'highlight'].includes(field) ? 1 : 0;
+    output.value = output.textContent = `${Number(value).toFixed(digits)}${suffix}`;
+  }
+  refreshKnowledgeConnectionSettings();
 };
 PICK_HOOKS.swipe = async (files) => { await itemsFromFiles(files, 'swipe', { data: { tags: [] } }); toast('Adicionado aos arquivos inspiradores.'); };
 GROUPS.swipe = () => items('swipe').flatMap(x => photosOf(x.id));

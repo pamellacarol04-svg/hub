@@ -5,6 +5,7 @@ globalThis.location = { hash: '#/knowledge?tab=map', pathname: '/', search: '?de
 const { ACTIONS, BINDS, S, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { createKnowledgeSimulation, dragKnowledgeNode, KNOWLEDGE_PHYSICS_DEFAULTS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } = await import('../js/knowledge-graph-physics.js');
+const { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, KNOWLEDGE_CONNECTION_DEFAULTS, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } = await import('../js/knowledge-graph-connections.js');
 const originalDocument = globalThis.document;
 const documentListeners = [];
 globalThis.document = { addEventListener: (type, listener) => documentListeners.push({ type, listener }) };
@@ -33,8 +34,15 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
     assert.match(html, /aria-label="Grafo com 5 nós e 8 conexões"/);
     assert.match(html, /class="knowledge-edge wikilink"/);
     assert.match(html, /class="knowledge-edge tag"/);
-    assert.match(html, /data-id="knowledge-tag:biologia" data-is-tag="true"/);
+    assert.match(html, /data-id="knowledge-tag:biologia" data-x="[^"]+" data-y="[^"]+" data-is-tag="true"/);
     assert.match(html, /Etiqueta #biologia/);
+    assert.match(html, /class="knowledge-map-panel knowledge-map-connections-settings"><h3>Conexões<\/h3>/);
+    assert.match(html, /Formato da linha/);
+    assert.match(html, /Curva Bézier/);
+    assert.match(html, /Traço e ponto/);
+    assert.match(html, /Vincular peso à força física/);
+    assert.match(html, /data-action="knowledge-map-edge"/);
+    assert.match(html, /Intensidade 1\/5/);
     assert.match(html, /data-id="zettel-cell"/);
     assert.match(html, /Artigo de estudo/);
     assert.match(html, /Nó selecionado/);
@@ -53,16 +61,16 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
 
     S.items = [...notes, { id: 'zettel-new', kind: 'zettel', title: 'Neuroplasticidade', body: 'Uma nota recente.', data: { tags: ['neuroplasticidade'] } }];
     const updated = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    assert.match(updated, /data-id="knowledge-tag:neuroplasticidade" data-is-tag="true"/);
+    assert.match(updated, /data-id="knowledge-tag:neuroplasticidade" data-x="[^"]+" data-y="[^"]+" data-is-tag="true"/);
     assert.match(updated, /data-from="knowledge-tag:neuroplasticidade" data-to="zettel-new"/);
-    assert.match(updated, /<title>Etiqueta #neuroplasticidade<\/title>/);
+    assert.match(updated, /Relação por etiqueta · #neuroplasticidade ↔ Neuroplasticidade · Intensidade 1\/5/);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
   }
 });
 
-test('knowledge network keeps its graph without the outer card wrapper', () => {
+test('knowledge network omits the tag graph and its explanatory text', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
   S.items = notes;
@@ -71,8 +79,35 @@ test('knowledge network keeps its graph without the outer card wrapper', () => {
     const html = VIEWS_VAULT.knowledge({ tab: 'network', params: new URLSearchParams() });
     assert.match(html, /class="knowledge-tag-network"/);
     assert.match(html, /A rede de <em>etiquetas<\/em>/);
-    assert.match(html, /<svg class="net"/);
+    assert.doesNotMatch(html, /<svg class="net"/);
+    assert.doesNotMatch(html, /Círculos maiores indicam etiquetas mais usadas/);
     assert.doesNotMatch(html, /<section class="card[^"]*">[\s\S]*class="net"/);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+  }
+});
+
+test('knowledge map preserves wikilink direction and can hide a connection without changing notes', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  S.items = [
+    { id: 'zettel-z', kind: 'zettel', title: 'Zed', body: '[[Alpha]]', data: { tags: [] } },
+    { id: 'zettel-a', kind: 'zettel', title: 'Alpha', body: '', data: { tags: [] } },
+  ];
+  S.ui = { kmapConnections: { global: { direction: 'forward' } } };
+  try {
+    let html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /data-from="zettel-z" data-to="zettel-a" data-from-radius="21" data-to-radius="21" data-from-title="Zed" data-to-title="Alpha"/);
+    assert.match(html, /Zed → Alpha/);
+    assert.match(html, /marker-end="url\(#knowledge-arrow-/);
+    assert.doesNotMatch(html, /marker-start="url\(#knowledge-arrow-/);
+
+    S.ui.kmapConnections = { byEdge: { 'zettel-z|zettel-a|wikilink': { deleted: true } } };
+    html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /Grafo com 2 nós e 0 conexões/);
+    assert.doesNotMatch(html, /data-edge-key="zettel-z\|zettel-a\|wikilink"/);
+    assert.equal(S.items.length, 2);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
@@ -95,25 +130,26 @@ test('knowledge map keeps its SVG viewport fixed and applies zoom only to graph 
   }
 });
 
-test('knowledge physics controls are moved into the right-side details panel', () => {
+test('knowledge physics controls are placed in the left-side sidebar', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
   S.items = notes;
   S.ui = {};
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    const sidebarEnd = html.indexOf('</aside>');
+    const sidebarStart = html.indexOf('<aside class="knowledge-map-sidebar"');
+    const sidebarEnd = html.indexOf('</aside>', sidebarStart);
     const detailsStart = html.indexOf('<aside class="knowledge-map-details"');
     const physicsStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-physics">');
+    assert.ok(physicsStart > sidebarStart && physicsStart < sidebarEnd);
     assert.ok(sidebarEnd < detailsStart);
-    assert.ok(physicsStart > detailsStart);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
   }
 });
 
-test('knowledge details are split into selection and physics blocks', () => {
+test('knowledge details retain selection and connection blocks after physics moves left', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
   S.items = notes;
@@ -122,9 +158,7 @@ test('knowledge details are split into selection and physics blocks', () => {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
     const detailsStart = html.indexOf('<aside class="knowledge-map-details"');
     const selectionStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-selection">');
-    const physicsStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-physics">');
     assert.ok(selectionStart > detailsStart);
-    assert.ok(physicsStart > selectionStart);
     assert.equal((html.slice(detailsStart, html.indexOf('</aside>', detailsStart)).match(/class="knowledge-map-panel/g) || []).length, 2);
   } finally {
     S.items = originalItems;
@@ -176,6 +210,90 @@ test('knowledge physics clamps independent settings and springs linked nodes tow
   releaseKnowledgeNode(state, 'a');
   assert.equal(state.nodes[0].fixed, true);
   assert.equal(state.nodes[0].manuallyFixed, true);
+
+  const normalWeight = createKnowledgeSimulation([
+    { id: 'a', radius: 2, position: { x: 350, y: 310 } },
+    { id: 'b', radius: 2, position: { x: 650, y: 310 } },
+  ], [{ a: 'a', b: 'b', weight: 1 }], { ...KNOWLEDGE_PHYSICS_DEFAULTS, centerForce: 0, repelForce: 0 });
+  const strongerWeight = createKnowledgeSimulation([
+    { id: 'a', radius: 2, position: { x: 350, y: 310 } },
+    { id: 'b', radius: 2, position: { x: 650, y: 310 } },
+  ], [{ a: 'a', b: 'b', weight: 2 }], { ...KNOWLEDGE_PHYSICS_DEFAULTS, centerForce: 0, repelForce: 0 });
+  stepKnowledgeSimulation(normalWeight);
+  stepKnowledgeSimulation(strongerWeight);
+  assert.ok(Math.abs(strongerWeight.nodes[1].x - strongerWeight.nodes[0].x) < Math.abs(normalWeight.nodes[1].x - normalWeight.nodes[0].x));
+});
+
+test('knowledge connection settings validate values and resolve edge over type over global', () => {
+  const edge = { a: 'a', b: 'b', type: 'tag' };
+  const key = 'a|b|tag';
+  const config = normalizeKnowledgeConnectionConfig({
+    global: { width: 1, color: '#123456' },
+    byType: { tag: { width: 2, format: 'bezier' } },
+    byEdge: { [key]: { width: 4, color: 'red' } },
+  });
+  assert.equal(resolveKnowledgeConnection(config, edge).width, 4);
+  assert.equal(resolveKnowledgeConnection(config, edge).format, 'bezier');
+  assert.equal(resolveKnowledgeConnection(config, edge).color, '#123456');
+  assert.equal(normalizeKnowledgeConnectionConfig({ global: { width: 99, opacity: -1 } }).global.width, 5);
+  assert.equal(normalizeKnowledgeConnectionConfig({ global: { width: 99, opacity: -1 } }).global.opacity, 10);
+  assert.equal(normalizeKnowledgeConnectionConfig().global.format, KNOWLEDGE_CONNECTION_DEFAULTS.format);
+
+  const from = { x: 10, y: 20 }, to = { x: 80, y: 65 };
+  const endpoints = connectionEndpoints(from, to, 5, 10);
+  assert.ok(Math.hypot(endpoints.from.x - from.x, endpoints.from.y - from.y) >= 5);
+  assert.ok(Math.hypot(to.x - endpoints.to.x, to.y - endpoints.to.y) >= 10);
+  const paths = ['straight', 'smooth', 'bezier', 'orthogonal', 'angular', 'wavy']
+    .map(format => connectionPath(from, to, { ...KNOWLEDGE_CONNECTION_DEFAULTS, format }));
+  assert.ok(paths.every(path => path.startsWith('M10 20') && /80 65$/.test(path)));
+  assert.equal(new Set(paths).size, paths.length);
+  const thin = weightedConnectionStyle({ ...KNOWLEDGE_CONNECTION_DEFAULTS, autoWeight: true, weight: 1 });
+  const thick = weightedConnectionStyle({ ...KNOWLEDGE_CONNECTION_DEFAULTS, autoWeight: true, weight: 5 });
+  assert.ok(thick.width > thin.width);
+  assert.ok(thick.opacity > thin.opacity);
+  assert.equal(knowledgeConnectionForceWeight({ weight: 5, weightLinked: false }), 1);
+  assert.equal(knowledgeConnectionForceWeight({ weight: 5, weightLinked: true }), 5 / 3);
+  const deleted = updateKnowledgeConnectionConfig(config, 'edge', key, 'deleted', true);
+  assert.equal(deleted.byEdge[key].deleted, true);
+});
+
+test('connection setting edits persist immediately without rerendering and respect scope overrides', () => {
+  const originalUi = S.ui;
+  const originalDocument = globalThis.document;
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalRerender = hooks.rerender;
+  const saved = new Map();
+  globalThis.document = { querySelector: () => null };
+  globalThis.localStorage = { getItem: key => saved.get(key) || null, setItem: (key, value) => saved.set(key, value) };
+  S.ui = { kmapConnectionScope: 'global' };
+  let rerenderCount = 0;
+  hooks.rerender = () => { rerenderCount += 1; };
+  try {
+    BINDS['knowledge-map-connection-setting']({ type: 'range', dataset: { connectionField: 'width' }, value: '4.5' }, 'input');
+    let config = JSON.parse(saved.get('hub-knowledge-map-connections-v1'));
+    assert.equal(config.global.width, 4.5);
+    assert.equal(rerenderCount, 0);
+
+    S.ui.kmapConnectionScope = 'type';
+    S.ui.kmapConnectionType = 'tag';
+    BINDS['knowledge-map-connection-setting']({ type: 'range', dataset: { connectionField: 'width' }, value: '3' }, 'input');
+    config = JSON.parse(saved.get('hub-knowledge-map-connections-v1'));
+    assert.equal(resolveKnowledgeConnection(config, { a: 'a', b: 'b', type: 'tag' }).width, 3);
+    assert.equal(resolveKnowledgeConnection(config, { a: 'a', b: 'b', type: 'wikilink' }).width, 4.5);
+
+    S.ui.kmapConnectionScope = 'edge';
+    S.ui.kmapConnectionEdge = 'a|b|tag';
+    BINDS['knowledge-map-connection-setting']({ type: 'range', dataset: { connectionField: 'width' }, value: '4' }, 'input');
+    config = JSON.parse(saved.get('hub-knowledge-map-connections-v1'));
+    assert.equal(resolveKnowledgeConnection(config, { a: 'a', b: 'b', type: 'tag' }).width, 4);
+  } finally {
+    S.ui = originalUi;
+    hooks.rerender = originalRerender;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+  }
 });
 
 test('knowledge map physics controls update and persist the selected setting', () => {
@@ -282,11 +400,19 @@ test('dragging a knowledge node saves its graph position to that record', async 
     setAttribute(name, value) { this[name] = value; },
   };
   const relatedNode = { dataset: { id: 'zettel-bio' }, setAttribute(name, value) { this[name] = value; } };
-  const edge = { dataset: { from: 'zettel-cell', to: 'zettel-bio' }, setAttribute(name, value) { this[name] = value; } };
+  const edgePath = { style: { setProperty() {} }, setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; } };
+  const edgePathSecondary = { style: { setProperty() {} }, setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; } };
+  const edgeHitPath = { setAttribute(name, value) { this[name] = value; } };
+  const edge = {
+    dataset: { from: 'zettel-cell', to: 'zettel-bio', fromRadius: '8', toRadius: '8', type: 'tag', markerStart: 'start', markerEnd: 'end' },
+    querySelectorAll: selector => selector === 'path.knowledge-edge' ? [edgePath, edgePathSecondary] : [],
+    querySelector: () => edgeHitPath,
+    setAttribute(name, value) { this[name] = value; },
+  };
   const svg = {
     createSVGPoint: () => ({ x: 0, y: 0, matrixTransform() { return { x: this.x, y: this.y }; } }),
     getScreenCTM: () => ({ inverse() { return this; } }),
-    querySelectorAll: selector => selector === '.knowledge-node[data-id]' ? [node, relatedNode] : [edge],
+    querySelectorAll: selector => selector === '.knowledge-node[data-id]' ? [node, relatedNode] : selector === '.knowledge-edge-group' ? [edge] : [],
   };
   node.ownerSVGElement = svg;
   const handlers = Object.fromEntries(documentListeners.filter(({ type }) => ['pointerdown', 'pointermove', 'pointerup'].includes(type)).map(({ type, listener }) => [type, listener]));
@@ -308,8 +434,7 @@ test('dragging a knowledge node saves its graph position to that record', async 
 
     assert.deepEqual(S.items.find(item => item.id === 'zettel-cell').data.knowledgeMapPosition, { x: 260, y: 320 });
     assert.equal(nodeClasses.has('is-dragging'), false);
-    assert.equal(edge.x1, '260.0');
-    assert.equal(edge.y1, '320.0');
+    assert.match(edgePath.d, /^M-?\d+(?:\.\d+)? -?\d+(?:\.\d+)? L-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?$/);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
