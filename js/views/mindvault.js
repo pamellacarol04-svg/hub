@@ -452,13 +452,11 @@ function connectionSettingsPanel(allEdges, allNodes) {
       const label = `${current.label} · ${nodeById.get(current.a)?.title || current.a} → ${nodeById.get(current.b)?.title || current.b}`;
       return `<option value="${esc(key)}"${key === edgeKey ? ' selected' : ''}>${esc(label.slice(0, 100))}</option>`;
     }).join('')}</select><small>${esc(selectedEndpoints)}</small></label>` : ''}
-    ${select('format', 'Formato da linha', KNOWLEDGE_CONNECTION_LABELS.format)}
     ${select('style', 'Estilo da linha', KNOWLEDGE_CONNECTION_LABELS.style)}
     ${select('direction', 'Direcionamento', KNOWLEDGE_CONNECTION_LABELS.direction)}
     ${range('width', 'Espessura', 0.5, 5, 0.1, 1, ' px')}
     ${range('opacity', 'Opacidade', 10, 100, 1, 0, '%')}
     <label class="knowledge-map-connection-control"><span>Cor HEX</span><input type="color" value="${esc(settings.color)}" data-bind="knowledge-map-connection-setting" data-connection-field="color" aria-label="Cor HEX das conexões"></label>
-    ${range('curvature', 'Intensidade da curvatura', 0, 1, 0.05, 2)}
     ${range('arrowSize', 'Tamanho das setas', 4, 20, 1, 0, ' px')}
     ${range('dashSpacing', 'Espaçamento dos tracejados', 2, 20, 1, 0, ' px')}
     ${range('highlight', 'Intensidade do destaque', 1, 4, 0.1, 1)}

@@ -37,8 +37,7 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
     assert.match(html, /data-id="knowledge-tag:biologia" data-x="[^"]+" data-y="[^"]+" data-is-tag="true"/);
     assert.match(html, /Etiqueta #biologia/);
     assert.match(html, /class="knowledge-map-panel knowledge-map-connections-settings"><h3>Conexões<\/h3>/);
-    assert.match(html, /Formato da linha/);
-    assert.match(html, /Curva Bézier/);
+    assert.doesNotMatch(html, /data-connection-field="format"|aria-label="Intensidade da curvatura"/);
     assert.match(html, /Traço e ponto/);
     assert.match(html, /Vincular peso à força física/);
     assert.match(html, /data-action="knowledge-map-edge"/);
