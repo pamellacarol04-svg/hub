@@ -1,14 +1,16 @@
 // Log in and reset passwords for invited HUB accounts.
-import { S, $, esc, APP, icon } from '../core.js';
+import { S, $, esc } from '../core.js';
 
-const SPK = `<svg class="spk" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2c1.5 9 4.6 13.4 18 18-13.4 4.6-16.5 9-18 18-1.5-9-4.6-13.4-18-18 13.4-4.6 16.5-9 18-18z"/></svg>`;
-const HUBLIST = [['crystal', 'Vision', 't5'], ['target', 'Planning', 't1'], ['wallet', 'Finance', 't4'], ['graduation', 'Learning', 't6'], ['heartbeat', 'Mind', 't2'], ['airplane', 'Travel', 't1'], ['books', 'Media', 't5'], ['network', 'Knowledge', 't3'], ['timer', 'Deep work', 't2'], ['archive', 'Archive', 't6']];
-const art = () => `<div class="auth-art"><div class="aa-win" aria-hidden="true">
-<div class="aa-body"><span class="kicker t3 aa-kick">${SPK}<span>O planejador cerebral completo</span></span><b class="aa-title">${esc(APP)}<em>.</em></b></div></div>
-<div class="aa-support" aria-hidden="true"><p class="aa-lede">Visão, planos, dinheiro, carreira, estudos, saúde, bem-estar, cozinha, casa, viagens, mídia, pessoas, conhecimento, foco e memórias em um único lugar conectado.</p>
-  <div class="aa-folders">${HUBLIST.map(([ic, t, tone]) => `<span class="aa-f"><span class="hbadge ${tone}">${icon(ic)}</span><small>${t}</small></span>`).join('')}</div>
-  <div class="aa-stats"><span class="tag t-blue">15 hubs</span><span class="tag t-yellow">1 inbox</span><span class="tag t-green">evergreen planners</span></div></div>
-</div>`;
+const art = () => `<div class="auth-art"><div class="aa-stage" aria-hidden="true">
+  <span class="aa-note aa-note-vision">visão</span><span class="aa-note aa-note-planning">planejamento</span><span class="aa-note aa-note-habits">hábitos em foco</span>
+  <div class="aa-window">
+    <div class="aa-chrome"><span>visão · planos · memórias</span><i></i></div>
+    <div class="aa-body"><span class="aa-kick">O planejador cerebral completo</span><b class="aa-title">shift<em>.</em></b><span class="aa-tagline">Seu mundo, em um só lugar.</span></div>
+  </div>
+  <img class="aa-flower" src="./login-flower-capture.jpg" alt="">
+  <svg class="aa-sparkle" viewBox="0 0 64 64"><path d="M32 2c5 17 13 25 30 30-17 5-25 13-30 30C27 45 19 37 2 32 19 27 27 19 32 2z"/></svg>
+  <p class="aa-lede">Visão, planos, dinheiro, carreira, estudos, saúde, bem-estar, cozinha, casa, viagens, mídia, pessoas, conhecimento, foco e memórias em um único lugar conectado.</p>
+</div></div>`;
 const msg = () => `${S.authErr ? `<p class="error-text" role="alert">${esc(S.authErr)}</p>` : ''}${S.authMsg ? `<p class="small" role="status">${esc(S.authMsg)}</p>` : ''}`;
 const field = (label, input) => `<label class="field"><span>${label}</span>${input}</label>`;
 
