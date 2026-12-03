@@ -81,7 +81,7 @@ export const SUB_STATUS = { active: 'Ativa', paused: 'Pausada', cancelled: 'Canc
 export const ACCOUNT_KINDS = { checking: 'Conta corrente', savings: 'Poupança', invest: 'Investimentos', retirement: 'Aposentadoria', ewallet: 'Carteira digital', cash: 'Dinheiro', property: 'Imóvel', other: 'Outro' };
 export const WISH_STATUS = { want: 'Desejando', saving: 'Guardando', bought: 'Comprado' };
 // 4 Career
-export const PROJECT_STAGES = { backlog: 'Lista de espera', doing: 'Em andamento', review: 'Em revisão', done: 'Concluído' };
+export const PROJECT_STAGES = { backlog: 'A fazer', doing: 'Em andamento', review: 'Em revisão', done: 'Concluído' };
 export const CONTACT_KINDS = { mentor: 'Mentor', client: 'Cliente', colleague: 'Colega', recruiter: 'Recrutador', founder: 'Fundador', creative: 'Criativo', other: 'Outro' };
 export const FOLIO_KINDS = { brand: 'Marca', web: 'Web e UX', photo: 'Fotografia', writing: 'Redação', campaign: 'Campanha', video: 'Vídeo', other: 'Outro' };
 // 5 Learning

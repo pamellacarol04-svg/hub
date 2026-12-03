@@ -520,7 +520,10 @@ function tabKnowledgeMap() {
       ['repelForce', 'Força de repulsão', 'Repel Force', 0, 20, 0.1, 2],
       ['linkForce', 'Força dos links', 'Link Force', 0, 1, 0.01, 2],
       ['linkDistance', 'Distância dos links', 'Link Distance', 0, 500, 1, 0],
-    ].map(([key, title, ariaLabel, min, max, step, digits]) => `<label class="knowledge-map-physics-control" for="kmap-${key}"><span>${title}</span><output data-kmap-value="${key}">${physics[key].toFixed(digits)}</output><input id="kmap-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${physics[key]}" data-bind="knowledge-map-physics" data-kmap-parameter="${key}" aria-label="${ariaLabel}"></label>`).join('')}
+    ].map(([key, title, ariaLabel, min, max, step, digits]) => {
+      const progress = Math.max(0, Math.min(100, (physics[key] - min) / (max - min) * 100));
+      return `<label class="knowledge-map-physics-control" for="kmap-${key}"><span>${title}</span><output data-kmap-value="${key}">${physics[key].toFixed(digits)}</output><input id="kmap-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${physics[key]}" style="--range-progress:${progress}%" data-bind="knowledge-map-physics" data-kmap-parameter="${key}" aria-label="${ariaLabel}"></label>`;
+    }).join('')}
     <button type="button" class="knowledge-map-physics-reset" data-action="knowledge-map-physics-reset">Restaurar padrão</button>
   </section>`;
   const connectionsPanel = connectionSettingsPanel(allEdges, allNodes);
@@ -578,7 +581,10 @@ function tabKnowledgeMap() {
     </div>
   </section>`;
 }
-ACTIONS['knowledge-map-select'] = button => { S.ui.kmapSelected = button.dataset.id; rerender(); };
+ACTIONS['knowledge-map-select'] = button => {
+  S.ui.kmapSelected = S.ui.kmapSelected === button.dataset.id ? null : button.dataset.id;
+  rerender();
+};
 ACTIONS['knowledge-map-edge'] = button => {
   S.ui.kmapSelectedEdge = button.dataset.edgeKey;
   S.ui.kmapConnectionEdge = button.dataset.edgeKey;
@@ -626,7 +632,13 @@ ACTIONS['knowledge-map-physics-reset'] = () => {
   for (const [key, value] of Object.entries(S.ui.kmapPhysics)) {
     const control = document.getElementById(`kmap-${key}`);
     const output = document.querySelector(`[data-kmap-value="${key}"]`);
-    if (control) control.value = String(value);
+    if (control) {
+      control.value = String(value);
+      const min = Number(control.min), max = Number(control.max);
+      if (Number.isFinite(min) && Number.isFinite(max) && max > min) {
+        control.style.setProperty('--range-progress', `${Math.max(0, Math.min(100, (value - min) / (max - min) * 100))}%`);
+      }
+    }
     if (output) output.value = output.textContent = value.toFixed(key === 'linkDistance' ? 0 : 2);
   }
   if (knowledgeSimulation) {
@@ -683,6 +695,10 @@ BINDS['knowledge-map-physics'] = (input, type) => {
   if (!Object.hasOwn(KNOWLEDGE_PHYSICS_DEFAULTS, key)) return;
   const params = normalizeKnowledgePhysics({ ...knowledgePhysicsSettings(), [key]: input.value });
   saveKnowledgePhysicsSettings(params);
+  const min = Number(input.min), max = Number(input.max);
+  if (Number.isFinite(min) && Number.isFinite(max) && max > min) {
+    input.style.setProperty('--range-progress', `${Math.max(0, Math.min(100, (params[key] - min) / (max - min) * 100))}%`);
+  }
   const output = document.querySelector(`[data-kmap-value="${key}"]`);
   if (output) output.value = output.textContent = params[key].toFixed(key === 'linkDistance' ? 0 : 2);
   if (knowledgeSimulation) {

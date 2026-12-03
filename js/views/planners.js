@@ -6,7 +6,7 @@
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, hhmm } from '../core.js';
 import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, blockColor } from '../kinds.js';
 import { D, saveData, card, emptyNote, label, meter, sparkleWin, bigWin, pin, binder } from './common.js';
-import { taskRow } from './home.js?v=home-vb-todo-hex-color';
+import { taskRow } from './home.js?v=home-money-widget-cleanup-v1';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------

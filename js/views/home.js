@@ -39,7 +39,7 @@ function calWidget() {
 function moneyCard() {
   const ym = today().slice(0, 7); const inn = C.incomeIn(); const out = C.spentIn(); const left = inn - out;
   const last = sortBy(items('txn').filter(t => t.status !== 'in' && String(t.day || '').startsWith(ym)), t => t.day || '', -1).slice(0, 3);
-  return card(`Dinheiro deste <em>mês</em>`, `<div class="mm-figs"><div><span class="label">Gasto</span><b class="mm-n">${amt(out)}</b><small class="muted">de ${amt(inn)} recebidos</small></div><div><span class="label">${left >= 0 ? 'Restante' : 'A mais'}</span><b class="mm-n">${amt(Math.abs(left))}</b></div></div>
+  return card(`Dinheiro deste <em>mês</em>`, `<div class="mm-figs"><div><span class="label">Gasto</span><b class="mm-n">${amt(out)}</b></div><div><span class="label">${left >= 0 ? 'Restante' : 'A mais'}</span><b class="mm-n">${amt(Math.abs(left))}</b></div></div>
     ${meter(inn > 0 ? Math.min(1, out / inn) : 0, 'c1', 'Valor gasto em relação às entradas')}
     ${last.length ? `<ul class="mm-last">${last.map(t => `<li>${icon('receipt')}<span>${esc(t.title)}${EXP_CATS[t.cat] && EXP_CATS[t.cat] !== t.title ? ` <small class="muted">${esc(EXP_CATS[t.cat])}</small>` : ''}</span><b class="num">${amt(t.amount)}</b></li>`).join('')}</ul>` : ''}
     <div class="mm-actions"><button class="btn sm" data-action="quick" data-v="txn">${icon('plus')} Gasto</button></div>`, { tone: 't1', cls: 'money-card' });

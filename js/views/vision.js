@@ -2,13 +2,13 @@
 // manifestation log.  2 · Strategic Planning: the evergreen week (tasks fill in by date, overdue ones
 // roll forward), a weekly reset checklist, the 12-week year with an execution score, OKRs with key
 // results that add themselves up, and quarterly reviews that start with the quarter's numbers.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, money, moneyWhole, round2, sparkle, weekStart, MONTHS_LONG } from '../core.js';
-import { items, byId, save, saveMany, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORY_COLORS, planCategories, SUB_CYCLES, blockColor, normalizeHexColor } from '../kinds.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, DAYS, DAYS_LONG, MONTHS, fmtShort, fmtLong, daysBetween, plural, hhmm, money, moneyWhole, round2, sparkle, weekStart, MONTHS_LONG, openModal, closeModal, modalShell } from '../core.js';
+import { items, byId, save, saveMany, patch, dget, sortBy, addBtn, LIFE_AREAS, QUARTERS, PLAN_CATEGORY_COLORS, planCategories, SUB_CYCLES, blockColor, normalizeHexColor, PRIORITIES } from '../kinds.js';
 import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js';
-import { taskRow } from './home.js?v=home-vb-todo-hex-color';
+import { taskRow } from './home.js?v=home-money-widget-cleanup-v1';
 import { tabDay, tabQuarterPlan, tabYear } from './planners.js';
 import * as C from '../hub.js';
 
@@ -16,6 +16,7 @@ import * as C from '../hub.js';
 // 1 · Vision & Identity
 // =====================================================================
 const VTABS = [['board', 'Quadro de visão'], ['identity', 'Identidade'], ['manifest', 'Diário de realizações']];
+const VISIBLE_VTABS = VTABS.filter(([id]) => !['identity', 'manifest'].includes(id));
 PICK_HOOKS.vpin = async (files) => { await itemsFromFiles(files, 'vpin', { cat: S.ui.vArea || 'self' }); toast('Fixado no quadro.'); };
 GROUPS.vpin = () => items('vpin').filter(v => !S.ui.vArea || v.cat === S.ui.vArea).flatMap(v => photosOf(v.id));
 ACTIONS['v-area'] = (b) => { S.ui.vArea = b.dataset.v || null; rerender(); };
@@ -51,13 +52,14 @@ function viewVision(r) {
     ...(tab === 'identity' ? [addBtn('value', 'Valor', { cls: 'sm ghost' }), addBtn('antigoal', 'Anti-objetivo', { cls: 'sm ghost' })] : []),
     ...(tab === 'manifest' ? [addBtn('manifest', 'Escrever', { cls: 'sm', preset: { day: today(), status: 'calling' } })] : []),
   ].join('');
-  return `${hubHead(1, 'Quem Estou Me Tornando', 'Visão e <em>Identidade</em>', 'A imagem da vida que você está construindo, os valores que guiam suas escolhas e o que você se recusa a trocar por ela.', actions)}${folderTabs('vision', VTABS, tab)}<div class="tab-body">${{ board: tabBoard, identity: tabIdentity, manifest: tabManifest }[tab]()}</div>`;
+  return `${hubHead(1, 'Quem Estou Me Tornando', 'Visão e <em>Identidade</em>', 'A imagem da vida que você está construindo, os valores que guiam suas escolhas e o que você se recusa a trocar por ela.', actions)}${folderTabs('vision', VISIBLE_VTABS, tab)}<div class="tab-body">${{ board: tabBoard, identity: tabIdentity, manifest: tabManifest }[tab]()}</div>`;
 }
 
 // =====================================================================
 // 2 · Strategic Planning
 // =====================================================================
 const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['quarter', 'Trimestral'], ['year', 'Anual'], ['dump', 'Brain Dump']];
+const VISIBLE_PTABS = PTABS.filter(([id]) => id !== 'year');
 const DUMP_ZONES = [
   { id: 'inbox', title: 'A pilha', hint: 'Ainda não organizado.', icon: 'listChecks', className: 'inbox' },
   { id: 'now', title: 'Fazer agora', hint: 'Urgente e importante.', icon: 'lightning', className: 'now' },
@@ -101,12 +103,63 @@ document.addEventListener('drop', async event => {
   const id = event.dataTransfer.getData(DUMP_TASK_MIME);
   if (id) await ACTIONS['plan-dump-to']({ dataset: { id, zone: zone.dataset.dumpZone } });
 });
+document.addEventListener('keydown', function submitBrainDumpOnEnter(event) {
+  const textarea = event.target;
+  if (!textarea.matches?.('#plan-brain-dump') || event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  textarea.form?.requestSubmit();
+});
 ACTIONS['plan-dump-to'] = async button => {
   const task = byId(button.dataset.id);
   const zone = DUMP_ZONES.some(entry => entry.id === button.dataset.zone) ? button.dataset.zone : null;
-  if (!task || task.kind !== 'task' || !dget(task, 'brainDumpZone') || !zone || zone === dget(task, 'brainDumpZone')) return;
+  if (!task || task.kind !== 'task' || !dget(task, 'brainDumpZone') || !zone) return;
+  if (zone === 'schedule') {
+    openModal(modalShell('Quando você vai fazer isso?', `
+      <form class="bd-schedule-form" data-form="plan-dump-schedule" data-id="${esc(task.id)}">
+        <fieldset class="bd-schedule-options">
+          <legend class="sr-only">Escolha uma data</legend>
+          <label><input type="radio" name="when" value="tomorrow"><span>Amanhã</span></label>
+          <label><input type="radio" name="when" value="three" checked><span>Em 3 dias</span></label>
+          <label><input type="radio" name="when" value="week"><span>Próxima semana</span></label>
+        </fieldset>
+        <label class="field"><span>Dia</span><input class="input" type="date" name="day" value="${esc(addDays(today(), 3))}"></label>
+        <footer class="modal-foot"><button type="submit" class="btn solid block">Agendar isso</button></footer>
+      </form>
+    `), { size: 'narrow' });
+    return;
+  }
   try {
-    await patch(task, { data: { brainDumpZone: zone } });
+    await patch(task, {
+      ...(zone === 'now' ? { day: S.ui.pday || today(), cat: null } : {}),
+      data: {
+        brainDumpZone: zone,
+        ...(zone === 'now' ? { fixedDate: true } : {}),
+      },
+    });
+    rerender();
+  } catch (error) { fail(error); }
+};
+FORMS['plan-dump-schedule'] = async form => {
+  const task = byId(form.dataset.id);
+  if (!task) { closeModal(); return; }
+  const defaultThreeDays = addDays(today(), 3);
+  const selected = form.elements.when.value;
+  const customDay = form.elements.day.value;
+  const day = selected === 'tomorrow'
+    ? addDays(today(), 1)
+    : selected === 'week'
+      ? addDays(today(), 7)
+      : customDay && customDay !== defaultThreeDays
+        ? customDay
+        : defaultThreeDays;
+  try {
+    await patch(task, {
+      day,
+      cat: null,
+      data: { brainDumpZone: 'schedule', fixedDate: true },
+    });
+    closeModal();
+    toast('Tarefa agendada.');
     rerender();
   } catch (error) { fail(error); }
 };
@@ -128,7 +181,7 @@ FORMS['plan-brain-dump'] = async form => {
 };
 function brainDumpTask(task) {
   return `<article class="bd-task ${task.status === 'done' ? 'is-done' : ''}" draggable="true" data-id="${esc(task.id)}" title="Arraste para outra área">
-    <button type="button" class="bd-task-done" data-action="task-done" data-id="${esc(task.id)}" aria-pressed="${task.status === 'done'}" aria-label="${task.status === 'done' ? 'Reabrir' : 'Concluir'}: ${esc(task.title)}">${icon('check')}</button>
+    <input type="checkbox" class="bd-task-done" data-action="task-done" data-id="${esc(task.id)}" ${task.status === 'done' ? 'checked' : ''} aria-label="${task.status === 'done' ? 'Reabrir' : 'Concluir'}: ${esc(task.title)}">
     <button type="button" class="bd-task-title" data-action="edit" data-id="${esc(task.id)}">${esc(task.title)}</button>
     <span class="bd-task-routes" role="group" aria-label="Organizar item">${DUMP_ZONES.filter(target => target.id !== 'inbox').map(target =>
       `<button type="button" class="bd-route bd-route-${target.className}" data-action="plan-dump-to" data-id="${esc(task.id)}" data-zone="${target.id}" aria-label="Mover para ${target.title}" title="${target.title}">${icon(target.icon)}</button>`
@@ -151,7 +204,7 @@ function tabBrainDump() {
     <form class="bd-capture" data-form="plan-brain-dump" autocomplete="off">
       <label class="sr-only" for="plan-brain-dump">Brain Dump</label>
       <textarea class="input" id="plan-brain-dump" name="t" rows="3" maxlength="6000" placeholder="Ligar para o dentista… cancelar aquela assinatura… ideia para um projeto…"></textarea>
-      <div class="bd-capture-foot"><span>Uma ideia por linha · até 100 itens por envio</span><button class="btn solid">${icon('inbox')} Despejar ideias</button></div>
+      <div class="bd-capture-foot"><span>Enter para enviar · Shift+Enter para nova linha · até 100 itens por envio</span><button class="btn solid">${icon('inbox')} Despejar ideias</button></div>
     </form>
     <div class="bd-overview"><div><span class="script-kicker">a triagem</span><h2>Para onde vai?</h2></div><p>Itens concluídos hoje: <b>${todayDone}</b></p></div>
     <div class="bd-layout">${zoneContent(DUMP_ZONES[0])}<div class="bd-matrix">${DUMP_ZONES.slice(1).map(zoneContent).join('')}</div></div>
@@ -268,6 +321,9 @@ function calendarUpcomingRow({ item, day, kind }, { selected = false } = {}) {
   const paid = kind === 'bill' && (dget(item, 'calendarPaidDates') || []).includes(day);
   const auto = kind === 'bill' && dget(item, 'autopay');
   const type = kind === 'bill' ? moneyWhole(item.amount) : kind === 'task' ? 'Tarefa' : 'Compromisso';
+  const categoryKey = kind === 'task' ? dget(item, 'category') : null;
+  const category = categoryKey ? planCategories()[categoryKey] : null;
+  const priority = kind === 'task' ? PRIORITIES[item.cat] : null;
   const glyph = kind === 'bill' ? 'wallet' : kind === 'task' ? 'listChecks' : 'calendar';
   const time = kind === 'block' && dget(item, 'start');
   const action = auto
@@ -280,7 +336,9 @@ function calendarUpcomingRow({ item, day, kind }, { selected = false } = {}) {
   return `<li class="mc-upcoming-row mc-kind-${kind}">
     <span class="mc-row-icon" aria-hidden="true">${icon(glyph)}</span>
     <div class="mc-row-copy"><button class="link-plain" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button>
-      <small>${selected ? '' : `<time datetime="${day}">${esc(fmtShort(day))}</time> · `}${time ? `${esc(hhmm(time))} · ` : ''}${esc(type)}</small>
+      <small>${kind === 'task'
+        ? `${`<time datetime="${day}">${esc(fmtShort(day))}</time>`}${category ? ` · ${esc(category)}` : ''}${priority ? ` · ${esc(priority)}` : ''}`
+        : `${selected ? '' : `<time datetime="${day}">${esc(fmtShort(day))}</time> · `}${time ? `${esc(hhmm(time))} · ` : ''}${esc(type)}`}</small>
     </div>${action}
     ${selected && kind !== 'block' ? `<button class="icon-btn sm mc-selected-edit" data-action="edit" data-id="${esc(item.id)}" aria-label="Editar ${esc(item.title)}">${icon('edit')}</button>` : ''}
   </li>`;
@@ -447,7 +505,7 @@ function viewPlan(r) {
     const q = C.quarterOf(start);
     actions.push(addBtn('objective', 'Objetivo', { cls: 'sm ghost', preset: { num: y, data: { q: String(q) } } }));
   }
-  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, mensal, trimestral e anual, com um espaço para despejar ideias e organizar o que importa.', actions.join(''))}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, quarter: tabQuarterPlan, year: tabYear, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
+  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, mensal, trimestral e anual, com um espaço para despejar ideias e organizar o que importa.', actions.join(''))}${folderTabs('plan', VISIBLE_PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, quarter: tabQuarterPlan, year: tabYear, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
 }
 export const VIEWS_VISION = { vision: viewVision, plan: viewPlan };
 

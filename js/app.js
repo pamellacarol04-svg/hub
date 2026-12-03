@@ -7,18 +7,19 @@ import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor } from './kinds.js';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js';
-import { VIEWS_HOME } from './views/home.js?v=home-vb-todo-hex-color';
-import { VIEWS_VISION } from './views/vision.js?v=custom-plan-categories';
-import { VIEWS_WORK } from './views/work.js?v=b5ba922';
+import { VIEWS_HOME } from './views/home.js?v=home-money-widget-cleanup-v1';
+import { VIEWS_VISION } from './views/vision.js?v=vision-tab-cleanup-v1';
+import { VIEWS_WORK } from './views/work.js?v=pj-aura-curve-symbol';
 import { VIEWS_GROWTH } from './views/growth.js?v=study-toolbar';
 import { VIEWS_LIFE } from './views/life.js';
 import { VIEWS_WORLD } from './views/world.js';
-import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-network-graph-removed-v1';
+import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-map-node-toggle-v1';
 import { openQuick, capture, badge } from './views/common.js';
-import { HUBS } from './hubs.js';
+import { HUBS } from './hubs.js?v=interface-trim-v1';
 import { processRecurringTransactions } from './hub.js';
 
 export { HUBS };
+const NAV_HUBS = HUBS.filter(([id]) => id !== 'vision');
 const VIEWS = { settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r), ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT };
 const pageLabel = (r) => (HUBS.find(x => x[0] === r) || [, { settings: 'Configurações', guide: 'Guia' }[r] || APP])[1];
 const known = (n) => Boolean(VIEWS[n]);
@@ -68,14 +69,14 @@ function sidebar(cur) {
   return `<aside class="side" id="side" aria-label="Hubs">
     <div class="side-top"><a class="side-brand" href="#/home" aria-label="shift: início"><b>shift<span class="side-brand-dot">.</span></b>${LOGO}</a><small class="side-tag">${esc(firstName() ? `cérebro externo de ${firstName()}` : 'seu cérebro externo')}</small><button class="side-toggle" data-action="side-toggle" aria-controls="side" aria-expanded="true" aria-label="Recolher barra lateral" title="Recolher barra lateral (Ctrl + \\)">${icon('sidebar')}</button></div>
     <form class="side-dump dumpbox" data-form="side-dump" autocomplete="off"><label class="sr-only" for="side-dump">Capturar na caixa de entrada</label><input id="side-dump" name="t" maxlength="300" placeholder="Despeje aqui… (pressione D)"><button class="sd-go" aria-label="Adicionar à caixa de entrada">${icon('plus')}</button></form>
-    <nav class="side-nav" aria-label="Hubs">${HUBS.map(([id, label, ic]) => `<a href="#/${id}" class="side-link" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>
+    <nav class="side-nav" aria-label="Hubs">${NAV_HUBS.map(([id, label, ic]) => `<a href="#/${id}" class="side-link" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>
     <div class="side-foot"><a href="#/guide" class="side-link" ${cur === 'guide' ? 'aria-current="page"' : ''}>${icon('tutorial')}<span>Guia</span></a><a href="#/settings" class="side-link" ${cur === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Configurações</span></a></div>
   </aside>`;
 }
 FORMS['side-dump'] = async (f) => { const t = f.elements.t.value.trim(); if (!t) return; try { await capture(t); f.reset(); toast('In the inbox. Sort it on Home.'); rerender(); } catch (e) { fail(e); } };
 function drawer(cur) {
   return `<div class="drawer" id="drawer" role="dialog" aria-label="Todos os hubs"><div class="dr-head">${mark()}<button class="icon-btn" data-action="nav-close" aria-label="Fechar">${icon('close')}</button></div>
-        <nav>${HUBS.map(([id, label, ic], i) => `<a href="#/${id}" class="dr-link t${i % 5}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>
+        <nav>${NAV_HUBS.map(([id, label, ic], i) => `<a href="#/${id}" class="dr-link t${i % 5}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>
     <div class="dr-foot"><a href="#/settings">${icon('settings')} Configurações</a><a href="#/guide">${icon('tutorial')} Guia</a></div></div><div class="scrim" data-action="nav-close"></div>`;
 }
 function renderShell() {

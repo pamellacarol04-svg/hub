@@ -3,12 +3,12 @@
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get
 // done, a networking CRM, meeting notes whose action items become tasks, a portfolio and résumé.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, MONTHS, MONTHS_LONG, fmtShort, fmtLong, fmtDay, daysBetween, plural, moneyWhole, money, round2, monthKey, fmtMonth, relDay } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, normalizeHexColor, RECURRENCE_CYCLES, SUB_CYCLES, SUB_STATUS, ACCOUNT_KINDS, WISH_STATUS, PROJECT_STAGES, CONTACT_KINDS, FOLIO_KINDS, EXP_CATS, INC_CATS, BEFORE, AFTER } from '../kinds.js';
+import { items, byId, save, patch, remove, dget, sortBy, addBtn, normalizeHexColor, RECURRENCE_CYCLES, SUB_CYCLES, SUB_STATUS, ACCOUNT_KINDS, WISH_STATUS, PROJECT_STAGES, CONTACT_KINDS, FOLIO_KINDS, EXP_CATS, INC_CATS, BEFORE, AFTER, DEFS, openEditor } from '../kinds.js';
 import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
 import { donut, lineChart, groupBars, dragCards } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, amt, polaroid } from './common.js';
-import { taskRow } from './home.js?v=home-vb-todo-hex-color';
+import { taskRow } from './home.js?v=home-money-widget-cleanup-v1';
 import * as C from '../hub.js';
 
 // =====================================================================
@@ -141,22 +141,34 @@ let dragOn = false;
 function projDrag() { if (dragOn) return; dragOn = true; dragCards({ sel: '.pj-card', zones: '.pj-col', onDrop: async (id, z) => { const x = byId(id); if (!x || x.status === z.dataset.zone) return; try { await patch(x, { status: z.dataset.zone }); if (z.dataset.zone === 'done') bigWin('Projeto concluído.'); rerender(); } catch (e) { fail(e); } } }); }
 GROUPS.project = () => photosOf(S.ui.proj);
 const PROJECT_VIEWS = [['board', 'Quadro'], ['timeline', 'Linha do tempo'], ['tasks', 'Lista de tarefas']];
+const PROJECT_STAGE_PRESENTATION = {
+  backlog: { icon: 'listChecks', hint: 'Projetos aguardando início.' },
+  doing: { icon: 'lightning', hint: 'Projetos em andamento.' },
+  review: { icon: 'calendar', hint: 'Projetos aguardando revisão.' },
+  done: { icon: 'checkCircle', hint: 'Projetos finalizados.' },
+};
+const PROJECT_GRADIENT_FIELDS = [
+  { k: 'd.gradientStart', label: 'Cor do gradiente', type: 'color', default: '#F9C9DF' },
+];
+const projectEditorFields = () => [...DEFS.project.fields, ...PROJECT_GRADIENT_FIELDS];
 const projectStage = (project) => STAGES.includes(project.status) ? project.status : STAGES[0];
 
 function projectBoard(projects, open) {
   return `<div class="pj-board" aria-label="Quadro de projetos">${STAGES.map(stage => {
     const list = projects.filter(project => projectStage(project) === stage);
     const index = STAGES.indexOf(stage);
+    const presentation = PROJECT_STAGE_PRESENTATION[stage];
     return `<section class="pj-col col-${stage}" data-zone="${stage}" aria-labelledby="pj-stage-${stage}">
-      <header><h3 id="pj-stage-${stage}">${esc(PROJECT_STAGES[stage])}</h3><span class="count">${list.length}</span></header>
+      <header><span class="pj-stage-icon">${icon(presentation.icon)}</span><h3 id="pj-stage-${stage}">${esc(PROJECT_STAGES[stage])}</h3><span class="count">${list.length}</span></header>
+      <p class="pj-stage-hint">${esc(presentation.hint)}</p>
       <div class="pj-stack">${list.map(project => {
         const id = esc(project.id);
         const tasks = C.projectTasks(project);
         const completed = tasks.filter(C.isDone).length;
         const next = tasks.find(task => !C.isDone(task));
-        const photo = photosOf(project.id)[0];
+        const gradientStart = normalizeHexColor(dget(project, 'gradientStart')) || '#F9C9DF';
         return `<article class="pj-card ${open?.id === project.id ? 'sel' : ''}" data-id="${id}">
-          ${photo ? `<span class="pj-ph">${img(photo, { ratio: false, alt: '' })}</span>` : ''}
+          <div class="cover aura-cover" style="--c:${gradientStart}"><img class="spark" src="./project-aura-symbol.png?v=curva" alt="" aria-hidden="true"></div>
           <div class="pj-card-title"><h4><button class="link-plain" data-action="proj-open" data-id="${id}" aria-expanded="${open?.id === project.id}">${esc(project.title)}</button></h4><span class="grip" aria-hidden="true">${icon('dotsSix')}</span></div>
           ${project.day ? `<div class="pj-meta"><time datetime="${esc(project.day)}" title="Prazo">${esc(fmtShort(project.day))}</time></div>` : ''}
           ${tasks.length ? `<div class="pj-progress">
@@ -167,11 +179,16 @@ function projectBoard(projects, open) {
           <div class="pj-acts" role="group" aria-label="Mover projeto">${STAGES.filter(target => target !== stage).map(target => `
             <button class="pj-move" data-action="proj-move" data-id="${id}" data-v="${STAGES.indexOf(target) - index}" aria-label="Mover para ${esc(PROJECT_STAGES[target])}" title="${esc(PROJECT_STAGES[target])}">${esc(PROJECT_STAGES[target])}</button>`).join('')}</div>
         </article>`;
-      }).join('') || '<p class="small muted">Nenhum projeto nesta etapa.</p>'}
-      ${addBtn('project', 'Adicionar projeto', { cls: 'sm ghost', preset: { status: stage } })}</div>
+      }).join('') || '<p class="small muted pj-empty">Nenhum projeto nesta etapa.</p>'}
+      </div>
     </section>`;
   }).join('')}</div>`;
 }
+ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields() });
+ACTIONS['proj-edit'] = button => {
+  const project = byId(button.dataset.id);
+  if (project?.kind === 'project') openEditor('project', project, { fields: projectEditorFields() });
+};
 
 function projectTimeline(projects) {
   if (!projects.length) return emptyNote('Nenhum projeto cadastrado.');
@@ -229,10 +246,10 @@ function tabProjects(r) {
   let detail = '';
   if (open) { const ts = C.projectTasks(open); const mts = items('meeting').filter(m => dget(m, 'project') === open.id);
     detail = `<section class="proj-detail card" id="proj-detail">${binder()}<header class="card-head"><h2>${esc(open.title)}</h2><span class="inline"><button class="icon-btn" data-action="proj-open" data-id="${esc(open.id)}" aria-label="Fechar">${icon('close')}</button></span></header>
-      ${open.body ? `<p class="small">${esc(open.body)}</p>` : ''}${twoCol(`<div><h3>Tarefas <small class="muted">${Math.round(C.projectPct(open) * 100)}%</small></h3><ul class="tasks">${ts.map(t => taskRow(t, { day: true })).join('') || '<li class="small muted">Nenhuma tarefa ainda.</li>'}</ul><div class="pj-detail-actions">${addBtn('task', 'Tarefa', { cls: 'sm', parent: open.id, preset: { parent_id: open.id, day: today(), cat: 'med', status: 'todo' } })}<button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></div>
+      ${open.body ? `<p class="small">${esc(open.body)}</p>` : ''}${twoCol(`      <div><h3>Tarefas <small class="muted">${Math.round(C.projectPct(open) * 100)}%</small></h3><ul class="tasks">${ts.map(t => taskRow(t, { day: true })).join('') || '<li class="small muted">Nenhuma tarefa ainda.</li>'}</ul><div class="pj-detail-actions">${addBtn('task', 'Tarefa', { cls: 'sm', parent: open.id, preset: { parent_id: open.id, day: today(), cat: 'med', status: 'todo' } })}<button class="btn sm ghost" data-action="proj-edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></div>
         ${mts.length ? `<h3 class="sp-top">Reuniões</h3><ul class="rows">${mts.map(m => `<li><button class="link-plain" data-action="edit" data-id="${esc(m.id)}"><small>${esc(fmtShort(m.day))}</small></button></li>`).join('')}</ul>` : ''}</div>`,
         `<div><h3>Quadro de referências</h3>${photoDrop({ item: open.id, label: 'Adicionar imagens', multiple: true, cls: 'm-add pj-reference-add' })}${masonry(photosOf(open.id).map(p => ({ p })), 'project', '', 'small-m')}</div>`)}</section>`; }
-  return `<div class="pj-toolbar">${navigation}${addBtn('project', 'Novo projeto', { cls: 'sm', preset: { status: 'backlog' } })}</div>${board}${detail}`;
+  return `<div class="pj-toolbar">${navigation}<button class="btn sm solid" data-action="proj-add">${icon('plus')} Novo projeto</button></div>${board}${detail}`;
 }
 ACTIONS['talked'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; try { await patch(x, { day: today(), data: { next: addDays(today(), 30) } }); toast(`Registrado. Reencaminhe ${x.title} daqui a um mês.`); rerender(); } catch (e) { fail(e); } };
 ACTIONS['crm-f'] = (b) => { S.ui.crmF = b.dataset.v || null; rerender(); };

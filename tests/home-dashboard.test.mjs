@@ -42,7 +42,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-vb-todo-hex-color'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-money-widget-cleanup-v1'));
 });
 
 test('clock color editing is available in settings and removed from the clock', () => {
@@ -108,9 +108,10 @@ test('home dashboard removes the selected header labels and planner shortcut', (
   assert.doesNotMatch(html, /<a class="btn sm ghost" href="#\/plan\?tab=day">Planejador diário<\/a>/);
 });
 
-test('vision add actions sit beside the page photo action on their matching tabs', () => {
+test('vision add actions remain available on direct routes while removed tabs stay hidden', () => {
   const identity = VIEWS_VISION.vision({ tab: 'identity' });
   const identityActions = identity.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.doesNotMatch(identity, /href="#\/vision\?tab=(?:identity|manifest)"/);
   assert.match(identityActions, /data-action="add" data-kind="vpin"/);
   assert.match(identityActions, /data-action="add" data-kind="value"/);
   assert.match(identityActions, /data-action="add" data-kind="antigoal"/);
@@ -118,6 +119,7 @@ test('vision add actions sit beside the page photo action on their matching tabs
 
   const manifest = VIEWS_VISION.vision({ tab: 'manifest' });
   const manifestActions = manifest.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.doesNotMatch(manifest, /href="#\/vision\?tab=(?:identity|manifest)"/);
   assert.match(manifestActions, /data-action="add" data-kind="vpin"/);
   assert.match(manifestActions, /data-action="add" data-kind="manifest"/);
   assert.doesNotMatch(manifest, /<header class="card-head">[\s\S]*?data-kind="manifest"/);
@@ -188,11 +190,11 @@ test('day planner places block creation beside the date picker and removes the h
   assert.doesNotMatch(timelineHeader, /data-kind="block"/);
 });
 
-test('plan navigation hides the quarterly review, 12-week year, and OKR tabs', () => {
+test('plan navigation hides the quarterly review, 12-week year, OKR, and annual tabs', () => {
   const plan = VIEWS_VISION.plan({ tab: 'day' });
   assert.doesNotMatch(plan, /href="#\/plan\?tab=review"/);
   assert.doesNotMatch(plan, /href="#\/plan\?tab=(?:twelve|okr)"/);
-  assert.match(plan, /href="#\/plan\?tab=year"/);
+  assert.doesNotMatch(plan, /href="#\/plan\?tab=year"/);
 });
 
 test('strategic planning includes a Brain Dump tab with an inbox and four sorting areas', () => {
@@ -206,6 +208,7 @@ test('strategic planning includes a Brain Dump tab with an inbox and four sortin
     assert.match(html, /href="#\/plan\?tab=dump"[^>]*aria-current="page"><span>Brain Dump<\/span>/);
     assert.match(html, /data-form="plan-brain-dump"/);
     assert.match(html, /name="t" rows="3"/);
+    assert.match(html, /<input type="checkbox" class="bd-task-done"/);
     for (const zone of ['inbox', 'now', 'schedule', 'delegate', 'shiny']) {
       assert.match(html, new RegExp(`data-dump-zone="${zone}"`));
     }
@@ -234,6 +237,30 @@ test('strategic planning includes a Brain Dump tab with an inbox and four sortin
   }
 });
 
+test('Brain Dump Enter submits while Shift+Enter keeps a newline', () => {
+  const handler = moduleDocumentListeners.find(({ type, listener }) =>
+    type === 'keydown' && listener.name === 'submitBrainDumpOnEnter'
+  )?.listener;
+  assert.ok(handler);
+
+  let submitted = 0;
+  let prevented = 0;
+  const event = {
+    target: { matches: selector => selector === '#plan-brain-dump', form: { requestSubmit: () => { submitted += 1; } } },
+    key: 'Enter',
+    shiftKey: false,
+    isComposing: false,
+    preventDefault: () => { prevented += 1; },
+  };
+  handler(event);
+  assert.equal(submitted, 1);
+  assert.equal(prevented, 1);
+
+  handler({ ...event, shiftKey: true });
+  assert.equal(submitted, 1);
+  assert.equal(prevented, 1);
+});
+
 test('Brain Dump cards drag and drop into a zone to persist their new location', async () => {
   const originalItems = S.items;
   const originalSave = db.save;
@@ -241,7 +268,7 @@ test('Brain Dump cards drag and drop into a zone to persist their new location',
   const classes = new Set();
   const card = { dataset: { id: task.id }, classList: { add: name => classes.add(name), remove: name => classes.delete(name) } };
   const zone = {
-    dataset: { dumpZone: 'schedule' },
+    dataset: { dumpZone: 'delegate' },
     classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
     contains: () => true,
   };
@@ -293,7 +320,7 @@ test('Brain Dump cards drag and drop into a zone to persist their new location',
       dataTransfer,
       preventDefault: () => { prevented = true; },
     });
-    assert.equal(S.items[0].data.brainDumpZone, 'schedule');
+    assert.equal(S.items[0].data.brainDumpZone, 'delegate');
     assert.equal(classes.has('is-drop-target'), false);
 
     handlers.dragend({ target: { closest: selector => selector === '.bd-task' ? card : null } });

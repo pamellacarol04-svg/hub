@@ -18,8 +18,8 @@ export const HUBS = [
 
 /** Each hub's pages, shown under it in the sidebar and as tabs on the page. */
 export const HUB_TABS = {
-  vision: [['board', 'Quadro de visão'], ['identity', 'Identidade'], ['manifest', 'Diário de realizações']],
-  plan: [['day', 'Diário'], ['week', 'Semanal'], ['quarter', 'Trimestral'], ['year', 'Anual'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs']],
+  vision: [['board', 'Quadro de visão']],
+  plan: [['day', 'Diário'], ['week', 'Semanal'], ['quarter', 'Trimestral'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs']],
   money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos']],
   career: [['projects', 'Projetos'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']],
   learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'Notas Cornell'], ['certs', 'Certificados'], ['study', 'Tempo de estudo']],
