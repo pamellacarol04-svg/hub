@@ -1479,8 +1479,7 @@ input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:
 .side-foot { margin-top: auto; padding-top: .6rem; border-top: var(--bw) solid var(--hair); }
 .topbar { height: 54px; padding: 0 clamp(.8rem, 2.6vw, 2.6rem); gap: .6rem; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); border-bottom: var(--bw) solid #1C1A1F; }
 .wordmark { display: inline-flex; align-items: center; gap: .55rem; font: 600 1.3rem/1 var(--serif); letter-spacing: -.02em; text-transform: none; color: var(--ink); }
-.wordmark .logo { width: 38px; height: 38px; border: 1px solid #000; border-radius: 9px; background: none; }
-.wordmark .logo .spk { width: 24px; height: 24px; fill: var(--reference-yellow); stroke: #000; stroke-width: 6px; stroke-linejoin: round; }
+.wordmark .logo { width: 38px; height: 38px; border: 0 !important; border-radius: 9px; background: none; object-fit: cover; }
 .crumbs { display: flex; align-items: center; gap: .3rem; min-width: 0; font: 600 .7rem/1 var(--sans); letter-spacing: .13em; text-transform: uppercase; color: var(--ink2); }
 .cr-home, .cr-here { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .6rem; border-radius: 999px; text-decoration: none; color: var(--ink2); white-space: nowrap; }
 .cr-here { color: var(--ink); overflow: hidden; text-overflow: ellipsis; } .cr-home:hover { background: var(--surface2); color: var(--ink); }

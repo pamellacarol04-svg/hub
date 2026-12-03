@@ -36,7 +36,7 @@ ACTIONS._reload = loadData;
 
 /** The wordmark: a yellow sparkle on a tile and the name. */
 const LOGO = '<span class="logo" aria-hidden="true"><svg class="spk" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>';
-export const mark = () => `<span class="wordmark brand" aria-hidden="true">${LOGO}<b>${esc(APP)}</b></span>`;
+export const mark = () => `<span class="wordmark brand" aria-hidden="true"><img class="logo" src="logo-rounded.png" alt=""><b>${esc(APP)}</b></span>`;
 
 // ---------------------------------------------------------------------
 // The hub header: logo, folder-tab hub nav, search, quick capture
