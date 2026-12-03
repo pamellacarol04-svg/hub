@@ -8,8 +8,8 @@ import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js';
-import { taskRow } from './home.js?v=home-money-widget-cleanup-v1';
-import { tabDay, tabQuarterPlan, tabYear } from './planners.js';
+import { taskRow } from './home.js?v=home-plan-year-removed-v1';
+import { tabDay, tabQuarterPlan } from './planners.js?v=plan-year-page-removed-v1';
 import * as C from '../hub.js';
 
 // =====================================================================
@@ -58,8 +58,7 @@ function viewVision(r) {
 // =====================================================================
 // 2 · Strategic Planning
 // =====================================================================
-const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['quarter', 'Trimestral'], ['year', 'Anual'], ['dump', 'Brain Dump']];
-const VISIBLE_PTABS = PTABS.filter(([id]) => id !== 'year');
+const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['quarter', 'Trimestral'], ['dump', 'Brain Dump']];
 const DUMP_ZONES = [
   { id: 'inbox', title: 'A pilha', hint: 'Ainda não organizado.', icon: 'listChecks', className: 'inbox' },
   { id: 'now', title: 'Fazer agora', hint: 'Urgente e importante.', icon: 'lightning', className: 'now' },
@@ -211,7 +210,12 @@ function tabBrainDump() {
   </section>`;
 }
 ACTIONS['wk-nav'] = (b) => { S.ui.wk = b.dataset.v === '0' ? 0 : (S.ui.wk || 0) + Number(b.dataset.v); rerender(); };
-ACTIONS['week-page-nav'] = (b) => { S.ui.weekPage = b.dataset.v === '0' ? 0 : (S.ui.weekPage || 0) + Number(b.dataset.v); rerender(); };
+ACTIONS['week-page-nav'] = (b) => {
+  const currentDay = today();
+  const currentPage = Math.floor(daysBetween(C.weekOf(currentDay), currentDay) / 4);
+  S.ui.weekPage = b.dataset.v === '0' ? currentPage : (Number(S.ui.weekPage) || 0) + Number(b.dataset.v);
+  rerender();
+};
 FORMS['week-task'] = async (form) => {
   const title = form.elements.task.value.trim();
   if (!title) return;
@@ -409,7 +413,7 @@ function tabMonthCalendar() {
 }
 
 function tabWeek() {
-  const wk = addDays(C.weekOf(), 4 * (S.ui.weekPage || 0)); const days = Array.from({ length: 4 }, (_, i) => addDays(wk, i)); const t = today(); const v = C.velocity(C.weekOf());
+  const t = today(); const currentWeek = C.weekOf(t); const currentWeekPage = Math.floor(daysBetween(currentWeek, t) / 4); const weekPage = Number(S.ui.weekPage) || 0; const wk = addDays(currentWeek, 4 * weekPage); const days = Array.from({ length: 4 }, (_, i) => addDays(wk, i)); const v = C.velocity(currentWeek);
   const weekdayPalettes = {
     1: ['#C9E64D', '#D3E647'],
     2: ['#FF9E70', '#FF9E62'],
@@ -417,7 +421,7 @@ function tabWeek() {
   };
   const dayTasks = (d) => sortBy(C.tasks().filter(x => weekTaskDate(x) === d), x => (x.status === 'done' ? 9 : 0) + (C.PRIO[x.cat] ?? 1));
   const dayBlocks = (d) => sortBy(items('block').filter(x => x.day === d), x => dget(x, 'start') || '');
-  return `<div class="wk-bar"><button class="icon-btn" data-action="week-page-nav" data-v="-1" aria-label="Quatro dias anteriores">${icon('back')}</button><b>${esc(fmtShort(wk))} – ${esc(fmtShort(addDays(wk, 3)))}</b><span class="hilite hl-blue">4 dias · Semana ${C.isoWeek(wk)}</span><button class="icon-btn" data-action="week-page-nav" data-v="1" aria-label="Próximos quatro dias">${icon('fwd')}</button>${S.ui.weekPage ? `<button class="btn sm ghost" data-action="week-page-nav" data-v="0">Esta semana</button>` : ''}<span class="right small muted">${v.done} de ${plural(v.total, 'tarefa')} concluídas · ${Math.round(v.pct * 100)}%</span></div>
+  return `<div class="wk-bar"><button class="icon-btn" data-action="week-page-nav" data-v="-1" aria-label="Quatro dias anteriores">${icon('back')}</button><b>${esc(fmtShort(wk))} – ${esc(fmtShort(addDays(wk, 3)))}</b><span class="hilite hl-blue">4 dias · Semana ${C.isoWeek(wk)}</span><button class="icon-btn" data-action="week-page-nav" data-v="1" aria-label="Próximos quatro dias">${icon('fwd')}</button>${weekPage !== currentWeekPage ? `<button class="btn sm ghost" data-action="week-page-nav" data-v="0">Esta semana</button>` : ''}<span class="right small muted">${v.done} de ${plural(v.total, 'tarefa')} concluídas · ${Math.round(v.pct * 100)}%</span></div>
   <p class="small muted evergreen">${icon('repeat')} Planejamento contínuo: esta página sempre acompanha sua semana atual. Tarefas abertas de dias anteriores avançam automaticamente.</p>
   <div class="wk-grid">${days.map(d => {
     const x = parseDay(d); const l = dayTasks(d); const done = l.filter(task => task.status === 'done');
@@ -505,7 +509,7 @@ function viewPlan(r) {
     const q = C.quarterOf(start);
     actions.push(addBtn('objective', 'Objetivo', { cls: 'sm ghost', preset: { num: y, data: { q: String(q) } } }));
   }
-  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, mensal, trimestral e anual, com um espaço para despejar ideias e organizar o que importa.', actions.join(''))}${folderTabs('plan', VISIBLE_PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, quarter: tabQuarterPlan, year: tabYear, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
+  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, mensal e trimestral, com um espaço para despejar ideias e organizar o que importa.', actions.join(''))}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, quarter: tabQuarterPlan, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
 }
 export const VIEWS_VISION = { vision: viewVision, plan: viewPlan };
 

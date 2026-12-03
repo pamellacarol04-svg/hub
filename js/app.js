@@ -7,13 +7,13 @@ import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor } from './kinds.js';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js';
-import { VIEWS_HOME } from './views/home.js?v=home-money-widget-cleanup-v1';
-import { VIEWS_VISION } from './views/vision.js?v=vision-tab-cleanup-v1';
+import { VIEWS_HOME } from './views/home.js?v=home-plan-year-removed-v1';
+import { VIEWS_VISION } from './views/vision.js?v=week-page-reset-current-segment-v1';
 import { VIEWS_WORK } from './views/work.js?v=pj-aura-curve-symbol';
 import { VIEWS_GROWTH } from './views/growth.js?v=study-toolbar';
 import { VIEWS_LIFE } from './views/life.js';
 import { VIEWS_WORLD } from './views/world.js';
-import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-map-physics-title-v1';
+import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-connections-collapsible-v1';
 import { openQuick, capture, badge } from './views/common.js';
 import { HUBS } from './hubs.js?v=interface-trim-v1';
 import { processRecurringTransactions } from './hub.js';
@@ -34,7 +34,7 @@ async function loadData() {
 }
 ACTIONS._reload = loadData;
 
-/** The wordmark: a sparkle on a pinstriped tile, and the name. */
+/** The wordmark: a yellow sparkle on a tile and the name. */
 const LOGO = '<span class="logo" aria-hidden="true"><svg class="spk" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>';
 export const mark = () => `<span class="wordmark brand" aria-hidden="true">${LOGO}<b>${esc(APP)}</b></span>`;
 

@@ -8,7 +8,7 @@ import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
 import { donut, lineChart, groupBars, dragCards } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, amt, polaroid } from './common.js';
-import { taskRow } from './home.js?v=home-money-widget-cleanup-v1';
+import { taskRow } from './home.js?v=home-plan-year-removed-v1';
 import * as C from '../hub.js';
 
 // =====================================================================

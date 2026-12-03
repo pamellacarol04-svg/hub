@@ -11,7 +11,7 @@ import { donut, lineChart, groupBars } from '../ui.js';
 import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
-import { visionBand } from './home-vision-board.js?v=home-vb-todo-hex-color';
+import { visionBand } from './home-vision-board.js?v=home-vb-new-board-short-label';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -249,7 +249,6 @@ const homeWidgets = [
   ['.pcard[href="#/plan?tab=day"]', 'daily', 'Hoje'],
   ['.pcard[href="#/plan?tab=week"]', 'weekly', 'Esta semana'],
   ['.pcard[href="#/plan?tab=quarter"]', 'quarterly', 'Trimestre'],
-  ['.pcard[href="#/plan?tab=year"]', 'yearly', 'Ano'],
   ['.inbox-card', 'inbox', 'Caixa de entrada'],
   ['.hg-right > :nth-child(2)', 'money', 'Dinheiro deste mês'],
   ['.hg-right > :nth-child(3)', 'calendar', 'Calendário'],
@@ -516,13 +515,13 @@ function summary() {
     <h3>Bem-estar</h3><ul>${li('repeat', `Hábitos: <b>${C.habitsDone(t).length} de ${C.habits().length}</b> concluídos`)}${li('smiley', m ? `Humor de hoje: <b>${esc(FACE_WORDS[m])}</b>` : 'Humor ainda não registrado')}${li('timer', `Trabalho profundo hoje: <b>${C.deepMins(t)} min</b>`)}</ul>
     <h3>Vida</h3><ul>${li('wallet', `Patrimônio líquido: <b>${amt(C.netWorthNow())}</b>`)}${li('inbox', `Caixa de entrada: <b>${plural(items('capture').filter(x => x.status !== 'done').length, 'item', 'itens')}</b> para organizar`)}</ul></div></section>`;
 }
-/** The four planners, each a coloured file folder with its name on the tab. */
+/** The three planners, each a coloured file folder with its name on the tab. */
 function plannerCards() {
   const t = today(); const d = parseDay(t); const y = d.getFullYear(); const v = C.velocity(); const top = C.top3(t);
   const tone = { yellow: 't3', blue: 't1', green: 't4', pink: 't2' };
   const one = (title, href, sub, tag) => `<a class="pcard folder ${tone[tag[1]]}" href="${href}"><span class="folder-body"><span class="label">${esc(sub)}</span><b class="pc-t">${esc(title)}</b><span class="tag">${esc(tag[0])}</span></span></a>`;
   return `<section class="planners-blk"><header class="sec-head"><span class="label">Tudo Se Organiza Sozinho, sem Novas Páginas para Criar</span><h2>Seus <em>Planejadores</em></h2></header>
-    <div class="pcards">${one('Hoje', '#/plan?tab=day', DAYS_LONG[d.getDay()], [top.length ? `${plural(top.length, 'Prioridade')}` : 'Livre', 'yellow'])}${one('Esta Semana', '#/plan?tab=week', `Semana ${C.isoWeek(t)}`, [`${v.done}/${v.total} concluídas`, 'blue'])}${one(`T${C.quarterOf(t)}`, '#/plan?tab=quarter', `${MONTHS[C.quarterStart(t).slice(5, 7) - 1]}–${MONTHS[C.quarterEnd(t).slice(5, 7) - 1]} ${y}`, [`Faltam ${daysBetween(t, C.quarterEnd(t))} Dias`, 'green'])}${one(String(y), '#/plan?tab=year', 'O Ano Inteiro', [`${Math.round(C.dayOfYear(t) / C.daysInYear(y) * 100)}% Concluído`, 'pink'])}</div></section>`;
+    <div class="pcards">${one('Hoje', '#/plan?tab=day', DAYS_LONG[d.getDay()], [top.length ? `${plural(top.length, 'Prioridade')}` : 'Livre', 'yellow'])}${one('Esta Semana', '#/plan?tab=week', `Semana ${C.isoWeek(t)}`, [`${v.done}/${v.total} concluídas`, 'blue'])}${one(`T${C.quarterOf(t)}`, '#/plan?tab=quarter', `${MONTHS[C.quarterStart(t).slice(5, 7) - 1]}–${MONTHS[C.quarterEnd(t).slice(5, 7) - 1]} ${y}`, [`Faltam ${daysBetween(t, C.quarterEnd(t))} Dias`, 'green'])}</div></section>`;
 }
 
 // ---------------------------------------------------------------------

@@ -1,14 +1,40 @@
-export const KNOWLEDGE_PHYSICS_DEFAULTS = Object.freeze({
-  centerForce: 0.5,
-  repelForce: 12,
-  linkForce: 0.8,
-  linkDistance: 100,
-  collisionPadding: 10,
-  velocityDecay: 0.16,
-  alphaDecay: 0.015,
-  simulationIntensity: 1,
-  repelDistanceMax: 500,
+export const KNOWLEDGE_PHYSICS_PRESETS = Object.freeze({
+  compact: Object.freeze({
+    centerForce: 0.27,
+    repelForce: 8,
+    linkForce: 0.45,
+    linkDistance: 53.6,
+    collisionPadding: 10,
+    velocityDecay: 0.45,
+    alphaDecay: 0.0145,
+    simulationIntensity: 1,
+    repelDistanceMax: 1707.5,
+  }),
+  balanced: Object.freeze({
+    centerForce: 0.24,
+    repelForce: 13,
+    linkForce: 0.35,
+    linkDistance: 76,
+    collisionPadding: 12.5,
+    velocityDecay: 0.45,
+    alphaDecay: 0.0145,
+    simulationIntensity: 1,
+    repelDistanceMax: 1707.5,
+  }),
+  expanded: Object.freeze({
+    centerForce: 0.21,
+    repelForce: 18,
+    linkForce: 0.3,
+    linkDistance: 118,
+    collisionPadding: 17.5,
+    velocityDecay: 0.45,
+    alphaDecay: 0.0145,
+    simulationIntensity: 1,
+    repelDistanceMax: 2000,
+  }),
 });
+
+export const KNOWLEDGE_PHYSICS_DEFAULTS = KNOWLEDGE_PHYSICS_PRESETS.balanced;
 
 export const KNOWLEDGE_PHYSICS_RANGES = Object.freeze({
   centerForce: [0, 1],
@@ -18,9 +44,12 @@ export const KNOWLEDGE_PHYSICS_RANGES = Object.freeze({
   collisionPadding: [0, 40],
   velocityDecay: [0, 1],
   alphaDecay: [0.001, 0.1],
-  simulationIntensity: [0.1, 1],
-  repelDistanceMax: [100, 1500],
+  simulationIntensity: [0, 1],
+  repelDistanceMax: [100, 2000],
 });
+
+export const KNOWLEDGE_MAP_WIDTH = 1086;
+export const KNOWLEDGE_MAP_HEIGHT = 800;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -29,6 +58,13 @@ export function normalizeKnowledgePhysics(values = {}) {
     const value = Number(values[key] ?? KNOWLEDGE_PHYSICS_DEFAULTS[key]);
     return [key, clamp(Number.isFinite(value) ? value : KNOWLEDGE_PHYSICS_DEFAULTS[key], min, max)];
   }));
+}
+
+export function getKnowledgePhysicsPreset(values = {}) {
+  const settings = normalizeKnowledgePhysics(values);
+  return Object.entries(KNOWLEDGE_PHYSICS_PRESETS).find(([, preset]) =>
+    Object.keys(KNOWLEDGE_PHYSICS_RANGES).every(key => Math.abs(settings[key] - preset[key]) < 1e-9)
+  )?.[0] || 'custom';
 }
 
 export function createKnowledgeSimulation(nodes, edges, params, previous = null) {
@@ -41,13 +77,13 @@ export function createKnowledgeSimulation(nodes, edges, params, previous = null)
     const angle = index * 2.399963229728653;
     const radius = 30 + 230 * Math.sqrt((index + 1) / count);
     const point = old || saved || {
-      x: 500 + Math.cos(angle) * radius,
-      y: 310 + Math.sin(angle) * radius,
+      x: KNOWLEDGE_MAP_WIDTH / 2 + Math.cos(angle) * radius,
+      y: KNOWLEDGE_MAP_HEIGHT / 2 + Math.sin(angle) * radius,
     };
     return {
       id: node.id,
-      x: clamp(point.x, node.radius, 1000 - node.radius),
-      y: clamp(point.y, node.radius, 620 - node.radius),
+      x: clamp(point.x, node.radius, KNOWLEDGE_MAP_WIDTH - node.radius),
+      y: clamp(point.y, node.radius, KNOWLEDGE_MAP_HEIGHT - node.radius),
       vx: old?.vx || 0,
       vy: old?.vy || 0,
       radius: node.radius,
@@ -93,8 +129,8 @@ export function stepKnowledgeSimulation(state) {
 
   for (let i = 0; i < nodes.length; i++) {
     const a = nodes[i];
-    forces[i].x += (500 - a.x) * params.centerForce * 0.00055;
-    forces[i].y += (310 - a.y) * params.centerForce * 0.00055;
+    forces[i].x += (KNOWLEDGE_MAP_WIDTH / 2 - a.x) * params.centerForce * 0.00055;
+    forces[i].y += (KNOWLEDGE_MAP_HEIGHT / 2 - a.y) * params.centerForce * 0.00055;
     for (let j = i + 1; j < nodes.length; j++) {
       const b = nodes[j];
       let dx = a.x - b.x, dy = a.y - b.y;
@@ -150,8 +186,8 @@ export function stepKnowledgeSimulation(state) {
     const velocityRetention = 1 - params.velocityDecay;
     node.vx = clamp((node.vx + forces[i].x * alpha) * velocityRetention, -14, 14);
     node.vy = clamp((node.vy + forces[i].y * alpha) * velocityRetention, -14, 14);
-    node.x = clamp(node.x + node.vx, node.radius, 1000 - node.radius);
-    node.y = clamp(node.y + node.vy, node.radius, 620 - node.radius);
+    node.x = clamp(node.x + node.vx, node.radius, KNOWLEDGE_MAP_WIDTH - node.radius);
+    node.y = clamp(node.y + node.vy, node.radius, KNOWLEDGE_MAP_HEIGHT - node.radius);
   }
   state.alpha *= 1 - params.alphaDecay;
   return state.alpha >= 0.012;
@@ -171,8 +207,8 @@ export function dragKnowledgeNode(state, id, point) {
   if (!node) return false;
   state.draggingId = id;
   node.fixed = true;
-  node.x = clamp(point.x, node.radius, 1000 - node.radius);
-  node.y = clamp(point.y, node.radius, 620 - node.radius);
+  node.x = clamp(point.x, node.radius, KNOWLEDGE_MAP_WIDTH - node.radius);
+  node.y = clamp(point.y, node.radius, KNOWLEDGE_MAP_HEIGHT - node.radius);
   node.vx = 0;
   node.vy = 0;
   state.alpha = state.params.simulationIntensity;

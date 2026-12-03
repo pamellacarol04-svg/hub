@@ -4,11 +4,32 @@ import test from 'node:test';
 globalThis.location = { hash: '#/plan?tab=week', pathname: '/', search: '' };
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
-const { S, addDays, parseDay, today } = await import('../js/core.js');
+const { ACTIONS, S, addDays, parseDay, today, hooks } = await import('../js/core.js');
 const { weekOf } = await import('../js/hub.js');
 const { VIEWS_VISION } = await import('../js/views/vision.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
+
+test('this week button returns to the four-day block containing today', () => {
+  const originalSettings = S.settings;
+  const originalWeekPage = S.ui.weekPage;
+  const originalRerender = hooks.rerender;
+  const weekday = parseDay(today()).getDay();
+  S.settings = { ...S.settings, week_start: (weekday + 3) % 7 };
+  S.ui.weekPage = 0;
+  hooks.rerender = () => {};
+
+  try {
+    const html = VIEWS_VISION.plan({ tab: 'week' });
+    assert.match(html, /data-action="week-page-nav" data-v="0">Esta semana<\/button>/);
+    ACTIONS['week-page-nav']({ dataset: { v: '0' } });
+    assert.equal(S.ui.weekPage, 1);
+  } finally {
+    S.settings = originalSettings;
+    S.ui.weekPage = originalWeekPage;
+    hooks.rerender = originalRerender;
+  }
+});
 
 test('completed date-pinned weekly tasks count toward progress on their original day', () => {
   const originalItems = S.items;

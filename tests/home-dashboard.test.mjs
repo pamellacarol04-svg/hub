@@ -16,7 +16,7 @@ const { VIEWS_VISION } = await import('../js/views/vision.js');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 const { VIEWS_LIFE } = await import('../js/views/life.js');
 const { VIEWS_VAULT } = await import('../js/views/mindvault.js');
-const { tabDay } = await import('../js/views/planners.js');
+const { tabDay } = await import('../js/views/planners.js?v=plan-year-page-removed-v1');
 const { HUBS } = await import('../js/hubs.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
@@ -42,7 +42,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-money-widget-cleanup-v1'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-plan-year-removed-v1'));
 });
 
 test('clock color editing is available in settings and removed from the clock', () => {
@@ -190,11 +190,15 @@ test('day planner places block creation beside the date picker and removes the h
   assert.doesNotMatch(timelineHeader, /data-kind="block"/);
 });
 
-test('plan navigation hides the quarterly review, 12-week year, OKR, and annual tabs', () => {
+test('plan navigation removes the annual page and keeps retired tabs hidden', () => {
   const plan = VIEWS_VISION.plan({ tab: 'day' });
   assert.doesNotMatch(plan, /href="#\/plan\?tab=review"/);
   assert.doesNotMatch(plan, /href="#\/plan\?tab=(?:twelve|okr)"/);
   assert.doesNotMatch(plan, /href="#\/plan\?tab=year"/);
+  const removedAnnualPlan = VIEWS_VISION.plan({ tab: 'year' });
+  assert.match(removedAnnualPlan, /href="#\/plan\?tab=day" class="ftab" aria-current="page"/);
+  assert.doesNotMatch(removedAnnualPlan, /Metas <em>anuais<\/em>|year at a <em>glance<\/em>/);
+  assert.doesNotMatch(VIEWS_HOME.home({}), /href="#\/plan\?tab=year"/);
 });
 
 test('strategic planning includes a Brain Dump tab with an inbox and four sorting areas', () => {
@@ -404,6 +408,8 @@ test('empty home vision board uses the toolbar as its header and leaves the canv
   try {
     const html = VIEWS_HOME.home({}, HUBS);
     assert.match(html, /<div class="vb-head">[\s\S]*?<div class="vb-right"><button class="btn sm" data-action="home-vb-lock"/);
+    const newBoardButton = html.match(/<button class="btn sm ghost home-vb-board-new"[\s\S]*?<\/button>/)?.[0] || '';
+    assert.equal(newBoardButton.replace(/<[^>]*>/g, '').trim(), 'Novo');
     assert.match(html, /data-action="home-vb-lock" aria-pressed="false"/);
     assert.doesNotMatch(html, /class="btn sm blue" data-action="home-vb-present"/);
     assert.match(html, /class="btn sm ghost home-vb-board-delete" data-action="home-vb-board-delete"[^>]*disabled/);

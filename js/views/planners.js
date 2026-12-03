@@ -1,12 +1,9 @@
-// The planners in Strategic Planning: a daily planner (an hour-by-hour timeline, the day's top 3 and
-// tasks, habits, mood, notes and everything else landing that day), a quarterly planner (the quarter's
-// focus and priorities, its objectives, three month calendars and the key dates) and a yearly planner
-// (yearly goals with steps, twelve month calendars and the key dates of each month). All of them
-// work out their dates from today and step forward or back, so they never run out.
+// The planners in Strategic Planning cover daily work and quarterly priorities. Their dates are
+// calculated from today so the views continue to advance with the calendar.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, hhmm } from '../core.js';
-import { items, byId, save, patch, dget, sortBy, addBtn, LIFE_AREAS, blockColor } from '../kinds.js';
-import { D, saveData, card, emptyNote, label, meter, sparkleWin, bigWin, pin, binder } from './common.js';
-import { taskRow } from './home.js?v=home-money-widget-cleanup-v1';
+import { items, byId, save, dget, sortBy, addBtn, blockColor } from '../kinds.js';
+import { D, saveData, card, emptyNote, label, meter, sparkleWin, pin } from './common.js';
+import { taskRow } from './home.js?v=home-plan-year-removed-v1';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -134,20 +131,4 @@ export function tabQuarterPlan() {
   </div>
   <section class="q-months">${months.map(m => `<div class="card qm">${monthGrid(m, { kd })}<ul class="kd-list">${kd.filter(x => x.day.startsWith(m)).slice(0, 6).map(x => `<li><span class="kd-d">${parseDay(x.day).getDate()}</span><a href="${x.href}"><i class="kd-dot ${esc(x.tone)}"></i>${esc(x.t)}</a></li>`).join('') || '<li class="small muted">No key dates.</li>'}</ul></div>`).join('')}</section>
   <p class="small muted evergreen">${icon('repeat')} Key dates come from every hub: events, trips, birthdays, project deadlines, courses, letters and renewals. Tap a day to open it in the daily planner.</p>`;
-}
-
-// ---------------------------------------------------------------------
-// The yearly planner
-// ---------------------------------------------------------------------
-ACTIONS['y-nav'] = (b) => { S.ui.py = b.dataset.v === '0' ? 0 : (S.ui.py || 0) + Number(b.dataset.v); rerender(); };
-ACTIONS['goal-step'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; const st = C.stepsOf(x); const i = Number(b.dataset.i); st[i] = { ...st[i], done: !st[i].done }; try { await patch(x, { data: { steps: st } }); if (st.every(s => s.done)) bigWin(`Goal reached: ${x.title}.`); else if (st[i].done) await sparkleWin('', b); rerender(); } catch (e) { fail(e); } };
-export function tabYear() {
-  const y = new Date().getFullYear() + (S.ui.py || 0); const a = `${y}-01-01`, b = `${y}-12-31`; const kd = keyDates(a, b); const goals = sortBy(items('goal').filter(g => Number(g.num) === y), g => g.cat || ''); const th = (D().themes || {})[y] || {};
-  const t = today(); const pct = y < Number(t.slice(0, 4)) ? 1 : y > Number(t.slice(0, 4)) ? 0 : C.dayOfYear(t) / C.daysInYear(y);
-  return `<div class="wk-bar"><button class="icon-btn" data-action="y-nav" data-v="-1" aria-label="Ano anterior">${icon('back')}</button><b>${y}</b><button class="icon-btn" data-action="y-nav" data-v="1" aria-label="Próximo ano">${icon('fwd')}</button>${S.ui.py ? `<button class="btn sm ghost" data-action="y-nav" data-v="0">Este ano</button>` : ''}${th.word ? label(`O ano de ${th.word}`, 'pink') : ''}<span class="right reset-row q-prog">${meter(pct, 'c1', 'O ano até agora')}<small>${Math.round(pct * 100)}%</small></span></div>
-  <section class="sec-head goals-head"><h2>Metas <em>anuais</em></h2>${addBtn('goal', 'Meta', { cls: 'sm', preset: { num: y, cat: 'growth' } })}</section>
-  ${goals.length ? `<div class="goal-grid">${goals.map(g => { const st = C.stepsOf(g); const p = C.stepPct(g); return `<article class="goal card">${binder()}<span class="kick">${esc(LIFE_AREAS[g.cat] || 'Goal')}${g.day ? ` · by ${esc(fmtShort(g.day))}` : ''}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(g.id)}">${esc(g.title)}</button></h3><div class="reset-row">${meter(p, 'c4', 'Progress')}<small>${Math.round(p * 100)}%</small></div>
-    <ul class="checks">${st.map((s, i) => `<li><button class="cb ${s.done ? 'on' : ''}" data-action="goal-step" data-id="${esc(g.id)}" data-i="${i}" aria-pressed="${s.done}">${icon('check')}<span>${esc(s.t)}</span></button></li>`).join('')}</ul></article>`; }).join('')}</div>` : emptyNote(`What will ${y} be about? Add a goal and break it into steps.`)}
-  <section class="sec-head"><h2>The year at a <em>glance</em></h2><p class="small muted">${plural(kd.length, 'key date')} across ${y}. Tap any day to plan it.</p></section>
-  <div class="year-grid">${Array.from({ length: 12 }, (_, i) => { const m = `${y}-${String(i + 1).padStart(2, '0')}`; const mk = kd.filter(x => x.day.startsWith(m)); return `<div class="card ym ${m === t.slice(0, 7) ? 'now' : ''}">${monthGrid(m, { kd })}<ul class="kd-list sm">${mk.slice(0, 3).map(x => `<li><span class="kd-d">${parseDay(x.day).getDate()}</span><a href="${x.href}"><i class="kd-dot ${esc(x.tone)}"></i>${esc(x.t)}</a></li>`).join('')}${mk.length > 3 ? `<li class="small muted">+ ${mk.length - 3} more</li>` : ''}</ul></div>`; }).join('')}</div>`;
 }

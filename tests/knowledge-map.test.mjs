@@ -4,7 +4,7 @@ import test from 'node:test';
 globalThis.location = { hash: '#/knowledge?tab=map', pathname: '/', search: '?demo=1' };
 const { ACTIONS, BINDS, S, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
-const { createKnowledgeSimulation, dragKnowledgeNode, KNOWLEDGE_PHYSICS_DEFAULTS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } = await import('../js/knowledge-graph-physics.js');
+const { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } = await import('../js/knowledge-graph-physics.js');
 const { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, KNOWLEDGE_CONNECTION_DEFAULTS, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } = await import('../js/knowledge-graph-connections.js');
 const originalDocument = globalThis.document;
 const documentListeners = [];
@@ -27,7 +27,7 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
     assert.match(html, /href="#\/knowledge\?tab=map" class="ftab" aria-current="page"><svg/);
-    assert.match(html, /Knowledge Graph/);
+    assert.match(html, /Knowledge <em>Graph<\/em>/);
     assert.match(html, /Pesquisar conhecimento/);
     assert.match(html, /<h3>Etiquetas<\/h3>/);
     assert.match(html, /Filtros/);
@@ -36,10 +36,12 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
     assert.match(html, /class="knowledge-edge tag"/);
     assert.match(html, /data-id="knowledge-tag:biologia" data-x="[^"]+" data-y="[^"]+" data-is-tag="true"/);
     assert.match(html, /Etiqueta #biologia/);
-    assert.match(html, /class="knowledge-map-panel knowledge-map-connections-settings"><h3>Conexões<\/h3>/);
+    assert.match(html, /<details class="knowledge-map-panel knowledge-map-connections-settings"><summary><h3>Conexões<\/h3><\/summary>/);
     assert.doesNotMatch(html, /data-connection-field="format"|aria-label="Intensidade da curvatura"/);
     assert.match(html, /Traço e ponto/);
     assert.match(html, /Vincular peso à força física/);
+    assert.match(html, /<label class="knowledge-map-connection-control" hidden><span>Tamanho das setas<\/span>/);
+    assert.match(html, /<label class="knowledge-map-connection-control" hidden><span>Espaçamento dos tracejados<\/span>/);
     assert.match(html, /data-action="knowledge-map-edge"/);
     assert.match(html, /Intensidade 1\/5/);
     assert.match(html, /data-id="zettel-cell"/);
@@ -94,9 +96,13 @@ test('knowledge map preserves wikilink direction and can hide a connection witho
     { id: 'zettel-z', kind: 'zettel', title: 'Zed', body: '[[Alpha]]', data: { tags: [] } },
     { id: 'zettel-a', kind: 'zettel', title: 'Alpha', body: '', data: { tags: [] } },
   ];
-  S.ui = { kmapConnections: { global: { direction: 'forward' } } };
+  S.ui = { kmapConnections: { global: { direction: 'forward', style: 'dashed' } } };
   try {
     let html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /<label class="knowledge-map-connection-control"><span>Tamanho das setas<\/span>/);
+    assert.doesNotMatch(html, /<label class="knowledge-map-connection-control" hidden><span>Tamanho das setas<\/span>/);
+    assert.match(html, /<label class="knowledge-map-connection-control"><span>Espaçamento dos tracejados<\/span>/);
+    assert.doesNotMatch(html, /<label class="knowledge-map-connection-control" hidden><span>Espaçamento dos tracejados<\/span>/);
     assert.match(html, /data-from="zettel-z" data-to="zettel-a" data-from-radius="21" data-to-radius="21" data-from-title="Zed" data-to-title="Alpha"/);
     assert.match(html, /Zed → Alpha/);
     assert.match(html, /marker-end="url\(#knowledge-arrow-/);
@@ -120,7 +126,7 @@ test('knowledge map keeps its SVG viewport fixed and applies zoom only to graph 
   S.ui = { kmapZoom: 1.5 };
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    assert.match(html, /<svg class="knowledge-map-svg"[^>]*><g class="knowledge-map-content" transform="translate\(500 310\) scale\(1\.5\) translate\(-500 -310\)">/);
+    assert.match(html, /<svg class="knowledge-map-svg" viewBox="0 0 1086 800"[^>]*><g class="knowledge-map-content" transform="translate\(543 400\) scale\(1\.5\) translate\(-543 -400\)">/);
     assert.match(html, /class="knowledge-map-zoom"/);
     assert.doesNotMatch(html, /class="knowledge-map-graph" style="--knowledge-zoom/);
   } finally {
@@ -129,23 +135,34 @@ test('knowledge map keeps its SVG viewport fixed and applies zoom only to graph 
   }
 });
 
-test('knowledge physics controls are placed in the left-side sidebar', () => {
+test('knowledge map controls are placed in the right-side column', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
   S.items = notes;
   S.ui = { kmapSelected: 'zettel-cell' };
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    const sidebarStart = html.indexOf('<aside class="knowledge-map-sidebar"');
-    const sidebarEnd = html.indexOf('</aside>', sidebarStart);
     const detailsStart = html.indexOf('<aside class="knowledge-map-details"');
-    const physicsStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-physics">');
+    const detailsEnd = html.indexOf('</aside>', detailsStart);
+    const canvasStart = html.indexOf('<section class="knowledge-map-canvas"');
+    const selectionStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-selection">');
+    const labelsStart = html.indexOf('<details class="knowledge-map-panel knowledge-map-categories-panel"><summary><h3>Etiquetas</h3></summary>');
+    const filterStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-filter-panel">');
+    const physicsStart = html.indexOf('<details class="knowledge-map-panel knowledge-map-physics"');
+    const connectionsStart = html.indexOf('<details class="knowledge-map-panel knowledge-map-connections-settings"');
     assert.match(html.slice(physicsStart), /<h3>Física do gráfico<\/h3>/);
-    assert.ok(physicsStart > sidebarStart && physicsStart < sidebarEnd);
-    assert.ok(sidebarEnd < detailsStart);
+    assert.ok(canvasStart < detailsStart);
+    assert.equal(html.indexOf('<aside class="knowledge-map-sidebar"'), -1);
+    assert.ok(selectionStart > detailsStart && selectionStart < labelsStart);
+    assert.ok(labelsStart > detailsStart && labelsStart < detailsEnd);
+    assert.ok(filterStart > detailsStart && filterStart < detailsEnd);
+    assert.ok(physicsStart > detailsStart && physicsStart < detailsEnd);
+    assert.ok(connectionsStart > physicsStart && filterStart > connectionsStart);
+    assert.doesNotMatch(html.slice(labelsStart, labelsStart + 130), /<details[^>]*open/);
+    assert.doesNotMatch(html.slice(physicsStart, physicsStart + 100), /<details[^>]*open/);
     const advancedStart = html.indexOf('<details class="knowledge-map-physics-advanced">', physicsStart);
     const advancedEnd = html.indexOf('</details>', advancedStart);
-    assert.ok(advancedStart > physicsStart && advancedEnd > advancedStart && advancedEnd < sidebarEnd);
+    assert.ok(advancedStart > physicsStart && advancedEnd > advancedStart && advancedEnd < detailsEnd);
     for (const key of ['centerForce', 'repelForce', 'linkForce', 'linkDistance']) {
       const control = html.indexOf(`data-kmap-parameter="${key}"`, physicsStart);
       assert.ok(control > physicsStart && control < advancedStart, `${key} remains visible outside advanced settings`);
@@ -163,7 +180,7 @@ test('knowledge physics controls are placed in the left-side sidebar', () => {
   }
 });
 
-test('knowledge details retain selection and connection blocks after physics moves left', () => {
+test('knowledge details retain selection and connection blocks beside right-side controls', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
   S.items = notes;
@@ -171,9 +188,12 @@ test('knowledge details retain selection and connection blocks after physics mov
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
     const detailsStart = html.indexOf('<aside class="knowledge-map-details"');
+    const detailsEnd = html.indexOf('</aside>', detailsStart);
     const selectionStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-selection">');
-    assert.ok(selectionStart > detailsStart);
-    assert.equal((html.slice(detailsStart, html.indexOf('</aside>', detailsStart)).match(/class="knowledge-map-panel/g) || []).length, 2);
+    const labelsStart = html.indexOf('<details class="knowledge-map-panel knowledge-map-categories-panel">');
+    assert.ok(selectionStart > detailsStart && selectionStart < labelsStart);
+    assert.ok(labelsStart < detailsEnd);
+    assert.equal((html.slice(detailsStart, detailsEnd).match(/class="knowledge-map-panel/g) || []).length, 5);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
@@ -213,7 +233,7 @@ test('knowledge physics clamps independent settings and springs linked nodes tow
     collisionPadding: 100, velocityDecay: -1, alphaDecay: 2, simulationIntensity: 0, repelDistanceMax: 5000,
   }), {
     centerForce: 1, repelForce: 0, linkForce: 0.4, linkDistance: 500,
-    collisionPadding: 40, velocityDecay: 0, alphaDecay: 0.1, simulationIntensity: 0.1, repelDistanceMax: 1500,
+    collisionPadding: 40, velocityDecay: 0, alphaDecay: 0.1, simulationIntensity: 0, repelDistanceMax: 2000,
   });
   const state = createKnowledgeSimulation([
     { id: 'a', radius: 2, degree: 1, position: { x: 350, y: 310 } },
@@ -228,6 +248,11 @@ test('knowledge physics clamps independent settings and springs linked nodes tow
   releaseKnowledgeNode(state, 'a');
   assert.equal(state.nodes[0].fixed, true);
   assert.equal(state.nodes[0].manuallyFixed, true);
+  const stopped = createKnowledgeSimulation([
+    { id: 'a', radius: 2, position: { x: 350, y: 310 } },
+  ], [], { ...KNOWLEDGE_PHYSICS_DEFAULTS, simulationIntensity: 0 });
+  assert.equal(stepKnowledgeSimulation(stopped), false);
+  assert.equal(stopped.nodes[0].x, 350);
 
   const normalWeight = createKnowledgeSimulation([
     { id: 'a', radius: 2, position: { x: 350, y: 310 } },
@@ -316,7 +341,15 @@ test('connection setting edits persist immediately without rerendering and respe
   const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   const originalRerender = hooks.rerender;
   const saved = new Map();
-  globalThis.document = { querySelector: () => null };
+  const arrowSizeControl = { hidden: true };
+  const dashSpacingControl = { hidden: true };
+  globalThis.document = {
+    querySelector: selector => {
+      if (selector === '[data-connection-field="arrowSize"]') return { closest: () => arrowSizeControl };
+      if (selector === '[data-connection-field="dashSpacing"]') return { closest: () => dashSpacingControl };
+      return null;
+    },
+  };
   globalThis.localStorage = { getItem: key => saved.get(key) || null, setItem: (key, value) => saved.set(key, value) };
   S.ui = { kmapConnectionScope: 'global' };
   let rerenderCount = 0;
@@ -326,6 +359,16 @@ test('connection setting edits persist immediately without rerendering and respe
     let config = JSON.parse(saved.get('hub-knowledge-map-connections-v1'));
     assert.equal(config.global.width, 4.5);
     assert.equal(rerenderCount, 0);
+
+    BINDS['knowledge-map-connection-setting']({ type: 'select-one', dataset: { connectionField: 'direction' }, value: 'forward' }, 'change');
+    assert.equal(arrowSizeControl.hidden, false);
+    BINDS['knowledge-map-connection-setting']({ type: 'select-one', dataset: { connectionField: 'direction' }, value: 'none' }, 'change');
+    assert.equal(arrowSizeControl.hidden, true);
+
+    BINDS['knowledge-map-connection-setting']({ type: 'select-one', dataset: { connectionField: 'style' }, value: 'dashed' }, 'change');
+    assert.equal(dashSpacingControl.hidden, false);
+    BINDS['knowledge-map-connection-setting']({ type: 'select-one', dataset: { connectionField: 'style' }, value: 'solid' }, 'change');
+    assert.equal(dashSpacingControl.hidden, true);
 
     S.ui.kmapConnectionScope = 'type';
     S.ui.kmapConnectionType = 'tag';
@@ -372,6 +415,59 @@ test('knowledge map physics controls update and persist the selected setting', (
     assert.deepEqual(S.ui.kmapPhysics, KNOWLEDGE_PHYSICS_DEFAULTS);
     assert.equal(control.value, String(KNOWLEDGE_PHYSICS_DEFAULTS.centerForce));
   } finally {
+    S.ui = originalUi;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('knowledge map physics presets apply, persist, and mark custom settings', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  const originalDocument = globalThis.document;
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const saved = new Map();
+  const outputs = new Map(Object.keys(KNOWLEDGE_PHYSICS_DEFAULTS).map(key => [key, { value: '', textContent: '' }]));
+  const presetButtons = [...Object.keys(KNOWLEDGE_PHYSICS_PRESETS), 'custom'].map(v => ({
+    dataset: { v },
+    isActive: false,
+    setAttribute(name, value) { this[name] = value; },
+    classList: { toggle(_name, active) { this.owner.isActive = active; }, owner: null },
+  }));
+  for (const button of presetButtons) button.classList.owner = button;
+  globalThis.document = {
+    getElementById: () => null,
+    querySelector: selector => {
+      if (selector === '.knowledge-map-physics') return { dataset: {} };
+      const key = selector.match(/data-kmap-value="([^"]+)"/)?.[1];
+      return outputs.get(key) || null;
+    },
+    querySelectorAll: () => presetButtons,
+  };
+  globalThis.localStorage = { getItem: key => saved.get(key) || null, setItem: (key, value) => saved.set(key, value) };
+  S.items = notes;
+  S.ui = {};
+  try {
+    const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /aria-label="Presets de distribuição"/);
+    assert.match(html, /Circular compacto/);
+    assert.match(html, /Circular equilibrado/);
+    assert.match(html, /Circular expandido/);
+    assert.equal(getKnowledgePhysicsPreset(S.ui.kmapPhysics), 'balanced');
+
+    ACTIONS['knowledge-map-physics-preset']({ dataset: { v: 'expanded' } });
+    assert.deepEqual(S.ui.kmapPhysics, KNOWLEDGE_PHYSICS_PRESETS.expanded);
+    assert.equal(JSON.parse(saved.get('hub-knowledge-map-physics-v1')).repelDistanceMax, 2000);
+    assert.equal(outputs.get('linkDistance').textContent, '118.0');
+    assert.equal(presetButtons.find(button => button.dataset.v === 'expanded').isActive, true);
+
+    BINDS['knowledge-map-physics']({ dataset: { kmapParameter: 'centerForce' }, value: '0.73' });
+    assert.equal(getKnowledgePhysicsPreset(S.ui.kmapPhysics), 'custom');
+    assert.equal(presetButtons.find(button => button.dataset.v === 'custom').isActive, true);
+  } finally {
+    S.items = originalItems;
     S.ui = originalUi;
     if (originalDocument === undefined) delete globalThis.document;
     else globalThis.document = originalDocument;

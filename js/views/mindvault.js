@@ -10,7 +10,7 @@ import { barChart, lineChart, chime, confetti } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, polaroid, seal, postmark, amt, itemsFromFiles } from './common.js';
 import * as C from '../hub.js';
-import { createKnowledgeSimulation, dragKnowledgeNode, KNOWLEDGE_PHYSICS_DEFAULTS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v3';
+import { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v5';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
 // =====================================================================
@@ -88,17 +88,18 @@ function saveKnowledgePhysicsSettings(params) {
   S.ui.kmapPhysics = normalizeKnowledgePhysics(params);
   try { globalThis.localStorage?.setItem(KNOWLEDGE_PHYSICS_KEY, JSON.stringify(S.ui.kmapPhysics)); }
   catch (error) { fail(error); }
+  return S.ui.kmapPhysics;
 }
 const KNOWLEDGE_PHYSICS_DIGITS = Object.freeze({
   centerForce: 2,
   repelForce: 2,
   linkForce: 2,
-  linkDistance: 0,
-  collisionPadding: 0,
+  linkDistance: 1,
+  collisionPadding: 1,
   velocityDecay: 2,
-  alphaDecay: 3,
+  alphaDecay: 4,
   simulationIntensity: 2,
-  repelDistanceMax: 0,
+  repelDistanceMax: 1,
 });
 const KNOWLEDGE_PHYSICS_SUFFIXES = Object.freeze({
   collisionPadding: ' px',
@@ -106,6 +107,37 @@ const KNOWLEDGE_PHYSICS_SUFFIXES = Object.freeze({
 });
 function knowledgePhysicsValue(key, value) {
   return `${Number(value).toFixed(KNOWLEDGE_PHYSICS_DIGITS[key] ?? 2)}${KNOWLEDGE_PHYSICS_SUFFIXES[key] || ''}`;
+}
+function syncKnowledgePhysicsControls(params) {
+  const doc = globalThis.document;
+  if (!doc) return;
+  for (const [key, value] of Object.entries(params)) {
+    const control = doc.getElementById?.(`kmap-${key}`);
+    const output = doc.querySelector?.(`[data-kmap-value="${key}"]`);
+    if (control) {
+      control.value = String(value);
+      const min = Number(control.min), max = Number(control.max);
+      if (Number.isFinite(min) && Number.isFinite(max) && max > min) {
+        control.style.setProperty('--range-progress', `${Math.max(0, Math.min(100, (value - min) / (max - min) * 100))}%`);
+      }
+    }
+    if (output) output.value = output.textContent = knowledgePhysicsValue(key, value);
+  }
+  const preset = getKnowledgePhysicsPreset(params);
+  const panel = doc.querySelector?.('.knowledge-map-physics');
+  if (panel) panel.dataset.physics = preset;
+  for (const button of doc.querySelectorAll?.('[data-action="knowledge-map-physics-preset"]') || []) {
+    const active = button.dataset.v === preset;
+    button.classList?.toggle('is-active', active);
+    button.setAttribute?.('aria-pressed', String(active));
+  }
+}
+function applyKnowledgePhysicsToSimulation(params) {
+  if (!knowledgeSimulation) return;
+  knowledgeSimulation.params = params;
+  knowledgeSimulation.alpha = params.simulationIntensity;
+  const svg = globalThis.document?.querySelector?.('.knowledge-map-svg');
+  if (svg) queueKnowledgeSimulationFrame(svg, knowledgeSimulation);
 }
 const KNOWLEDGE_CONNECTIONS_KEY = 'hub-knowledge-map-connections-v1';
 function knowledgeConnectionSettings() {
@@ -287,7 +319,7 @@ function knowledgeMapSeedPositions(nodes) {
       || dget(node.item, 'knowledgeMapPosition');
     const angle = index * 2.399963229728653;
     const radius = 30 + 230 * Math.sqrt((index + 1) / count);
-    const point = saved || { x: 500 + Math.cos(angle) * radius, y: 310 + Math.sin(angle) * radius };
+    const point = saved || { x: KNOWLEDGE_MAP_WIDTH / 2 + Math.cos(angle) * radius, y: KNOWLEDGE_MAP_HEIGHT / 2 + Math.sin(angle) * radius };
     return [node.id, { x: point.x, y: point.y }];
   }));
 }
@@ -387,6 +419,12 @@ const finishKnowledgeDrag = async () => {
 };
 document.addEventListener('pointerup', finishKnowledgeDrag);
 document.addEventListener('pointercancel', finishKnowledgeDrag);
+document.addEventListener('toggle', event => {
+  const panel = event.target;
+  if (panel?.matches?.('.knowledge-map-connections-settings')) {
+    S.ui.kmapConnectionSettingsOpen = panel.open;
+  }
+}, true);
 document.addEventListener('dblclick', event => {
   const node = event.target.closest?.('.knowledge-node[data-id]');
   const item = node && byId(node.dataset.id);
@@ -455,14 +493,14 @@ function connectionSettingsPanel(allEdges, allNodes) {
     : scope === 'type' ? { ...config.global, ...(config.byType[type] || {}) }
       : config.global;
   const nodeById = new Map(allNodes.map(node => [node.id, node]));
-  const range = (field, label, min, max, step, digits = 0, suffix = '') => {
+  const range = (field, label, min, max, step, digits = 0, suffix = '', hidden = false) => {
     const progress = Math.max(0, Math.min(100, (Number(settings[field]) - min) / (max - min) * 100));
-    return `<label class="knowledge-map-connection-control"><span>${label}</span><output data-connection-value="${field}">${Number(settings[field]).toFixed(digits)}${suffix}</output><input type="range" min="${min}" max="${max}" step="${step}" value="${settings[field]}" style="--range-progress:${progress}%" data-bind="knowledge-map-connection-setting" data-connection-field="${field}" aria-label="${label}"></label>`;
+    return `<label class="knowledge-map-connection-control"${hidden ? ' hidden' : ''}><span>${label}</span><output data-connection-value="${field}">${Number(settings[field]).toFixed(digits)}${suffix}</output><input type="range" min="${min}" max="${max}" step="${step}" value="${settings[field]}" style="--range-progress:${progress}%" data-bind="knowledge-map-connection-setting" data-connection-field="${field}" aria-label="${label}"></label>`;
   };
   const select = (field, label, choices) =>
     `<label class="knowledge-map-connection-control"><span>${label}</span><select data-bind="knowledge-map-connection-setting" data-connection-field="${field}" aria-label="${label}">${choices.map(([value, name]) => `<option value="${value}"${settings[field] === value ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`;
   const selectedEndpoints = edge ? `${nodeById.get(edge.a)?.title || edge.a} → ${nodeById.get(edge.b)?.title || edge.b}` : '';
-  return `<section class="knowledge-map-panel knowledge-map-connections-settings"><h3>Conexões</h3>
+  return `<details class="knowledge-map-panel knowledge-map-connections-settings"${S.ui.kmapConnectionSettingsOpen ? ' open' : ''}><summary><h3>Conexões</h3></summary>
     <label class="knowledge-map-connection-control"><span>Aplicar configurações</span><select data-bind="knowledge-map-connection-target" data-target="scope" aria-label="Escopo das configurações de conexão"><option value="global"${scope === 'global' ? ' selected' : ''}>Global</option><option value="type"${scope === 'type' ? ' selected' : ''}>Por tipo de relação</option><option value="edge"${scope === 'edge' ? ' selected' : ''}>Conexão individual</option></select></label>
     ${scope === 'type' ? `<label class="knowledge-map-connection-control"><span>Tipo de relação</span><select data-bind="knowledge-map-connection-target" data-target="type" aria-label="Tipo de relação"><option value="tag"${type === 'tag' ? ' selected' : ''}>Etiqueta</option><option value="wikilink"${type === 'wikilink' ? ' selected' : ''}>Referência entre notas</option></select></label>` : ''}
     ${scope === 'edge' ? `<label class="knowledge-map-connection-control"><span>Conexão</span><select data-bind="knowledge-map-connection-target" data-target="edge" aria-label="Conexão individual">${edgeKeys.map(key => {
@@ -475,15 +513,15 @@ function connectionSettingsPanel(allEdges, allNodes) {
     ${range('width', 'Espessura', 0.5, 5, 0.1, 1, ' px')}
     ${range('opacity', 'Opacidade', 10, 100, 1, 0, '%')}
     <label class="knowledge-map-connection-control"><span>Cor HEX</span><input type="color" value="${esc(settings.color)}" data-bind="knowledge-map-connection-setting" data-connection-field="color" aria-label="Cor HEX das conexões"></label>
-    ${range('arrowSize', 'Tamanho das setas', 4, 20, 1, 0, ' px')}
-    ${range('dashSpacing', 'Espaçamento dos tracejados', 2, 20, 1, 0, ' px')}
+    ${range('arrowSize', 'Tamanho das setas', 4, 20, 1, 0, ' px', settings.direction === 'none')}
+    ${range('dashSpacing', 'Espaçamento dos tracejados', 2, 20, 1, 0, ' px', settings.style !== 'dashed')}
     ${range('highlight', 'Intensidade do destaque', 1, 4, 0.1, 1)}
     ${range('weight', 'Peso da conexão', 1, 5, 1, 0, '/5')}
     <label class="knowledge-map-connection-check"><input type="checkbox" data-bind="knowledge-map-connection-setting" data-connection-field="autoWeight"${settings.autoWeight ? ' checked' : ''}> Espessura e opacidade pelo peso</label>
     <label class="knowledge-map-connection-check"><input type="checkbox" data-bind="knowledge-map-connection-setting" data-connection-field="weightLinked"${settings.weightLinked ? ' checked' : ''}> Vincular peso à força física</label>
     ${scope === 'edge' && edge ? `<button type="button" class="knowledge-map-connection-delete" data-action="knowledge-map-connection-delete" data-edge-key="${esc(edgeKey)}" data-deleted="${config.byEdge[edgeKey]?.deleted === true}">${config.byEdge[edgeKey]?.deleted === true ? 'Restaurar conexão no mapa' : 'Excluir conexão do mapa'}</button>` : ''}
     <button type="button" class="knowledge-map-physics-reset" data-action="knowledge-map-connections-reset">Restaurar padrão</button>
-  </section>`;
+  </details>`;
 }
 function tabKnowledgeMap() {
   const graph = knowledgeGraph(), allNodes = graph.nodes, allEdges = graph.edges;
@@ -530,40 +568,54 @@ function tabKnowledgeMap() {
   const connections = [...connectionMap.values()].map(({ node, labels }) => ({ node, label: [...new Set(labels)].join(' · ') }));
   let maxDegree = 1;
   for (const degree of degrees.values()) maxDegree = Math.max(maxDegree, degree);
-  const renderPhysicsControls = controls => controls.map(([key, title, ariaLabel, min, max, step]) => {
+  const renderPhysicsControls = controls => controls.map(([key, title, ariaLabel, min, max, step, description]) => {
     const progress = Math.max(0, Math.min(100, (physics[key] - min) / (max - min) * 100));
-    return `<label class="knowledge-map-physics-control" for="kmap-${key}"><span>${title}</span><output data-kmap-value="${key}">${knowledgePhysicsValue(key, physics[key])}</output><input id="kmap-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${physics[key]}" style="--range-progress:${progress}%" data-bind="knowledge-map-physics" data-kmap-parameter="${key}" aria-label="${ariaLabel}"></label>`;
+    return `<label class="knowledge-map-physics-control" for="kmap-${key}"><span>${title}</span><output data-kmap-value="${key}">${knowledgePhysicsValue(key, physics[key])}</output><input id="kmap-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${physics[key]}" style="--range-progress:${progress}%" data-bind="knowledge-map-physics" data-kmap-parameter="${key}" aria-label="${ariaLabel}"><small class="knowledge-map-physics-description">${description}</small></label>`;
   }).join('');
+  const physicsPreset = getKnowledgePhysicsPreset(physics);
+  const physicsPresets = `<div class="knowledge-map-physics-presets" role="group" aria-label="Presets de distribuição">
+    <span>Presets de distribuição</span>
+    <div>
+      <button type="button" class="knowledge-map-physics-preset${physicsPreset === 'compact' ? ' is-active' : ''}" data-action="knowledge-map-physics-preset" data-v="compact" aria-pressed="${physicsPreset === 'compact'}">Circular compacto</button>
+      <button type="button" class="knowledge-map-physics-preset${physicsPreset === 'balanced' ? ' is-active' : ''}" data-action="knowledge-map-physics-preset" data-v="balanced" aria-pressed="${physicsPreset === 'balanced'}">Circular equilibrado</button>
+      <button type="button" class="knowledge-map-physics-preset${physicsPreset === 'expanded' ? ' is-active' : ''}" data-action="knowledge-map-physics-preset" data-v="expanded" aria-pressed="${physicsPreset === 'expanded'}">Circular expandido</button>
+      <button type="button" class="knowledge-map-physics-preset${physicsPreset === 'custom' ? ' is-active' : ''}" data-action="knowledge-map-physics-preset" data-v="custom" aria-pressed="${physicsPreset === 'custom'}" disabled>Personalizado</button>
+    </div>
+  </div>`;
   const advancedPinControl = selected && !selected.isTag
     ? `<button type="button" class="knowledge-map-pin btn sm ${dget(selected.item, 'knowledgeMapFixed', false) ? 'is-fixed' : ''}" data-action="knowledge-map-pin" data-id="${esc(selected.id)}" aria-pressed="${dget(selected.item, 'knowledgeMapFixed', false)}">${dget(selected.item, 'knowledgeMapFixed', false) ? 'Desafixar nó' : 'Fixar nó no mapa'}</button>`
     : '<small>Selecione um nó do mapa para fixá-lo em uma posição.</small>';
-  const physicsPanel = `<section class="knowledge-map-panel knowledge-map-physics"><h3>Física do gráfico</h3>
-    ${renderPhysicsControls([
-      ['centerForce', 'Força central', 'Center Force', 0, 1, 0.01],
-      ['repelForce', 'Força de repulsão', 'Repel Force', 0, 20, 0.1],
-      ['linkForce', 'Força dos links', 'Link Force', 0, 1, 0.01],
-      ['linkDistance', 'Distância dos links', 'Link Distance', 0, 500, 1],
-    ])}
-    <details class="knowledge-map-physics-advanced"><summary>Configurações avançadas</summary>
-      <div class="knowledge-map-physics-advanced-body">
-        ${renderPhysicsControls([
-          ['collisionPadding', 'Prevenção de colisão', 'Collision Prevention', 0, 40, 1],
-          ['velocityDecay', 'Amortecimento', 'Velocity Decay', 0, 1, 0.01],
-          ['alphaDecay', 'Velocidade de estabilização', 'Alpha Decay', 0.001, 0.1, 0.001],
-          ['simulationIntensity', 'Intensidade da simulação', 'Simulation Intensity', 0.1, 1, 0.01],
-          ['repelDistanceMax', 'Limite de repulsão', 'Repulsion Distance Limit', 100, 1500, 10],
-        ])}
-        <div class="knowledge-map-physics-pin-control"><span>Fixação de nós</span><p class="small muted">Mantenha o nó selecionado na posição atual.</p>${advancedPinControl}</div>
-      </div>
-    </details>
-    <button type="button" class="knowledge-map-physics-reset" data-action="knowledge-map-physics-reset">Restaurar padrão</button>
-  </section>`;
+  const physicsPanel = `<details class="knowledge-map-panel knowledge-map-physics" data-physics="${physicsPreset}">
+    <summary><h3>Física do gráfico</h3></summary>
+    <div class="knowledge-map-physics-body">
+      ${physicsPresets}
+      ${renderPhysicsControls([
+        ['centerForce', 'Força central', 'Center Force', 0, 1, 0.01, 'Atrai os nós em direção ao centro.'],
+        ['repelForce', 'Força de repulsão', 'Repel Force', 0, 20, 0.1, 'Controla o afastamento entre os nós.'],
+        ['linkForce', 'Força dos links', 'Link Force', 0, 1, 0.01, 'Controla a atração entre nós conectados.'],
+        ['linkDistance', 'Distância dos links', 'Link Distance', 0, 500, 0.1, 'Define o comprimento desejado das conexões.'],
+      ])}
+      <details class="knowledge-map-physics-advanced"><summary>Configurações avançadas</summary>
+        <div class="knowledge-map-physics-advanced-body">
+          ${renderPhysicsControls([
+            ['collisionPadding', 'Prevenção de colisão', 'Collision Prevention', 0, 40, 0.5, 'Evita a sobreposição dos nós.'],
+            ['velocityDecay', 'Amortecimento', 'Velocity Decay', 0, 1, 0.01, 'Reduz a velocidade e a oscilação dos nós.'],
+            ['alphaDecay', 'Velocidade de estabilização', 'Alpha Decay', 0.001, 0.1, 0.0005, 'Controla a rapidez da estabilização.'],
+            ['simulationIntensity', 'Intensidade da simulação', 'Simulation Intensity', 0, 1, 0.01, 'Define a intensidade inicial do movimento.'],
+            ['repelDistanceMax', 'Limite de repulsão', 'Repulsion Distance Limit', 100, 2000, 0.5, 'Define a distância máxima de repulsão.'],
+          ])}
+          <div class="knowledge-map-physics-pin-control"><span>Fixação de nós</span><p class="small muted">Mantenha o nó selecionado na posição atual.</p>${advancedPinControl}</div>
+        </div>
+      </details>
+      <button type="button" class="knowledge-map-physics-reset" data-action="knowledge-map-physics-reset">Restaurar padrão</button>
+    </div>
+  </details>`;
   const connectionsPanel = connectionSettingsPanel(allEdges, allNodes);
   const zoom = Math.max(.55, Math.min(1.8, Number(S.ui.kmapZoom) || 1));
   const selectedEdgeKey = S.ui.kmapSelectedEdge || '';
   const nodesById = new Map(allNodes.map(node => [node.id, node]));
   const radiusOfNode = id => 8 + Math.sqrt(degrees.get(id) || 0) / Math.sqrt(maxDegree) * 13;
-  const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 1000 620" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"><g class="knowledge-map-content" transform="translate(500 310) scale(${zoom}) translate(-500 -310)">
+  const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 ${KNOWLEDGE_MAP_WIDTH} ${KNOWLEDGE_MAP_HEIGHT}" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"><g class="knowledge-map-content" transform="translate(${KNOWLEDGE_MAP_WIDTH / 2} ${KNOWLEDGE_MAP_HEIGHT / 2}) scale(${zoom}) translate(${-KNOWLEDGE_MAP_WIDTH / 2} ${-KNOWLEDGE_MAP_HEIGHT / 2})">
     ${visibleEdges.map(edge => {
       const a = positions[edge.a], b = positions[edge.b];
       return connectionMarkup(edge, a, b, nodesById, connectionConfig, selectedEdgeKey, radiusOfNode(edge.a), radiusOfNode(edge.b));
@@ -578,28 +630,16 @@ function tabKnowledgeMap() {
   }
   return `<section class="knowledge-map">
     <header class="knowledge-map-toolbar">
-      <div class="knowledge-map-title"><h2>Knowledge Graph</h2></div>
+      <div class="knowledge-map-title"><h2>Knowledge <em>Graph</em></h2></div>
       <label class="sr-only" for="knowledge-map-search">Pesquisar conhecimento</label><input id="knowledge-map-search" class="input knowledge-map-search" placeholder="Pesquisar conhecimento" value="${esc(S.ui.kmapSearch || '')}" data-bind="knowledge-map-search">
     </header>
     <div class="knowledge-map-layout">
-      <aside class="knowledge-map-sidebar" aria-label="Filtros do mapa">
-        <section class="knowledge-map-panel"><h3>Etiquetas</h3>${groups.length ? `<ul class="knowledge-map-categories">${groups.map(group => {
-          return `<li><div class="knowledge-map-category-row"><button type="button" class="${category === group.key ? 'is-active' : ''}" data-action="knowledge-map-category" data-v="${esc(category === group.key ? '' : group.key)}" aria-pressed="${category === group.key}"><i style="--knowledge-node:${knowledgeColor(group.key, tagColors)}"></i><span>${esc(group.label)}</span><small>${group.count}</small></button><input class="knowledge-map-tag-color" type="color" value="${knowledgeColor(group.key, tagColors)}" data-bind="knowledge-map-tag-color" data-color-key="${esc(group.key)}" aria-label="Escolher cor hexadecimal para ${esc(group.label)}"></div></li>`;
-        }).join('')}</ul>` : '<p class="small muted">As categorias aparecem conforme você adiciona conteúdos.</p>'}</section>
-        <section class="knowledge-map-panel knowledge-map-filter-panel"><h3>Filtros</h3>
-          <button type="button" class="knowledge-map-filter ${mode === 'global' ? 'is-active' : ''}" data-action="knowledge-map-mode" data-v="global" aria-pressed="${mode === 'global'}"><i></i>Grafo global</button>
-          <button type="button" class="knowledge-map-filter ${mode === 'local' ? 'is-active' : ''}" data-action="knowledge-map-mode" data-v="local" aria-pressed="${mode === 'local'}"><i></i>Grafo local</button>
-          <button type="button" class="knowledge-map-filter ${filters.favorites ? 'is-active' : ''}" data-action="knowledge-map-toggle-filter" data-v="favorites" aria-pressed="${Boolean(filters.favorites)}"><i></i>Favoritos</button>
-          <button type="button" class="knowledge-map-filter ${filters.isolated ? 'is-active' : ''}" data-action="knowledge-map-toggle-filter" data-v="isolated" aria-pressed="${Boolean(filters.isolated)}"><i></i>Isolados</button>
-        </section>
-        ${physicsPanel}
-      </aside>
       <section class="knowledge-map-canvas" aria-label="Mapa interativo">
         <div class="knowledge-map-viewport"><div class="knowledge-map-graph">${svg}</div></div>
         <div class="knowledge-map-zoom"><button type="button" data-action="knowledge-map-zoom" data-v="-1" aria-label="Diminuir zoom">−</button><span>${Math.round((S.ui.kmapZoom || 1) * 100)}%</span><button type="button" data-action="knowledge-map-zoom" data-v="1" aria-label="Aumentar zoom">+</button><button type="button" data-action="knowledge-map-fit" aria-label="Ajustar mapa à tela" title="Ajustar mapa">◎</button></div>
         ${query ? `<p class="knowledge-map-search-result">${allNodes.filter(match).length} resultados para “${esc(S.ui.kmapSearch)}”</p>` : ''}
       </section>
-      <aside class="knowledge-map-details" aria-label="Detalhes do conhecimento selecionado">
+      <aside class="knowledge-map-details" aria-label="Controles e detalhes do conhecimento">
         <section class="knowledge-map-panel knowledge-map-selection">
           <h3 class="knowledge-map-selected-label">${selected?.isTag ? 'Etiqueta selecionada' : 'Nó selecionado'}</h3>
           ${selected ? `<header class="knowledge-map-detail-head"><div class="knowledge-map-selected-card" style="--knowledge-node:${nodeColor(selected)}"><span>${esc(selected.title)}</span></div>${!selected.isTag ? `<button type="button" class="knowledge-map-favorite ${isFavorite(selected) ? 'is-active' : ''}" data-action="knowledge-map-favorite" data-id="${esc(selected.id)}" aria-label="${isFavorite(selected) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}" aria-pressed="${isFavorite(selected)}">★</button>` : ''}</header>
@@ -607,7 +647,17 @@ function tabKnowledgeMap() {
           ${!selected.isTag ? `<footer class="knowledge-map-detail-actions"><button type="button" class="btn sm solid" data-action="edit" data-id="${esc(selected.id)}">Abrir nota</button></footer>` : ''}
           ` : `<p class="knowledge-map-no-selection">Selecione um nó para ver suas conexões.</p>`}
         </section>
+        <details class="knowledge-map-panel knowledge-map-categories-panel"><summary><h3>Etiquetas</h3></summary>${groups.length ? `<ul class="knowledge-map-categories">${groups.map(group => {
+          return `<li><div class="knowledge-map-category-row"><button type="button" class="${category === group.key ? 'is-active' : ''}" data-action="knowledge-map-category" data-v="${esc(category === group.key ? '' : group.key)}" aria-pressed="${category === group.key}"><i style="--knowledge-node:${knowledgeColor(group.key, tagColors)}"></i><span>${esc(group.label)}</span><small>${group.count}</small></button><input class="knowledge-map-tag-color" type="color" value="${knowledgeColor(group.key, tagColors)}" data-bind="knowledge-map-tag-color" data-color-key="${esc(group.key)}" aria-label="Escolher cor hexadecimal para ${esc(group.label)}"></div></li>`;
+        }).join('')}</ul>` : '<p class="small muted">As categorias aparecem conforme você adiciona conteúdos.</p>'}</details>
+        ${physicsPanel}
         ${connectionsPanel}
+        <section class="knowledge-map-panel knowledge-map-filter-panel"><h3>Filtros</h3>
+          <button type="button" class="knowledge-map-filter ${mode === 'global' ? 'is-active' : ''}" data-action="knowledge-map-mode" data-v="global" aria-pressed="${mode === 'global'}"><i></i>Grafo global</button>
+          <button type="button" class="knowledge-map-filter ${mode === 'local' ? 'is-active' : ''}" data-action="knowledge-map-mode" data-v="local" aria-pressed="${mode === 'local'}"><i></i>Grafo local</button>
+          <button type="button" class="knowledge-map-filter ${filters.favorites ? 'is-active' : ''}" data-action="knowledge-map-toggle-filter" data-v="favorites" aria-pressed="${Boolean(filters.favorites)}"><i></i>Favoritos</button>
+          <button type="button" class="knowledge-map-filter ${filters.isolated ? 'is-active' : ''}" data-action="knowledge-map-toggle-filter" data-v="isolated" aria-pressed="${Boolean(filters.isolated)}"><i></i>Isolados</button>
+        </section>
       </aside>
     </div>
   </section>`;
@@ -659,25 +709,16 @@ ACTIONS['knowledge-map-pin'] = async button => {
   } catch (error) { fail(error); }
 };
 ACTIONS['knowledge-map-physics-reset'] = () => {
-  saveKnowledgePhysicsSettings(KNOWLEDGE_PHYSICS_DEFAULTS);
-  for (const [key, value] of Object.entries(S.ui.kmapPhysics)) {
-    const control = document.getElementById(`kmap-${key}`);
-    const output = document.querySelector(`[data-kmap-value="${key}"]`);
-    if (control) {
-      control.value = String(value);
-      const min = Number(control.min), max = Number(control.max);
-      if (Number.isFinite(min) && Number.isFinite(max) && max > min) {
-        control.style.setProperty('--range-progress', `${Math.max(0, Math.min(100, (value - min) / (max - min) * 100))}%`);
-      }
-    }
-    if (output) output.value = output.textContent = knowledgePhysicsValue(key, value);
-  }
-  if (knowledgeSimulation) {
-    knowledgeSimulation.params = S.ui.kmapPhysics;
-    knowledgeSimulation.alpha = S.ui.kmapPhysics.simulationIntensity;
-    const svg = document.querySelector('.knowledge-map-svg');
-    if (svg) queueKnowledgeSimulationFrame(svg, knowledgeSimulation);
-  }
+  const params = saveKnowledgePhysicsSettings(KNOWLEDGE_PHYSICS_DEFAULTS);
+  syncKnowledgePhysicsControls(params);
+  applyKnowledgePhysicsToSimulation(params);
+};
+ACTIONS['knowledge-map-physics-preset'] = button => {
+  const preset = KNOWLEDGE_PHYSICS_PRESETS[button.dataset.v];
+  if (!preset) return;
+  const params = saveKnowledgePhysicsSettings(preset);
+  syncKnowledgePhysicsControls(params);
+  applyKnowledgePhysicsToSimulation(params);
 };
 ACTIONS['knowledge-map-connections-reset'] = () => {
   saveKnowledgeConnectionSettings(normalizeKnowledgeConnectionConfig());
@@ -726,18 +767,8 @@ BINDS['knowledge-map-physics'] = (input, type) => {
   if (!Object.hasOwn(KNOWLEDGE_PHYSICS_DEFAULTS, key)) return;
   const params = normalizeKnowledgePhysics({ ...knowledgePhysicsSettings(), [key]: input.value });
   saveKnowledgePhysicsSettings(params);
-  const min = Number(input.min), max = Number(input.max);
-  if (Number.isFinite(min) && Number.isFinite(max) && max > min) {
-    input.style.setProperty('--range-progress', `${Math.max(0, Math.min(100, (params[key] - min) / (max - min) * 100))}%`);
-  }
-  const output = document.querySelector(`[data-kmap-value="${key}"]`);
-  if (output) output.value = output.textContent = knowledgePhysicsValue(key, params[key]);
-  if (knowledgeSimulation) {
-    knowledgeSimulation.params = params;
-    knowledgeSimulation.alpha = params.simulationIntensity;
-    const svg = document.querySelector('.knowledge-map-svg');
-    if (svg) queueKnowledgeSimulationFrame(svg, knowledgeSimulation);
-  }
+  syncKnowledgePhysicsControls(params);
+  applyKnowledgePhysicsToSimulation(params);
 };
 BINDS['knowledge-map-tag-color'] = (input, type) => {
   if (type !== 'change') return;
@@ -782,6 +813,16 @@ BINDS['knowledge-map-connection-setting'] = (input, type) => {
     }
   }
   saveKnowledgeConnectionSettings(updateKnowledgeConnectionConfig(config, scope, target, field, value));
+  if (field === 'direction') {
+    const arrowSizeControl = document.querySelector?.('[data-connection-field="arrowSize"]')
+      ?.closest?.('.knowledge-map-connection-control');
+    if (arrowSizeControl) arrowSizeControl.hidden = value === 'none';
+  }
+  if (field === 'style') {
+    const dashSpacingControl = document.querySelector?.('[data-connection-field="dashSpacing"]')
+      ?.closest?.('.knowledge-map-connection-control');
+    if (dashSpacingControl) dashSpacingControl.hidden = value !== 'dashed';
+  }
   const output = document.querySelector(`[data-connection-value="${field}"]`);
   if (output) {
     const suffix = field === 'width' || field === 'arrowSize' || field === 'dashSpacing' ? ' px'
