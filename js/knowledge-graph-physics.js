@@ -52,6 +52,7 @@ export const KNOWLEDGE_MAP_WIDTH = 1086;
 export const KNOWLEDGE_MAP_HEIGHT = 800;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const defaultBounds = () => ({ minX: 0, maxX: KNOWLEDGE_MAP_WIDTH, minY: 0, maxY: KNOWLEDGE_MAP_HEIGHT });
 
 export function normalizeKnowledgePhysics(values = {}) {
   return Object.fromEntries(Object.entries(KNOWLEDGE_PHYSICS_RANGES).map(([key, [min, max]]) => {
@@ -82,8 +83,8 @@ export function createKnowledgeSimulation(nodes, edges, params, previous = null)
     };
     return {
       id: node.id,
-      x: clamp(point.x, node.radius, KNOWLEDGE_MAP_WIDTH - node.radius),
-      y: clamp(point.y, node.radius, KNOWLEDGE_MAP_HEIGHT - node.radius),
+      x: Number.isFinite(point.x) ? point.x : KNOWLEDGE_MAP_WIDTH / 2,
+      y: Number.isFinite(point.y) ? point.y : KNOWLEDGE_MAP_HEIGHT / 2,
       vx: old?.vx || 0,
       vy: old?.vy || 0,
       radius: node.radius,
@@ -104,13 +105,33 @@ export function createKnowledgeSimulation(nodes, edges, params, previous = null)
   const linkKey = link => link.key || `${graphNodes[link.source].id}|${graphNodes[link.target].id}`;
   const previousLinkKeys = new Set((previous?.links || []).map(link => linkKey(link)));
   const sameLinks = sameNodes && previousLinkKeys.size === links.length && links.every(link => previousLinkKeys.has(linkKey(link)));
+  const bounds = graphNodes.reduce((current, node) => ({
+    minX: Math.min(current.minX, node.x - node.radius),
+    maxX: Math.max(current.maxX, node.x + node.radius),
+    minY: Math.min(current.minY, node.y - node.radius),
+    maxY: Math.max(current.maxY, node.y + node.radius),
+  }), defaultBounds());
   return {
     nodes: graphNodes,
     links,
     params: settings,
     alpha: sameLinks ? previous.alpha : settings.simulationIntensity,
     draggingId: null,
+    bounds: previous?.bounds || bounds,
   };
+}
+
+export function setKnowledgeSimulationBounds(state, bounds) {
+  if (!state || !bounds) return false;
+  const { minX, maxX, minY, maxY } = bounds;
+  if (![minX, maxX, minY, maxY].every(Number.isFinite) || maxX <= minX || maxY <= minY) return false;
+  state.bounds = {
+    minX: Math.min(state.bounds?.minX ?? 0, 0, minX),
+    maxX: Math.max(state.bounds?.maxX ?? KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_MAP_WIDTH, maxX),
+    minY: Math.min(state.bounds?.minY ?? 0, 0, minY),
+    maxY: Math.max(state.bounds?.maxY ?? KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_HEIGHT, maxY),
+  };
+  return true;
 }
 
 export function stepKnowledgeSimulation(state) {
@@ -186,8 +207,8 @@ export function stepKnowledgeSimulation(state) {
     const velocityRetention = 1 - params.velocityDecay;
     node.vx = clamp((node.vx + forces[i].x * alpha) * velocityRetention, -14, 14);
     node.vy = clamp((node.vy + forces[i].y * alpha) * velocityRetention, -14, 14);
-    node.x = clamp(node.x + node.vx, node.radius, KNOWLEDGE_MAP_WIDTH - node.radius);
-    node.y = clamp(node.y + node.vy, node.radius, KNOWLEDGE_MAP_HEIGHT - node.radius);
+    node.x = clamp(node.x + node.vx, state.bounds.minX + node.radius, state.bounds.maxX - node.radius);
+    node.y = clamp(node.y + node.vy, state.bounds.minY + node.radius, state.bounds.maxY - node.radius);
   }
   state.alpha *= 1 - params.alphaDecay;
   return state.alpha >= 0.012;
@@ -207,8 +228,8 @@ export function dragKnowledgeNode(state, id, point) {
   if (!node) return false;
   state.draggingId = id;
   node.fixed = true;
-  node.x = clamp(point.x, node.radius, KNOWLEDGE_MAP_WIDTH - node.radius);
-  node.y = clamp(point.y, node.radius, KNOWLEDGE_MAP_HEIGHT - node.radius);
+  node.x = clamp(point.x, state.bounds.minX + node.radius, state.bounds.maxX - node.radius);
+  node.y = clamp(point.y, state.bounds.minY + node.radius, state.bounds.maxY - node.radius);
   node.vx = 0;
   node.vy = 0;
   state.alpha = state.params.simulationIntensity;

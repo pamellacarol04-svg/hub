@@ -8,8 +8,8 @@ import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js';
-import { taskRow } from './home.js?v=home-plan-year-removed-v1';
-import { tabDay, tabQuarterPlan } from './planners.js?v=plan-year-page-removed-v1';
+import { taskRow } from './home.js?v=plan-quarter-tab-removed-v1';
+import { tabDay } from './planners.js?v=plan-quarter-tab-removed-v1';
 import * as C from '../hub.js';
 
 // =====================================================================
@@ -58,7 +58,7 @@ function viewVision(r) {
 // =====================================================================
 // 2 · Strategic Planning
 // =====================================================================
-const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['quarter', 'Trimestral'], ['dump', 'Brain Dump']];
+const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['dump', 'Brain Dump']];
 const DUMP_ZONES = [
   { id: 'inbox', title: 'A pilha', hint: 'Ainda não organizado.', icon: 'listChecks', className: 'inbox' },
   { id: 'now', title: 'Fazer agora', hint: 'Urgente e importante.', icon: 'lightning', className: 'now' },
@@ -502,14 +502,8 @@ function tabQuarter() {
 }
 function viewPlan(r) {
   const tab = pickTab(PTABS, r.tab);
-  const actions = [`<button class="btn sm solid" data-action="quick" data-v="task">${icon('plus')} Tarefa</button>`];
-  if (tab === 'quarter') {
-    const start = addMonths(C.quarterStart(), 3 * (S.ui.pq || 0));
-    const y = Number(start.slice(0, 4));
-    const q = C.quarterOf(start);
-    actions.push(addBtn('objective', 'Objetivo', { cls: 'sm ghost', preset: { num: y, data: { q: String(q) } } }));
-  }
-  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal, mensal e trimestral, com um espaço para despejar ideias e organizar o que importa.', actions.join(''))}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, quarter: tabQuarterPlan, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
+  const actions = `<button class="btn sm solid" data-action="quick" data-v="task">${icon('plus')} Tarefa</button>`;
+  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal e mensal, com um espaço para despejar ideias e organizar o que importa.', actions)}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
 }
 export const VIEWS_VISION = { vision: viewVision, plan: viewPlan };
 

@@ -4,7 +4,7 @@ import test from 'node:test';
 globalThis.location = { hash: '#/plan?tab=day', pathname: '/', search: '' };
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
-const { tabDay } = await import('../js/views/planners.js?v=plan-year-page-removed-v1');
+const { tabDay } = await import('../js/views/planners.js?v=plan-quarter-tab-removed-v1');
 const { S, today } = await import('../js/core.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;

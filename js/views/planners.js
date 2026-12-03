@@ -1,9 +1,9 @@
-// The planners in Strategic Planning cover daily work and quarterly priorities. Their dates are
+// The planners in Strategic Planning cover daily work and monthly planning. Their dates are
 // calculated from today so the views continue to advance with the calendar.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, hhmm } from '../core.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, plural, hhmm } from '../core.js';
 import { items, byId, save, dget, sortBy, addBtn, blockColor } from '../kinds.js';
-import { D, saveData, card, emptyNote, label, meter, sparkleWin, pin } from './common.js';
-import { taskRow } from './home.js?v=home-plan-year-removed-v1';
+import { D, saveData, card, emptyNote, label, pin } from './common.js';
+import { taskRow } from './home.js?v=plan-quarter-tab-removed-v1';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -109,26 +109,4 @@ export function tabDay() {
       ].join('') || '<li class="small muted">Nada mais está marcado para este dia.</li>'}</ul>`, { tape: 'blue' })}
       ${card('Notas', `<label class="sr-only" for="day-note">Notas do dia</label><textarea class="input day-note" id="day-note" rows="5" data-bind="day-note" data-day="${d}" placeholder="Ideias, lembretes, como foi o dia…">${esc((D().dayNotes || {})[d] || '')}</textarea>`, { cls: 'lined day-notes-card' })}
     </div></div>`;
-}
-
-// ---------------------------------------------------------------------
-// The quarterly planner
-// ---------------------------------------------------------------------
-ACTIONS['q-nav'] = (b) => { S.ui.pq = b.dataset.v === '0' ? 0 : (S.ui.pq || 0) + Number(b.dataset.v); rerender(); };
-const qKey = (y, q) => `${y}-Q${q}`;
-FORMS['q-plan'] = async (f) => { const k = f.dataset.k; const pr = ['p1', 'p2', 'p3'].map(n => f.elements[n].value.trim().slice(0, 200)); await saveData({ qPlan: { ...(D().qPlan || {}), [k]: { ...((D().qPlan || {})[k] || {}), focus: f.elements.focus.value.trim().slice(0, 240), pri: pr } } }); toast('Plano trimestral salvo.'); rerender(); };
-ACTIONS['qp-tick'] = async (b) => { const k = b.dataset.k; const all = { ...(D().qPlan || {}) }; const cur = { ...(all[k] || {}) }; const done = new Set(cur.done || []); const i = Number(b.dataset.i); done.has(i) ? done.delete(i) : done.add(i); cur.done = [...done]; all[k] = cur; await saveData({ qPlan: all }); if (done.has(i)) await sparkleWin('Prioridade trimestral concluída.', b); rerender(); };
-export function tabQuarterPlan() {
-  const start = addMonths(C.quarterStart(), 3 * (S.ui.pq || 0)); const y = Number(start.slice(0, 4)); const q = C.quarterOf(start); const end = C.quarterEnd(start); const k = qKey(y, q); const qp = (D().qPlan || {})[k] || {}; const done = new Set(qp.done || []);
-  const kd = keyDates(start, end); const objs = items('objective').filter(o => Number(o.num) === y && String(dget(o, 'q')) === String(q)); const okrPct = (o) => { const kr = dget(o, 'krs') || []; return kr.length ? kr.reduce((a, x) => a + Math.min(1, (Number(x.cur) || 0) / (Number(x.target) || 1)), 0) / kr.length : 0; };
-  const t = today(); const inQ = t >= start && t <= end; const months = [0, 1, 2].map(i => addMonths(start, i).slice(0, 7));
-  const span = daysBetween(start, end) + 1; const gone = inQ ? daysBetween(start, t) + 1 : t > end ? span : 0;
-  return `<div class="wk-bar"><button class="icon-btn" data-action="q-nav" data-v="-1" aria-label="Trimestre anterior">${icon('back')}</button><b>T${q} ${y}</b><button class="icon-btn" data-action="q-nav" data-v="1" aria-label="Próximo trimestre">${icon('fwd')}</button><span class="small muted">${esc(fmtShort(start))} – ${esc(fmtShort(end))}</span>${S.ui.pq ? `<button class="btn sm ghost" data-action="q-nav" data-v="0">Este trimestre</button>` : ''}<span class="right reset-row q-prog">${meter(gone / span, 'c1', 'Trimestre até agora')}<small>${inQ ? `${span - gone} dias restantes` : t > end ? 'Concluído' : 'Ainda por vir'}</small></span></div>
-  <div class="two-col">
-    ${card(`Foco do <em>trimestre</em>`, `<form data-form="q-plan" data-k="${k}" class="q-plan"><label class="field"><span>Uma frase para o trimestre</span><input class="input q-focus" name="focus" maxlength="240" value="${esc(qp.focus || '')}" placeholder="Ex.: Finalizar o portfólio e proteger minhas manhãs"></label>
-      ${[0, 1, 2].map(i => `<div class="qp-row"><button type="button" class="cb ${done.has(i) ? 'on' : ''}" data-action="qp-tick" data-k="${k}" data-i="${i}" aria-pressed="${done.has(i)}" aria-label="Prioridade ${i + 1} concluída">${icon('check')}</button><label class="sr-only" for="qp${i}">Prioridade ${i + 1}</label><input class="input" id="qp${i}" name="p${i + 1}" maxlength="200" value="${esc((qp.pri || [])[i] || '')}" placeholder="Prioridade ${i + 1}"></div>`).join('')}<button class="btn sm solid">Salvar</button></form>`, { cls: 'lined', pin: true })}
-    ${card(`Objetivos`, objs.length ? `<ul class="q-objs">${objs.map(o => `<li><a href="#/plan?tab=okr"><b>${esc(o.title)}</b></a>${meter(okrPct(o), 'c4')}<small>${Math.round(okrPct(o) * 100)}%</small></li>`).join('')}</ul>` : emptyNote(`Ainda não há objetivos para o T${q}.`), { tape: 'butter' })}
-  </div>
-  <section class="q-months">${months.map(m => `<div class="card qm">${monthGrid(m, { kd })}<ul class="kd-list">${kd.filter(x => x.day.startsWith(m)).slice(0, 6).map(x => `<li><span class="kd-d">${parseDay(x.day).getDate()}</span><a href="${x.href}"><i class="kd-dot ${esc(x.tone)}"></i>${esc(x.t)}</a></li>`).join('') || '<li class="small muted">No key dates.</li>'}</ul></div>`).join('')}</section>
-  <p class="small muted evergreen">${icon('repeat')} Key dates come from every hub: events, trips, birthdays, project deadlines, courses, letters and renewals. Tap a day to open it in the daily planner.</p>`;
 }

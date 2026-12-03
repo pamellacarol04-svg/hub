@@ -3,7 +3,7 @@
 // photos, tags, little rewards, and the quick-capture pop-up.
 import { S, esc, icon, ACTIONS, FORMS, rerender, route, fail, toast, today, moneyWhole, pop, buzz, openModal, closeModal, plural, calm, sparkle } from '../core.js';
 import { saveSettings, confetti, chime } from '../ui.js';
-import { HUBS, HUB_TABS } from '../hubs.js?v=interface-trim-v1';
+import { HUBS, HUB_TABS } from '../hubs.js?v=plan-quarter-tab-removed-v1';
 import { items, save, patch, remove, sortBy, byId, dget, addBtn, EXP_CATS, INC_CATS, PRIORITIES, planCategories, APPOINTMENT_TYPES } from '../kinds.js';
 import { img, photosOf, addPhotos, PICK_HOOKS } from '../photos.js';
 

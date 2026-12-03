@@ -3,9 +3,10 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/home', pathname: '/', search: '?demo=1' };
-const { ACTIONS, BINDS, FORMS, S, today } = await import('../js/core.js');
+const { ACTIONS, BINDS, FORMS, S, today, parseDay, monthEnd, daysBetween, MONTHS_LONG } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const C = await import('../js/hub.js');
+const appCss = await readFile(new URL('../css/app.css', import.meta.url), 'utf8');
 const importDocument = globalThis.document;
 const moduleDocumentListeners = [];
 globalThis.document = { addEventListener: (type, listener, options) => moduleDocumentListeners.push({ type, listener, options }) };
@@ -16,7 +17,7 @@ const { VIEWS_VISION } = await import('../js/views/vision.js');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 const { VIEWS_LIFE } = await import('../js/views/life.js');
 const { VIEWS_VAULT } = await import('../js/views/mindvault.js');
-const { tabDay } = await import('../js/views/planners.js?v=plan-year-page-removed-v1');
+const { tabDay } = await import('../js/views/planners.js?v=plan-quarter-tab-removed-v1');
 const { HUBS } = await import('../js/hubs.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
@@ -42,7 +43,30 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-plan-year-removed-v1'));
+  assert.deepEqual(queries, Array(4).fill('?v=plan-quarter-tab-removed-v1'));
+});
+
+test('home controls use the requested colors and shadows', () => {
+  assert.match(appCss, /\.home-vb-todo-add button \{[^}]*box-shadow: 2px 2px 0 #1C1A1F;/);
+  assert.match(appCss, /\.with-side \.inbox-card \.cap-form \.btn\.solid,[\s\S]*?\{\s*background: #C9E9D7;/);
+  assert.match(appCss, /\.with-side \.money-card \.mm-actions > button\.btn\.sm\[data-v="txn"\],[\s\S]*?\{\s*background: #C7CBFF;/);
+  assert.match(appCss, /\.home-vb-canvas\.home-vb-layout-scattered \{ background-color: #FFFDF9 !important; \}/);
+  assert.match(appCss, /\.home-vb-todo-card::before \{[^}]*background: color-mix\(in srgb, #D8D4CD 76%, transparent\)/);
+  assert.match(appCss, /\.caps \.icon-btn\.sm \{ border: 1px solid #000; color: #000; \}/);
+  assert.match(appCss, /\.caps \.icon-btn\.sm:hover \{ background: #C9E9D7; \}/);
+  assert.match(appCss, /\.caps \.icon-btn\.sm \.ic \{ color: #000; fill: #000; \}/);
+  assert.match(appCss, /\.caps li \{[^}]*border: var\(--bw\) solid #000;[^}]*background: #FFF;/);
+});
+
+test('home month planner opens the current month calendar', () => {
+  const date = today();
+  const year = parseDay(date).getFullYear();
+  const remaining = daysBetween(date, monthEnd(date));
+  const html = VIEWS_HOME.home({}, HUBS);
+
+  assert.ok(html.includes('<a class="pcard folder t4" href="#/plan?tab=month">'));
+  assert.ok(html.includes(`<span class="label">Este mês · ${year}</span><b class="pc-t">${MONTHS_LONG[parseDay(date).getMonth()]}</b>`));
+  assert.ok(html.includes(`<span class="tag">Faltam ${remaining} Dias</span>`));
 });
 
 test('clock color editing is available in settings and removed from the clock', () => {
@@ -126,11 +150,10 @@ test('vision add actions remain available on direct routes while removed tabs st
 });
 
 test('planner, money, journal, and focus actions appear in their page headers', () => {
-  const quarter = VIEWS_VISION.plan({ tab: 'quarter' });
-  const quarterActions = quarter.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
-  assert.match(quarterActions, /data-action="quick" data-v="task"/);
-  assert.match(quarterActions, /data-kind="objective"/);
-  assert.equal((quarter.match(/data-kind="objective"/g) || []).length, 1);
+  const dayPlan = VIEWS_VISION.plan({ tab: 'day' });
+  const dayActions = dayPlan.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.match(dayActions, /data-action="quick" data-v="task"/);
+  assert.doesNotMatch(dayActions, /data-kind="objective"/);
 
   const subscriptions = VIEWS_WORK.money({ tab: 'subs' });
   const subscriptionActions = subscriptions.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
@@ -194,7 +217,11 @@ test('plan navigation removes the annual page and keeps retired tabs hidden', ()
   const plan = VIEWS_VISION.plan({ tab: 'day' });
   assert.doesNotMatch(plan, /href="#\/plan\?tab=review"/);
   assert.doesNotMatch(plan, /href="#\/plan\?tab=(?:twelve|okr)"/);
+  assert.doesNotMatch(plan, /href="#\/plan\?tab=quarter"/);
   assert.doesNotMatch(plan, /href="#\/plan\?tab=year"/);
+  const removedQuarterlyPlan = VIEWS_VISION.plan({ tab: 'quarter' });
+  assert.match(removedQuarterlyPlan, /href="#\/plan\?tab=day" class="ftab" aria-current="page"/);
+  assert.doesNotMatch(removedQuarterlyPlan, /href="#\/plan\?tab=quarter"|Foco do <em>trimestre<\/em>|data-form="q-plan"/);
   const removedAnnualPlan = VIEWS_VISION.plan({ tab: 'year' });
   assert.match(removedAnnualPlan, /href="#\/plan\?tab=day" class="ftab" aria-current="page"/);
   assert.doesNotMatch(removedAnnualPlan, /Metas <em>anuais<\/em>|year at a <em>glance<\/em>/);
@@ -427,9 +454,10 @@ test('empty home vision board uses the toolbar as its header and leaves the canv
     for (const tool of ['home-vb-text', 'home-vb-sticker-menu', 'home-vb-color-menu', 'home-vb-background-menu']) {
       assert.match(html, new RegExp(`data-action="${tool}"`));
     }
-    for (const label of ['Foto', 'Afirmação', 'Adesivo', 'Bloco de cor', 'Fundo', 'Layouts']) {
+    for (const label of ['Foto', 'Afirmação', 'Adesivo', 'Bloco de cor', 'Fundo']) {
       assert.match(html, new RegExp(`<span>${label}</span>`));
     }
+    assert.doesNotMatch(html, /data-action="home-vb-layout-menu"|<span>Layouts<\/span>/);
     assert.doesNotMatch(html, /class="home-vb-tool" data-action="home-vb-present"/);
     assert.doesNotMatch(html, /data-action="home-vb-text" data-v="text"/);
     assert.doesNotMatch(html, /data-action="home-vb-text" data-v="quote"/);
@@ -609,7 +637,7 @@ test('home vision board renders an editable sticky task list safely', () => {
     assert.doesNotMatch(html, /<li class="[^"]*"><button[^>]*><img src=x>/);
     assert.match(html, /data-form="home-vb-todo-add" data-id="home-vb-todo"/);
     assert.match(html, /data-action="home-vb-todo-color"[^>]*data-v="#FFE58F"[^>]*aria-pressed="true"/);
-    assert.match(html, /data-bind="home-vb-todo-custom-color" data-id="home-vb-todo" data-vb-todo-field aria-label="Código HEX da cor da nota"/);
+    assert.doesNotMatch(html, /home-vb-todo-custom-color|home-vb-todo-color-picker|home-vb-todo-color-hex/);
     assert.match(html, /data-action="home-vb-edit-item" data-id="home-vb-todo" aria-label="Editar lista"/);
     assert.match(html, /data-vb-handle="resize"/);
     assert.match(html, /data-vb-handle="rotate"/);
@@ -679,13 +707,6 @@ test('home vision board task list saves creation, additions, completion, color, 
 
     await ACTIONS['home-vb-todo-color']({ dataset: { id: item.id, v: '#FFE58F' } });
     assert.equal(S.items[0].data.todoColor, '#FFE58F');
-
-    await BINDS['home-vb-todo-custom-color']({
-      dataset: { id: item.id },
-      value: '#A6ACFF',
-      closest: () => null,
-    }, 'change');
-    assert.equal(S.items[0].data.todoColor, '#A6ACFF');
 
     await ACTIONS['home-vb-todo-remove']({ dataset: { id: item.id, i: '0' } });
     assert.deepEqual(S.items[0].data.todoItems, []);

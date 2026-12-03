@@ -10,7 +10,7 @@ import { barChart, lineChart, chime, confetti } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, polaroid, seal, postmark, amt, itemsFromFiles } from './common.js';
 import * as C from '../hub.js';
-import { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v5';
+import { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v6';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
 // =====================================================================
@@ -250,6 +250,25 @@ function renderKnowledgeSimulation(svg, state) {
   for (const node of state.nodes) runtimePositions[node.id] = { x: node.x, y: node.y };
   S.ui.kmapPhysicsPositions = runtimePositions;
 }
+function knowledgeMapVisibleBounds(svg) {
+  const content = svg.querySelector?.('.knowledge-map-content');
+  const inverseContent = content?.getScreenCTM?.()?.inverse?.();
+  const svgMatrix = svg.getScreenCTM?.();
+  if (!inverseContent || !svgMatrix || !svg.createSVGPoint) return null;
+  const points = [[0, 0], [KNOWLEDGE_MAP_WIDTH, 0], [0, KNOWLEDGE_MAP_HEIGHT], [KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_MAP_HEIGHT]]
+    .map(([x, y]) => {
+      const point = svg.createSVGPoint();
+      point.x = x;
+      point.y = y;
+      return point.matrixTransform(svgMatrix).matrixTransform(inverseContent);
+    });
+  return {
+    minX: Math.min(...points.map(point => point.x)),
+    maxX: Math.max(...points.map(point => point.x)),
+    minY: Math.min(...points.map(point => point.y)),
+    maxY: Math.max(...points.map(point => point.y)),
+  };
+}
 function queueKnowledgeSimulationFrame(svg, state) {
   if (knowledgeSimulationFrame != null || typeof requestAnimationFrame !== 'function') return;
   const tick = () => {
@@ -289,6 +308,7 @@ function startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree
     };
   });
   const state = createKnowledgeSimulation(simulationNodes, simulationEdges, knowledgePhysicsSettings(), knowledgeSimulation);
+  setKnowledgeSimulationBounds(state, knowledgeMapVisibleBounds(svg));
   if (knowledgeSimulationFrame != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(knowledgeSimulationFrame);
   knowledgeSimulationFrame = null;
   knowledgeSimulation = state;
@@ -322,6 +342,25 @@ function knowledgeMapSeedPositions(nodes) {
     const point = saved || { x: KNOWLEDGE_MAP_WIDTH / 2 + Math.cos(angle) * radius, y: KNOWLEDGE_MAP_HEIGHT / 2 + Math.sin(angle) * radius };
     return [node.id, { x: point.x, y: point.y }];
   }));
+}
+function knowledgeMapContentTransform(nodes, positions, radiusOfNode, zoom) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const node of nodes) {
+    const point = positions[node.id], radius = radiusOfNode(node.id);
+    const halfLabelWidth = Math.min(node.title.length, 27) * 4.25;
+    minX = Math.min(minX, point.x - Math.max(radius, halfLabelWidth));
+    maxX = Math.max(maxX, point.x + Math.max(radius, halfLabelWidth));
+    minY = Math.min(minY, point.y - radius);
+    maxY = Math.max(maxY, point.y + radius + 32);
+  }
+  const padding = 32;
+  const fitScale = Math.min(
+    (KNOWLEDGE_MAP_WIDTH - padding * 2) / Math.max(1, maxX - minX),
+    (KNOWLEDGE_MAP_HEIGHT - padding * 2) / Math.max(1, maxY - minY),
+  );
+  const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
+  const format = value => Number(value.toFixed(3));
+  return `translate(${format(KNOWLEDGE_MAP_WIDTH / 2)} ${format(KNOWLEDGE_MAP_HEIGHT / 2)}) scale(${format(fitScale * zoom)}) translate(${format(-centerX)} ${format(-centerY)})`;
 }
 function knowledgeGraph() {
   const contentNodes = [...items('zettel'), ...items('clip'), ...items('swipe')].map(item => ({
@@ -362,15 +401,15 @@ function knowledgeGraph() {
   return { nodes, edges: [...edges.values()] };
 }
 const knowledgePointerPoint = (svg, event) => {
-  const matrix = svg?.getScreenCTM?.();
+  const content = svg?.querySelector?.('.knowledge-map-content');
+  const matrix = content?.getScreenCTM?.();
   if (!matrix || !svg.createSVGPoint) return null;
   const point = svg.createSVGPoint();
   point.x = event.clientX; point.y = event.clientY;
   const local = point.matrixTransform(matrix.inverse());
-  const zoom = Math.max(.55, Math.min(1.8, Number(S.ui.kmapZoom) || 1));
   return {
-    x: Math.max(0, Math.min(1000, 500 + (local.x - 500) / zoom)),
-    y: Math.max(0, Math.min(620, 310 + (local.y - 310) / zoom)),
+    x: local.x,
+    y: local.y,
   };
 };
 document.addEventListener('pointerdown', event => {
@@ -479,7 +518,7 @@ function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRa
   const hitPath = `<path class="knowledge-edge-hit" d="${connectionPath(from, to, settings)}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>`;
   return `<g class="knowledge-edge-group${selectedKey === key ? ' is-selected' : ''}" data-action="knowledge-map-edge" data-edge-key="${esc(key)}" data-from="${esc(edge.a)}" data-to="${esc(edge.b)}" data-from-radius="${fromRadius}" data-to-radius="${toRadius}" data-from-title="${esc(fromTitle)}" data-to-title="${esc(toTitle)}" data-description="${esc(description)}" data-type="${esc(edge.type)}" data-marker-start="${markerId}-start" data-marker-end="${markerId}-end" role="button" tabindex="0" aria-label="${esc(title)}">${marker}${paths}${hitPath}<title>${esc(title)}</title><desc>${esc(description)}</desc></g>`;
 }
-function connectionSettingsPanel(allEdges, allNodes) {
+function connectionSettingsPanel(allEdges) {
   const config = knowledgeConnectionSettings();
   const edgeByKey = new Map(allEdges.map(edge => [knowledgeConnectionKey(edge), edge]));
   const edgeKeys = [...edgeByKey.keys()];
@@ -492,22 +531,15 @@ function connectionSettingsPanel(allEdges, allNodes) {
   const settings = scope === 'edge' && edge ? resolveKnowledgeConnection(config, edge)
     : scope === 'type' ? { ...config.global, ...(config.byType[type] || {}) }
       : config.global;
-  const nodeById = new Map(allNodes.map(node => [node.id, node]));
   const range = (field, label, min, max, step, digits = 0, suffix = '', hidden = false) => {
     const progress = Math.max(0, Math.min(100, (Number(settings[field]) - min) / (max - min) * 100));
     return `<label class="knowledge-map-connection-control"${hidden ? ' hidden' : ''}><span>${label}</span><output data-connection-value="${field}">${Number(settings[field]).toFixed(digits)}${suffix}</output><input type="range" min="${min}" max="${max}" step="${step}" value="${settings[field]}" style="--range-progress:${progress}%" data-bind="knowledge-map-connection-setting" data-connection-field="${field}" aria-label="${label}"></label>`;
   };
   const select = (field, label, choices) =>
     `<label class="knowledge-map-connection-control"><span>${label}</span><select data-bind="knowledge-map-connection-setting" data-connection-field="${field}" aria-label="${label}">${choices.map(([value, name]) => `<option value="${value}"${settings[field] === value ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`;
-  const selectedEndpoints = edge ? `${nodeById.get(edge.a)?.title || edge.a} → ${nodeById.get(edge.b)?.title || edge.b}` : '';
   return `<details class="knowledge-map-panel knowledge-map-connections-settings"${S.ui.kmapConnectionSettingsOpen ? ' open' : ''}><summary><h3>Conexões</h3></summary>
     <label class="knowledge-map-connection-control"><span>Aplicar configurações</span><select data-bind="knowledge-map-connection-target" data-target="scope" aria-label="Escopo das configurações de conexão"><option value="global"${scope === 'global' ? ' selected' : ''}>Global</option><option value="type"${scope === 'type' ? ' selected' : ''}>Por tipo de relação</option><option value="edge"${scope === 'edge' ? ' selected' : ''}>Conexão individual</option></select></label>
     ${scope === 'type' ? `<label class="knowledge-map-connection-control"><span>Tipo de relação</span><select data-bind="knowledge-map-connection-target" data-target="type" aria-label="Tipo de relação"><option value="tag"${type === 'tag' ? ' selected' : ''}>Etiqueta</option><option value="wikilink"${type === 'wikilink' ? ' selected' : ''}>Referência entre notas</option></select></label>` : ''}
-    ${scope === 'edge' ? `<label class="knowledge-map-connection-control"><span>Conexão</span><select data-bind="knowledge-map-connection-target" data-target="edge" aria-label="Conexão individual">${edgeKeys.map(key => {
-      const current = edgeByKey.get(key);
-      const label = `${current.label} · ${nodeById.get(current.a)?.title || current.a} → ${nodeById.get(current.b)?.title || current.b}`;
-      return `<option value="${esc(key)}"${key === edgeKey ? ' selected' : ''}>${esc(label.slice(0, 100))}</option>`;
-    }).join('')}</select><small>${esc(selectedEndpoints)}</small></label>` : ''}
     ${select('style', 'Estilo da linha', KNOWLEDGE_CONNECTION_LABELS.style)}
     ${select('direction', 'Direcionamento', KNOWLEDGE_CONNECTION_LABELS.direction)}
     ${range('width', 'Espessura', 0.5, 5, 0.1, 1, ' px')}
@@ -610,12 +642,13 @@ function tabKnowledgeMap() {
       <button type="button" class="knowledge-map-physics-reset" data-action="knowledge-map-physics-reset">Restaurar padrão</button>
     </div>
   </details>`;
-  const connectionsPanel = connectionSettingsPanel(allEdges, allNodes);
+  const connectionsPanel = connectionSettingsPanel(allEdges);
   const zoom = Math.max(.55, Math.min(1.8, Number(S.ui.kmapZoom) || 1));
   const selectedEdgeKey = S.ui.kmapSelectedEdge || '';
   const nodesById = new Map(allNodes.map(node => [node.id, node]));
   const radiusOfNode = id => 8 + Math.sqrt(degrees.get(id) || 0) / Math.sqrt(maxDegree) * 13;
-  const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 ${KNOWLEDGE_MAP_WIDTH} ${KNOWLEDGE_MAP_HEIGHT}" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"><g class="knowledge-map-content" transform="translate(${KNOWLEDGE_MAP_WIDTH / 2} ${KNOWLEDGE_MAP_HEIGHT / 2}) scale(${zoom}) translate(${-KNOWLEDGE_MAP_WIDTH / 2} ${-KNOWLEDGE_MAP_HEIGHT / 2})">
+  const contentTransform = visibleNodes.length ? knowledgeMapContentTransform(visibleNodes, positions, radiusOfNode, zoom) : '';
+  const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 ${KNOWLEDGE_MAP_WIDTH} ${KNOWLEDGE_MAP_HEIGHT}" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"><g class="knowledge-map-content" transform="${contentTransform}">
     ${visibleEdges.map(edge => {
       const a = positions[edge.a], b = positions[edge.b];
       return connectionMarkup(edge, a, b, nodesById, connectionConfig, selectedEdgeKey, radiusOfNode(edge.a), radiusOfNode(edge.b));
@@ -783,13 +816,6 @@ BINDS['knowledge-map-connection-target'] = (input, type) => {
   const target = input.dataset.target;
   if (target === 'scope' && ['global', 'type', 'edge'].includes(input.value)) S.ui.kmapConnectionScope = input.value;
   else if (target === 'type' && ['tag', 'wikilink'].includes(input.value)) S.ui.kmapConnectionType = input.value;
-  else if (target === 'edge') {
-    const edgeKeys = knowledgeGraph().edges.map(knowledgeConnectionKey);
-    if (edgeKeys.includes(input.value)) {
-      S.ui.kmapConnectionEdge = input.value;
-      S.ui.kmapSelectedEdge = input.value;
-    }
-  }
   rerender();
 };
 BINDS['knowledge-map-connection-setting'] = (input, type) => {

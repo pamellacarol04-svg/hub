@@ -3,7 +3,7 @@
 // the top three), the inbox, the numbers (money in vs out, task velocity, mood)
 // and, down the side, money this month, what's coming up, the month on one card, the month's vibe
 // photo and an evergreen summary of the day, week, quarter and year.
-import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, firstName, plural, moneyWhole, hhmm, openModal, modalShell, closeModal, confirmButton, DEMO } from '../core.js';
+import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, monthEnd, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, firstName, plural, moneyWhole, hhmm, openModal, modalShell, closeModal, confirmButton, DEMO } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, PRIORITIES, LIFE_AREAS, EXP_CATS, blockColor } from '../kinds.js';
 import { photosOf, PICK_HOOKS, addPhotos, img } from '../photos.js';
 import { readClockColors } from '../clock-colors.js';
@@ -11,7 +11,7 @@ import { donut, lineChart, groupBars } from '../ui.js';
 import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
-import { visionBand } from './home-vision-board.js?v=home-vb-new-board-short-label';
+import { visionBand } from './home-vision-board.js?v=home-vb-todo-custom-color-removed-v1';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -248,7 +248,7 @@ const homeWidgets = [
   ['.planners-blk', 'planners', 'Seus planejadores'],
   ['.pcard[href="#/plan?tab=day"]', 'daily', 'Hoje'],
   ['.pcard[href="#/plan?tab=week"]', 'weekly', 'Esta semana'],
-  ['.pcard[href="#/plan?tab=quarter"]', 'quarterly', 'Trimestre'],
+  ['.pcard[href="#/plan?tab=month"]', 'monthly', 'Este mês'],
   ['.inbox-card', 'inbox', 'Caixa de entrada'],
   ['.hg-right > :nth-child(2)', 'money', 'Dinheiro deste mês'],
   ['.hg-right > :nth-child(3)', 'calendar', 'Calendário'],
@@ -521,7 +521,7 @@ function plannerCards() {
   const tone = { yellow: 't3', blue: 't1', green: 't4', pink: 't2' };
   const one = (title, href, sub, tag) => `<a class="pcard folder ${tone[tag[1]]}" href="${href}"><span class="folder-body"><span class="label">${esc(sub)}</span><b class="pc-t">${esc(title)}</b><span class="tag">${esc(tag[0])}</span></span></a>`;
   return `<section class="planners-blk"><header class="sec-head"><span class="label">Tudo Se Organiza Sozinho, sem Novas Páginas para Criar</span><h2>Seus <em>Planejadores</em></h2></header>
-    <div class="pcards">${one('Hoje', '#/plan?tab=day', DAYS_LONG[d.getDay()], [top.length ? `${plural(top.length, 'Prioridade')}` : 'Livre', 'yellow'])}${one('Esta Semana', '#/plan?tab=week', `Semana ${C.isoWeek(t)}`, [`${v.done}/${v.total} concluídas`, 'blue'])}${one(`T${C.quarterOf(t)}`, '#/plan?tab=quarter', `${MONTHS[C.quarterStart(t).slice(5, 7) - 1]}–${MONTHS[C.quarterEnd(t).slice(5, 7) - 1]} ${y}`, [`Faltam ${daysBetween(t, C.quarterEnd(t))} Dias`, 'green'])}</div></section>`;
+    <div class="pcards">${one('Hoje', '#/plan?tab=day', DAYS_LONG[d.getDay()], [top.length ? `${plural(top.length, 'Prioridade')}` : 'Livre', 'yellow'])}${one('Esta Semana', '#/plan?tab=week', `Semana ${C.isoWeek(t)}`, [`${v.done}/${v.total} concluídas`, 'blue'])}${one(MONTHS_LONG[d.getMonth()], '#/plan?tab=month', `Este mês · ${y}`, [`Faltam ${daysBetween(t, monthEnd(t))} Dias`, 'green'])}</div></section>`;
 }
 
 // ---------------------------------------------------------------------
