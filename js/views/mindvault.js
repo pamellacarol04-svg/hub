@@ -10,7 +10,7 @@ import { barChart, lineChart, chime, confetti } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, polaroid, seal, postmark, amt, itemsFromFiles } from './common.js';
 import * as C from '../hub.js';
-import { createKnowledgeSimulation, dragKnowledgeNode, KNOWLEDGE_PHYSICS_DEFAULTS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v2';
+import { createKnowledgeSimulation, dragKnowledgeNode, KNOWLEDGE_PHYSICS_DEFAULTS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v3';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
 // =====================================================================
@@ -88,6 +88,24 @@ function saveKnowledgePhysicsSettings(params) {
   S.ui.kmapPhysics = normalizeKnowledgePhysics(params);
   try { globalThis.localStorage?.setItem(KNOWLEDGE_PHYSICS_KEY, JSON.stringify(S.ui.kmapPhysics)); }
   catch (error) { fail(error); }
+}
+const KNOWLEDGE_PHYSICS_DIGITS = Object.freeze({
+  centerForce: 2,
+  repelForce: 2,
+  linkForce: 2,
+  linkDistance: 0,
+  collisionPadding: 0,
+  velocityDecay: 2,
+  alphaDecay: 3,
+  simulationIntensity: 2,
+  repelDistanceMax: 0,
+});
+const KNOWLEDGE_PHYSICS_SUFFIXES = Object.freeze({
+  collisionPadding: ' px',
+  repelDistanceMax: ' px',
+});
+function knowledgePhysicsValue(key, value) {
+  return `${Number(value).toFixed(KNOWLEDGE_PHYSICS_DIGITS[key] ?? 2)}${KNOWLEDGE_PHYSICS_SUFFIXES[key] || ''}`;
 }
 const KNOWLEDGE_CONNECTIONS_KEY = 'hub-knowledge-map-connections-v1';
 function knowledgeConnectionSettings() {
@@ -512,16 +530,32 @@ function tabKnowledgeMap() {
   const connections = [...connectionMap.values()].map(({ node, labels }) => ({ node, label: [...new Set(labels)].join(' · ') }));
   let maxDegree = 1;
   for (const degree of degrees.values()) maxDegree = Math.max(maxDegree, degree);
+  const renderPhysicsControls = controls => controls.map(([key, title, ariaLabel, min, max, step]) => {
+    const progress = Math.max(0, Math.min(100, (physics[key] - min) / (max - min) * 100));
+    return `<label class="knowledge-map-physics-control" for="kmap-${key}"><span>${title}</span><output data-kmap-value="${key}">${knowledgePhysicsValue(key, physics[key])}</output><input id="kmap-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${physics[key]}" style="--range-progress:${progress}%" data-bind="knowledge-map-physics" data-kmap-parameter="${key}" aria-label="${ariaLabel}"></label>`;
+  }).join('');
+  const advancedPinControl = selected && !selected.isTag
+    ? `<button type="button" class="knowledge-map-pin btn sm ${dget(selected.item, 'knowledgeMapFixed', false) ? 'is-fixed' : ''}" data-action="knowledge-map-pin" data-id="${esc(selected.id)}" aria-pressed="${dget(selected.item, 'knowledgeMapFixed', false)}">${dget(selected.item, 'knowledgeMapFixed', false) ? 'Desafixar nó' : 'Fixar nó no mapa'}</button>`
+    : '<small>Selecione um nó do mapa para fixá-lo em uma posição.</small>';
   const physicsPanel = `<section class="knowledge-map-panel knowledge-map-physics"><h3>Física do grafo</h3>
-    ${[
-      ['centerForce', 'Força central', 'Center Force', 0, 1, 0.01, 2],
-      ['repelForce', 'Força de repulsão', 'Repel Force', 0, 20, 0.1, 2],
-      ['linkForce', 'Força dos links', 'Link Force', 0, 1, 0.01, 2],
-      ['linkDistance', 'Distância dos links', 'Link Distance', 0, 500, 1, 0],
-    ].map(([key, title, ariaLabel, min, max, step, digits]) => {
-      const progress = Math.max(0, Math.min(100, (physics[key] - min) / (max - min) * 100));
-      return `<label class="knowledge-map-physics-control" for="kmap-${key}"><span>${title}</span><output data-kmap-value="${key}">${physics[key].toFixed(digits)}</output><input id="kmap-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${physics[key]}" style="--range-progress:${progress}%" data-bind="knowledge-map-physics" data-kmap-parameter="${key}" aria-label="${ariaLabel}"></label>`;
-    }).join('')}
+    ${renderPhysicsControls([
+      ['centerForce', 'Força central', 'Center Force', 0, 1, 0.01],
+      ['repelForce', 'Força de repulsão', 'Repel Force', 0, 20, 0.1],
+      ['linkForce', 'Força dos links', 'Link Force', 0, 1, 0.01],
+      ['linkDistance', 'Distância dos links', 'Link Distance', 0, 500, 1],
+    ])}
+    <details class="knowledge-map-physics-advanced"><summary>Configurações avançadas</summary>
+      <div class="knowledge-map-physics-advanced-body">
+        ${renderPhysicsControls([
+          ['collisionPadding', 'Prevenção de colisão', 'Collision Prevention', 0, 40, 1],
+          ['velocityDecay', 'Amortecimento', 'Velocity Decay', 0, 1, 0.01],
+          ['alphaDecay', 'Velocidade de estabilização', 'Alpha Decay', 0.001, 0.1, 0.001],
+          ['simulationIntensity', 'Intensidade da simulação', 'Simulation Intensity', 0.1, 1, 0.01],
+          ['repelDistanceMax', 'Limite de repulsão', 'Repulsion Distance Limit', 100, 1500, 10],
+        ])}
+        <div class="knowledge-map-physics-pin-control"><span>Fixação de nós</span><p class="small muted">Mantenha o nó selecionado na posição atual.</p>${advancedPinControl}</div>
+      </div>
+    </details>
     <button type="button" class="knowledge-map-physics-reset" data-action="knowledge-map-physics-reset">Restaurar padrão</button>
   </section>`;
   const connectionsPanel = connectionSettingsPanel(allEdges, allNodes);
@@ -570,7 +604,6 @@ function tabKnowledgeMap() {
           <h3 class="knowledge-map-selected-label">${selected?.isTag ? 'Etiqueta selecionada' : 'Nó selecionado'}</h3>
           ${selected ? `<header class="knowledge-map-detail-head"><div class="knowledge-map-selected-card" style="--knowledge-node:${nodeColor(selected)}"><span>${esc(selected.title)}</span></div>${!selected.isTag ? `<button type="button" class="knowledge-map-favorite ${isFavorite(selected) ? 'is-active' : ''}" data-action="knowledge-map-favorite" data-id="${esc(selected.id)}" aria-label="${isFavorite(selected) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}" aria-pressed="${isFavorite(selected)}">★</button>` : ''}</header>
           <h4>Conexões</h4>${connections.length ? `<ul class="knowledge-map-connections">${connections.map(({ node }) => `<li><button type="button" data-action="knowledge-map-select" data-id="${esc(node.id)}"><i style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}"></i><span>${esc(node.title)}</span></button></li>`).join('')}</ul>` : '<p class="small muted">Nenhuma conexão encontrada.</p>'}
-          ${!selected.isTag ? `<button type="button" class="knowledge-map-pin btn sm ${dget(selected.item, 'knowledgeMapFixed', false) ? 'is-fixed' : ''}" data-action="knowledge-map-pin" data-id="${esc(selected.id)}" aria-pressed="${dget(selected.item, 'knowledgeMapFixed', false)}">${dget(selected.item, 'knowledgeMapFixed', false) ? 'Desafixar nó' : 'Fixar nó no mapa'}</button>` : ''}
           ${!selected.isTag ? `<footer class="knowledge-map-detail-actions"><button type="button" class="btn sm solid" data-action="edit" data-id="${esc(selected.id)}">Abrir nota</button></footer>` : ''}
           ` : `<p class="knowledge-map-no-selection">Selecione um nó para ver suas conexões.</p>`}
         </section>
@@ -637,11 +670,11 @@ ACTIONS['knowledge-map-physics-reset'] = () => {
         control.style.setProperty('--range-progress', `${Math.max(0, Math.min(100, (value - min) / (max - min) * 100))}%`);
       }
     }
-    if (output) output.value = output.textContent = value.toFixed(key === 'linkDistance' ? 0 : 2);
+    if (output) output.value = output.textContent = knowledgePhysicsValue(key, value);
   }
   if (knowledgeSimulation) {
     knowledgeSimulation.params = S.ui.kmapPhysics;
-    knowledgeSimulation.alpha = 1;
+    knowledgeSimulation.alpha = S.ui.kmapPhysics.simulationIntensity;
     const svg = document.querySelector('.knowledge-map-svg');
     if (svg) queueKnowledgeSimulationFrame(svg, knowledgeSimulation);
   }
@@ -698,10 +731,10 @@ BINDS['knowledge-map-physics'] = (input, type) => {
     input.style.setProperty('--range-progress', `${Math.max(0, Math.min(100, (params[key] - min) / (max - min) * 100))}%`);
   }
   const output = document.querySelector(`[data-kmap-value="${key}"]`);
-  if (output) output.value = output.textContent = params[key].toFixed(key === 'linkDistance' ? 0 : 2);
+  if (output) output.value = output.textContent = knowledgePhysicsValue(key, params[key]);
   if (knowledgeSimulation) {
     knowledgeSimulation.params = params;
-    knowledgeSimulation.alpha = 1;
+    knowledgeSimulation.alpha = params.simulationIntensity;
     const svg = document.querySelector('.knowledge-map-svg');
     if (svg) queueKnowledgeSimulationFrame(svg, knowledgeSimulation);
   }

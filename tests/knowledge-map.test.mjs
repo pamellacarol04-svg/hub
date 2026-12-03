@@ -133,7 +133,7 @@ test('knowledge physics controls are placed in the left-side sidebar', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
   S.items = notes;
-  S.ui = {};
+  S.ui = { kmapSelected: 'zettel-cell' };
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
     const sidebarStart = html.indexOf('<aside class="knowledge-map-sidebar"');
@@ -142,6 +142,20 @@ test('knowledge physics controls are placed in the left-side sidebar', () => {
     const physicsStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-physics">');
     assert.ok(physicsStart > sidebarStart && physicsStart < sidebarEnd);
     assert.ok(sidebarEnd < detailsStart);
+    const advancedStart = html.indexOf('<details class="knowledge-map-physics-advanced">', physicsStart);
+    const advancedEnd = html.indexOf('</details>', advancedStart);
+    assert.ok(advancedStart > physicsStart && advancedEnd > advancedStart && advancedEnd < sidebarEnd);
+    for (const key of ['centerForce', 'repelForce', 'linkForce', 'linkDistance']) {
+      const control = html.indexOf(`data-kmap-parameter="${key}"`, physicsStart);
+      assert.ok(control > physicsStart && control < advancedStart, `${key} remains visible outside advanced settings`);
+    }
+    for (const key of ['collisionPadding', 'velocityDecay', 'alphaDecay', 'simulationIntensity', 'repelDistanceMax']) {
+      const control = html.indexOf(`data-kmap-parameter="${key}"`, advancedStart);
+      assert.ok(control > advancedStart && control < advancedEnd, `${key} is inside advanced settings`);
+    }
+    assert.match(html.slice(advancedStart, advancedEnd), /<summary>Configurações avançadas<\/summary>/);
+    assert.match(html.slice(advancedStart, advancedEnd), /Fixação de nós/);
+    assert.equal((html.match(/data-action="knowledge-map-pin"/g) || []).length, 1);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
@@ -193,8 +207,12 @@ test('knowledge map tags have editable, persisted hexadecimal colors', () => {
 });
 
 test('knowledge physics clamps independent settings and springs linked nodes toward their target distance', () => {
-  assert.deepEqual(normalizeKnowledgePhysics({ centerForce: 2, repelForce: -1, linkForce: 0.4, linkDistance: 900 }), {
+  assert.deepEqual(normalizeKnowledgePhysics({
+    centerForce: 2, repelForce: -1, linkForce: 0.4, linkDistance: 900,
+    collisionPadding: 100, velocityDecay: -1, alphaDecay: 2, simulationIntensity: 0, repelDistanceMax: 5000,
+  }), {
     centerForce: 1, repelForce: 0, linkForce: 0.4, linkDistance: 500,
+    collisionPadding: 40, velocityDecay: 0, alphaDecay: 0.1, simulationIntensity: 0.1, repelDistanceMax: 1500,
   });
   const state = createKnowledgeSimulation([
     { id: 'a', radius: 2, degree: 1, position: { x: 350, y: 310 } },
@@ -221,6 +239,41 @@ test('knowledge physics clamps independent settings and springs linked nodes tow
   stepKnowledgeSimulation(normalWeight);
   stepKnowledgeSimulation(strongerWeight);
   assert.ok(Math.abs(strongerWeight.nodes[1].x - strongerWeight.nodes[0].x) < Math.abs(normalWeight.nodes[1].x - normalWeight.nodes[0].x));
+});
+
+test('advanced physics settings tune collision, damping, stabilization, intensity, and repulsion range', () => {
+  const pair = [
+    { id: 'a', radius: 5, position: { x: 400, y: 310 } },
+    { id: 'b', radius: 5, position: { x: 415, y: 310 } },
+  ];
+  const base = { ...KNOWLEDGE_PHYSICS_DEFAULTS, centerForce: 0, repelForce: 0, linkForce: 0, velocityDecay: 0, alphaDecay: 0.02 };
+  const withCollision = createKnowledgeSimulation(pair, [], { ...base, collisionPadding: 20 });
+  const withoutCollision = createKnowledgeSimulation(pair, [], { ...base, collisionPadding: 0 });
+  stepKnowledgeSimulation(withCollision);
+  stepKnowledgeSimulation(withoutCollision);
+  assert.ok(withCollision.nodes[1].x - withCollision.nodes[0].x > withoutCollision.nodes[1].x - withoutCollision.nodes[0].x);
+
+  const damped = createKnowledgeSimulation(pair, [], { ...base, collisionPadding: 20, velocityDecay: 0.8 });
+  const lightlyDamped = createKnowledgeSimulation(pair, [], { ...base, collisionPadding: 20, velocityDecay: 0.1 });
+  stepKnowledgeSimulation(damped);
+  stepKnowledgeSimulation(lightlyDamped);
+  assert.ok(lightlyDamped.nodes[1].x - lightlyDamped.nodes[0].x > damped.nodes[1].x - damped.nodes[0].x);
+
+  const lowerIntensity = createKnowledgeSimulation(pair, [], { ...base, collisionPadding: 20, simulationIntensity: 0.4 });
+  assert.equal(lowerIntensity.alpha, 0.4);
+  stepKnowledgeSimulation(lowerIntensity);
+  assert.equal(lowerIntensity.alpha, 0.4 * 0.98);
+
+  const farPair = [
+    { id: 'a', radius: 1, position: { x: 100, y: 310 } },
+    { id: 'b', radius: 1, position: { x: 800, y: 310 } },
+  ];
+  const limitedRepulsion = createKnowledgeSimulation(farPair, [], {
+    ...base, repelForce: 20, collisionPadding: 0, repelDistanceMax: 500,
+  });
+  stepKnowledgeSimulation(limitedRepulsion);
+  assert.equal(limitedRepulsion.nodes[0].x, 100);
+  assert.equal(limitedRepulsion.nodes[1].x, 800);
 });
 
 test('knowledge connection settings validate values and resolve edge over type over global', () => {

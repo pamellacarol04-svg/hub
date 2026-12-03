@@ -3,6 +3,11 @@ export const KNOWLEDGE_PHYSICS_DEFAULTS = Object.freeze({
   repelForce: 12,
   linkForce: 0.8,
   linkDistance: 100,
+  collisionPadding: 10,
+  velocityDecay: 0.16,
+  alphaDecay: 0.015,
+  simulationIntensity: 1,
+  repelDistanceMax: 500,
 });
 
 export const KNOWLEDGE_PHYSICS_RANGES = Object.freeze({
@@ -10,6 +15,11 @@ export const KNOWLEDGE_PHYSICS_RANGES = Object.freeze({
   repelForce: [0, 20],
   linkForce: [0, 1],
   linkDistance: [0, 500],
+  collisionPadding: [0, 40],
+  velocityDecay: [0, 1],
+  alphaDecay: [0.001, 0.1],
+  simulationIntensity: [0.1, 1],
+  repelDistanceMax: [100, 1500],
 });
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -62,7 +72,7 @@ export function createKnowledgeSimulation(nodes, edges, params, previous = null)
     nodes: graphNodes,
     links,
     params: settings,
-    alpha: sameLinks ? previous.alpha : 1,
+    alpha: sameLinks ? previous.alpha : settings.simulationIntensity,
     draggingId: null,
   };
 }
@@ -96,13 +106,15 @@ export function stepKnowledgeSimulation(state) {
         distanceSquared = 0.01;
       }
       const distance = Math.sqrt(distanceSquared);
-      const repel = params.repelForce * 2.1 / distanceSquared;
-      forces[i].x += dx * repel;
-      forces[i].y += dy * repel;
-      forces[j].x -= dx * repel;
-      forces[j].y -= dy * repel;
+      if (distance <= params.repelDistanceMax) {
+        const repel = params.repelForce * 2.1 / distanceSquared;
+        forces[i].x += dx * repel;
+        forces[i].y += dy * repel;
+        forces[j].x -= dx * repel;
+        forces[j].y -= dy * repel;
+      }
 
-      const collisionDistance = a.radius + b.radius + 10;
+      const collisionDistance = a.radius + b.radius + params.collisionPadding;
       if (distance < collisionDistance) {
         const collision = (collisionDistance - distance) * 0.22 / distance;
         forces[i].x += dx * collision;
@@ -135,12 +147,13 @@ export function stepKnowledgeSimulation(state) {
       node.vy = 0;
       continue;
     }
-    node.vx = clamp((node.vx + forces[i].x * alpha) * 0.84, -14, 14);
-    node.vy = clamp((node.vy + forces[i].y * alpha) * 0.84, -14, 14);
+    const velocityRetention = 1 - params.velocityDecay;
+    node.vx = clamp((node.vx + forces[i].x * alpha) * velocityRetention, -14, 14);
+    node.vy = clamp((node.vy + forces[i].y * alpha) * velocityRetention, -14, 14);
     node.x = clamp(node.x + node.vx, node.radius, 1000 - node.radius);
     node.y = clamp(node.y + node.vy, node.radius, 620 - node.radius);
   }
-  state.alpha *= 0.985;
+  state.alpha *= 1 - params.alphaDecay;
   return state.alpha >= 0.012;
 }
 
@@ -149,7 +162,7 @@ export function pinKnowledgeNode(state, id, fixed) {
   if (!node) return null;
   node.manuallyFixed = Boolean(fixed);
   node.fixed = node.manuallyFixed || state.draggingId === id;
-  if (!node.fixed) state.alpha = 1;
+  if (!node.fixed) state.alpha = state.params.simulationIntensity;
   return { x: node.x, y: node.y, fixed: node.manuallyFixed };
 }
 
@@ -162,7 +175,7 @@ export function dragKnowledgeNode(state, id, point) {
   node.y = clamp(point.y, node.radius, 620 - node.radius);
   node.vx = 0;
   node.vy = 0;
-  state.alpha = 1;
+  state.alpha = state.params.simulationIntensity;
   return true;
 }
 
@@ -171,6 +184,6 @@ export function releaseKnowledgeNode(state, id) {
   if (!node) return null;
   state.draggingId = null;
   node.fixed = node.manuallyFixed;
-  state.alpha = 1;
+  state.alpha = state.params.simulationIntensity;
   return { x: node.x, y: node.y, fixed: node.manuallyFixed };
 }

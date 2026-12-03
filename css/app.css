@@ -3071,6 +3071,13 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .knowledge-map-physics-control input[type="range"]::-moz-range-track { height: 10px; border: 1px solid #000; border-radius: 999px; background: linear-gradient(to right, #B980FA 0%, #B980FA var(--range-progress, 50%), #FFFDF9 var(--range-progress, 50%), #FFFDF9 100%); }
 .knowledge-map-physics-control input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 1px solid #000; border-radius: 50%; background: #FFFDF9; box-shadow: 1px 1px 0 #000; }
 .knowledge-map-physics-control input[type="range"]:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+.knowledge-map-physics-advanced { margin: .85rem 0; padding-top: .7rem; border-top: 1px solid color-mix(in srgb, #1F1C2C 24%, transparent); }
+.knowledge-map-physics-advanced summary { color: #393644; cursor: pointer !important; font-size: .78rem; font-weight: 750; }
+.knowledge-map-physics-advanced-body { padding-top: .35rem; }
+.knowledge-map-physics-pin-control { margin-top: .8rem; padding-top: .65rem; border-top: 1px solid color-mix(in srgb, #1F1C2C 18%, transparent); color: #393644; font-size: .78rem; }
+.knowledge-map-physics-pin-control > span { font-weight: 700; }
+.knowledge-map-physics-pin-control p { margin: .25rem 0; }
+.knowledge-map-physics-pin-control .knowledge-map-pin { margin: .3rem 0 0; }
 .knowledge-map-physics-reset, .knowledge-map-pin { min-height: 34px; padding: .35rem .65rem; border: 1px solid #B79AD2; border-radius: 9px; background: #fff; color: #393644; font-size: .78rem; cursor: pointer; }
 .knowledge-map-physics-reset { width: 100%; margin-top: .3rem; border-color: #000; box-shadow: 8px 8px 0 #000; }
 .knowledge-map .knowledge-map-panel .knowledge-map-physics-reset { border: 1.5px solid #000 !important; border-radius: 9px; box-shadow: 3px 3px 0 #000 !important; }
