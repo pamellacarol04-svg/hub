@@ -11,7 +11,7 @@ import { donut, lineChart, groupBars } from '../ui.js';
 import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js';
-import { visionBand } from './home-vision-board.js?v=home-vb-todo-custom-color-removed-v1';
+import { visionBand } from './home-vision-board.js?v=home-vb-fonts-v2';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------

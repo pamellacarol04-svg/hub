@@ -31,18 +31,24 @@ const BACKGROUNDS = [['solid', 'Cor sólida'], ['gradient', 'Gradiente'], ['phot
 const LAYOUTS = [['scattered', 'Colagem livre'], ['neat', 'Grade organizada'], ['compact', 'Mosaico compacto']];
 const CONTENT_STYLES = [['bubble', 'Balão de fala'], ['label', 'Rótulo'], ['sticky', 'Nota adesiva'], ['popup', 'Cartão pop-up'], ['transparent', 'Sem fundo']];
 const TEXT_FONTS = [
-  ['sans', 'Sem serifa', 'var(--sans)'],
   ['serif', 'Serifada', 'var(--serif)'],
-  ['hand', 'Manuscrita', 'cursive'],
   ['mono', 'Mono', 'monospace'],
-  ['dm-serif-display', 'DM Serif Display', '&quot;DM Serif Display&quot;, serif'],
-  ['gloock', 'Gloock', 'Gloock, serif'],
+  ['dm-serif-display-regular', 'DM Serif Display Regular', '&quot;DM Serif Display&quot;, serif'],
+  ['gloock-regular', 'Gloock Regular', 'Gloock, serif'],
+  ['inter-tight', 'Inter Tight', '&quot;Inter Tight&quot;, sans-serif'],
   ['ms-madi', 'Sra. Madi', '&quot;Ms Madi&quot;, cursive'],
   ['cutive-mono', 'Cutive Mono', '&quot;Cutive Mono&quot;, monospace'],
   ['pw-simple-handwriting', 'PW Simple Handwriting', '&quot;PW Simple Handwriting&quot;, cursive'],
   ['bricolage-grotesque', 'Bricolage Grotesque', '&quot;Bricolage Grotesque&quot;, sans-serif'],
   ['caveat-brush', 'Caveat Brush', '&quot;Caveat Brush&quot;, cursive'],
 ];
+const TEXT_FONT_ALIASES = new Map([
+  ['sans', 'inter-tight'],
+  ['hand', 'caveat-brush'],
+  ['dm-serif-display', 'dm-serif-display-regular'],
+  ['gloock', 'gloock-regular'],
+]);
+const textFontOption = value => TEXT_FONTS.find(([font]) => font === (TEXT_FONT_ALIASES.get(value) || value));
 const LEGACY_CONTENT_STYLES = { plain: 'popup', paper: 'sticky', highlight: 'label', pill: 'bubble' };
 const HEX = /^#[\da-f]{6}$/i;
 const TODO_COLORS = [
@@ -710,13 +716,12 @@ function renderObject(item, index, selectedId) {
   const colorShape = type === 'color' ? colorShapeFor(item) : null;
   const colorShapeClass = colorShape && colorShape.id !== 'rectangle' ? ` home-vb-color-shaped home-vb-color-shape-${colorShape.id}` : '';
   const textAlign = ['left', 'center', 'right'].includes(item.data?.align) ? item.data.align : 'center';
-  const textWeight = item.data?.font === 'cutive-mono' ? ';font-weight:600' : '';
   const customStyle = [
     type === 'photo' ? `--vb-tape-color:${position.tapeColor || '#E9D6A5'};--vb-caption-color:${position.captionColor || '#B0185E'};--vb-caption-size:${safeNumber(position.captionFontSize, 30, 12, 48)}px` : '',
     type === 'color' && HEX.test(item.data?.color || '') ? `--vb-card-color:${item.data.color}` : '',
     type === 'todo' ? `--vb-todo-color:${HEX.test(item.data?.todoColor || '') ? item.data.todoColor : TODO_COLORS[0].value}` : '',
     stickerShape ? `--vb-sticker-color:${HEX.test(item.data?.stickerColor || '') ? item.data.stickerColor : stickerShape.color}` : '',
-    type !== 'photo' && type !== 'sticker' ? `--vb-text-color:${HEX.test(item.data?.textColor || '') ? item.data.textColor : '#1C1A1F'};--vb-text-size:${safeNumber(item.data?.fontSize, 36, 12, 48)}px;--vb-style-color:${HEX.test(item.data?.styleColor || '') ? item.data.styleColor : objectStyle === 'label' ? '#E3F58A' : '#F8D8E6'};--vb-font:${TEXT_FONTS.find(([font]) => font === item.data?.font)?.[2] || 'var(--serif)'}` : '',
+    type !== 'photo' && type !== 'sticker' ? `--vb-text-color:${HEX.test(item.data?.textColor || '') ? item.data.textColor : '#1C1A1F'};--vb-text-size:${safeNumber(item.data?.fontSize, 36, 12, 48)}px;--vb-style-color:${HEX.test(item.data?.styleColor || '') ? item.data.styleColor : objectStyle === 'label' ? '#E3F58A' : '#F8D8E6'};--vb-font:${textFontOption(item.data?.font)?.[2] || 'var(--serif)'}` : '',
   ].filter(Boolean).join(';');
   const frame = type === 'photo' ? (item.data?.homeBoard?.frame || 'polaroid') : '';
   const isPhoto = type === 'photo' && item.photo;
@@ -744,7 +749,7 @@ function renderObject(item, index, selectedId) {
   const bubbleTailMarkup = objectStyle === 'bubble' && type !== 'photo' && type !== 'sticker'
     ? '<svg class="home-vb-bubble-tail" viewBox="0 0 24 14" aria-hidden="true"><path d="M1 0 L12 12 L23 0 Z" fill="var(--vb-style-color, #F8D8E6)"></path><path d="M2.8 2 L12 12 L21.2 2" fill="none" stroke="#1C1A1F" stroke-width="2"></path></svg>'
     : '';
-  const text = type === 'todo' ? todoMarkup : type === 'sticker' ? stickerShape ? stickerSvg(stickerShape, item.data) : `<span class="home-vb-sticker" aria-label="Adesivo">${esc(item.title)}</span>` : isPhoto ? img(item.photo, { ratio: false, alt: item.title || 'Foto do quadro' }) : `<span class="home-vb-content-text" style="text-align:${textAlign}${textWeight}">${esc(item.title)}</span>`;
+  const text = type === 'todo' ? todoMarkup : type === 'sticker' ? stickerShape ? stickerSvg(stickerShape, item.data) : `<span class="home-vb-sticker" aria-label="Adesivo">${esc(item.title)}</span>` : isPhoto ? img(item.photo, { ratio: false, alt: item.title || 'Foto do quadro' }) : `<span class="home-vb-content-text" style="text-align:${textAlign}">${esc(item.title)}</span>`;
   const edit = type === 'sticker' ? '' : `<button type="button" data-action="home-vb-edit-item" data-id="${esc(item.id)}" aria-label="${isPhoto ? 'Editar legenda' : type === 'todo' ? 'Editar lista' : 'Editar elemento'}">${icon('edit')}</button>`;
   return `<figure class="home-vb-object home-vb-item ${isPhoto ? `home-vb-photo home-vb-frame-${frame}` : `home-vb-content home-vb-content-${type}${colorShapeClass} home-vb-style-${objectStyle}`} ${selected ? 'is-selected' : ''}" style="${positionStyle(position)};${customStyle}" data-vb-object data-id="${esc(item.id)}" data-action="home-vb-select" role="group" tabindex="0" aria-label="${esc(isPhoto ? item.title || 'Foto do quadro' : item.title || 'Elemento do quadro')}">
     ${colorShapeMarkup}${bubbleTailMarkup}${text}${isPhoto && item.title && !hideCaption ? `<figcaption class="home-vb-caption">${esc(item.title)}</figcaption>` : ''}
@@ -757,7 +762,7 @@ function contextToolbar(item) {
   const photo = item.boardType === 'photo';
   const stickerShape = item.boardType === 'sticker' ? stickerShapeFor(item) : null;
   const text = ['text', 'quote', 'affirmation'].includes(item.boardType);
-  const font = TEXT_FONTS.some(([value]) => value === item.data?.font) ? item.data.font : 'serif';
+  const font = textFontOption(item.data?.font)?.[0] || 'serif';
   const style = contentStyle(item.data?.style);
   const color = HEX.test(item.data?.textColor || '') ? item.data.textColor : '#1C1A1F';
   const stickerColor = stickerShape && HEX.test(item.data?.stickerColor || '') ? item.data.stickerColor : stickerShape?.color;

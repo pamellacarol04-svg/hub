@@ -43,7 +43,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=plan-quarter-tab-removed-v1'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-vb-fonts-v2'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -572,8 +572,9 @@ test('home vision board renders saved text tiles as escaped, editable items', ()
     assert.match(html, /class="home-vb-size-control"/);
     assert.match(html, /data-bind="home-vb-font"/);
     for (const [font, label] of [
-      ['dm-serif-display', 'DM Serif Display'],
-      ['gloock', 'Gloock'],
+      ['dm-serif-display-regular', 'DM Serif Display Regular'],
+      ['gloock-regular', 'Gloock Regular'],
+      ['inter-tight', 'Inter Tight'],
       ['ms-madi', 'Sra. Madi'],
       ['cutive-mono', 'Cutive Mono'],
       ['pw-simple-handwriting', 'PW Simple Handwriting'],
@@ -583,7 +584,31 @@ test('home vision board renders saved text tiles as escaped, editable items', ()
       assert.ok(html.includes(`value="${font}"`));
       assert.ok(html.includes(`>${label}</option>`));
     }
-    assert.match(html, /class="home-vb-content-text" style="text-align:right;font-weight:600"/);
+    assert.doesNotMatch(html, /option value="(?:sans|hand)"/);
+    S.items[0].data.font = 'dm-serif-display';
+    const legacyDmSerifHtml = VIEWS_HOME.home({}, HUBS);
+    assert.match(legacyDmSerifHtml, /--vb-font:&quot;DM Serif Display&quot;, serif/);
+    assert.match(legacyDmSerifHtml, /option value="dm-serif-display-regular" selected/);
+    S.items[0].data.font = 'gloock';
+    const legacyGloockHtml = VIEWS_HOME.home({}, HUBS);
+    assert.match(legacyGloockHtml, /--vb-font:Gloock, serif/);
+    assert.match(legacyGloockHtml, /option value="gloock-regular" selected/);
+    S.items[0].data.font = 'inter-tight';
+    const interTightHtml = VIEWS_HOME.home({}, HUBS);
+    assert.match(interTightHtml, /--vb-font:&quot;Inter Tight&quot;, sans-serif/);
+    assert.match(interTightHtml, /option value="inter-tight" selected/);
+    S.items[0].data.font = 'sans';
+    const legacySansHtml = VIEWS_HOME.home({}, HUBS);
+    assert.match(legacySansHtml, /--vb-font:&quot;Inter Tight&quot;, sans-serif/);
+    assert.match(legacySansHtml, /option value="inter-tight" selected/);
+    S.items[0].data.font = 'hand';
+    const legacyHandHtml = VIEWS_HOME.home({}, HUBS);
+    assert.match(legacyHandHtml, /--vb-font:&quot;Caveat Brush&quot;, cursive/);
+    assert.match(legacyHandHtml, /option value="caveat-brush" selected/);
+    assert.match(html, /class="home-vb-content-text" style="text-align:right">/);
+    assert.match(appCss, /\.home-vb-content-text \{[^}]*font: 400 clamp/);
+    assert.doesNotMatch(appCss, /\.home-vb-content-quote \.home-vb-content-text, \.home-vb-content-affirmation \.home-vb-content-text \{ font-style: italic; \}/);
+    assert.doesNotMatch(appCss, /\.home-vb-content\.home-vb-style-sticky \.home-vb-content-text \{ font-style: italic; \}/);
     assert.match(html, /data-bind="home-vb-text-color"/);
     assert.match(html, /data-bind="home-vb-style"/);
     assert.match(html, /data-action="home-vb-front"/);
