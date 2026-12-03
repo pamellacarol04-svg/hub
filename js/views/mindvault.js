@@ -537,7 +537,7 @@ function tabKnowledgeMap() {
   const advancedPinControl = selected && !selected.isTag
     ? `<button type="button" class="knowledge-map-pin btn sm ${dget(selected.item, 'knowledgeMapFixed', false) ? 'is-fixed' : ''}" data-action="knowledge-map-pin" data-id="${esc(selected.id)}" aria-pressed="${dget(selected.item, 'knowledgeMapFixed', false)}">${dget(selected.item, 'knowledgeMapFixed', false) ? 'Desafixar nó' : 'Fixar nó no mapa'}</button>`
     : '<small>Selecione um nó do mapa para fixá-lo em uma posição.</small>';
-  const physicsPanel = `<section class="knowledge-map-panel knowledge-map-physics"><h3>Física do grafo</h3>
+  const physicsPanel = `<section class="knowledge-map-panel knowledge-map-physics"><h3>Física do gráfico</h3>
     ${renderPhysicsControls([
       ['centerForce', 'Força central', 'Center Force', 0, 1, 0.01],
       ['repelForce', 'Força de repulsão', 'Repel Force', 0, 20, 0.1],

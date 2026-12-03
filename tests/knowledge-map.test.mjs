@@ -140,6 +140,7 @@ test('knowledge physics controls are placed in the left-side sidebar', () => {
     const sidebarEnd = html.indexOf('</aside>', sidebarStart);
     const detailsStart = html.indexOf('<aside class="knowledge-map-details"');
     const physicsStart = html.indexOf('<section class="knowledge-map-panel knowledge-map-physics">');
+    assert.match(html.slice(physicsStart), /<h3>Física do gráfico<\/h3>/);
     assert.ok(physicsStart > sidebarStart && physicsStart < sidebarEnd);
     assert.ok(sidebarEnd < detailsStart);
     const advancedStart = html.indexOf('<details class="knowledge-map-physics-advanced">', physicsStart);
