@@ -549,7 +549,7 @@ function tabKnowledgeMap() {
     </header>
     <div class="knowledge-map-layout">
       <aside class="knowledge-map-sidebar" aria-label="Filtros do mapa">
-        <section class="knowledge-map-panel"><h3>Grupos</h3>${groups.length ? `<ul class="knowledge-map-categories">${groups.map(group => {
+        <section class="knowledge-map-panel"><h3>Etiquetas</h3>${groups.length ? `<ul class="knowledge-map-categories">${groups.map(group => {
           return `<li><div class="knowledge-map-category-row"><button type="button" class="${category === group.key ? 'is-active' : ''}" data-action="knowledge-map-category" data-v="${esc(category === group.key ? '' : group.key)}" aria-pressed="${category === group.key}"><i style="--knowledge-node:${knowledgeColor(group.key, tagColors)}"></i><span>${esc(group.label)}</span><small>${group.count}</small></button><input class="knowledge-map-tag-color" type="color" value="${knowledgeColor(group.key, tagColors)}" data-bind="knowledge-map-tag-color" data-color-key="${esc(group.key)}" aria-label="Escolher cor hexadecimal para ${esc(group.label)}"></div></li>`;
         }).join('')}</ul>` : '<p class="small muted">As categorias aparecem conforme você adiciona conteúdos.</p>'}</section>
         <section class="knowledge-map-panel knowledge-map-filter-panel"><h3>Filtros</h3>

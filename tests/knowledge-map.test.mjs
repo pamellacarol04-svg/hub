@@ -29,7 +29,7 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
     assert.match(html, /href="#\/knowledge\?tab=map" class="ftab" aria-current="page"><svg/);
     assert.match(html, /Knowledge Graph/);
     assert.match(html, /Pesquisar conhecimento/);
-    assert.match(html, /Grupos/);
+    assert.match(html, /<h3>Etiquetas<\/h3>/);
     assert.match(html, /Filtros/);
     assert.match(html, /aria-label="Grafo com 5 nós e 8 conexões"/);
     assert.match(html, /class="knowledge-edge wikilink"/);

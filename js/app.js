@@ -13,7 +13,7 @@ import { VIEWS_WORK } from './views/work.js?v=pj-aura-curve-symbol';
 import { VIEWS_GROWTH } from './views/growth.js?v=study-toolbar';
 import { VIEWS_LIFE } from './views/life.js';
 import { VIEWS_WORLD } from './views/world.js';
-import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-map-controls-trim-v1';
+import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-map-label-tags-v1';
 import { openQuick, capture, badge } from './views/common.js';
 import { HUBS } from './hubs.js?v=interface-trim-v1';
 import { processRecurringTransactions } from './hub.js';
