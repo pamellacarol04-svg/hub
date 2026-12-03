@@ -2,7 +2,7 @@
 // search, quick capture, routing, uploads and pasting, keyboard shortcuts, sign-in and start-up.
 import { db } from './data.js';
 import { S, $, esc, icon, APP, ACTIONS, FORMS, BINDS, hooks, route, toast, modal, closeModal, openModal, modalShell, applyTheme, rerender, fail, today, fmtDay, sparkle, DEMO, demoGate, buyLink, firstName, DAYS_LONG, MONTHS, MONTHS_LONG, parseDay } from './core.js';
-import { renderAuth, friendlyAuthError } from './views/auth.js';
+import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-reference-v1';
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor } from './kinds.js';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
