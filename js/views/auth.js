@@ -7,7 +7,7 @@ const art = () => `<div class="auth-art"><div class="aa-stage" aria-hidden="true
     <div class="aa-chrome"><span>visão · planos · memórias</span><i></i></div>
     <div class="aa-body"><span class="aa-kick">O planejador cerebral completo</span><b class="aa-title">shift<em>.</em></b><span class="aa-tagline">Seu mundo, em um só lugar.</span></div>
   </div>
-  <img class="aa-flower" src="./login-flower-capture.jpg" alt="">
+  <img class="aa-flower" src="./login-flower-curva.png" alt="">
   <svg class="aa-sparkle" viewBox="0 0 64 64"><path d="M32 2c5 17 13 25 30 30-17 5-25 13-30 30C27 45 19 37 2 32 19 27 27 19 32 2z"/></svg>
   <p class="aa-lede">Visão, planos, dinheiro, carreira, estudos, saúde, bem-estar, cozinha, casa, viagens, mídia, pessoas, conhecimento, foco e memórias em um único lugar conectado.</p>
 </div></div>`;
