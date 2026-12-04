@@ -47,8 +47,10 @@ function tabNetwork() {
       <h4>Referenciado por</h4>${C.backlinks(open).length ? `<p>${C.backlinks(open).map(z => `<button class="zlink" data-action="z-open" data-id="${esc(z.id)}">${esc(z.title)}</button>`).join(' ')}</p>` : '<p class="small muted">Nenhuma nota referencia esta ainda. Escreva [[' + esc(open.title) + ']] em outra nota.</p>'}<footer class="zettel-actions"><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></footer></article>` : emptyNote('Uma ideia por nota. Vincule-as com [[colchetes duplos]].')}</div>`;
 }
 const KNOWLEDGE_COLORS = ['#D8C9E8', '#F6C8DC', '#C8DAFA', '#C9EEDB', '#FFF1AD', '#FFD6BC'];
+const FOCUS_SCORE_COLORS = KNOWLEDGE_COLORS;
 const KNOWLEDGE_TAG_COLORS_KEY = 'hub-knowledge-map-tag-colors-v1';
-const knowledgeHash = value => [...String(value)].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 7);
+const stableHash = value => [...String(value)].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 7);
+const focusScoreColor = id => FOCUS_SCORE_COLORS[stableHash(id) % FOCUS_SCORE_COLORS.length];
 function knowledgeTagColors() {
   if (S.ui.kmapTagColors) return S.ui.kmapTagColors;
   try {
@@ -363,7 +365,7 @@ function knowledgeMapContentTransform(nodes, positions, radiusOfNode, zoom) {
   return `translate(${format(KNOWLEDGE_MAP_WIDTH / 2)} ${format(KNOWLEDGE_MAP_HEIGHT / 2)}) scale(${format(fitScale * zoom)}) translate(${format(-centerX)} ${format(-centerY)})`;
 }
 function knowledgeGraph() {
-  const contentNodes = [...items('zettel'), ...items('clip'), ...items('swipe')].map(item => ({
+  const contentNodes = [...items('zettel'), ...items('clip'), ...items('swipe'), ...items('cnote')].map(item => ({
     item, id: item.id, title: item.title || 'Sem título',
     kind: item.kind, tags: C.tagsOf(item), category: `${item.kind}:${item.cat || 'other'}`,
   })).sort((a, b) => a.title.localeCompare(b.title));
@@ -475,7 +477,7 @@ const knowledgeColor = (category, tagColors = knowledgeTagColors()) => {
   if (typeof custom === 'string' && /^#[\da-f]{6}$/i.test(custom)) return custom;
   const kind = category.split(':')[0];
   const index = { zettel: 0, swipe: 1, clip: 2 }[kind];
-  return KNOWLEDGE_COLORS[index ?? knowledgeHash(category) % KNOWLEDGE_COLORS.length];
+  return KNOWLEDGE_COLORS[index ?? stableHash(category) % KNOWLEDGE_COLORS.length];
 };
 const KNOWLEDGE_CONNECTION_LABELS = {
   format: [['straight', 'Reta'], ['smooth', 'Curva suave'], ['bezier', 'Curva Bézier'], ['orthogonal', 'Ortogonal'], ['angular', 'Angular'], ['wavy', 'Ondulada']],
@@ -493,7 +495,7 @@ function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRa
   const key = knowledgeConnectionKey(edge);
   const settings = resolveKnowledgeConnection(config, edge);
   const style = weightedConnectionStyle(settings);
-  const markerId = `knowledge-arrow-${knowledgeHash(key)}`;
+  const markerId = `knowledge-arrow-${stableHash(key)}`;
   const fromTitle = nodesById.get(edge.a)?.title || edge.a;
   const toTitle = nodesById.get(edge.b)?.title || edge.b;
   const relation = edge.type === 'wikilink' ? 'Referência entre notas' : 'Relação por etiqueta';
@@ -587,7 +589,7 @@ function tabKnowledgeMap() {
   const groups = [...tags].sort(([a], [b]) => a.localeCompare(b)).map(([tag, count]) => ({ key: `tag:${tag}`, label: tag, count }));
   for (const key of new Set(allNodes.filter(node => !node.isTag && !node.tags.length).map(node => node.category))) {
     const [kind, cat] = key.split(':');
-    const label = kind === 'zettel' ? 'Notas sem etiqueta' : kind === 'clip' ? (CLIP_KINDS[cat] || 'Recortes sem etiqueta') : 'Arquivos sem etiqueta';
+    const label = kind === 'zettel' ? 'Notas sem etiqueta' : kind === 'cnote' ? 'Notas Cornell sem etiqueta' : kind === 'clip' ? (CLIP_KINDS[cat] || 'Recortes sem etiqueta') : 'Arquivos sem etiqueta';
     groups.push({ key, label, count: allNodes.filter(node => !node.isTag && node.category === key && !node.tags.length).length });
   }
   const connectionMap = new Map();
@@ -1053,7 +1055,9 @@ function tabFocusEstimator() {
   const recentList = recentSessions.length ? `<ul class="focus-timed-sessions">${recentSessions.map(item => {
     const difference = item.actual - item.guess;
     const comparison = difference === 0 ? 'na medida' : `${dur(Math.abs(difference))} ${difference > 0 ? 'a mais' : 'a menos'}`;
-    return `<li><span class="focus-score ${item.score >= 80 ? 'good' : item.score >= 50 ? 'ok' : 'off'}">${item.score}</span><span class="focus-session-copy"><button class="link-plain" data-action="edit" data-id="${esc(item.session.id)}"><b>${esc(item.session.title)}</b></button><small>${esc(fmtShort(item.session.day))} · estimou ${esc(dur(item.guess))} · levou ${esc(dur(item.actual))} · ${comparison}</small></span><button class="icon-btn sm" data-action="focus-session-delete" data-id="${esc(item.session.id)}" aria-label="Excluir sessão: ${esc(item.session.title)}">${icon('trash')}</button></li>`;
+    const scoreClass = item.score >= 80 ? 'good' : item.score >= 50 ? 'ok' : 'off';
+    const scoreStyle = scoreClass === 'ok' ? ` style="--focus-score-bg:${focusScoreColor(item.session.id)}"` : '';
+    return `<li><span class="focus-score ${scoreClass}"${scoreStyle}>${item.score}</span><span class="focus-session-copy"><button class="link-plain" data-action="edit" data-id="${esc(item.session.id)}"><b>${esc(item.session.title)}</b></button><small>${esc(fmtShort(item.session.day))} · estimou ${esc(dur(item.guess))} · levou ${esc(dur(item.actual))} · ${comparison}</small></span><button class="icon-btn sm" data-action="focus-session-delete" data-id="${esc(item.session.id)}" aria-label="Excluir sessão: ${esc(item.session.title)}">${icon('trash')}</button></li>`;
   }).join('')}</ul>` : emptyNote('As sessões concluídas aqui formarão seu histórico de foco.');
   return `<section class="focus-estimator">
     <header class="focus-estimator-head"><span class="script-kicker">Adivinhe, depois confira</span><h2>Seu relógio de <em>foco</em> <span class="sticker" aria-hidden="true">SEM PRESSA</span></h2><p class="lede">Estime o tempo, acompanhe a tarefa e compare com a realidade. Com algumas sessões, você descobre seu multiplicador pessoal — sem pressão e sem julgamentos.</p></header>

@@ -142,7 +142,7 @@ const F = {
 const sel = (k, label, o, x = {}) => ({ k, label, type: 'select', options: typeof o === 'function' ? o : opts(o), ...x });
 const planCategoryOptions = () => opts(planCategories());
 const num = (name, label, x = {}) => F.d(name, label, 'number', x);
-const tags = (label = 'Tags (comma separated)') => ({ k: 'd.tags', label, type: 'csv', wide: true, ph: 'e.g. focus, habits, writing' });
+const tags = (label = 'Tags (comma separated)', ph = 'e.g. focus, habits, writing') => ({ k: 'd.tags', label, type: 'csv', wide: true, ph });
 
 export const DEFS = {
   // Home
@@ -181,7 +181,7 @@ export const DEFS = {
   course:   { label: 'Curso', fields: [F.title('Curso', 'Ex.: Introdução à pesquisa UX'), F.d('code', 'Código ou plataforma', 'text'), F.d('teacher', 'Professor', 'text'), F.day('Termina em'), F.url('Link do curso'), F.steps('Grade curricular (uma semana ou módulo por linha)')] },
   deck:     { label: 'Baralho de flashcards', fields: [F.title('Baralho', 'Ex.: Métodos de pesquisa'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso'), { bind: 'deck-course-select' })] },
   flash:    { label: 'Flashcard', fields: [F.title('Frente (pergunta)', 'Ex.: O que é teste com fala em voz alta?'), F.body('Verso (resposta)', '', 3), sel('parent_id', 'Baralho', refOpts('deck', 'Escolha um baralho'))] },
-  cnote:    { label: 'Nota Cornell', fields: [F.title('Tema', 'Ex.: Semana 3: entrevistas'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso')), F.day('Data', true), F.lines('cues', 'Perguntas-chave (uma por linha)'), F.body('Anotações', '', 6), F.d('summary', 'Resumo', 'textarea', { wide: true, rows: 2 })] },
+  cnote:    { label: 'Nota Cornell', fields: [F.title('Tema', 'Ex.: Semana 3: entrevistas'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso')), F.day('Data', true), F.lines('cues', 'Perguntas-chave (uma por linha)'), F.body('Anotações (um tópico por linha)', 'Um tópico por linha', 6), F.d('summary', 'Resumo (em tópicos)', 'textarea', { wide: true, rows: 2, ph: 'Um tópico por linha' }), tags('Etiquetas (separadas por vírgula)', 'Ex.: insuficiência cardíaca, tratamento')] },
   cert:     { label: 'Certificado', fields: [F.title('Certificado', 'Ex.: Google UX Design'), F.d('issuer', 'Emitido por', 'text'), F.day('Conquistado em'), F.url('Link de verificação')], photos: 'one', files: true, photoLabel: 'Adicionar certificado (foto ou PDF)' },
   // 6 Health & Fitness
   lift:     { label: 'Musculação', fields: [F.title('Exercício', 'Ex.: Agachamento'), F.day('Data', true), num('weight', 'Peso (kg)', { min: 0, max: 1000 }), num('reps', 'Repetições', { min: 0, max: 200 }), num('sets', 'Séries', { min: 0, max: 50 }), num('target', 'Meta de repetições', { min: 1, max: 100 }), num('step', 'Aumentar este peso ao atingir a meta (kg)', { min: 0, max: 50 })] },

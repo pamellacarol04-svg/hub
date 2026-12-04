@@ -257,7 +257,7 @@ export function occasions(d = today(), within = 400) {
 export const tagsOf = (x) => (dget(x, 'tags') || []).map(t => String(t).trim().toLowerCase()).filter(Boolean);
 /** The tag network: every tag, how often it's used, and which tags appear together. */
 export function tagGraph() {
-  const src = [...items('clip'), ...items('swipe'), ...items('zettel')]; const count = {}; const pairs = {};
+  const src = [...items('clip'), ...items('swipe'), ...items('zettel'), ...items('cnote')]; const count = {}; const pairs = {};
   for (const x of src) { const t = [...new Set(tagsOf(x))]; t.forEach(a => { count[a] = (count[a] || 0) + 1; }); for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) { const k = [t[i], t[j]].sort().join('|'); pairs[k] = (pairs[k] || 0) + 1; } }
   return { nodes: Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([t, n]) => ({ t, n })), edges: Object.entries(pairs).map(([k, n]) => { const [a, b] = k.split('|'); return { a, b, n }; }) };
 }

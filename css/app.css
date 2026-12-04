@@ -877,9 +877,18 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .cornell { position: relative; width: min(1050px, 100%); padding: 1.6rem; border: var(--bw) solid #000; background: var(--card); box-shadow: 8px 8px 0 #FF475E; } .cornell header { display: grid; gap: .3rem; justify-items: start; margin-bottom: 1rem; } .cornell h2 { font-family: "Gloock", serif; font-size: 2.2rem; }
 .cn-grid { display: grid; grid-template-columns: 34% 1fr; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; min-height: 260px; }
 .cn-cues { padding: .9rem 1rem .9rem 0; border-right: 1.5px solid #000; } .cn-cues ul { margin: 0; padding-left: 1rem; display: grid; gap: .7rem; font: italic 500 1.35rem/1.15 var(--hand); color: #FF475E; list-style-type: decimal; } .cn-cues li { font: 400 1.35rem/1.15 "DM Serif Display", serif; } .cn-cues li.muted { color: #FF475E; }
-.cn-notes { padding: .9rem 0 .9rem 1.2rem; background: repeating-linear-gradient(transparent 0 27px, color-mix(in srgb, var(--ink) 12%, transparent) 27px 28px); line-height: 28px; } .cn-notes p { margin: 0; white-space: pre-line; text-align: justify; }
+.cn-notes { padding: .9rem 0 .9rem 1.2rem; line-height: 28px; }
+.cn-notes ul { margin: 0; padding-left: 1rem; list-style: disc; line-height: 28px; }
+.cn-notes li { min-height: 28px; padding-left: .1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: repeating-linear-gradient(transparent 0 21px, color-mix(in srgb, var(--ink) 12%, transparent) 21px 22px, transparent 22px 28px); }
+.cn-notes li::marker { color: #FF475E; }
 .cornell h3, .cn-sum h3 { font: 700 14px "Inter Tight", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; }
-.cn-sum { padding-top: .9rem; } .cn-sum p { font-style: normal; margin: 0; }
+.cn-sum { padding-top: .9rem; }
+.cn-sum ul { display: grid; gap: .3rem; margin: 0; padding-left: 1.1rem; list-style: disc; }
+.cn-sum li { padding-left: .1rem; }
+.cn-sum li::marker { color: #FF475E; }
+.cn-tags { margin-top: .9rem; padding-top: .9rem; border-top: 1.5px solid #000; }
+.cn-tags h3 { margin: 0 0 .4rem; }
+.cn-tags .tags { margin: 0; }
 .cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 2rem 1.6rem; padding-top: .8rem; }
 .cert { display: grid; gap: .6rem; } .cert .polaroid .pol-img { aspect-ratio: 11 / 8; } .cert-b h3 { font: 600 1.3rem var(--serif); color: var(--ink); } .cert-b { display: grid; gap: .15rem; }
 .cert-pdf { all: unset; cursor: pointer; display: grid; place-items: center; aspect-ratio: 11 / 8; background: var(--card); box-shadow: var(--shadow); }
@@ -1024,27 +1033,27 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .focus-estimator-head h2 em { color: #FF8FC6; }
 .focus-estimator-head .lede { max-width: 60ch; margin: 0; }
 .focus-estimator-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 1.2rem; align-items: start; }
-body.with-side main#main.hub .focus-clock-card.timer-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.8px solid var(--edge); border-radius: 22px; background: var(--paper); --panel-shadow: #f091c4; box-shadow: 8px 8px 0 #f091c4; }
+body.with-side main#main.hub .focus-clock-card.timer-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.8px solid var(--edge); border-radius: 22px; background: #FFFDF9; --panel-shadow: #f091c4; box-shadow: 8px 8px 0 #f091c4; }
 body.with-side main#main.hub .focus-clock-card.timer-card.is-running { --panel-shadow: #f091c4; box-shadow: 8px 8px 0 #f091c4; }
 .focus-clock-card { min-width: 0; padding: 1.35rem; }
 .focus-estimator-form .field > span:first-child { color: var(--ink2); font: 600 .95rem/1.2 var(--sans); letter-spacing: 0; text-transform: none; }
-.focus-estimator-form .field > input.input { height: 46px; padding: 0 .85rem; border: 2px solid var(--edge); border-radius: 14px; background: var(--surface); }
+.focus-estimator-form .field > input.input { height: 46px; padding: 0 .85rem; border: 2px solid var(--edge); border-radius: 0; background: var(--surface); }
 .focus-estimator-form .inline-field { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
 .focus-estimator-form .inline-field .input { flex: 0 1 13.2rem; width: 13.2rem; }
 .focus-estimator-form .inline-field > span:last-child { color: var(--ink2); font: 400 .95rem/1.2 var(--sans); letter-spacing: 0; text-transform: none; }
-.focus-estimator-form .segs.wrap { display: flex; width: 100%; justify-content: start; gap: .25rem; padding: .4rem; border: 2px solid var(--edge); border-radius: 16px; background: var(--surface); }
-.focus-estimator-form .segs.wrap button { display: inline-flex; flex: 0 0 calc((100% - 3rem) / 6); min-height: 30px; align-items: center; justify-content: center; gap: .15rem; padding: 0 .1rem; border-radius: 12px; color: var(--ink); text-align: center; white-space: nowrap; }
+.focus-estimator-form .segs.wrap { display: flex; flex-wrap: nowrap; width: 100%; justify-content: start; gap: .25rem; padding: .4rem; border: 2px solid var(--edge); border-radius: 16px; background: var(--surface); }
+.focus-estimator-form .segs.wrap button { display: inline-flex; flex: 1 1 0; min-width: 0; min-height: 30px; align-items: center; justify-content: center; gap: .15rem; padding: 0 .1rem; border-radius: 0; color: var(--ink); text-align: center; white-space: nowrap; }
 .focus-estimator-form .segs.wrap button small { margin-left: .1rem; }
 .focus-estimator-form .segs.wrap button[aria-pressed="true"] { background: #F9C9DF; color: var(--ink); }
-.focus-estimator-form .hint-note { display: flex; align-items: center; gap: .65rem; margin: 0; padding: .8rem 1rem; border: 2px solid var(--edge); border-radius: 14px; background: color-mix(in srgb, var(--t3) 42%, var(--surface)); color: var(--ink2); font-size: .92rem; line-height: 1.45; }
+.focus-estimator-form .hint-note { display: flex; align-items: center; gap: .65rem; margin: 0; padding: .8rem 1rem; border: 2px solid var(--edge); border-radius: 14px; background: #F4F0EB; color: var(--ink2); font-size: .92rem; line-height: 1.45; }
 .focus-estimator-form .hint-note .ic { flex: none; width: 22px; height: 22px; color: var(--ink); }
-.focus-estimator-form .btn.solid.big-btn { justify-self: stretch; width: 100%; min-height: 58px; padding: .8rem 1.2rem; border: 2px solid var(--edge); border-radius: 999px; background: var(--t2); color: var(--ink); box-shadow: 0 4px 0 var(--edge); font-size: 1rem; font-weight: 700; }
+.focus-estimator-form .btn.solid.big-btn { justify-self: stretch; width: 100%; height: 48px; min-height: 48px; padding: .5rem 1.2rem; border: 2px solid var(--edge); border-radius: 0; background: var(--t2); color: var(--ink); box-shadow: 0 4px 0 var(--edge); font-size: 1rem; font-weight: 700; }
 .focus-estimator-form .btn.solid.big-btn:hover { background: color-mix(in srgb, var(--t2) 82%, var(--surface)); box-shadow: 0 4px 0 var(--edge); }
 .focus-estimator-form .btn.solid.big-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--edge); }
 .focus-estimator-insights { min-width: 0; display: grid; gap: .85rem; }
 body.with-side main#main.hub .focus-cheat-card,
 body.with-side main#main.hub .focus-sessions-card,
-body.with-side main#main.hub .focus-chart-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.8px solid var(--edge); border-radius: 22px; background: var(--paper); box-shadow: 8px 8px 0 var(--edge); }
+body.with-side main#main.hub .focus-chart-card { margin: 0; padding: 1.1rem 1.2rem 1.2rem; border: 1.8px solid var(--edge); border-radius: 22px; background: #FFFDF9; box-shadow: 8px 8px 0 var(--edge); }
 body.with-side main#main.hub .focus-cheat-card { box-shadow: 8px 8px 0 #A6ACFF; }
 body.with-side main#main.hub .focus-estimator-charts .focus-chart-card:first-child { box-shadow: 8px 8px 0 #7FCDA9; }
 body.with-side main#main.hub .focus-estimator-charts .focus-chart-card:last-child { box-shadow: 8px 8px 0 #b980fa; }
@@ -1083,12 +1092,14 @@ body.with-side main#main.hub .focus-chart-card > .card-head::after { content: no
 .focus-cheat-row[aria-pressed="true"] { background: #FFE5F1; }
 .focus-cheat-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .focus-cheat-row:disabled { cursor: default; opacity: .7; }
+body.with-side main#main.hub .focus-estimator :is(.focus-clock-card, .focus-cheat-card, .focus-chart-card, .focus-sessions-card, .focus-stat, .focus-cheat-row, .focus-score, .hint-note, .segs.wrap) { border-radius: 0; }
 .focus-cheat-row b { color: #E4729F; font: 700 clamp(.8rem, 1.3vw, 1rem)/1 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
 .focus-estimator-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; margin-bottom: 1.1rem; }
 .focus-chart-card { min-width: 0; }
+.focus-estimator-charts .chart .grid { stroke: color-mix(in srgb, var(--ink) 16%, var(--surface)); }
 .focus-estimator-charts .line-mark.c1,
 .focus-estimator-charts .line-mark.c2 { stroke-width: 3px; }
-.focus-estimator-charts .dot-mark { fill: var(--paper); stroke-width: 2.5px; }
+.focus-estimator-charts .dot-mark { fill: var(--paper); stroke-width: 2.5px; r: 6px; }
 .focus-estimator-charts .focus-chart-card:first-child .line-mark.c1,
 .focus-estimator-charts .focus-chart-card:first-child .dot-mark.c1 { stroke: #B980FA; }
 .focus-estimator-charts .focus-chart-card:first-child .line-mark.c2,
@@ -1107,7 +1118,7 @@ body.with-side main#main.hub .focus-chart-card > .card-head::after { content: no
 .focus-timed-sessions li:last-child { border-bottom: 0; }
 .focus-score { display: grid; place-items: center; width: 42px; height: 42px; border: var(--bw) solid var(--edge); border-radius: 9px; background: var(--t3); font: 700 .9rem var(--sans); }
 .focus-score.good { background: var(--t4); }
-.focus-score.ok { background: var(--t3); }
+.focus-score.ok { background: var(--focus-score-bg, var(--t3)); }
 .focus-score.off { background: var(--t2); }
 .focus-session-copy { min-width: 0; display: grid; }
 .focus-session-copy > .link-plain { overflow-wrap: anywhere; }

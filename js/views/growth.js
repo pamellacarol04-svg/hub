@@ -264,22 +264,32 @@ ACTIONS['cn-course-toggle'] = (b) => {
   S.ui.cnOpenCourses = [...expanded];
   rerender();
 };
+
+const noteTopics = (body) => String(body || '').split(/\r?\n/)
+  .flatMap(line => line.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ú0-9])/u))
+  .map(topic => topic.replace(/^\s*[-*•]\s*/, '').trim())
+  .filter(Boolean);
+
 function tabNotes() {
   const l = sortBy(items('cnote'), n => n.day || '', -1); const courses = sortBy(items('course'), c => c.title || ''); const courseIds = new Set(courses.map(c => c.id));
   const noteGroups = courses.map(course => ({ key: course.id, title: course.title, notes: l.filter(n => n.parent_id === course.id) }));
   const unlinkedNotes = l.filter(n => !courseIds.has(n.parent_id));
   if (unlinkedNotes.length) noteGroups.push({ key: 'uncategorized', title: 'Sem curso', notes: unlinkedNotes });
   const expandedCourses = new Set(S.ui.cnOpenCourses || []); const open = S.ui.cnote && byId(S.ui.cnote);
+  const noteTags = open ? C.tagsOf(open) : [];
+  const topics = open ? noteTopics(open.body) : [];
+  const summaryTopics = open ? noteTopics(dget(open, 'summary') || 'Resuma em duas linhas, com suas próprias palavras.') : [];
   return `<div class="notes-layout"><aside class="note-list">${addBtn('cnote', 'Nota Cornell', { cls: 'sm', preset: { day: today() } })}<ul class="cn-course-list">${noteGroups.map(group => {
     const expanded = expandedCourses.has(group.key); const groupId = `cn-course-${esc(group.key)}`;
     const notes = group.notes.map(n => { const c = n.parent_id && byId(n.parent_id); return `<li><button class="nl ${open?.id === n.id ? 'on' : ''}" data-action="cn-open" data-group="${esc(group.key)}" data-id="${esc(n.id)}"><b>${esc(n.title)}</b><small>${esc(c ? c.title : '')}${n.day ? ` · ${esc(fmtShort(n.day))}` : ''}</small></button></li>`; }).join('');
     return `<li class="cn-course-group"><button class="cn-course-toggle" data-action="cn-course-toggle" data-group="${esc(group.key)}" aria-expanded="${expanded}" aria-controls="${groupId}"><b>${esc(group.title)}</b><small>${plural(group.notes.length, 'nota', 'notas')}</small><span aria-hidden="true">${expanded ? '−' : '+'}</span></button><ul class="cn-course-items" id="${groupId}"${expanded ? '' : ' hidden'}>${notes || '<li class="small muted cn-course-empty">Nenhuma nota neste curso.</li>'}</ul></li>`;
   }).join('')}</ul></aside>
   ${open ? `<article class="cornell">${binder()}<header><span class="kick">${esc((open.parent_id && byId(open.parent_id)?.title) || 'Notas')} · ${esc(open.day ? fmtLong(open.day) : '')}</span><h2>${esc(open.title)}</h2><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></header>
-    <div class="cn-grid"><div class="cn-cues"><h3>Perguntas-chave</h3><ul>${(dget(open, 'cues') || []).map(q => `<li>${esc(q)}</li>`).join('') || '<li class="muted">Perguntas vão aqui</li>'}</ul></div><div class="cn-notes"><h3>Anotações</h3><p>${esc(open.body || '')}</p></div></div>
-    <div class="cn-sum"><h3>Resumo</h3><p>${esc(dget(open, 'summary') || 'Resuma em duas linhas, com suas próprias palavras.')}</p></div></article>` : `<article class="cornell" aria-label="Nota Cornell em branco">${binder()}<header><span class="kick">Nota Cornell</span></header>
-    <div class="cn-grid"><div class="cn-cues"><h3>Perguntas-chave</h3><ul></ul></div><div class="cn-notes"><h3>Anotações</h3><p></p></div></div>
-    <div class="cn-sum"><h3>Resumo</h3><p></p></div></article>`}</div>`;
+    <div class="cn-grid"><div class="cn-cues"><h3>Perguntas-chave</h3><ul>${(dget(open, 'cues') || []).map(q => `<li>${esc(q)}</li>`).join('') || '<li class="muted">Perguntas vão aqui</li>'}</ul></div><div class="cn-notes"><h3>Anotações</h3><ul>${topics.map(topic => `<li>${esc(topic)}</li>`).join('') || '<li class="muted">Adicione tópicos, um por linha.</li>'}</ul></div></div>
+    <div class="cn-sum"><h3>Resumo</h3><ul>${summaryTopics.map(topic => `<li>${esc(topic)}</li>`).join('')}</ul></div>
+    <section class="cn-tags" aria-label="Etiquetas"><h3>Etiquetas</h3>${noteTags.length ? `<p class="tags">${noteTags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</p>` : '<p class="small muted">Adicione etiquetas ao editar a nota.</p>'}</section></article>` : `<article class="cornell" aria-label="Nota Cornell em branco">${binder()}<header><span class="kick">Nota Cornell</span></header>
+    <div class="cn-grid"><div class="cn-cues"><h3>Perguntas-chave</h3><ul></ul></div><div class="cn-notes"><h3>Anotações</h3><ul></ul></div></div>
+    <div class="cn-sum"><h3>Resumo</h3><ul></ul></div></article>`}</div>`;
 }
 GROUPS.cert = () => items('cert').flatMap(c => photosOf(c.id)).filter(p => !isPdf(p));
 function tabCerts() {
