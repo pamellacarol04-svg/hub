@@ -178,8 +178,8 @@ export const DEFS = {
   folio:    { label: 'Projeto do portfólio', fields: [F.title('Projeto', 'Ex.: Nova identidade da Juniper'), F.cat('Tipo', FOLIO_KINDS), F.day('Concluído em'), F.url('Link do projeto'), F.body('A história (problema, processo e resultado)', '', 4)], photos: 'many', photoLabel: 'Adicionar imagens' },
   role:     { label: 'Experiência', fields: [F.title('Cargo', 'Ex.: Designer sênior'), F.d('company', 'Empresa', 'text', { req: true }), F.d('from', 'De', 'month'), F.d('to', 'Até (vazio para o cargo atual)', 'month'), F.lines('points', 'Principais resultados (um por linha)')] },
   // 5 Academic & Learning
-  course:   { label: 'Curso', fields: [F.title('Curso', 'Ex.: Introdução à pesquisa UX'), F.d('color', 'Cor do cartão (HEX)', 'color', { req: true, default: '#BFDCF5' }), F.d('progressColor', 'Cor da barra de progresso (HEX)', 'color', { req: true, default: '#3B74B5' }), F.d('code', 'Código ou plataforma', 'text'), F.d('teacher', 'Professor', 'text'), F.day('Termina em'), F.url('Link do curso'), F.steps('Grade curricular (uma semana ou módulo por linha)')] },
-  deck:     { label: 'Baralho de flashcards', fields: [F.title('Baralho', 'Ex.: Métodos de pesquisa'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso'))] },
+  course:   { label: 'Curso', fields: [F.title('Curso', 'Ex.: Introdução à pesquisa UX'), F.d('code', 'Código ou plataforma', 'text'), F.d('teacher', 'Professor', 'text'), F.day('Termina em'), F.url('Link do curso'), F.steps('Grade curricular (uma semana ou módulo por linha)')] },
+  deck:     { label: 'Baralho de flashcards', fields: [F.title('Baralho', 'Ex.: Métodos de pesquisa'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso'), { bind: 'deck-course-select' })] },
   flash:    { label: 'Flashcard', fields: [F.title('Frente (pergunta)', 'Ex.: O que é teste com fala em voz alta?'), F.body('Verso (resposta)', '', 3), sel('parent_id', 'Baralho', refOpts('deck', 'Escolha um baralho'))] },
   cnote:    { label: 'Nota Cornell', fields: [F.title('Tema', 'Ex.: Semana 3: entrevistas'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso')), F.day('Data', true), F.lines('cues', 'Perguntas-chave (uma por linha)'), F.body('Anotações', '', 6), F.d('summary', 'Resumo', 'textarea', { wide: true, rows: 2 })] },
   cert:     { label: 'Certificado', fields: [F.title('Certificado', 'Ex.: Google UX Design'), F.d('issuer', 'Emitido por', 'text'), F.day('Conquistado em'), F.url('Link de verificação')], photos: 'one', files: true, photoLabel: 'Adicionar certificado (foto ou PDF)' },
@@ -265,7 +265,7 @@ export function fieldHtml(f, x = {}) {
     case 'url': return `<label class="field${wide}">${lab}<input class="input" type="url" id="${id}" name="${name}" value="${esc(v || '')}" placeholder="https://"></label>`;
     case 'check': return `<label class="switch${wide}"><input type="checkbox" name="${name}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
     case 'rating': return `<div class="field">${lab}${ratingInput(name, v, f.label)}</div>`;
-    case 'select': return `<label class="field${wide}">${lab}<select class="input" id="${id}" name="${name}" ${f.req ? 'required' : ''}>${((typeof f.options === 'function' ? f.options() : f.options) || []).map(([k, l]) => `<option value="${esc(k)}" ${String(v ?? x.__default?.[f.k] ?? '') === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}</label>`;
+    case 'select': return `<label class="field${wide}">${lab}<select class="input" id="${id}" name="${name}" ${f.bind ? `data-bind="${esc(f.bind)}"` : ''} ${f.req ? 'required' : ''}>${((typeof f.options === 'function' ? f.options() : f.options) || []).map(([k, l]) => `<option value="${esc(k)}" ${String(v ?? x.__default?.[f.k] ?? '') === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}</label>`;
     case 'tags': return `<div class="field wide">${lab}<div class="chips">${f.options.map(t => `<label class="chip"><input type="checkbox" name="${name}" value="${esc(t)}" ${(v || []).includes(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div></div>`;
     case 'currency': { const cur = v || x.__default?.currency || S.settings.currency || 'USD'; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}">${CURRENCIES.map(([c, n]) => `<option value="${c}" ${cur === c ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}</select></label>`; }
     case 'ref': { const hs = S.items.filter(g => g.kind === f.of); const cur = v || x.__default?.[f.k] || ''; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}"><option value="">${esc(f.none || 'None')}</option>${hs.map(g => `<option value="${esc(g.id)}" ${cur === g.id ? 'selected' : ''}>${esc(g.title || g.data?.name || 'Untitled')}</option>`).join('')}</select></label>`; }
@@ -346,6 +346,29 @@ BINDS['hex-color-input'] = (input, type) => {
   if (picker) picker.value = color;
   if (type === 'change') input.value = color;
 };
+BINDS['deck-course-select'] = (input, type) => {
+  if (type !== 'change') return;
+  const picker = input.closest('form')?.querySelector('[data-bind="deck-course-color"]');
+  if (!picker) return;
+  const course = byId(input.value);
+  picker.disabled = course?.kind !== 'course';
+  picker.value = normalizeHexColor(dget(course, 'color')) || '#BFDCF5';
+};
+BINDS['deck-course-color'] = async (input, type) => {
+  if (type !== 'change') return;
+  const course = byId(input.closest('form')?.elements.parent_id?.value);
+  if (!course || course.kind !== 'course') { input.disabled = true; return; }
+  const previous = normalizeHexColor(dget(course, 'color')) || '#BFDCF5';
+  const color = normalizeHexColor(input.value);
+  if (!color) { input.value = previous; fail(new Error('Escolha uma cor válida para o curso.')); return; }
+  if (color === previous) return;
+  try {
+    await patch(course, { data: { color } });
+    document.querySelectorAll('.deck[data-course-id]').forEach(deck => {
+      if (deck.dataset.courseId === course.id) deck.style.setProperty('--deck-color', color);
+    });
+  } catch (e) { input.value = previous; fail(e); }
+};
 let pending = []; // files chosen before a new item is saved
 let editAfter = null;
 export function openEditor(kind, x = null, opts = {}) {
@@ -357,12 +380,20 @@ export function openEditor(kind, x = null, opts = {}) {
     : base;
   const shown = { ...displayBase, __default: opts.defaults || {} };
   const photos = def.photos && !isNew ? photosOf(base.id) : [];
+  const editorFields = fields.map(f => {
+    const field = fieldHtml(f, shown);
+    if (kind !== 'deck' || f.k !== 'parent_id') return field;
+    const course = byId(displayBase.parent_id || opts.defaults?.parent_id);
+    const color = normalizeHexColor(dget(course, 'color')) || '#BFDCF5';
+    const picker = `<label class="field deck-course-color"><span>Cor do curso</span><input class="deck-course-color-picker" type="color" value="${color}" data-bind="deck-course-color" aria-label="Cor do curso" ${course?.kind === 'course' ? '' : 'disabled'}></label>`;
+    return `${picker}${field}`;
+  }).join('');
   const photoBox = def.photos && !opts.fields ? `<div class="field wide"><span>${def.photos === 'one' ? 'Foto' : 'Fotos'}</span>
     <div class="ed-photos" id="ed-photos">${photos.map(p => `<figure class="ed-ph">${img(p)}<button type="button" class="icon-btn" data-action="ed-photo-del" data-id="${esc(p.id)}" aria-label="Remover foto">${icon('close')}</button></figure>`).join('')}
     ${def.photos === 'one' && photos.length ? '' : `<label class="ed-add">${icon('camera')}<span>${esc(def.photoLabel || (def.photos === 'one' ? 'Adicionar foto' : 'Adicionar fotos'))}</span><input type="file" accept="${def.files ? ACCEPT_FILES : 'image/*'}" ${def.photos === 'many' ? 'multiple' : ''} class="sr-only" data-bind="ed-files"></label>`}</div>
     <p class="small muted" id="ed-pending" style="margin:.3rem 0 0"></p></div>` : '';
   openModal(modalShell(opts.title || (isNew ? `Adicionar ${def.label.toLowerCase()}` : `Editar ${def.label.toLowerCase()}`),
-    `<div class="form-grid">${fields.map(f => fieldHtml(f, shown)).join('')}${photoBox}${opts.extra || ''}</div>`,
+    `<div class="form-grid">${editorFields}${photoBox}${opts.extra || ''}</div>`,
     `${!isNew && !opts.noDelete ? `<button type="button" class="btn ghost danger" data-action="ed-del" data-id="${esc(base.id)}">${icon('trash')} Excluir</button>` : '<span></span>'}
      <div class="right"><button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">${isNew ? 'Adicionar' : 'Salvar'}</button></div>`,
     { form: 'item', attrs: `data-kind="${esc(kind)}" data-id="${esc(base.id || '')}" data-parent="${esc(opts.parent || base.parent_id || '')}"` }), { size: opts.size || (fields.length > 5 || def.photos ? '' : 'narrow') });
