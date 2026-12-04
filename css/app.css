@@ -3259,3 +3259,334 @@ button:not(:disabled):active, a.btn:active, input[type="button"]:active, input[t
 .knowledge-map .knowledge-map-panel.knowledge-map-physics { box-shadow: 8px 8px 0 #B980FA; }
 .knowledge-map .knowledge-map-panel.knowledge-map-selection { box-shadow: 8px 8px 0 #7FCDA9; }
 .knowledge-map .knowledge-map-panel.knowledge-map-connections-settings { box-shadow: 8px 8px 0 #FF9E62; }
+
+/* ---------- Responsive blocks across every module ---------- */
+:where(main.hub, .card, .block, .panel, .fc, .hg-main, .hg-right,
+  .focus-estimator, .focus-estimator-grid, .focus-estimator-insights,
+  .knowledge-map-layout, .knowledge-map-details, .knowledge-map-canvas,
+  .bd-layout, .bd-matrix, .folio, .folio-top) {
+  min-width: 0;
+}
+
+main.hub,
+.card,
+.block,
+.panel {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1240px) {
+  .focus-estimator-grid,
+  .focus-estimator-charts,
+  .two-col,
+  .set-cols,
+  .folio-top,
+  .metric-grid,
+  .home-row,
+  .home-grid,
+  .mc-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .focus-estimator-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-row,
+  .two-col,
+  .three-col,
+  .set-cols {
+    gap: clamp(.8rem, 2vw, 1.2rem);
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    gap: .45rem;
+  }
+
+  .topbar-tools,
+  .tb-tools {
+    gap: .25rem;
+  }
+
+  .hero,
+  .home-row,
+  .home-grid,
+  .two-col,
+  .three-col,
+  .metric-grid,
+  .focus-cols,
+  .focus-estimator-grid,
+  .focus-estimator-charts,
+  .notes-layout,
+  .folio-top,
+  .set-cols,
+  .mc-overview,
+  .mc-details,
+  .bd-layout,
+  .knowledge-map-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .focus-cheat {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .focus-estimator-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .course-grid,
+  .deck-grid,
+  .cert-grid,
+  .plant-grid,
+  .vault-grid,
+  .gift-row,
+  .people,
+  .guide-grid,
+  .pin-grid,
+  .okr-grid,
+  .q-grid,
+  .reel,
+  .pcards,
+  .metric-grid,
+  .hg-right {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  }
+
+  .pomo-set,
+  .clip-form,
+  .lift-form,
+  .form-grid,
+  .form-grid.three,
+  .form-grid.four {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-grid .wide,
+  .form-grid .field.wide,
+  .lift-form .field:first-child,
+  .lift-form .btn {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  main.hub {
+    width: 100%;
+  }
+
+  .hub-head,
+  .topbar,
+  .card-head,
+  .box-head,
+  .board-bar,
+  .board-toolbar,
+  .event header,
+  .record-head,
+  .folio-top,
+  .bd-intro,
+  .bd-overview,
+  .bd-capture-foot {
+    flex-wrap: wrap;
+  }
+
+  .card-head,
+  .box-head,
+  .record-head,
+  .board-bar,
+  .board-toolbar {
+    height: auto;
+  }
+
+  .card-head > :last-child,
+  .box-head > :last-child,
+  .record-head > :last-child {
+    margin-left: auto;
+  }
+
+  .tickets,
+  .tickets.small-t,
+  .checks.two,
+  .macro-rings,
+  .focus-estimator-stats,
+  .focus-cheat,
+  .course-grid,
+  .deck-grid,
+  .cert-grid,
+  .plant-grid,
+  .vault-grid,
+  .gift-row,
+  .people,
+  .guide-grid,
+  .okr-grid,
+  .q-grid,
+  .reel,
+  .pcards,
+  .hg-right,
+  .bedrooms,
+  .room-grid,
+  .year-grid,
+  .q-months,
+  .stamp-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .person,
+  .pod,
+  .gift,
+  .rn,
+  .cert,
+  .vault-card,
+  .course,
+  .deck,
+  .plant,
+  .rpin {
+    min-width: 0;
+  }
+
+  .person,
+  .pod,
+  .gift,
+  .rn,
+  .cert {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .btn,
+  .pill-btn,
+  .chip,
+  .segs button {
+    max-width: 100%;
+  }
+
+  .search,
+  .search-res,
+  .knowledge-map-search {
+    width: 100%;
+  }
+
+  .clip-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cl-k {
+    grid-column: 1 / -1;
+  }
+
+  .pomo-ring {
+    width: min(210px, 70vw);
+    height: min(210px, 70vw);
+  }
+
+  .pomo-ring b {
+    font-size: clamp(2.8rem, 18vw, 4rem);
+  }
+
+  .masonry,
+  .masonry.small-m,
+  .pin-grid {
+    columns: 2 140px;
+  }
+
+  .tw-wrap,
+  .tbl-wrap,
+  .knowledge-map-canvas,
+  .knowledge-map-viewport,
+  .chart {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .chart svg {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  main.hub {
+    padding-inline: .65rem;
+  }
+
+  .topbar {
+    padding-inline: .65rem;
+  }
+
+  .card,
+  .block,
+  .panel {
+    padding-inline: .85rem;
+  }
+
+  .with-side main.hub .card > .card-head,
+  .with-side main.hub .card.habits-settings-card > .box-head {
+    margin-inline: -.85rem;
+  }
+
+  .masonry,
+  .masonry.small-m,
+  .pin-grid,
+  .reel,
+  .stamp-sheet,
+  .boxes,
+  .pcards,
+  .aa-folders,
+  .collage {
+    grid-template-columns: 1fr;
+  }
+
+  .masonry,
+  .masonry.small-m,
+  .pin-grid {
+    columns: 1;
+  }
+
+  .collage {
+    grid-auto-rows: 160px;
+  }
+
+  .collage .cl {
+    grid-column: 1 / -1 !important;
+  }
+
+  .wk-grid,
+  .day-grid,
+  .q-months,
+  .year-grid,
+  .measure-dl,
+  .ph-row,
+  .focus-estimator-stats,
+  .focus-cheat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event header,
+  .card-head,
+  .box-head,
+  .record-head {
+    align-items: flex-start;
+  }
+
+  .segs {
+    width: 100%;
+  }
+
+  .segs button {
+    flex: 1 1 auto;
+  }
+
+  .chip {
+    white-space: normal;
+  }
+
+  .ticket b,
+  .focus-stat b {
+    font-size: clamp(1.35rem, 8vw, 2rem);
+  }
+}
