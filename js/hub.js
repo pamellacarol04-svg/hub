@@ -244,9 +244,8 @@ export const tripBudget = (t) => { const b = dget(t, 'budget') || {}; const est 
 export const tripDays = (t) => (t.day ? Math.max(1, daysBetween(t.day, dget(t, 'back') || t.day) + 1) : 1);
 
 // ---------------------------------------------------------------------
-// Media, people, knowledge
+// People, knowledge
 // ---------------------------------------------------------------------
-export const bookPct = (b) => (b.status === 'done' ? 1 : pctOf(Number(dget(b, 'at')) || 0, Number(dget(b, 'pages')) || 0));
 /** The next birthday or anniversary on or after d. */
 export function nextDate(md, d = today()) { if (!md) return null; const mmdd = md.slice(5, 10); let x = `${d.slice(0, 4)}-${mmdd}`; if (x < d) x = `${Number(d.slice(0, 4)) + 1}-${mmdd}`; return x; }
 export function occasions(d = today(), within = 400) {
@@ -274,13 +273,12 @@ export const deepMins = (d) => focusMins(items('session').filter(s => s.day === 
 export const wasteMins = (a, b) => items('waste').filter(w => w.day >= a && w.day <= b).reduce((x, w) => x + (Number(w.num) || 0), 0);
 
 // ---------------------------------------------------------------------
-// The year in numbers (Memory Archive) and the hub stamps on Home
+// Yearly rollups for Home, travel, learning, health, and deep work
 // ---------------------------------------------------------------------
 export function rollup(y = year()) {
   const Y = String(y); const inY = (d) => String(d || '').startsWith(Y);
   const km = round2(items('cardio').filter(c => inY(c.day)).reduce((a, c) => a + (Number(dget(c, 'km')) || 0), 0));
   return {
-    books: items('book').filter(b => b.status === 'done' && inY(dget(b, 'finished') || b.day)).length,
     km, miles: round2(km * 0.621371),
     workouts: new Set([...items('lift'), ...items('cardio')].filter(x => inY(x.day)).map(x => x.day)).size,
     trips: items('trip').filter(t => inY(t.day) && t.day <= today()).length,
@@ -289,7 +287,6 @@ export function rollup(y = year()) {
     pomodoros: items('session').filter(s => inY(s.day) && s.cat === 'pomodoro').length,
     habits: Object.entries(D().habitsDone || {}).filter(([d]) => inY(d)).reduce((a, [, l]) => a + l.length, 0),
     tasks: tasks().filter(t => isDone(t) && inY(dget(t, 'doneOn') || t.day)).length,
-    watched: items('watch').filter(w => w.status === 'done' && inY(w.day)).length,
     saved: round2(monthsBack(12, `${Y}-12`).reduce((a, m) => a + incomeIn(m) - spentIn(m), 0)),
     clips: items('clip').filter(c => inY(String(c.created_at))).length,
     moodAvg: (() => { const v = Object.entries(D().mood || {}).filter(([d]) => inY(d)).map(([, m]) => Number(m)).filter(Boolean); return v.length ? round2(v.reduce((a, b) => a + b, 0) / v.length) : null; })(),

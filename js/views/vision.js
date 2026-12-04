@@ -7,9 +7,9 @@ import { items, byId, save, saveMany, patch, dget, sortBy, addBtn, LIFE_AREAS, Q
 import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js?v=learning-knowledge-merged-v1';
 import { taskRow } from './home.js?v=home-vb-fonts-v2';
-import { tabDay } from './planners.js?v=plan-quarter-tab-removed-v1';
+import { tabDay } from './planners.js?v=memory-archive-removed-v1';
 import * as C from '../hub.js';
 
 // =====================================================================
@@ -491,13 +491,13 @@ function qStats(y, q) {
   const a = `${y}-${String((q - 1) * 3 + 1).padStart(2, '0')}-01`; const b = C.quarterEnd(a); const ms = [0, 1, 2].map(i => a.slice(0, 5) + String((q - 1) * 3 + 1 + i).padStart(2, '0'));
   const days = []; for (let d = a; d <= b && d <= today(); d = addDays(d, 1)) days.push(d);
   return { tasks: C.tasks().filter(t => t.status === 'done' && (dget(t, 'doneOn') || t.day || '') >= a && (dget(t, 'doneOn') || t.day || '') <= b).length, habit: days.length ? days.reduce((s, d) => s + C.habitRate(d), 0) / days.length : 0,
-    saved: round2(ms.reduce((s, m) => s + C.incomeIn(m) - C.spentIn(m), 0)), deep: Math.round(C.focusMins(C.sessionsIn(a, b).filter(s => s.cat !== 'shallow')) / 60), books: items('book').filter(x => x.status === 'done' && (dget(x, 'finished') || '') >= a && (dget(x, 'finished') || '') <= b).length };
+    saved: round2(ms.reduce((s, m) => s + C.incomeIn(m) - C.spentIn(m), 0)), deep: Math.round(C.focusMins(C.sessionsIn(a, b).filter(s => s.cat !== 'shallow')) / 60) };
 }
 function tabQuarter() {
   const y = C.year(); const cq = C.quarterOf();
   return `<div class="q-grid">${[1, 2, 3, 4].map(q => { const r = items('qreview').find(x => Number(x.num) === y && String(x.cat) === String(q)); const st = q <= cq ? qStats(y, q) : null; const col = (k, t) => (dget(r, k) || []).length ? `<h4>${t}</h4><ul>${dget(r, k).map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : '';
     return `<article class="qrev card ${q === cq ? 'now' : ''} ${q > cq ? 'future' : ''}"><header><h3>Q${q} <small>${y}</small></h3>${r && dget(r, 'score') ? `<span class="q-score">${esc(String(dget(r, 'score')))}<small>/10</small></span>` : ''}</header>
-      ${st ? `<dl class="q-stats"><div><dt>Tasks done</dt><dd>${st.tasks}</dd></div><div><dt>Habits</dt><dd>${Math.round(st.habit * 100)}%</dd></div><div><dt>Saved</dt><dd>${amt(st.saved)}</dd></div><div><dt>Deep work</dt><dd>${st.deep} h</dd></div><div><dt>Books</dt><dd>${st.books}</dd></div></dl>` : `<p class="small muted">Still to come.</p>`}
+      ${st ? `<dl class="q-stats"><div><dt>Tasks done</dt><dd>${st.tasks}</dd></div><div><dt>Habits</dt><dd>${Math.round(st.habit * 100)}%</dd></div><div><dt>Saved</dt><dd>${amt(st.saved)}</dd></div><div><dt>Deep work</dt><dd>${st.deep} h</dd></div></dl>` : `<p class="small muted">Still to come.</p>`}
       ${r ? `${col('wins', 'Wins')}${col('lessons', 'Lessons')}${col('next', 'Next quarter')}<button class="btn sm ghost" data-action="edit" data-id="${esc(r.id)}">${icon('edit')} Edit</button>` : q <= cq ? addBtn('qreview', `Review Q${q}`, { cls: 'sm', preset: { num: y, cat: String(q) } }) : ''}</article>`; }).join('')}</div>`;
 }
 function viewPlan(r) {

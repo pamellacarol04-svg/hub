@@ -4,23 +4,29 @@ import { db } from './data.js';
 import { S, $, esc, icon, APP, ACTIONS, FORMS, BINDS, hooks, route, toast, modal, closeModal, openModal, modalShell, applyTheme, rerender, fail, today, fmtDay, sparkle, DEMO, demoGate, buyLink, firstName, DAYS_LONG, MONTHS, MONTHS_LONG, parseDay } from './core.js';
 import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-window-v4';
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
-import { items, byId, dget, openEditor } from './kinds.js';
+import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData } from './kinds.js';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
-import { viewGuide } from './views/guide.js';
+import { viewGuide } from './views/guide.js?v=learning-knowledge-merged-v1';
 import { VIEWS_HOME } from './views/home.js?v=home-vb-fonts-v2';
-import { VIEWS_VISION } from './views/vision.js?v=plan-quarter-tab-removed-v1';
+import { VIEWS_VISION } from './views/vision.js?v=memory-archive-removed-v1';
 import { VIEWS_WORK } from './views/work.js?v=pj-aura-curve-symbol';
-import { VIEWS_GROWTH } from './views/growth.js?v=study-toolbar';
-import { VIEWS_LIFE } from './views/life.js';
-import { VIEWS_WORLD } from './views/world.js';
-import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-map-auto-fit-on-zoom-v2';
-import { openQuick, capture, badge } from './views/common.js';
-import { HUBS } from './hubs.js?v=plan-quarter-tab-removed-v1';
+import { VIEWS_GROWTH } from './views/growth.js?v=learning-knowledge-merged-v1';
+import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
+import { VIEWS_WORLD } from './views/world.js?v=media-hub-removed-v1';
+import { VIEWS_VAULT } from './views/mindvault.js?v=learning-knowledge-merged-v1';
+import { openQuick, capture, badge } from './views/common.js?v=learning-knowledge-merged-v1';
+import { HUBS } from './hubs.js?v=learning-knowledge-merged-v1';
 import { processRecurringTransactions } from './hub.js';
 
 export { HUBS };
 const NAV_HUBS = HUBS.filter(([id]) => id !== 'vision');
-const VIEWS = { settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r), ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT };
+const { knowledge: viewKnowledge, ...VIEWS_VAULT_PAGES } = VIEWS_VAULT;
+const KNOWLEDGE_TAB_IDS = new Set(['inbox', 'library', 'network', 'map', 'swipe']);
+const VIEWS = {
+  settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
+  ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,
+  learn: (r) => KNOWLEDGE_TAB_IDS.has(r.tab) ? viewKnowledge(r) : VIEWS_GROWTH.learn(r)
+};
 const pageLabel = (r) => (HUBS.find(x => x[0] === r) || [, { settings: 'Configurações', guide: 'Guia' }[r] || APP])[1];
 const known = (n) => Boolean(VIEWS[n]);
 
@@ -30,6 +36,10 @@ const known = (n) => Boolean(VIEWS[n]);
 async function loadData() {
   S.settings = { ...S.settings, ...(await db.loadSettings()) };
   const d = await db.loadAll(); S.items = d.items; S.photos = d.photos;
+  const removedArchiveData = await removeMemoryArchiveData();
+  const removedJournalData = await removeMindJournalData();
+  const removedMediaData = await removeMediaHubData();
+  if (removedArchiveData || removedJournalData || removedMediaData) toast('Os dados das áreas removidas foram apagados.');
   applyTheme();
 }
 ACTIONS._reload = loadData;
@@ -80,7 +90,14 @@ function drawer(cur) {
     <div class="dr-foot"><a href="#/settings">${icon('settings')} Configurações</a><a href="#/guide">${icon('tutorial')} Guia</a></div></div><div class="scrim" data-action="nav-close"></div>`;
 }
 function renderShell() {
-  const r = route(); const cur = known(r.name) ? r.name : 'home';
+  const r = route();
+  if (r.name === 'knowledge') {
+    const params = new URLSearchParams(r.params);
+    if (!params.has('tab')) params.set('tab', 'inbox');
+    location.hash = `#/learn?${params}`;
+    return;
+  }
+  const cur = known(r.name) ? r.name : 'home';
   document.body.classList.add('with-side'); document.body.classList.toggle('is-demo', db.mode === 'demo');
   const page = VIEWS[cur](r);
   $('#root').innerHTML = `
@@ -138,7 +155,7 @@ hooks.after.push(() => {
 // ---------------------------------------------------------------------
 // Search across every hub
 // ---------------------------------------------------------------------
-const SEARCH_KINDS = { task: 'Tarefa', project: 'Projeto', block: 'Reunião', meeting: 'Notas de reunião', capture: 'Caixa de entrada', vpin: 'Quadro de visão', value: 'Valor', antigoal: 'Antiobjetivo', manifest: 'Manifestação', objective: 'Objetivo', goal: 'Meta anual', sprint: 'Ano de 12 semanas', tactic: 'Tática', qreview: 'Revisão trimestral', txn: 'Finanças', sub: 'Assinatura', debt: 'Dívida', account: 'Conta', wish: 'Lista de desejos', contact: 'Contato', folio: 'Portfólio', role: 'Experiência', course: 'Curso', deck: 'Baralho', flash: 'Flashcard', cnote: 'Nota Cornell', cert: 'Certificado', lift: 'Musculação', cardio: 'Cardio', meal: 'Alimentação', trigger: 'Gatilho', therapy: 'Terapia', journal: 'Diário', recipe: 'Receita', chore: 'Tarefa doméstica', plant: 'Planta', belonging: 'Inventário', warranty: 'Garantia', room: 'Ambiente', trip: 'Viagem', stop: 'Itinerário', bucket: 'Lista de desejos', tdiary: 'Diário de viagem', book: 'Livro', watch: 'Lista para assistir', pod: 'Podcast', game: 'Jogo', person: 'Pessoa', gift: 'Presente', event: 'Evento', conflict: 'Diário de conflitos', clip: 'Clipping', swipe: 'Arquivo inspirador', zettel: 'Nota', session: 'Foco', study: 'Estudo', waste: 'Perda de tempo', reflect: 'Reflexão', letter: 'Carta', habit: 'Hábito' };
+const SEARCH_KINDS = { task: 'Tarefa', project: 'Projeto', block: 'Reunião', meeting: 'Notas de reunião', capture: 'Caixa de entrada', vpin: 'Quadro de visão', value: 'Valor', antigoal: 'Antiobjetivo', manifest: 'Manifestação', objective: 'Objetivo', goal: 'Meta anual', sprint: 'Ano de 12 semanas', tactic: 'Tática', qreview: 'Revisão trimestral', txn: 'Finanças', sub: 'Assinatura', debt: 'Dívida', account: 'Conta', wish: 'Lista de desejos', contact: 'Contato', folio: 'Portfólio', role: 'Experiência', course: 'Curso', deck: 'Baralho', flash: 'Flashcard', cnote: 'Nota Cornell', cert: 'Certificado', lift: 'Musculação', cardio: 'Cardio', meal: 'Alimentação', trigger: 'Gatilho', therapy: 'Terapia', recipe: 'Receita', chore: 'Tarefa doméstica', plant: 'Planta', belonging: 'Inventário', warranty: 'Garantia', room: 'Ambiente', trip: 'Viagem', stop: 'Itinerário', bucket: 'Lista de desejos', tdiary: 'Diário de viagem', person: 'Pessoa', gift: 'Presente', event: 'Evento', conflict: 'Diário de conflitos', clip: 'Clipping', swipe: 'Arquivo inspirador', zettel: 'Nota', session: 'Foco', study: 'Estudo', waste: 'Perda de tempo', habit: 'Hábito' };
 function searchResults(q) {
   const t = q.trim().toLowerCase(); if (t.length < 2) return [];
   return S.items.filter(x => SEARCH_KINDS[x.kind] && `${x.title} ${x.body || ''} ${dget(x, 'author') || ''} ${dget(x, 'company') || ''} ${dget(x, 'show') || ''} ${(dget(x, 'tags') || []).join(' ')}`.toLowerCase().includes(t)).slice(0, 10);
@@ -169,7 +186,9 @@ document.addEventListener('paste', async (e) => {
   if (!S.unlocked) return; const files = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type) || f.type === 'application/pdf'); if (!files.length) return;
   const edit = $('#modal input[data-bind="ed-files"]'); if (edit) { e.preventDefault(); const dt = new DataTransfer(); files.forEach(f => dt.items.add(f)); edit.files = dt.files; edit.dispatchEvent(new Event('change', { bubbles: true })); return; }
   if (modal().open || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
-  const hook = { home: 'vibe', vision: 'vpin', knowledge: 'swipe' }[route().name]; if (!hook) return;
+  const r = route();
+  const hook = r.name === 'home' ? 'vibe' : r.name === 'vision' ? 'vpin' : r.name === 'learn' && r.tab === 'swipe' ? 'swipe' : null;
+  if (!hook) return;
   e.preventDefault(); await PICK_HOOKS[hook]?.(files); rerender();
 });
 document.addEventListener('dragover', (e) => { const z = e.target.closest?.('[data-drop]'); if (z && [...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); z.classList.add('drag'); } });

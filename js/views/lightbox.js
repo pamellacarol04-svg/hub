@@ -30,6 +30,6 @@ ACTIONS['lb-edit'] = (b) => { const x = byId(b.dataset.id); closeModal(); openEd
 ACTIONS['lb-del'] = async (b) => {
   if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to delete'; return; }
   const p = S.photos.find(x => x.id === b.dataset.id); const it = byId(p.item_id);
-  try { if (it && ['vpin', 'swipe', 'reel', 'vibe', 'physique', 'headshot', 'cover'].includes(it.kind) && photosOf(it.id).length <= 1) await remove(it.id); else await deletePhotos([p]); closeModal(); rerender(); toast('Photo deleted'); } catch (e) { fail(e); }
+  try { if (it && ['vpin', 'swipe', 'vibe', 'physique', 'headshot', 'cover'].includes(it.kind) && photosOf(it.id).length <= 1) await remove(it.id); else await deletePhotos([p]); closeModal(); rerender(); toast('Photo deleted'); } catch (e) { fail(e); }
 };
 document.addEventListener('keydown', (e) => { if (!$('#modal .lightbox')) return; if (e.key === 'ArrowRight') $('#modal .lb-next')?.click(); if (e.key === 'ArrowLeft') $('#modal .lb-prev')?.click(); });

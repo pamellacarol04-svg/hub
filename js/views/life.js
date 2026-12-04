@@ -1,22 +1,20 @@
-// 7 · Mental Wellness: a daily mood logger, a trigger tracker, therapy notes, guided prompts and a
-// gratitude log.  8 · Kitchen & Nutrition: a Pinterest-style recipe grid, a weekly meal planner that
+// 7 · Mental Wellness: a daily mood logger, a trigger tracker and therapy notes.
+// 8 · Kitchen & Nutrition: a Pinterest-style recipe grid, a weekly meal planner that
 // points at those recipes, and a grocery list that writes itself.  9 · Home & Lifestyle: a chore
 // frequency matrix, plants that tell you when they're thirsty, a home inventory, a warranty and
 // manual vault, and interior mood boards.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, hash, relDay } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, TRIGGER_KINDS, JOURNAL_KINDS, RECIPE_KINDS, ROOMS, CHORE_FREQ, LIGHT } from '../kinds.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, relDay } from '../core.js';
+import { items, byId, save, patch, remove, dget, sortBy, addBtn, TRIGGER_KINDS, RECIPE_KINDS, ROOMS, CHORE_FREQ, LIGHT } from '../kinds.js';
 import { photosOf, img, isPdf, PICK_HOOKS } from '../photos.js';
 import { lineChart, barChart } from '../ui.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, polaroid, faces, FACE_WORDS, amt, itemsFromFiles } from './common.js';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, polaroid, faces, FACE_WORDS, amt, itemsFromFiles } from './common.js?v=learning-knowledge-merged-v1';
 import * as C from '../hub.js';
 
 // =====================================================================
 // 7 · Mental Wellness
 // =====================================================================
-const WTABS = [['mood', 'Humor'], ['triggers', 'Gatilhos'], ['therapy', 'Notas de terapia'], ['journal', 'Diário e gratidão']];
-export const PROMPTS = ['O que faria hoje parecer um bom dia, honestamente?', 'O que estou carregando que não é meu para carregar?', 'Quando me senti mais eu mesmo nesta semana?', 'Qual pequena coisa posso perdoar em mim?', 'Do que meu corpo precisa neste momento?', 'Qual pensamento continua voltando, e ele é verdadeiro?', 'Que limite faria a próxima semana ficar mais leve?', 'Quem me fez sentir seguro recentemente, e como?', 'Do que tenho orgulho que ninguém viu?', 'Se minha ansiedade pudesse falar, o que pediria?', 'O que eu diria a um amigo na minha situação?', 'O que fiz hoje que meu eu do futuro agradecerá?'];
-export const promptOf = (d = today()) => PROMPTS[hash(d) % PROMPTS.length];
+const WTABS = [['mood', 'Humor'], ['triggers', 'Gatilhos'], ['therapy', 'Notas de terapia']];
 const validMindDay = (day) => {
   if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day > today()) return false;
   const parsed = parseDay(day);
@@ -65,34 +63,10 @@ function tabTherapy() {
   <div class="meet-list">${l.map(x => { const hw = dget(x, 'homework') || []; const hd = new Set(dget(x, 'hwDone') || []); return `<article class="meet card lined">${pin()}<header><span class="kick">${esc(fmtLong(x.day))}${dget(x, 'who') ? ` · ${esc(dget(x, 'who'))}` : ''}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(x.id)}">${esc(x.title)}</button></h3></header>${x.body ? `<p class="meet-notes">${esc(x.body)}</p>` : ''}
     ${(dget(x, 'takeaways') || []).length ? `<h4>Aprendizados</h4><ul class="take">${dget(x, 'takeaways').map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${hw.length ? `<h4>Para praticar</h4><ul class="checks">${hw.map((h, i) => `<li><button class="cb ${hd.has(i) ? 'on' : ''}" data-action="hw-tick" data-id="${esc(x.id)}" data-i="${i}" aria-pressed="${hd.has(i)}">${icon('check')}<span>${esc(h)}</span></button></li>`).join('')}</ul>` : ''}</article>`; }).join('') || emptyNote('Anote cada sessão para que os aprendizados não se percam.')}</div>`;
 }
-FORMS['journal-write'] = async (f) => {
-  const t = f.elements.body.value.trim(); const day = f.elements.day.value;
-  if (!t) { toast('Escreva pelo menos uma linha.', { error: true }); return; }
-  if (!validMindDay(day)) { toast('Escolha uma data válida até hoje.', { error: true }); return; }
-  try { await save({ kind: 'journal', cat: 'prompt', title: f.elements.prompt.value, day, body: t }); f.reset(); await sparkleWin('Salvo no seu diário.'); rerender(); } catch (e) { fail(e); }
-};
-FORMS['grat-write'] = async (f) => {
-  const three = ['g1', 'g2', 'g3'].map(n => f.elements[n].value.trim()).filter(Boolean); const day = f.elements.day.value;
-  if (!three.length) { toast('Escreva pelo menos uma coisa.', { error: true }); return; }
-  if (!validMindDay(day)) { toast('Escolha uma data válida até hoje.', { error: true }); return; }
-  try {
-    const ex = items('journal').find(j => j.cat === 'gratitude' && j.day === day);
-    if (ex) await patch(ex, { body: three.join('\n'), data: { three } });
-    else await save({ kind: 'journal', cat: 'gratitude', title: 'Três coisas boas', day, body: three.join('\n'), data: { three } });
-    await sparkleWin('Gratidão registrada.'); rerender();
-  } catch (e) { fail(e); }
-};
-function tabJournal() {
-  const day = mindRecordDay(); const p = promptOf(day); const g = items('journal').find(j => j.cat === 'gratitude' && j.day === day); const gt = dget(g, 'three') || []; const l = sortBy(items('journal'), j => (j.day || '') + j.created_at, -1);
-  const streak = (() => { let n = 0; let d = g ? day : addDays(day, -1); while (items('journal').some(j => j.cat === 'gratitude' && j.day === d) && n < 999) { n++; d = addDays(d, -1); } return n; })();
-  return `${mindDayPicker(day)}${twoCol(card(`Pergunta para <em>${day === today() ? 'hoje' : esc(fmtLong(day))}</em>`, `<p class="prompt">${esc(p)}</p><form data-form="journal-write"><input type="hidden" name="prompt" value="${esc(p)}"><input type="hidden" name="day" value="${esc(day)}"><label class="sr-only" for="jw">Sua resposta</label><textarea class="input" id="jw" name="body" rows="5" placeholder="Comece por qualquer ponto."></textarea><button class="btn solid sm">Salvar no diário</button></form>`, { cls: 'lined', clip: true }),
-    card(`Três coisas <em>boas</em>`, `<form data-form="grat-write" class="grat"><input type="hidden" name="day" value="${esc(day)}">${[0, 1, 2].map(i => `<label class="g-line"><span>${i + 1}.</span><input class="input" name="g${i + 1}" maxlength="200" value="${esc(gt[i] || '')}" placeholder="${['Algo pequeno', 'Alguém gentil', 'Algo que você fez bem'][i]}"></label>`).join('')}<button class="btn solid sm">${g ? 'Atualizar' : 'Salvar'}</button></form>${streak ? `<p class="small">${icon('fire')} ${plural(streak, 'dia')} de gratidão seguidos.</p>` : ''}`, { cls: 'grat-card', tape: 'butter' }))}
-  ${card(`O <em>diário</em>`, l.length ? `<ul class="journal-l">${l.slice(0, 20).map(j => `<li><span class="kick">${esc(fmtLong(j.day))} · ${esc(JOURNAL_KINDS[j.cat] || '')}</span><button class="link-plain" data-action="edit" data-id="${esc(j.id)}"><b>${esc(j.title || 'Registro')}</b></button><p class="small">${esc(String(j.body || '').slice(0, 220))}${String(j.body || '').length > 220 ? '…' : ''}</p></li>`).join('')}</ul>` : emptyNote('Seu primeiro registro está esperando.'), { cls: 'lined' })}`;
-}
 function viewMind(r) {
   const tab = pickTab(WTABS, r.tab);
-  const actions = tab === 'journal' ? addBtn('journal', 'Escrita livre', { cls: 'sm ghost', preset: { cat: 'free', day: today() } }) : '';
-  return `${hubHead(7, 'Com Cuidado, Sempre', 'Bem-estar <em>Mental</em>', 'Faça uma pausa, observe os padrões, guarde o que aprende na terapia e escreva sobre isso. Privado para você.', actions)}${folderTabs('mind', WTABS, tab)}<div class="tab-body">${{ mood: tabMood, triggers: tabTriggers, therapy: tabTherapy, journal: tabJournal }[tab]()}</div>`;
+  const pages = { mood: tabMood, triggers: tabTriggers, therapy: tabTherapy };
+  return `${hubHead(7, 'Com Cuidado, Sempre', 'Bem-estar <em>Mental</em>', 'Faça uma pausa, observe os padrões, guarde o que aprende na terapia. Privado para você.')}${folderTabs('mind', WTABS, tab)}<div class="tab-body">${pages[tab]()}</div>`;
 }
 
 // =====================================================================

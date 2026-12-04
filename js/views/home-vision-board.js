@@ -2,7 +2,7 @@ import { S, esc, icon, uid, ACTIONS, FORMS, BINDS, hooks, rerender, fail, toast,
 import { items, byId, save, patch, remove, sortBy } from '../kinds.js';
 import { photosOf, PICK_HOOKS, addPhotos, deletePhotos, img } from '../photos.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, photoDrop } from './common.js';
+import { D, saveData, photoDrop } from './common.js?v=learning-knowledge-merged-v1';
 
 const STICKER_SHAPES = [
   { id: 'flower', label: 'Flor', color: '#F08AC0', path: 'M50 5 C59 5 61 19 67 25 C74 17 89 16 93 25 C97 34 86 43 79 50 C87 57 97 66 93 75 C89 84 74 83 67 75 C61 82 59 95 50 95 C41 95 39 82 33 75 C26 83 11 84 7 75 C3 66 13 57 21 50 C13 43 3 34 7 25 C11 16 26 17 33 25 C39 19 41 5 50 5Z' },

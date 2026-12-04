@@ -3,7 +3,7 @@
 // photos, tags, little rewards, and the quick-capture pop-up.
 import { S, esc, icon, ACTIONS, FORMS, rerender, route, fail, toast, today, moneyWhole, pop, buzz, openModal, closeModal, plural, calm, sparkle } from '../core.js';
 import { saveSettings, confetti, chime } from '../ui.js';
-import { HUBS, HUB_TABS } from '../hubs.js?v=plan-quarter-tab-removed-v1';
+import { HUBS, HUB_TABS } from '../hubs.js?v=learning-knowledge-merged-v1';
 import { items, save, patch, remove, sortBy, byId, dget, addBtn, EXP_CATS, INC_CATS, PRIORITIES, planCategories, APPOINTMENT_TYPES } from '../kinds.js';
 import { img, photosOf, addPhotos, PICK_HOOKS } from '../photos.js';
 
@@ -25,8 +25,6 @@ export const binder = (cls = '') => `<svg class="binder ${cls}" viewBox="0 0 64 
 export const tape = (tone = 'blue', cls = '') => `<i class="tape tp-${tone} ${cls}" aria-hidden="true"></i>`;
 /** A round postmark: text around a circle, with wavy cancellation lines. */
 export const postmark = (top, mid, cls = '') => `<span class="postmark ${cls}" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="pm-arc" d="M60 60 m-42 0 a42 42 0 1 1 84 0 a42 42 0 1 1 -84 0"/></defs><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="34"/><text><textPath href="#pm-arc" startOffset="0">${esc(top)}</textPath></text></svg><b>${esc(mid)}</b></span>`;
-/** A wax seal with a letter in it. */
-export const seal = (ch = 'C', cls = '') => `<span class="wax ${cls}" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="${Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * Math.PI * 2; const r = i % 2 ? 46 : 42 + (i % 3); return `${i ? 'L' : 'M'}${(50 + Math.cos(a) * r).toFixed(1)},${(50 + Math.sin(a) * r).toFixed(1)}`; }).join(' ')}Z"/><circle cx="50" cy="50" r="31"/></svg><b>${esc(ch)}</b></span>`;
 /** A highlighter label, like a strip of coloured paper. */
 export const label = (text, tone = 'butter', cls = '') => `<span class="hilite hl-${tone} ${cls}">${esc(text)}</span>`;
 /** A hub's badge: its icon on a pinstriped tile in the hub's colour. */
@@ -47,7 +45,7 @@ export const hubHead = (n, kicker, title, lede = '', actions = '') => {
 const sectionTabIcons = {
   career: { projects: 'briefcase', crm: 'users', meetings: 'notebook', portfolio: 'image' },
   vision: { board: 'image', identity: 'sparkle', manifest: 'book' },
-  knowledge: { map: 'network' }
+  learn: { map: 'network', network: 'network' }
 };
 export const folderTabs = (route, list, cur) => `<nav class="ftabs tabs" aria-label="Seções">${list.map(([id, l]) => `<a href="#/${route}?tab=${id}" class="ftab" ${cur === id ? 'aria-current="page"' : ''}>${sectionTabIcons[route]?.[id] ? icon(sectionTabIcons[route][id]) : ''}<span>${esc(l)}</span></a>`).join('')}</nav>`;
 export const pickTab = (list, want) => (list.some(t => t[0] === want) ? want : list[0][0]);
@@ -75,12 +73,11 @@ export async function itemsFromFiles(files, kind, extra = {}) {
 }
 
 // ---------------------------------------------------------------------
-// Moods and stars
+// Moods
 // ---------------------------------------------------------------------
 export const FACES = ['', 'smileySad', 'smileyMeh', 'smiley', 'smileyHappy', 'smileyWink'];
 export const FACE_WORDS = ['', 'Pesado', 'Baixo', 'Neutro', 'Bem', 'Muito bem'];
 export const faces = (action, cur, extra = '') => `<div class="faces" role="group" aria-label="Humor">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="face f${n}" data-action="${action}" data-v="${n}" ${extra} aria-pressed="${Number(cur) === n}" aria-label="${FACE_WORDS[n]}">${icon(FACES[n])}</button>`).join('')}</div>`;
-export const stars = (n, max = 5, ic = 'starFill') => `<span class="stars" aria-label="${n || 0} of ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}">${icon(ic)}</i>`).join('')}</span>`;
 
 // ---------------------------------------------------------------------
 // Small rewards

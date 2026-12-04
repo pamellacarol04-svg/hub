@@ -1,14 +1,13 @@
 // 10 · Travel & Adventure: a world map you colour in, trips with a day-by-day itinerary builder,
-// packing lists and a budget estimator, a bucket list and a travel diary.  11 · Content & Media:
-// books with progress bars, a watchlist, podcast notes and a game backlog, all with covers.
-// 12 · Relationship & Social: people with birthdays, anniversaries and sizes, gift ideas, events,
+// packing lists and a budget estimator, a bucket list and a travel diary.  Relationship & Social:
+// people with birthdays, anniversaries and sizes, gift ideas, events,
 // and a conflict resolution journal.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, MONTHS, fmtShort, fmtLong, fmtDay, daysBetween, plural, round2, relDay } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, STOP_KINDS, BUCKET_STATUS, BOOK_STATUS, WATCH_KINDS, WATCH_STATUS, GAME_STATUS, RELATIONS, GIFT_STATUS, OCCASIONS, CONFLICT_STATUS } from '../kinds.js';
+import { items, byId, save, patch, remove, dget, sortBy, addBtn, STOP_KINDS, BUCKET_STATUS, RELATIONS, GIFT_STATUS, OCCASIONS, CONFLICT_STATUS } from '../kinds.js';
 import { photosOf, img } from '../photos.js';
 import { GROUPS } from './lightbox.js';
 import { MAP_W, MAP_H, SPHERE, COUNTRIES } from '../worldmap.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, polaroid, stars, amt, storyFrame, postmark } from './common.js';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, polaroid, amt, storyFrame, postmark } from './common.js?v=learning-knowledge-merged-v1';
 import * as C from '../hub.js';
 
 // =====================================================================
@@ -62,40 +61,7 @@ function viewTravel(r) {
 }
 
 // =====================================================================
-// 11 · Content & Media
-// =====================================================================
-const MTABS = [['books', 'Livros'], ['watch', 'Lista para assistir'], ['pods', 'Notas de podcasts'], ['games', 'Jogos']];
-BINDS['book-at'] = async (t, type) => { if (type !== 'change') return; const x = byId(t.dataset.id); if (!x) return; const v = Math.max(0, Number(t.value) || 0); const pages = Number(dget(x, 'pages')) || 0; const fin = pages && v >= pages; try { await patch(x, { status: fin ? 'done' : x.status, data: { at: v, ...(fin ? { finished: today() } : {}) } }); if (fin) bigWin(`Concluí ${x.title}.`); rerender(); } catch (e) { fail(e); } };
-const cover = (x, group, ic) => { const p = photosOf(x.id)[0]; return p ? `<button class="cv-ph" data-action="photo-view" data-id="${esc(p.id)}" data-group="${group}" aria-label="Capa de ${esc(x.title)}">${img(p, { ratio: false, alt: '' })}</button>` : `<button class="cv-ph none" data-action="edit" data-id="${esc(x.id)}" aria-label="Adicionar capa">${icon(ic)}</button>`; };
-GROUPS.book = () => items('book').flatMap(b => photosOf(b.id));
-ACTIONS['md-f'] = (b) => { S.ui.mdF = b.dataset.v || null; rerender(); };
-function tabBooks() {
-  const reading = items('book').filter(b => b.status === 'reading'); const f = S.ui.mdF && BOOK_STATUS[S.ui.mdF] ? S.ui.mdF : null; const shelf = sortBy(items('book').filter(b => b.status !== 'reading' && (!f || b.status === f)), b => (dget(b, 'finished') || b.created_at), -1); const goal = Number(D().readingGoal) || 24; const done = C.rollup().books;
-  return `<div class="okr-bar"><span class="hilite hl-butter">${done} de ${goal} livros este ano</span>${meter(C.pctOf(done, goal), 'c3', 'Meta de leitura')}${addBtn('book', 'Livro', { cls: 'sm right', preset: { status: 'tbr' } })}</div>
-  ${reading.length ? `<section class="reading-now"><h2>Lendo <em>agora</em></h2><div class="rn-grid">${reading.map(b => { const p = C.bookPct(b); return `<article class="rn">${cover(b, 'book', 'book')}<div><h3><button class="link-plain" data-action="edit" data-id="${esc(b.id)}">${esc(b.title)}</button></h3><small class="muted">${esc(dget(b, 'author') || '')}</small>${meter(p, 'c1', 'Progresso')}<label class="inline small">Página <input class="input sm num" type="number" min="0" value="${Number(dget(b, 'at')) || 0}" data-bind="book-at" data-id="${esc(b.id)}" aria-label="Página de ${esc(b.title)}"> de ${dget(b, 'pages') || '?'} · ${Math.round(p * 100)}%</label></div></article>`; }).join('')}</div></section>` : ''}
-  <div class="chips">${[['', 'Estante completa'], ...Object.entries(BOOK_STATUS).filter(([k]) => k !== 'reading')].map(([k, l]) => `<button class="chip" data-action="md-f" data-v="${k}" aria-pressed="${(f || '') === k}">${esc(l)}</button>`).join('')}</div>
-  <div class="cover-grid books">${shelf.map(b => `<article class="cv">${cover(b, 'book', 'book')}<b><button class="link-plain" data-action="edit" data-id="${esc(b.id)}">${esc(b.title)}</button></b><small>${esc(dget(b, 'author') || '')}</small>${dget(b, 'rating') ? stars(dget(b, 'rating')) : `<small class="muted">${esc(BOOK_STATUS[b.status] || '')}</small>`}</article>`).join('')}</div>`;
-}
-GROUPS.watch = () => items('watch').flatMap(b => photosOf(b.id));
-function tabWatch() {
-  return Object.entries(WATCH_STATUS).map(([st, l]) => { const xs = items('watch').filter(w => (w.status || 'list') === st); return `<section class="shelf"><h2>${esc(l)} <small class="muted">${xs.length}</small></h2><div class="cover-grid posters">${xs.map(w => `<article class="cv">${cover(w, 'watch', 'film')}<b><button class="link-plain" data-action="edit" data-id="${esc(w.id)}">${esc(w.title)}</button></b><small>${esc(WATCH_KINDS[w.cat] || '')}${dget(w, 'where') ? ` · ${esc(dget(w, 'where'))}` : ''}</small>${dget(w, 'rating') ? stars(dget(w, 'rating')) : ''}</article>`).join('')}${st === 'list' ? `<button class="cv add" data-action="add" data-kind="watch" data-preset='{"status":"list","cat":"movie"}'>${icon('plus')}<b>Adicionar</b></button>` : ''}</div></section>`; }).join('');
-}
-GROUPS.pod = () => items('pod').flatMap(b => photosOf(b.id));
-function tabPods() {
-  const l = sortBy(items('pod'), x => x.day || '', -1);
-  return `<div class="okr-bar">${addBtn('pod', 'Nota de podcast', { cls: 'sm', preset: { day: today() } })}</div><div class="pod-list">${l.map(x => `<article class="pod card">${cover(x, 'pod', 'headphones')}<div><span class="kick">${esc(dget(x, 'show') || 'Podcast')}${x.day ? ` · ${esc(fmtShort(x.day))}` : ''}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(x.id)}">${esc(x.title)}</button></h3>${x.body ? `<p class="small">${esc(x.body)}</p>` : ''}${(dget(x, 'takeaways') || []).length ? `<ul class="take">${dget(x, 'takeaways').map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${x.url ? `<a class="small" href="${esc(x.url)}" target="_blank" rel="noopener">${icon('play')} Ouvir</a>` : ''}</div></article>`).join('') || emptyNote('As melhores ideias do que você ouviu.')}</div>`;
-}
-GROUPS.game = () => items('game').flatMap(b => photosOf(b.id));
-function tabGames() {
-  return Object.entries(GAME_STATUS).map(([st, l]) => { const xs = items('game').filter(g => (g.status || 'backlog') === st); if (!xs.length && st !== 'backlog') return ''; return `<section class="shelf"><h2>${esc(l)} <small class="muted">${xs.length}</small></h2><div class="cover-grid posters">${xs.map(g => `<article class="cv">${cover(g, 'game', 'gauge')}<b><button class="link-plain" data-action="edit" data-id="${esc(g.id)}">${esc(g.title)}</button></b><small>${esc(dget(g, 'platform') || '')}${dget(g, 'hours') ? ` · ${dget(g, 'hours')} h` : ''}</small>${dget(g, 'rating') ? stars(dget(g, 'rating')) : ''}</article>`).join('')}${st === 'backlog' ? `<button class="cv add" data-action="add" data-kind="game" data-preset='{"status":"backlog"}'>${icon('plus')}<b>Adicionar</b></button>` : ''}</div></section>`; }).join('');
-}
-function viewMedia(r) {
-  const tab = pickTab(MTABS, r.tab);
-  return `${hubHead(11, 'O que Estou Consumindo', 'Conteúdo e <em>Mídia</em>', 'Livros, filmes, séries, episódios e jogos, todos com suas capas, organizados em uma biblioteca visual.', '')}${folderTabs('media', MTABS, tab)}<div class="tab-body">${{ books: tabBooks, watch: tabWatch, pods: tabPods, games: tabGames }[tab]()}</div>`;
-}
-
-// =====================================================================
-// 12 · Relationship & Social
+// Relationship & Social
 // =====================================================================
 const STABS = [['people', 'Pessoas e datas'], ['gifts', 'Ideias de presentes'], ['events', 'Eventos'], ['repair', 'Diário de conflitos']];
 GROUPS.person = () => items('person').flatMap(b => photosOf(b.id));
@@ -134,4 +100,4 @@ function viewSocial(r) {
   const tab = pickTab(STABS, r.tab);
   return `${hubHead(12, 'Suas Pessoas', 'Relacionamentos e <em>Vida Social</em>', 'Aniversários e datas especiais em contagem regressiva, ideias de presentes com links e tamanhos, eventos planejados e uma forma mais gentil de resolver desacordos.', addBtn('person', 'Pessoa', { cls: 'sm' }))}${folderTabs('social', STABS, tab)}<div class="tab-body">${{ people: tabPeople, gifts: tabGifts, events: tabEvents, repair: tabRepair }[tab]()}</div>`;
 }
-export const VIEWS_WORLD = { travel: viewTravel, media: viewMedia, social: viewSocial };
+export const VIEWS_WORLD = { travel: viewTravel, social: viewSocial };

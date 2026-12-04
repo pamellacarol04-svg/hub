@@ -57,42 +57,10 @@ test('mood, feelings, and note can be recorded for a past date', async () => {
   }
 });
 
-test('journal and gratitude forms save retroactive dates', async () => {
-  const originalSettings = S.settings;
-  const originalUi = S.ui;
-  const originalItems = S.items;
-  const originalSave = db.save;
-  const originalRerender = hooks.rerender;
-  const originalDocument = globalThis.document;
-  const pastDay = '2025-03-04';
-  S.ui = { ...S.ui, mindDay: pastDay };
-  S.settings = { ...S.settings, haptics: false, decor: false };
-  S.items = [];
-  db.save = async (_kind, row) => ({ ...row, id: row.id || `saved-${S.items.length + 1}` });
-  hooks.rerender = () => {};
-  globalThis.document = mockDocument([]);
-
-  try {
-    await FORMS['journal-write']({
-      elements: { body: { value: 'Uma lembrança importante.' }, day: { value: pastDay }, prompt: { value: 'O que aprendi?' } },
-      reset() {},
-    });
-    await FORMS['grat-write']({
-      elements: { day: { value: pastDay }, g1: { value: 'Uma conversa boa' }, g2: { value: '' }, g3: { value: '' } },
-    });
-
-    assert.match(VIEWS_LIFE.mind({ tab: 'journal' }), new RegExp(`name="day" value="${pastDay}"`));
-    assert.deepEqual(S.items.map(({ cat, day, body }) => ({ cat, day, body })), [
-      { cat: 'prompt', day: pastDay, body: 'Uma lembrança importante.' },
-      { cat: 'gratitude', day: pastDay, body: 'Uma conversa boa' },
-    ]);
-  } finally {
-    S.settings = originalSettings;
-    S.ui = originalUi;
-    S.items = originalItems;
-    db.save = originalSave;
-    hooks.rerender = originalRerender;
-    if (originalDocument === undefined) delete globalThis.document;
-    else globalThis.document = originalDocument;
-  }
+test('the gratitude tab is removed while mental wellness still defaults to mood', () => {
+  const html = VIEWS_LIFE.mind({ tab: 'journal' });
+  assert.doesNotMatch(html, /Diário e gratidão|grat-write|journal-write|data-kind="journal"/);
+  assert.match(html, /data-form="mood-note"/);
+  assert.match(html, /Gatilhos/);
+  assert.match(html, /Notas de terapia/);
 });

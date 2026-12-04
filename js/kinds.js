@@ -43,6 +43,25 @@ export async function remove(id, { skipCalendarTombstone = false } = {}) {
   await db.remove('items', id);
   S.items = S.items.filter(x => !gone.has(x.id)); S.photos = S.photos.filter(p => !gone.has(p.item_id));
 }
+export async function removeMemoryArchiveData() {
+  const ids = S.items.filter(item => ['reel', 'reflect', 'letter'].includes(item.kind)).map(item => item.id);
+  for (const id of ids) if (byId(id)) await remove(id);
+  return ids.length;
+}
+export async function removeMindJournalData() {
+  const ids = S.items.filter(item => item.kind === 'journal').map(item => item.id);
+  for (const id of ids) if (byId(id)) await remove(id);
+  return ids.length;
+}
+export async function removeMediaHubData() {
+  const ids = S.items.filter(item => ['book', 'watch', 'pod', 'game'].includes(item.kind)).map(item => item.id);
+  for (const id of ids) if (byId(id)) await remove(id);
+  const data = { ...(S.settings?.data || {}) };
+  const removedReadingGoal = Object.hasOwn(data, 'readingGoal');
+  delete data.readingGoal;
+  if (removedReadingGoal) S.settings = await db.saveSettings({ data });
+  return ids.length + Number(removedReadingGoal);
+}
 
 // ---------------------------------------------------------------------
 // ---------------------------------------------------------------------
@@ -91,7 +110,6 @@ export const MEAL_SLOTS = { b: 'Café da manhã', l: 'Almoço', d: 'Jantar', s: 
 export const ANGLES = { front: 'Frontal', side: 'Lateral', back: 'Costas' };
 // 7 Mind
 export const TRIGGER_KINDS = { work: 'Trabalho', people: 'Pessoas', body: 'Corpo e sono', money: 'Dinheiro', online: 'Internet', family: 'Família', other: 'Outro' };
-export const JOURNAL_KINDS = { prompt: 'Pergunta guiada', gratitude: 'Gratidão', free: 'Escrita livre' };
 // 8 Kitchen
 export const RECIPE_KINDS = { breakfast: 'Café da manhã', lunch: 'Almoço', dinner: 'Jantar', snack: 'Lanche', dessert: 'Sobremesa' };
 // 9 Home
@@ -101,11 +119,6 @@ export const LIGHT = { bright: 'Bright, indirect', direct: 'Direct sun', medium:
 // 10 Travel
 export const STOP_KINDS = { sight: 'Visitar', food: 'Comer', stay: 'Hospedar', move: 'Deslocamento', do: 'Fazer' };
 export const BUCKET_STATUS = { dream: 'Sonhando', planned: 'Planejado', done: 'Concluído' };
-// 11 Media
-export const BOOK_STATUS = { reading: 'Lendo', tbr: 'Para ler', done: 'Concluído', dnf: 'Não terminei' };
-export const WATCH_KINDS = { movie: 'Filme', show: 'Série', doc: 'Documentário' };
-export const WATCH_STATUS = { list: 'Lista para assistir', watching: 'Assistindo', done: 'Assistido' };
-export const GAME_STATUS = { backlog: 'Lista de jogos', playing: 'Jogando', done: 'Concluído', dropped: 'Abandonado' };
 // 12 Social
 export const RELATIONS = { partner: 'Parceiro(a)', family: 'Família', best: 'Melhor amigo(a)', friend: 'Amigo(a)', work: 'Trabalho', other: 'Outro' };
 export const GIFT_STATUS = { idea: 'Ideia', bought: 'Comprado', given: 'Entregue' };
@@ -192,7 +205,6 @@ export const DEFS = {
   // 7 Mental Wellness
   trigger:  { label: 'Gatilho', fields: [F.title('O que aconteceu', 'Ex.: A reunião passou do horário, sem almoço'), F.day('Data', true), F.cat('Tipo', TRIGGER_KINDS), num('intensity', 'Intensidade (1–5)', { min: 1, max: 5 }), F.d('felt', 'O que senti', 'text'), F.d('did', 'O que fiz', 'text'), F.d('helps', 'O que ajudaria na próxima vez', 'textarea', { wide: true, rows: 2 })] },
   therapy:  { label: 'Sessão de terapia', fields: [F.title('Sobre o que conversamos', 'Ex.: Limites no trabalho'), F.day('Data', true), F.d('who', 'Com quem', 'text'), F.body('Notas', '', 5), F.lines('takeaways', 'Aprendizados (um por linha)'), F.lines('homework', 'Para praticar até a próxima sessão (um por linha)')] },
-  journal:  { label: 'Registro no diário', fields: [F.title('Pergunta ou título', ''), F.cat('Tipo', JOURNAL_KINDS), F.day('Data', true), F.body('Texto', '', 8)] },
   // 8 Kitchen & Nutrition
   recipe:   { label: 'Receita', fields: [F.title('Receita', 'Ex.: Bowl de salmão com missô'), F.cat('Refeição', RECIPE_KINDS), num('mins', 'Minutos', { min: 0, max: 1440 }), num('serves', 'Porções', { min: 1, max: 50 }), F.lines('ingredients', 'Ingredientes (um por linha)'), F.body('Modo de preparo', '', 4), F.url('Link da receita'), tags('Etiquetas (separadas por vírgulas)')], photos: 'one', photoLabel: 'Adicionar foto de capa' },
   grocery:  { label: 'Item da lista de compras', fields: [F.title('Item', 'Ex.: Azeite')] },
@@ -207,11 +219,6 @@ export const DEFS = {
   stop:     { label: 'Parada no roteiro', fields: [F.title('O que fazer', 'Ex.: Fushimi Inari ao nascer do sol'), sel('parent_id', 'Viagem', refOpts('trip', 'Escolha uma viagem')), F.day('Dia', true), F.d('time', 'Hora', 'time'), F.cat('Tipo', STOP_KINDS), F.amount('Custo'), F.url('Link ou reserva')] },
   bucket:   { label: 'Lista de desejos', fields: [F.title('Sonho', 'Ex.: Ver a aurora boreal'), F.status('Status', BUCKET_STATUS), F.day('Concluído em')] },
   tdiary:   { label: 'Registro de viagem', fields: [F.title('Lugar', 'Ex.: Lisboa'), F.day('Data', true), F.d('country', 'País', 'country'), F.body('O que quero lembrar', '', 4)], photos: 'many', photoLabel: 'Adicionar foto principal' },
-  // 11 Content & Media
-  book:     { label: 'Livro', fields: [F.title('Título', ''), F.d('author', 'Autor', 'text'), F.status('Status', BOOK_STATUS), num('pages', 'Páginas', { min: 1, max: 10000 }), num('at', 'Na página', { min: 0, max: 10000 }), F.d('finished', 'Concluído em', 'date'), { k: 'd.rating', label: 'Avaliação', type: 'rating' }], photos: 'one', photoLabel: 'Adicionar capa' },
-  watch:    { label: 'Lista para assistir', fields: [F.title('Título', ''), F.cat('Tipo', WATCH_KINDS), F.status('Status', WATCH_STATUS), F.d('where', 'Onde assistir', 'text'), F.day('Assistido em'), { k: 'd.rating', label: 'Avaliação', type: 'rating' }], photos: 'one', photoLabel: 'Adicionar pôster' },
-  pod:      { label: 'Nota de podcast', fields: [F.title('Episódio', ''), F.d('show', 'Programa', 'text'), F.day('Ouvido em'), F.url('Link'), F.body('Notas', '', 4), F.lines('takeaways', 'Aprendizados (um por linha)')], photos: 'one', photoLabel: 'Adicionar capa' },
-  game:     { label: 'Jogo', fields: [F.title('Jogo', ''), F.d('platform', 'Plataforma', 'text'), F.status('Status', GAME_STATUS), num('hours', 'Horas jogadas', { min: 0, max: 10000 }), { k: 'd.rating', label: 'Avaliação', type: 'rating' }], photos: 'one', photoLabel: 'Adicionar capa' },
   // 12 Relationship & Social
   person:   { label: 'Pessoa', fields: [F.title('Nome', 'Ex.: Maya'), F.cat('É meu', RELATIONS), F.day('Aniversário'), F.d('anniv', 'Comemoração', 'date'), F.d('sizes', 'Tamanhos', 'text', { ph: 'Ex.: Camisa M · Sapato 38 · Anel 6' }), F.d('likes', 'Preferências', 'text', { ph: 'Ex.: matcha, câmeras analógicas' }), F.body('Notas', '', 2)], photos: 'one', photoLabel: 'Adicionar foto' },
   gift:     { label: 'Ideia de presente', fields: [F.title('Presente', 'Ex.: Câmera analógica'), sel('d.person', 'Para', refOpts('person', 'Escolha uma pessoa')), F.cat('Ocasião', OCCASIONS), F.amount('Preço'), F.d('size', 'Tamanho', 'text'), F.status('Status', GIFT_STATUS), F.url('Link')], photos: 'one', photoLabel: 'Adicionar imagem' },
@@ -226,9 +233,6 @@ export const DEFS = {
   study:    { label: 'Sessão de estudo', fields: [F.title('O que estudei', 'Ex.: Revisão de flashcards'), F.day('Data', true), { k: 'num', label: 'Minutos', type: 'number', req: true, min: 1, max: 1440 }, F.ref('parent_id', 'course', 'Curso', 'Estudo livre')] },
   waste:    { label: 'Perda de tempo', fields: [F.title('O que aconteceu', 'Ex.: Naveguei pelas redes depois do almoço'), F.day('Data', true), { k: 'num', label: 'Minutos', type: 'number', req: true, min: 1, max: 1440 }, F.cat('Tipo', WASTE_KINDS), F.d('instead', 'O que eu poderia fazer', 'text')] },
   // 15 Memory Archive
-  reel:     { label: 'Melhor momento do mês', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 140, wide: true }, F.d('month', 'Mês', 'month', { req: true })], photos: 'one', photoLabel: 'Adicionar sua foto favorita do mês' },
-  reflect:  { label: 'Reflexão anual', fields: [{ k: 'num', label: 'Ano', type: 'number', req: true }, F.d('word', 'O ano em uma palavra', 'text'), F.lines('best', 'Melhores momentos (um por linha)'), F.lines('hard', 'Momentos mais difíceis (um por linha)'), F.lines('learned', 'O que aprendi (um por linha)'), F.lines('proud', 'Do que me orgulho (um por linha)'), F.lines('keep', 'O que levo para o próximo ano (um por linha)')] },
-  letter:   { label: 'Carta para meu eu do futuro', fields: [F.title('Querido eu do futuro…', 'Ex.: Para quando você fizer 30 anos'), F.day('Escrita em', true), F.d('open', 'Abrir em', 'date', { req: true }), F.body('A carta', '', 10)] },
 };
 export const kindOf = (k) => DEFS[k]?.kind || k;
 

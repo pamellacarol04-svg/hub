@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-globalThis.location = { hash: '#/knowledge?tab=map', pathname: '/', search: '?demo=1' };
+globalThis.location = { hash: '#/learn?tab=map', pathname: '/', search: '?demo=1' };
 const { ACTIONS, BINDS, S, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } = await import('../js/knowledge-graph-physics.js');
@@ -26,7 +26,7 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
   S.ui = {};
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    assert.match(html, /href="#\/knowledge\?tab=map" class="ftab" aria-current="page"><svg/);
+    assert.match(html, /href="#\/learn\?tab=map" class="ftab" aria-current="page"><svg/);
     assert.match(html, /Knowledge <em>Graph<\/em>/);
     assert.match(html, /Pesquisar conhecimento/);
     assert.match(html, /<h3>Etiquetas<\/h3>/);

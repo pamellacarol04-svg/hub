@@ -1,30 +1,30 @@
 // 13 · The Knowledge Vault: a web clipper and read-later inbox, a tagged library, a tag network and
 // linked notes, and a swipe file.  14 · Time-Boxing & Deep Work: a Pomodoro timer that logs itself,
-// today's time boxes, a deep work log, a time-waster audit and an energy map.  15 · The Memory
-// Archive: a highlight reel (one photo a month), annual reflections, letters to your future self,
-// and the year in numbers.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $ } from '../core.js';
+// today's time boxes, a deep work log, a time-waster audit and an energy map.
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $ } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, CLIP_KINDS, CLIP_STATUS, SESSION_KINDS, WASTE_KINDS, blockColor } from '../kinds.js';
-import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
+import { photosOf, img, PICK_HOOKS } from '../photos.js';
 import { barChart, lineChart, chime, confetti } from '../ui.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, polaroid, seal, postmark, amt, itemsFromFiles } from './common.js';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, itemsFromFiles } from './common.js?v=learning-knowledge-merged-v1';
 import * as C from '../hub.js';
+import { HUB_TABS } from '../hubs.js?v=learning-knowledge-merged-v1';
 import { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v6';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
 // =====================================================================
 // 13 · The Knowledge Vault
 // =====================================================================
-const KTABS = [['inbox', 'Ler depois'], ['library', 'Biblioteca'], ['network', 'Etiquetas e notas'], ['map', 'Mapa do Conhecimento'], ['swipe', 'Arquivos inspiradores']];
+const KTABS = HUB_TABS.learn;
+const KNOWLEDGE_TAB_IDS = new Set(['inbox', 'library', 'network', 'map', 'swipe']);
 ACTIONS['clip-st'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; try { await patch(x, { status: b.dataset.v }); toast(b.dataset.v === 'read' ? 'Lido. Arquivado na biblioteca.' : 'Arquivado.'); rerender(); } catch (e) { fail(e); } };
-ACTIONS['tag'] = (b) => { S.ui.tag = S.ui.tag === b.dataset.v ? null : b.dataset.v; if (b.dataset.go) location.hash = '#/knowledge?tab=library'; else rerender(); };
+ACTIONS['tag'] = (b) => { S.ui.tag = S.ui.tag === b.dataset.v ? null : b.dataset.v; if (b.dataset.go) location.hash = '#/learn?tab=library'; else rerender(); };
 FORMS['clip-add'] = async (f) => { const u = f.elements.url.value.trim(); if (!u) return; const url = /^https?:\/\//i.test(u) ? u : `https://${u}`; let host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* fine */ }
   try { const x = await save({ kind: 'clip', title: f.elements.title.value.trim() || host || url, url, status: 'unread', cat: 'article', data: { tags: [] } }); f.reset(); toast('Capturado. Adicione etiquetas ou trechos importantes a qualquer momento.'); rerender(); openEditor('clip', x); } catch (e) { fail(e); } };
 const clipLi = (c) => `<li class="clip-row ${esc(c.status || 'unread')}"><span class="cl-k">${esc(CLIP_KINDS[c.cat] || 'Link')}</span><div class="cl-b"><button class="link-plain" data-action="edit" data-id="${esc(c.id)}"><b>${esc(c.title)}</b></button>${c.url ? `<a class="small muted" href="${esc(c.url)}" target="_blank" rel="noopener">${esc((() => { try { return new URL(c.url).hostname.replace(/^www\./, ''); } catch { return c.url; } })())} ${icon('external')}</a>` : ''}${c.body ? `<p class="small">${esc(String(c.body).slice(0, 200))}</p>` : ''}<p class="tags">${C.tagsOf(c).map(t => `<button class="tg" data-action="tag" data-v="${esc(t)}" data-go="1">#${esc(t)}</button>`).join('')}</p></div>
   <span class="cl-acts">${c.status === 'unread' ? `<button class="btn sm" data-action="clip-st" data-id="${esc(c.id)}" data-v="read">${icon('check')} Lido</button>` : ''}${c.status !== 'archived' ? `<button class="icon-btn sm" data-action="clip-st" data-id="${esc(c.id)}" data-v="archived" aria-label="Arquivar">${icon('archive')}</button>` : ''}</span></li>`;
 function tabInbox() {
-  const l = sortBy(items('clip').filter(c => c.status === 'unread'), c => c.created_at, -1); const mark = `javascript:(function(){location.href='${location.origin}${location.pathname}#/knowledge?clip='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)})()`;
+  const l = sortBy(items('clip').filter(c => c.status === 'unread'), c => c.created_at, -1); const mark = `javascript:(function(){location.href='${location.origin}${location.pathname}#/learn?tab=inbox&clip='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)})()`;
   return `${card(`Captura <em>da web</em>`, `<form class="clip-form" data-form="clip-add" autocomplete="off"><label class="sr-only" for="cl-u">Link</label><input class="input" id="cl-u" name="url" placeholder="Cole um link" inputmode="url"><label class="sr-only" for="cl-t">Título</label><input class="input" id="cl-t" name="title" placeholder="Título (opcional)"><button class="btn solid">${icon('paperclip')} Capturar</button></form>
     <p class="small muted">Ou arraste este botão para a barra de favoritos e toque nele em qualquer página para capturar: <a class="bookmarklet" href="${esc(mark)}" onclick="return false">${icon('paperclip')} Capturar no HUB</a></p>`, { cls: 'clipper', tape: 'blue' })}
   ${card(`Ler <em>depois</em> <small class="muted">${l.length}</small>`, l.length ? `<ul class="clips">${l.map(clipLi).join('')}</ul>` : emptyNote('Nada pendente. Capture algo que mereça sua atenção.'), { cls: 'lined' })}`;
@@ -867,9 +867,9 @@ function tabSwipe() {
   return `<p class="small muted">Capturas de telas bem feitas: anúncios, e-mails, layouts e legendas. Inspire-se como um artista.</p>${masonry(l.map(x => ({ p: photosOf(x.id)[0], cap: x.title || 'Por que funciona…', id: x.id, sub: C.tagsOf(x).map(t => '#' + t).join(' ') })).filter(x => x.p), 'swipe', photoDrop({ hook: 'swipe', label: 'Adicionar capturas', multiple: true, cls: 'm-add' }))}`;
 }
 function viewKnowledge(r) {
-  const tab = pickTab(KTABS, r.tab);
-  if (r.params.get('clip')) { const u = r.params.get('clip'); const t = r.params.get('title') || ''; history.replaceState(null, '', `${location.pathname}${location.search}#/knowledge?tab=inbox`); setTimeout(async () => { try { const x = await save({ kind: 'clip', title: t.slice(0, 300) || u, url: /^https?:/i.test(u) ? u : null, status: 'unread', cat: 'article', data: { tags: [] } }); toast('Clipped to HUB.'); rerender(); openEditor('clip', x); } catch (e) { fail(e); } }, 0); }
-  return `${hubHead(13, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Capture, etiquete, vincule e encontre novamente. Tudo o que você lê e pensa em um só lugar pesquisável.', `<button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button>`)}${folderTabs('knowledge', KTABS, tab)}<div class="tab-body">${{ inbox: tabInbox, library: tabLibrary, network: tabNetwork, map: tabKnowledgeMap, swipe: tabSwipe }[tab]()}</div>`;
+  const tab = KNOWLEDGE_TAB_IDS.has(r.tab) ? r.tab : 'inbox';
+  if (r.params.get('clip')) { const u = r.params.get('clip'); const t = r.params.get('title') || ''; history.replaceState(null, '', `${location.pathname}${location.search}#/learn?tab=inbox`); setTimeout(async () => { try { const x = await save({ kind: 'clip', title: t.slice(0, 300) || u, url: /^https?:/i.test(u) ? u : null, status: 'unread', cat: 'article', data: { tags: [] } }); toast('Clipped to HUB.'); rerender(); openEditor('clip', x); } catch (e) { fail(e); } }, 0); }
+  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Capture, etiquete, vincule e encontre novamente. Tudo o que você lê e pensa em um só lugar pesquisável.', `<button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button>`)}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ inbox: tabInbox, library: tabLibrary, network: tabNetwork, map: tabKnowledgeMap, swipe: tabSwipe }[tab]()}</div>`;
 }
 
 // =====================================================================
@@ -1107,43 +1107,4 @@ function viewFocus(r) {
   return `${hubHead(14, 'Proteja Suas Horas', 'Trabalho Profundo e <em>Blocos de Tempo</em>', 'Concentre-se em Pomodoros, organize o dia em blocos, veja para onde o tempo realmente vai e descubra quando você trabalha melhor.', actions)}${folderTabs('focus', FTABS, tab)}<div class="tab-body">${{ timer: tabTimer, estimate: tabFocusEstimator, boxes: tabBoxes, log: tabLog, audit: tabAudit, energy: tabEnergy }[tab]()}</div>`;
 }
 
-// =====================================================================
-// 15 · The Memory Archive
-// =====================================================================
-const ATABS = [['reel', 'Melhores momentos'], ['reflect', 'Reflexões'], ['letters', 'Cartas para o futuro'], ['numbers', 'O ano em números']];
-ACTIONS['ay'] = (b) => { S.ui.ay = Number(b.dataset.v); rerender(); };
-const yearOf = () => S.ui.ay || C.year();
-const yearBar = () => { const now = C.year(); const ys = [...new Set([now, now - 1, now - 2, ...items('reel').map(r => Number(String(dget(r, 'month') || '').slice(0, 4))), ...items('reflect').map(r => Number(r.num))].filter(Boolean))].sort((a, b) => b - a); return `<div class="chips year-chips">${ys.map(y => `<button class="chip" data-action="ay" data-v="${y}" aria-pressed="${y === yearOf()}">${y}</button>`).join('')}</div>`; };
-PICK_HOOKS.reel = async (files, el) => { const m = el?.dataset?.month; if (!m) return; try { for (const r of items('reel').filter(r => dget(r, 'month') === m)) await remove(r.id); const x = await save({ kind: 'reel', title: '', data: { month: m } }); await addPhotos(x.id, files.slice(0, 1)); toast(`${MONTHS_LONG[Number(m.slice(5)) - 1]} foi adicionado aos melhores momentos.`); } catch (e) { fail(e); } };
-GROUPS.reel = () => sortBy(items('reel').filter(r => String(dget(r, 'month') || '').startsWith(String(yearOf()))), r => dget(r, 'month')).flatMap(r => photosOf(r.id));
-function tabReel() {
-  const y = yearOf(); const nowYm = today().slice(0, 7);
-  return `${yearBar()}<p class="small muted">Uma foto favorita de cada mês. No fim do ano, fica um álbum criado por si mesmo.</p>
-  <div class="reel">${MONTHS.map((m, i) => { const ym = `${y}-${String(i + 1).padStart(2, '0')}`; const r = items('reel').find(x => dget(x, 'month') === ym); const p = r && photosOf(r.id)[0]; const future = ym > nowYm;
-    return `<div class="reel-slot ${future ? 'future' : ''}">${p ? polaroid(p, r.title || MONTHS_LONG[i], { group: 'reel', tilt: [-3, 2, -1.5, 3, -2, 1.5][i % 6], sub: MONTHS_LONG[i], tools: `<button class="icon-btn sm pol-edit" data-action="edit" data-id="${esc(r.id)}" aria-label="Edit ${MONTHS_LONG[i]}">${icon('edit')}</button>`, ...(i % 4 === 0 ? { clip: true } : i % 4 === 2 ? { tape: 'blue' } : {}) })
-      : `<label class="reel-empty" data-drop="" data-hook="reel" data-month="${ym}"><span class="kick">${MONTHS_LONG[i]}</span>${future ? `<small>Ainda por vir</small>` : `${icon('camera')}<small>Adicionar a melhor foto do mês</small><input type="file" accept="image/*" class="sr-only" data-bind="photo-pick" data-hook="reel" data-month="${ym}">`}</label>`}</div>`; }).join('')}</div>`;
-}
-function tabReflect() {
-  const y = yearOf(); const r = items('reflect').find(x => Number(x.num) === y);
-  const sec = (k, t) => (dget(r, k) || []).length ? `<section class="rf"><h3>${t}</h3><ul>${dget(r, k).map(v => `<li>${esc(v)}</li>`).join('')}</ul></section>` : '';
-  return `${yearBar()}${r ? `<article class="reflect card lined">${binder()}<header class="card-head"><div><span class="kick">${y}, em uma palavra</span><h2 class="rf-word">${esc(dget(r, 'word') || '…')}</h2></div><button class="btn sm ghost" data-action="edit" data-id="${esc(r.id)}">${icon('edit')} Editar</button></header><div class="rf-grid">${sec('best', 'Melhores momentos')}${sec('hard', 'Momentos mais difíceis')}${sec('learned', 'O que aprendi')}${sec('proud', 'Do que me orgulho')}${sec('keep', 'O que levo para o próximo ano')}</div></article>`
-    : `${card(`${y}, <em>relembrando</em>`, `<ul class="guide-steps"><li>Quais foram os melhores momentos?</li><li>O que foi mais difícil e como você superou?</li><li>O que aprendeu?</li><li>Do que tem orgulho?</li><li>O que leva consigo para o próximo ano?</li></ul>${addBtn('reflect', `Refletir sobre ${y}`, { preset: { num: y } })}`, { cls: 'lined', pin: true })}`}`;
-}
-ACTIONS['letter-open'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; try { await patch(x, { status: 'opened', data: { openedOn: today() } }); if (S.settings.decor !== false) confetti(90); rerender(); } catch (e) { fail(e); } };
-function tabLetters() {
-  const l = sortBy(items('letter'), x => dget(x, 'open') || '');
-  return `<div class="okr-bar">${addBtn('letter', 'Escrever uma carta', { cls: 'sm', preset: { day: today(), status: 'sealed', data: { open: addDays(today(), 365) } } })}<span class="small muted">Fechada até a data escolhida.</span></div>
-  <div class="letters">${l.map(x => { const open = dget(x, 'open'); const ready = open && open <= today(); const opened = x.status === 'opened'; return `<article class="letter ${opened ? 'opened' : ready ? 'ready' : 'sealed'}"><div class="env"><span class="env-flap" aria-hidden="true"></span>${opened ? '' : seal('C', 'letter-seal')}<span class="env-to">Para mim em ${esc(open ? fmtLong(open) : 'algum dia')}</span><span class="env-stamp" aria-hidden="true">${icon('heart')}</span></div>
-    <div class="letter-b"><span class="kick">Escrita em ${esc(fmtLong(x.day))}</span><h3>${esc(x.title)}</h3>${opened ? `<p class="letter-text">${esc(x.body || '')}</p><button class="btn sm ghost" data-action="edit" data-id="${esc(x.id)}">${icon('edit')} Editar</button>` : ready ? `<button class="btn solid" data-action="letter-open" data-id="${esc(x.id)}">${icon('envelopeOpen')} Abrir</button>` : `<p class="small muted">Abre em ${plural(daysBetween(today(), open), 'dia')}. Nada de espiar.</p>`}</div></article>`; }).join('') || emptyNote('Escreva para a pessoa que você será daqui a um ano.')}</div>`;
-}
-function tabNumbers() {
-  const y = yearOf(); const r = C.rollup(y);
-  const tiles = [['books', 'livros lidos', 'books'], ['miles', 'quilômetros caminhados ou corridos', 'sneaker'], ['workouts', 'dias de treino', 'barbell'], ['trips', 'viagens realizadas', 'airplane'], ['countries', 'países visitados', 'globe'], ['deep', 'horas de trabalho profundo', 'brain'], ['pomodoros', 'pomodoros', 'timer'], ['habits', 'hábitos concluídos', 'repeat'], ['tasks', 'tarefas concluídas', 'checkCircle'], ['watched', 'filmes e séries', 'film'], ['clips', 'conteúdos capturados', 'paperclip']];
-  return `${yearBar()}<div class="rollup">${tiles.map(([k, l, ic], i) => `<div class="roll-stamp t${i % 6}">${icon(ic)}<b class="num">${(r[k] ?? 0).toLocaleString()}</b><small>${l}</small></div>`).join('')}<div class="roll-stamp t2">${icon('piggyBank')}<b class="num">${amt(r.saved)}</b><small>economizado</small></div>${r.moodAvg ? `<div class="roll-stamp t3">${icon('smiley')}<b class="num">${r.moodAvg}</b><small>humor médio, de 5</small></div>` : ''}</div>
-  <p class="small muted evergreen">${icon('repeat')} Calculado automaticamente a partir de todos os hubs durante o ano.</p>`;
-}
-function viewArchive(r) {
-  const tab = pickTab(ATABS, r.tab);
-  return `${hubHead(15, 'O Hub do Fim do Ano', 'O Arquivo de <em>Memórias</em>', 'Uma foto por mês, uma visão honesta do ano, cartas para a pessoa que você está se tornando e o ano inteiro resumido.', '')}${folderTabs('archive', ATABS, tab)}<div class="tab-body">${{ reel: tabReel, reflect: tabReflect, letters: tabLetters, numbers: tabNumbers }[tab]()}</div>`;
-}
-export const VIEWS_VAULT = { knowledge: viewKnowledge, focus: viewFocus, archive: viewArchive };
+export const VIEWS_VAULT = { knowledge: viewKnowledge, focus: viewFocus };

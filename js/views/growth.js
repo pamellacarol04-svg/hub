@@ -6,13 +6,14 @@ import { items, byId, save, saveMany, patch, dget, sortBy, addBtn, CARDIO_KINDS,
 import { photosOf, img, isPdf } from '../photos.js';
 import { barChart, lineChart, ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, polaroid } from './common.js';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, polaroid } from './common.js?v=learning-knowledge-merged-v1';
+import { HUB_TABS } from '../hubs.js?v=learning-knowledge-merged-v1';
 import * as C from '../hub.js';
 
 // =====================================================================
 // 5 · Academic & Learning
 // =====================================================================
-const LTABS = [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'Notas Cornell'], ['certs', 'Certificados'], ['study', 'Tempo de estudo']];
+const LTABS = HUB_TABS.learn;
 const STUDY_HEAT_LABELS = ['Sem estudo', '1 a 29 min', '30 a 59 min', '60 a 119 min', '120 a 179 min', '180 a 239 min', '240 min ou mais'];
 const STUDY_HEAT_COLOR_DEFAULTS = ['#E6E5E3', '#D5DFEA', '#B8CEE1', '#9DB8D7', '#82A5CD', '#5E8DC1', '#3B74B5'];
 const STUDY_IMPORT_FORMAT = 'hub-study-sessions-v1';
@@ -287,7 +288,7 @@ function tabNotes() {
   ${open ? `<article class="cornell">${binder()}<header><span class="kick">${esc((open.parent_id && byId(open.parent_id)?.title) || 'Notas')} · ${esc(open.day ? fmtLong(open.day) : '')}</span><h2>${esc(open.title)}</h2><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></header>
     <div class="cn-grid"><div class="cn-cues"><h3>Perguntas-chave</h3><ul>${(dget(open, 'cues') || []).map(q => `<li>${esc(q)}</li>`).join('') || '<li class="muted">Perguntas vão aqui</li>'}</ul></div><div class="cn-notes"><h3>Anotações</h3><ul>${topics.map(topic => `<li>${esc(topic)}</li>`).join('') || '<li class="muted">Adicione tópicos, um por linha.</li>'}</ul></div></div>
     <div class="cn-sum"><h3>Resumo</h3><ul>${summaryTopics.map(topic => `<li>${esc(topic)}</li>`).join('')}</ul></div>
-    <section class="cn-tags" aria-label="Etiquetas"><h3>Etiquetas</h3>${noteTags.length ? `<p class="tags">${noteTags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</p>` : '<p class="small muted">Adicione etiquetas ao editar a nota.</p>'}</section></article>` : `<article class="cornell" aria-label="Nota Cornell em branco">${binder()}<header><span class="kick">Nota Cornell</span></header>
+    <section class="cn-tags" aria-label="Etiquetas"><h3>Etiquetas</h3>${noteTags.length ? `<p class="tags">${noteTags.map(tag => `<a class="tag cn-tag-link" href="#/learn?tab=map" title="Abrir no Mapa do Conhecimento" aria-label="Abrir Mapa do Conhecimento pela etiqueta ${esc(tag)}">${esc(tag)}</a>`).join('')}</p>` : '<p class="small muted">Adicione etiquetas ao editar a nota.</p>'}</section></article>` : `<article class="cornell" aria-label="Nota Cornell em branco">${binder()}<header><span class="kick">Nota Cornell</span></header>
     <div class="cn-grid"><div class="cn-cues"><h3>Perguntas-chave</h3><ul></ul></div><div class="cn-notes"><h3>Anotações</h3><ul></ul></div></div>
     <div class="cn-sum"><h3>Resumo</h3><ul></ul></div></article>`}</div>`;
 }

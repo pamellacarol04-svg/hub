@@ -149,7 +149,7 @@ test('vision add actions remain available on direct routes while removed tabs st
   assert.doesNotMatch(manifest, /<header class="card-head">[\s\S]*?data-kind="manifest"/);
 });
 
-test('planner, money, journal, and focus actions appear in their page headers', () => {
+test('planner, money, and focus actions appear in their page headers', () => {
   const dayPlan = VIEWS_VISION.plan({ tab: 'day' });
   const dayActions = dayPlan.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
   assert.match(dayActions, /data-action="quick" data-v="task"/);
@@ -180,11 +180,6 @@ test('planner, money, journal, and focus actions appear in their page headers', 
 
   const career = VIEWS_WORK.career({ tab: 'crm' });
   assert.doesNotMatch(career.slice(0, career.indexOf('<div class="tab-body">')), /data-kind="project"/);
-
-  const journal = VIEWS_LIFE.mind({ tab: 'journal' });
-  const journalActions = journal.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
-  assert.match(journalActions, /data-kind="journal"/);
-  assert.equal((journal.match(/data-kind="journal"/g) || []).length, 1);
 
   const focus = VIEWS_VAULT.focus({ tab: 'log' });
   const focusActions = focus.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';

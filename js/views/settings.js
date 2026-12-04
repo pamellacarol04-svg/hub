@@ -5,7 +5,7 @@ import { db, hasCloud } from '../data.js';
 import { saveSettings, download } from '../ui.js';
 import { items, dget, sortBy, EXP_CATS, INC_CATS, PLAN_CATEGORY_COLORS, planCategories, normalizeHexColor } from '../kinds.js';
 import { photoBytes, fmtBytes, makeZip, isPdf } from '../photos.js';
-import { D, saveData, seg, hubHead } from './common.js';
+import { D, saveData, seg, hubHead } from './common.js?v=learning-knowledge-merged-v1';
 import { calendarIcs } from '../calendar-export.mjs';
 import { CLOCK_COLOR_KEY, CLOCK_COLOR_FIELDS, CLOCK_COLOR_HEX, readClockColors } from '../clock-colors.js';
 
@@ -136,7 +136,7 @@ export function viewSettings() {
         <p class="small muted">A integração usa a agenda principal. A conexão segura e a sincronização automática só funcionarão depois que o OAuth do Google e a função do Supabase forem configurados.</p>` : `<p class="small muted">A sincronização com Google Agenda exige uma conta HUB conectada, não está disponível na prévia.</p>`}
       <button class="btn sm ghost" data-action="calendar-export">${icon('download')} Exportar agenda (.ics)</button></section>
     <section class="card box"><h2>Seus dados</h2>
-      <div class="inline"><button class="btn" data-action="backup">${icon('download')} Exportar tudo</button><button class="btn" data-action="csv" data-v="money">${icon('download')} Dinheiro (.csv)</button><button class="btn" data-action="csv" data-v="books">${icon('download')} Livros (.csv)</button><button class="btn" data-action="photos-zip">${icon('download')} Fotos (.zip)</button></div>
+      <div class="inline"><button class="btn" data-action="backup">${icon('download')} Exportar tudo</button><button class="btn" data-action="csv" data-v="money">${icon('download')} Dinheiro (.csv)</button><button class="btn" data-action="photos-zip">${icon('download')} Fotos (.zip)</button></div>
       <p class="small muted">${S.photos.length} fotos, ${fmtBytes(photoBytes())}. As fotos são reduzidas no dispositivo e guardadas em uma pasta privada.</p>
       ${db.mode === 'cloud' ? `<p class="small">Conectado como <b>${esc(S.session?.user?.email)}</b>.</p>
         <form class="inline" data-form="password"><label class="sr-only" for="newpw">Nova senha</label><input id="newpw" class="input set-in" type="password" name="password" minlength="8" placeholder="Nova senha, 8+ caracteres" autocomplete="new-password" required><button class="btn">Alterar senha</button></form>
@@ -311,9 +311,9 @@ ACTIONS['wipe-demo'] = async (b) => { if (!b.dataset.armed) { b.dataset.armed = 
 const csvCell = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""')}"` : s; };
 const csv = (rows) => rows.map(r => r.map(csvCell).join(',')).join('\n');
 ACTIONS.csv = (b) => {
-  const k = b.dataset.v; let rows;
-  if (k === 'money') rows = [['Data', 'Descrição', 'Entrada ou saída', 'Categoria', 'Valor', 'Nota'], ...sortBy(items('txn'), s => s.day).map(s => [s.day, s.title, s.status === 'in' ? 'Entrada' : 'Saída', EXP_CATS[s.cat] || INC_CATS[s.cat] || '', s.amount, s.body])];
-  else rows = [['Título', 'Autor', 'Status', 'Concluído', 'Avaliação', 'Páginas'], ...sortBy(items('book'), b => dget(b, 'finished') || '').map(b => [b.title, dget(b, 'author'), b.status, dget(b, 'finished'), dget(b, 'rating'), dget(b, 'pages')])];
+  if (b.dataset.v !== 'money') { fail(new Error('Tipo de exportação CSV inválido.')); return; }
+  const rows = [['Data', 'Descrição', 'Entrada ou saída', 'Categoria', 'Valor', 'Nota'], ...sortBy(items('txn'), s => s.day).map(s => [s.day, s.title, s.status === 'in' ? 'Entrada' : 'Saída', EXP_CATS[s.cat] || INC_CATS[s.cat] || '', s.amount, s.body])];
+  const k = b.dataset.v;
   download(`${APP.toLowerCase()}-${k}-${today()}.csv`, '﻿' + csv(rows), 'text/csv');
 };
 ACTIONS.backup = () => download(`${APP.toLowerCase()}-backup-${today()}.json`, JSON.stringify({ app: APP, exported: new Date().toISOString(), settings: S.settings, items: S.items, photos: S.photos.map(p => ({ ...p })) }, null, 1), 'application/json');

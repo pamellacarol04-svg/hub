@@ -2,7 +2,7 @@
 // calculated from today so the views continue to advance with the calendar.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, plural, hhmm } from '../core.js';
 import { items, byId, save, dget, sortBy, addBtn, blockColor } from '../kinds.js';
-import { D, saveData, card, emptyNote, label, pin } from './common.js';
+import { D, saveData, card, emptyNote, label, pin } from './common.js?v=learning-knowledge-merged-v1';
 import { taskRow } from './home.js?v=home-vb-fonts-v2';
 import * as C from '../hub.js';
 
@@ -10,7 +10,7 @@ import * as C from '../hub.js';
 // What lands on a day: everything with a date, from every hub
 // ---------------------------------------------------------------------
 const yearsIn = (a, b) => { const out = []; for (let y = Number(a.slice(0, 4)); y <= Number(b.slice(0, 4)); y++) out.push(y); return out; };
-/** Key dates between a and b (inclusive): events, trips, birthdays, deadlines, letters, renewals. */
+/** Key dates between a and b (inclusive): events, trips, birthdays, deadlines, and renewals. */
 export function keyDates(a, b) {
   const out = []; const add = (day, t, ic, href, tone = 'c1') => { if (day && day >= a && day <= b) out.push({ day, t, ic, href, tone }); };
   for (const e of items('event')) add(e.day, e.title, 'champagne', '#/social?tab=events', 'c3');
@@ -18,7 +18,6 @@ export function keyDates(a, b) {
   for (const p of items('person')) for (const y of yearsIn(a, b)) { if (p.day) add(`${y}${p.day.slice(4, 10)}`, `${p.title}’s birthday`, 'cake', '#/social', 'c2'); if (dget(p, 'anniv')) add(`${y}${dget(p, 'anniv').slice(4, 10)}`, `${p.title}’s anniversary`, 'heart', '#/social', 'c2'); }
   for (const p of items('project').filter(p => p.status !== 'done')) add(p.day, `${p.title} due`, 'briefcase', '#/career', 'c6');
   for (const c of items('course')) add(c.day, `${c.title} ends`, 'graduation', '#/learn', 'c4');
-  for (const l of items('letter').filter(l => l.status !== 'opened')) add(dget(l, 'open'), 'A letter to open', 'envelope', '#/archive?tab=letters', 'c3');
   for (const w of items('warranty')) add(dget(w, 'ends'), `${w.title} warranty ends`, 'shieldCheck', '#/home', 'c5');
   for (const s of items('sub').filter(s => C.subActive(s) && s.cat === 'yearly')) add(C.nextCharge(s, a), `${s.title} renews`, 'repeat', '#/money?tab=subs', 'c5');
   for (const m of items('meeting')) add(m.day, m.title, 'users', '#/career?tab=meetings', 'c1');
