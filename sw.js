@@ -27,3 +27,17 @@ self.addEventListener('fetch', event => {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
   })));
 });
+
+const reminderPages = {meeting:'#/plan',task:'#/plan',flash:'#/learn?tab=cards'};
+self.addEventListener('push', event => {
+  const reminder = event.data?.json() || {};
+  event.waitUntil(self.registration.showNotification('HUB', {
+    body: reminder.body || 'Você tem um lembrete.', tag: reminder.tag,
+    data: reminder.category, icon: new URL('icon-192.png', home).href
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(reminderPages[event.notification.data] || '#/home',home);
+  event.waitUntil(self.clients.openWindow(target.href));
+});

@@ -5,3 +5,6 @@ verify_jwt = false
 enable_signup = false
 site_url = "https://pamellacarol04-svg.github.io/hub/"
 additional_redirect_urls = ["https://pamellacarol04-svg.github.io/hub/**"]
+
+[functions.hub-push]
+verify_jwt = false
