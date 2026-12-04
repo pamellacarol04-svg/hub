@@ -108,7 +108,20 @@ const cloud = {
   async session() { const s = must(await sb.auth.getSession()).session; this.me = s?.user?.id || null; return s; },
   onAuthChange(cb) { sb.auth.onAuthStateChange((event, session) => { this.me = session?.user?.id || null; setTimeout(() => cb(event, session), 0); }); },
   async signIn(email, password) { return must(await sb.auth.signInWithPassword({ email, password })); },
-  async signOut() { await sb.auth.signOut(); },
+  async signOut() {
+    const registration = await navigator.serviceWorker?.getRegistration().catch(() => null);
+    const sub = await registration?.pushManager?.getSubscription().catch(() => null);
+    if (sub) {
+      await sub.unsubscribe();
+      await this.reminderAction('unsubscribe',{endpoint:sub.endpoint}).catch(() => {});
+    }
+    await sb.auth.signOut();
+  },
+  async reminderAction(action, subscription) {
+    const result = await sb.functions.invoke('hub-push', {body:{action, subscription}});
+    if (result.error) throw new Error('Serviço de lembretes indisponível. Tente novamente mais tarde.');
+    return result.data;
+  },
   async sendReset(email) { return must(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
   async resendConfirm(email) { return must(await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } })); },
   async updatePassword(password) { return must(await sb.auth.updateUser({ password })); },
