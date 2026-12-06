@@ -33,6 +33,22 @@ test('home widget layout save persists edited positions and sizes', async () => 
   assert.deepEqual(JSON.parse(saved.value), layouts);
 });
 
+test('home layout drag click guard ignores clicks outside widgets', () => {
+  const listener = moduleDocumentListeners
+    .filter(entry => entry.type === 'click')
+    .at(-1)?.listener;
+  assert.ok(listener);
+  let prevented = false;
+  let stopped = false;
+  listener({
+    target: { closest: () => null },
+    preventDefault: () => { prevented = true; },
+    stopImmediatePropagation: () => { stopped = true; },
+  });
+  assert.equal(prevented, false);
+  assert.equal(stopped, false);
+});
+
 test('home view consumers share one cache-busted module URL', async () => {
   const sources = await Promise.all([
     '../js/app.js', '../js/views/work.js', '../js/views/planners.js', '../js/views/vision.js',
