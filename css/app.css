@@ -4344,7 +4344,7 @@ article.wish {
 .pj-stage-step-next { grid-column:1; align-self:end; color:var(--muted); }
 .pj-stage-step-actions { grid-column:2; justify-self:end; align-self:end; }
 .pj-dashboard .pj-stage-step-progress > span.meter.t-c1 { border-color:#000; }
-.bento-cell[data-type="timeline"] .pj-workspace-card > h3 { margin:6px 0 14px; font:italic 1.75rem/1.1 Georgia,serif; }
+.bento-cell[data-type="timeline"] .pj-workspace-card > h3 { margin:6px 0 14px; font:400 1.75rem/1.1 "Gloock",serif; }
 .pj-gantt-track { position:relative; height:22px; background:#fffcf7; }
 .pj-gantt-project-progress { display:grid; grid-template-columns:minmax(0,9rem) minmax(0,1fr) 3rem; align-items:center; gap:.6rem; margin:.4rem 0 1rem; }
 .pj-gantt-progress-track { height:12px; overflow:hidden; border:1px solid #b8a9bf; border-radius:7px; background:#fffaf7; }
