@@ -322,7 +322,8 @@ test('flashcard boxes filter and display the cards in the selected box', () => {
   const originalRerender = hooks.rerender;
   const originalHash = globalThis.location.hash;
   S.items = [
-    { id: 'deck-1', kind: 'deck', title: 'Medicina', data: {} },
+    { id: 'course-1', kind: 'course', title: 'Cirurgia', data: {} },
+    { id: 'deck-1', kind: 'deck', title: 'Medicina', parent_id: 'course-1', data: {} },
     { id: 'flash-1', kind: 'flash', parent_id: 'deck-1', title: 'Primeira pergunta', body: 'Primeira resposta', data: { box: 1 } },
     { id: 'flash-2', kind: 'flash', parent_id: 'deck-1', title: 'Segunda pergunta', body: 'Segunda resposta', data: { box: 2 } },
   ];
@@ -334,7 +335,7 @@ test('flashcard boxes filter and display the cards in the selected box', () => {
   try {
     ACTIONS['flash-box']({ dataset: { v: '1' } });
     const html = VIEWS_GROWTH.learn({ tab: 'cards', params: new URLSearchParams('tab=cards') });
-    assert.match(html, /class="box-card"/);
+    assert.match(html, /class="box-card" style="--course-shadow:#FF9E62"/);
     assert.match(html, /Primeira pergunta/);
     assert.doesNotMatch(html, /Segunda pergunta/);
   } finally {

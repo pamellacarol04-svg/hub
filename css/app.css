@@ -836,7 +836,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .lbox.b1 { border-color: #000; box-shadow: 8px 8px 0 #D3E647; }
 .lbox[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
 .box-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: .8rem; margin: 0 0 1.4rem; }
-.box-card { display: grid; grid-template-rows: auto 1fr auto; width: min(400px, 100%); gap: .35rem; padding: 1rem; border: var(--bw) solid var(--edge); border-radius: 12px; background: #FFFDF8; box-shadow: 8px 8px 0 #FF8FC6; }
+.box-card { display: grid; grid-template-rows: auto 1fr auto; width: min(400px, 100%); gap: .35rem; padding: 1rem; border: var(--bw) solid var(--edge); border-radius: 12px; background: #FFFDF8; box-shadow: 8px 8px 0 var(--course-shadow, #FF8FC6); }
 .box-card b { font: 600 1.05rem/1.25 var(--serif); }
 .box-card p { margin: 0; color: var(--ink2); }
 .box-card > button.btn.sm.ghost { grid-row: 3; width: 188px; height: 30px; padding: 0; justify-self: center; align-self: end; }
