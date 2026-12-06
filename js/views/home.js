@@ -11,7 +11,7 @@ import { donut, lineChart, groupBars } from '../ui.js';
 import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
-import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v2';
+import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v3';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -107,7 +107,7 @@ let suppressedLayoutClick = null;
 let suppressedLayoutClickTimer;
 if (typeof document !== 'undefined') {
   document.addEventListener('click', event => {
-    const widget = event.target.closest?.('.home-layout-widget');
+    const widget = event.target.closest?.('.home-layout-widget, .home-vb-canvas, .day-clock');
     if (!suppressedLayoutClick || widget !== suppressedLayoutClick) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -195,14 +195,15 @@ function widgetHandle(handle, begin, save, canStart = () => true) {
       drag = null;
       clearLayoutGuides();
       if (moved) save();
-      if (moved && handle.matches('.home-layout-widget')) {
-        suppressedLayoutClick = block;
+      if (moved && handle.matches('.home-layout-widget, .home-vb-canvas, .day-clock')) {
+        suppressedLayoutClick = handle;
         clearTimeout(suppressedLayoutClickTimer);
         suppressedLayoutClickTimer = setTimeout(() => { suppressedLayoutClick = null; }, 0);
       }
     });
   }
   handle.addEventListener('keydown', event => {
+    if (event.target !== handle) return;
     const delta = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[event.key];
     if (!delta) return;
     event.preventDefault();
@@ -219,6 +220,7 @@ hooks.after.push(() => {
   const canvas = board?.querySelector('.home-vb-canvas');
   const main = board?.closest('main');
   if (!canvas || !main || board.querySelector('.home-vb-present')) return;
+  canvas.tabIndex = S.ui.editHomeLayout ? 0 : -1;
   const storageKey = 'hub-home-vision-layout';
   let layout = {};
   try { layout = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
@@ -246,11 +248,11 @@ hooks.after.push(() => {
   };
   resize(layout.width, layout.height);
   position(Number.isFinite(layout.x) ? layout.x : 0, Number.isFinite(layout.y) ? layout.y : 0);
-  widgetHandle(board.querySelector('[data-board-move]'), () => {
+  widgetHandle(canvas, () => {
     const startX = x;
     const startY = y;
     return (dx, dy) => position(startX + dx, startY + dy);
-  }, save);
+  }, save, event => !event.target.closest('[data-vb-object], button, input, select, textarea, label, form, [contenteditable="true"]'));
   widgetHandle(board.querySelector('[data-board-resize]'), () => {
     const width = board.getBoundingClientRect().width;
     const height = canvas.getBoundingClientRect().height;
@@ -405,6 +407,7 @@ hooks.after.push(() => {
 ACTIONS['home-layout-edit'] = button => {
   S.ui.editHomeLayout = true;
   document.querySelector('main#main')?.classList.add('is-editing-home-layout');
+  document.querySelectorAll('.home-vb-canvas, .day-clock').forEach(block => { block.tabIndex = 0; });
   button.dataset.action = 'home-layout-save';
   button.setAttribute('aria-pressed', 'true');
   button.textContent = 'Salvar edições';
@@ -416,6 +419,7 @@ ACTIONS['home-layout-save'] = async button => {
     S.ui.editHomeLayout = false;
     clearLayoutGuides();
     document.querySelector('main#main')?.classList.remove('is-editing-home-layout');
+    document.querySelectorAll('.home-vb-canvas, .day-clock').forEach(block => { block.tabIndex = -1; });
     button.dataset.action = 'home-layout-edit';
     button.setAttribute('aria-pressed', 'false');
     button.textContent = 'Editar layout';
@@ -441,6 +445,7 @@ hooks.after.push(() => {
   const handle = clock?.querySelector('[data-clock-resize]');
   const main = clock?.closest('main');
   if (!svg || !handle || !main) return;
+  clock.tabIndex = S.ui.editHomeLayout ? 0 : -1;
 
   let size = 600;
   let x = 0;
@@ -476,11 +481,11 @@ hooks.after.push(() => {
   const savedPosition = { x, y };
   x = y = 0;
   applyPosition(savedPosition.x, savedPosition.y);
-  widgetHandle(clock.querySelector('[data-clock-move]'), () => {
+  widgetHandle(clock, () => {
     const startX = x;
     const startY = y;
     return (dx, dy) => applyPosition(startX + dx, startY + dy);
-  }, saveLayout);
+  }, saveLayout, event => !event.target.closest('button, input, select, textarea, label, form, [contenteditable="true"]'));
   widgetHandle(handle, () => {
     const width = svg.getBoundingClientRect().width;
     return (dx, dy) => {
@@ -563,7 +568,7 @@ function agendaClock() {
       <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>
     </svg>
     </div>
-    <button type="button" class="home-widget-move" data-clock-move aria-label="Mover relógio" title="Arraste ou use as setas para mover">⠿</button><button type="button" class="widget-resize home-widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button>
+    <button type="button" class="widget-resize home-widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button>
   </div>`;
 }
 /** The evergreen summary: the date, week, quarter and the year so far. Nothing to set up, ever. */

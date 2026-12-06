@@ -59,7 +59,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v2'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v3'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -470,7 +470,7 @@ test('empty home vision board uses the toolbar as its header and leaves the canv
     const canvasStart = html.indexOf('<div class="home-vb-canvas home-vb-layout-scattered"');
     const canvasEnd = html.indexOf('</div>', canvasStart);
     const canvas = html.slice(canvasStart, canvasEnd);
-    assert.match(canvas, /data-board-move/);
+    assert.doesNotMatch(html, /home-widget-move|data-board-move/);
     assert.match(canvas, /data-board-resize/);
     assert.doesNotMatch(html, /home-vb-empty-cta|class="pdrop vdrop"|Comece seu quadro de visão/);
     for (const tool of ['home-vb-text', 'home-vb-sticker-menu', 'home-vb-color-menu', 'home-vb-background-menu']) {
@@ -1094,8 +1094,8 @@ test('home dashboard shows the larger 24-hour clock directly above the monthly m
     assert.match(html, /<div class="day-clock card" data-agenda-clock/);
     assert.match(html, /class="day-clock-svg" viewBox="18 18 204 204"/);
     assert.doesNotMatch(html, /clock-colors-button|data-action="clock-colors"/);
-    assert.match(html, /<\/svg>\s*<\/div>\s*<button type="button" class="home-widget-move" data-clock-move/);
-    assert.match(html, /data-clock-move[\s\S]*?<\/button><button type="button" class="widget-resize home-widget-resize" data-clock-resize/);
+    assert.doesNotMatch(html, /home-widget-move|data-clock-move/);
+    assert.match(html, /<\/svg>\s*<\/div>\s*<button type="button" class="widget-resize home-widget-resize" data-clock-resize/);
     assert.doesNotMatch(html, /agenda-clock-card|Relógio <em>de hoje<\/em>|Abrir agenda/);
     assert.doesNotMatch(html, /day-clock-now-marker|data-clock-now-marker|day-clock-now-tick|data-clock-now-tick/);
     assert.match(html, /data-clock-time/);

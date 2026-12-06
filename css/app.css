@@ -2801,38 +2801,25 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .is-editing-home-layout .home-layout-widget:active { cursor: grabbing; }
 .is-editing-home-layout .home-layout-widget:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .is-layout-moved { z-index: 2; }
-.home-widget-move, .home-widget-resize { display: none; }
-.is-editing-home-layout .home-widget-move,
+.home-widget-resize { display: none; }
 .is-editing-home-layout .home-widget-resize { display: grid; }
-.is-editing-home-layout .home-widget-move {
-  position: absolute; inset: auto 32px 4px auto; z-index: 5;
-  display: grid; place-items: center; width: 24px; height: 24px;
-  border: 0; border-radius: 7px;
-  background: transparent; color: var(--ink2); cursor: grab; touch-action: none;
-  font-size: 0; opacity: 0; pointer-events: none; transform: translateY(-2px);
-  transition: opacity .15s ease, transform .15s ease, background-color .15s ease, color .15s ease;
-}
-.home-widget-move:active { cursor: grabbing; }
-.home-widget-move::after {
-  content: ''; width: 10px; height: 12px;
-  background: radial-gradient(circle, currentColor 1px, transparent 1.3px) 0 0 / 4px 4px;
-}
+.is-editing-home-layout .home-vb-canvas,
+.is-editing-home-layout .day-clock { cursor: grab; user-select: none; touch-action: none; }
+.is-editing-home-layout :is(.home-vb-canvas, .day-clock):active { cursor: grabbing; }
+.is-editing-home-layout :is(.home-vb-canvas, .day-clock):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .widget-resize::after {
   content: ''; width: 8px; height: 8px;
   border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor;
 }
-.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > :is(.home-widget-move, .home-widget-resize),
-.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > :is(.home-widget-move, .home-widget-resize):active {
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-resize,
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > .home-widget-resize:active {
   opacity: 1; pointer-events: auto; transform: none;
-}
-.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-move:hover {
-  background: transparent; color: var(--ink);
 }
 .is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-resize:hover {
   background: transparent; color: var(--ink);
 }
 @media (hover: none) {
-  .is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > :is(.home-widget-move, .home-widget-resize) {
+  .is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > .home-widget-resize {
     opacity: 1; pointer-events: auto; transform: none;
   }
 }
@@ -2846,7 +2833,6 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 }
 .is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > .home-widget-resize::after { display: none; }
 
-.home-vb-canvas > .home-widget-move { inset: auto 32px 4px auto; }
 .home-vb-canvas > .home-widget-resize { inset: auto 4px 4px auto; }
 .topbar .topbar-layout { white-space: nowrap; }
 

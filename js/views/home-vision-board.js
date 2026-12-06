@@ -1141,7 +1141,7 @@ export function visionBand() {
     <div class="home-vb-canvas${legacyBackground ? ` ${legacyBackground}` : ''} home-vb-layout-${LAYOUTS.some(([value]) => value === boardConfig.layout) ? boardConfig.layout : 'scattered'}" data-action="home-vb-deselect" data-drop="" data-hook="vpin-home" style="${background ? `background:${background}` : ''}">
       ${backgroundPhoto ? `<div class="home-vb-background-photo">${img(backgroundPhoto, { ratio: false, alt: 'Fundo do quadro' })}</div>` : ''}
       ${itemMarkup}
-      ${isPresenting ? '' : '<button type="button" class="home-widget-move" data-board-move aria-label="Mover quadro de visão" title="Arraste ou use as setas para mover">⠿</button><button type="button" class="widget-resize home-widget-resize" data-board-resize aria-label="Redimensionar quadro de visão" title="Arraste ou use as setas para redimensionar"></button>'}
+      ${isPresenting ? '' : '<button type="button" class="widget-resize home-widget-resize" data-board-resize aria-label="Redimensionar quadro de visão" title="Arraste ou use as setas para redimensionar"></button>'}
     </div>
     ${isPresenting ? `<div class="home-vb-presentation-controls"><span>Momento de inspiração</span><strong data-vb-timer>05:00</strong><button class="btn" data-action="home-vb-present-close">${icon('close')} Sair da apresentação</button></div>` : ''}
     <p class="home-vb-hint">${locked ? 'Quadro bloqueado. Desbloqueie para mover os elementos.' : selected ? 'Arraste para mover · use os controles para redimensionar e girar.' : 'Selecione e arraste os elementos para compor seu quadro.'}</p>
