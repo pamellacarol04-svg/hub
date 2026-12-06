@@ -313,6 +313,7 @@ hooks.after.push(() => {
     }
     const saved = layouts[id] || {};
     block.classList.add('home-layout-widget');
+    block.tabIndex = S.ui.editHomeLayout ? 0 : -1;
     let x = 0;
     let y = 0;
     const resize = (width, height) => {
@@ -362,6 +363,16 @@ hooks.after.push(() => {
         move(startX + snapped.left - start.left, startY + snapped.top - start.top);
       };
     }, save, event => !event.target.closest('button, input, select, textarea, label, form, [data-action], [data-bind], [contenteditable="true"]'));
+    block.addEventListener('keydown', event => {
+      if (event.target !== block) return;
+      const delta = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      move(x + delta[0], y + delta[1]);
+      showLayoutGuides(block);
+      guideTimer = setTimeout(clearLayoutGuides, 700);
+      save();
+    });
     const control = (action, className, glyph) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -372,11 +383,6 @@ hooks.after.push(() => {
       block.append(button);
       return button;
     };
-    widgetHandle(control('Mover', 'home-widget-move', '⠿'), () => {
-      const startX = x;
-      const startY = y;
-      return (dx, dy) => move(startX + dx, startY + dy);
-    }, save);
     widgetHandle(control('Redimensionar', 'widget-resize home-widget-resize', ''), () => {
       const bounds = main.getBoundingClientRect();
       const { width, height } = block.getBoundingClientRect();
