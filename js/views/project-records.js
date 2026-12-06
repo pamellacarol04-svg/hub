@@ -139,12 +139,6 @@ export function stagePanel(p,mode){
   const values=p.data?.phases||[],done=p.data?.phaseStates||[];
   const pending=values.filter(v=>!done.includes(v));
   const selected=pending[0];
-  if(mode==='phase'){
-    const name=selected,addPhase=stageBtn(p,'','Adicionar fase');
-    if(!name)return `<div class="pj-current-phase-empty"><small>CURRENT PHASE</small><p>${values.length?'Todas as etapas concluídas.':'Nenhuma fase definida.'}</p></div>${addPhase}`;
-    const index=values.indexOf(name),progress=Math.round((index+1)/values.length*100),next=values[index+1];
-    return `<div class="pj-current-phase-card"><header class="pj-current-phase-header"><small>CURRENT PHASE</small><button type="button" class="pj-current-phase-icon" data-action="pj-stage" ${idAttr(p)} data-name="${esc(name)}" aria-label="Editar fase ${esc(name)}">${icon('package')}</button></header><strong class="pj-current-phase-title">${esc(name)}</strong><p class="pj-current-phase-step">Etapa ${index+1} de ${values.length}</p><div class="pj-current-phase-progress" role="progressbar" aria-label="Progresso das etapas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-valuetext="${progress}% das etapas"><span style="width:${progress}%"></span></div><div class="pj-current-phase-next">${next?`${icon('target')}<span>Próxima etapa: ${esc(next)}</span>`:'<span>Última etapa</span>'}</div></div>${addPhase}`;
-  }
   const list=mode==='roadmap'?values:selected?[selected]:[];
   const body=list.map((name,index)=>{
     const d=detail(p,'phases',name),tasks=stageTasks(p,name),n=tasks.filter(isDone).length;

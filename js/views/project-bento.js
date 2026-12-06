@@ -168,10 +168,10 @@ export function handleBentoCellClick(event) {
 }
 const tones={progress:'#D8C9E8',phase:'#C9EEDB',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#EEF3FC'};
 function style(c) {
-  const l=c.look||{}, isPhase=c.type==='phase', bg=validColor(l.bg)||tones[c.type]||'#FFFCF7';
-  const fill=l.transparent?'transparent':validColor(l.gradient)?`linear-gradient(145deg,${bg},${validColor(l.gradient)})`:isPhase&&!validColor(l.bg)?'linear-gradient(145deg,#F0F7ED,#DDEEDD)':bg;
+  const l=c.look||{}, bg=validColor(l.bg)||tones[c.type]||'#FFFCF7';
+  const fill=l.transparent?'transparent':validColor(l.gradient)?`linear-gradient(145deg,${bg},${validColor(l.gradient)})`:bg;
   const font=({'Editorial':'Georgia,serif','Sem serifa':'Arial,sans-serif','Monoespaçada':'monospace'})[l.font]||'inherit';
-  return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||(isPhase?'#000':'#252231')};--shadow:${validColor(l.shadow)||(isPhase?'#F9C9DF':'#FFD7F7')};--pad:${clamp(l.padding??(isPhase?24:16),0,64)}px;--radius:${clamp(l.radius??(isPhase?24:0),0,48)}px;--thick:${clamp(l.thickness??(isPhase?3:1),0,8)}px;--offset:${clamp(l.offset??(isPhase?8:4),0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
+  return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${validColor(l.shadow)||'#FFD7F7'};--pad:${clamp(l.padding??16,0,64)}px;--radius:${clamp(l.radius??0,0,48)}px;--thick:${clamp(l.thickness??1,0,8)}px;--offset:${clamp(l.offset??4,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
 }
 export function bentoGrid(p,keys,renderBlock,labels) {
   current=p.id;
