@@ -11,7 +11,7 @@ import { donut, lineChart, groupBars } from '../ui.js';
 import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
-import { visionBand } from './home-vision-board.js?v=home-vb-fonts-v2';
+import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v2';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -103,6 +103,17 @@ hooks.after.push(() => {
   if (agendaClockInterval) updateAgendaClock();
 });
 let guideTimer;
+let suppressedLayoutClick = null;
+let suppressedLayoutClickTimer;
+document.addEventListener('click', event => {
+  const widget = event.target.closest?.('.home-layout-widget');
+  if (widget !== suppressedLayoutClick) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  suppressedLayoutClick = null;
+  clearTimeout(suppressedLayoutClickTimer);
+}, true);
+
 function clearLayoutGuides() {
   clearTimeout(guideTimer);
   document.querySelector('.home-layout-guides')?.remove();
@@ -157,27 +168,35 @@ function showLayoutGuides(block) {
   size.style.top = Math.max(4, Math.min(window.innerHeight - 28, rect.bottom + 6)) + 'px';
 }
 
-function widgetHandle(handle, begin, save) {
+function widgetHandle(handle, begin, save, canStart = () => true) {
   const block = handle.closest('.home-layout-widget, .home-vb-widget, .day-clock-frame, .day-clock');
   let drag;
   handle.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || drag) return;
+    if (event.button !== 0 || drag || !canStart(event)) return;
     clearLayoutGuides();
     showLayoutGuides(block);
     handle.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.pageX, y: event.pageY, update: begin() };
+    drag = { id: event.pointerId, x: event.pageX, y: event.pageY, moved: false, update: begin() };
   });
   handle.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) return;
+    if (Math.abs(event.pageX - drag.x) + Math.abs(event.pageY - drag.y) > 3) drag.moved = true;
+    if (!drag.moved) return;
     drag.update(event.pageX - drag.x, event.pageY - drag.y);
     showLayoutGuides(block);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     handle.addEventListener(type, event => {
       if (drag?.id !== event.pointerId) return;
+      const moved = drag.moved;
       drag = null;
       clearLayoutGuides();
       save();
+      if (moved && handle.matches('.home-layout-widget')) {
+        suppressedLayoutClick = block;
+        clearTimeout(suppressedLayoutClickTimer);
+        suppressedLayoutClickTimer = setTimeout(() => { suppressedLayoutClick = null; }, 0);
+      }
     });
   }
   handle.addEventListener('keydown', event => {
@@ -308,12 +327,38 @@ hooks.after.push(() => {
       block.style.translate = x || y ? x + 'px ' + y + 'px' : '';
       block.classList.toggle('is-layout-moved', Boolean(x || y));
     };
+    const peerRects = () => {
+      const bounds = main.getBoundingClientRect();
+      return [...main.querySelectorAll('.home-layout-widget, .home-vb-widget, .day-clock')]
+        .filter(node => node !== block && !node.contains(block) && !block.contains(node))
+        .map(node => {
+          const rect = node.getBoundingClientRect();
+          return { left: rect.left - bounds.left, top: rect.top - bounds.top, width: rect.width, height: rect.height };
+        })
+        .filter(rect => rect.width > 0 && rect.height > 0);
+    };
     const save = () => {
       layouts[id] = { x, y, width: parseFloat(block.style.width), height: parseFloat(block.style.minHeight) };
       homeWidgetLayoutsDirty = true;
     };
     resize(saved.width, saved.height);
     move(Number.isFinite(saved.x) ? saved.x : 0, Number.isFinite(saved.y) ? saved.y : 0);
+    widgetHandle(block, () => {
+      const bounds = main.getBoundingClientRect();
+      const rect = block.getBoundingClientRect();
+      const start = { left: rect.left - bounds.left, top: rect.top - bounds.top, width: rect.width, height: rect.height };
+      const peers = peerRects();
+      const startX = x;
+      const startY = y;
+      return (dx, dy) => {
+        const snapped = snapVisionBoardRect(
+          { ...start, left: start.left + dx, top: start.top + dy },
+          peers,
+          { canvasWidth: bounds.width, canvasHeight: bounds.height },
+        ).rect;
+        move(startX + snapped.left - start.left, startY + snapped.top - start.top);
+      };
+    }, save, event => !event.target.closest('button, input, select, textarea, label, form, [data-action], [data-bind], [contenteditable="true"]'));
     const control = (action, className, glyph) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -330,9 +375,18 @@ hooks.after.push(() => {
       return (dx, dy) => move(startX + dx, startY + dy);
     }, save);
     widgetHandle(control('Redimensionar', 'widget-resize home-widget-resize', ''), () => {
+      const bounds = main.getBoundingClientRect();
       const { width, height } = block.getBoundingClientRect();
+      const rect = block.getBoundingClientRect();
+      const start = { left: rect.left - bounds.left, top: rect.top - bounds.top, width, height };
+      const peers = peerRects();
       return (dx, dy) => {
-        resize(width + dx, height + dy);
+        const snapped = snapVisionBoardRect(
+          { ...start, width: width + dx, height: height + dy },
+          peers,
+          { mode: 'resize', canvasWidth: bounds.width, canvasHeight: bounds.height },
+        ).rect;
+        resize(Math.max(Math.min(125, block.parentElement.clientWidth), snapped.width), Math.max(36, snapped.height));
         move(x, y);
       };
     }, save);

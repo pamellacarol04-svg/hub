@@ -2797,6 +2797,8 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .notes-layout .zettel-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
 
 .home-layout-widget { position: relative; min-width: 0; }
+.is-editing-home-layout .home-layout-widget { cursor: grab; user-select: none; touch-action: none; }
+.is-editing-home-layout .home-layout-widget:active { cursor: grabbing; }
 .is-layout-moved { z-index: 2; }
 .home-widget-move, .home-widget-resize { display: none; }
 .is-editing-home-layout .home-widget-move,
