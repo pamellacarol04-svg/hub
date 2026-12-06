@@ -823,7 +823,7 @@ ACTIONS['home-vb-redo'] = async () => {
   } catch (error) { historyIndex -= 1; fail(error); }
 };
 
-const GUIDE_SNAP_DISTANCE = 8;
+export const GUIDE_SNAP_DISTANCE = 12;
 const rectAnchors = (rect) => ({
   x: [rect.left, rect.left + rect.width / 2, rect.left + rect.width],
   y: [rect.top, rect.top + rect.height / 2, rect.top + rect.height],

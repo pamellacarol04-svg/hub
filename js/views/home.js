@@ -11,7 +11,7 @@ import { donut, lineChart, groupBars } from '../ui.js';
 import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
-import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v4';
+import { GUIDE_SNAP_DISTANCE, snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v5';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -140,12 +140,12 @@ function showLayoutGuides(block) {
   const marks = (box, start, end) => [box[start], (box[start] + box[end]) / 2, box[end]];
   const match = (start, end) => {
     let closest;
-    let distance = 7;
+    let distance = GUIDE_SNAP_DISTANCE + 1;
     for (const peer of [main.getBoundingClientRect(), ...peers]) {
       for (const line of marks(peer, start, end)) {
         for (const point of marks(rect, start, end)) {
           const gap = Math.abs(line - point);
-          if (gap < distance) {
+          if (gap <= GUIDE_SNAP_DISTANCE && gap < distance) {
             distance = gap;
             closest = line;
           }

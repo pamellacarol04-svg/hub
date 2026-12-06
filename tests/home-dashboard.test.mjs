@@ -60,7 +60,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v13'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v14'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -797,6 +797,14 @@ test('vision board movement snaps to matching edges and equal gaps between block
   assert.equal(evenlySpaced.guides.filter(guide => guide.type === 'gap' && guide.axis === 'x').length, 2);
   assert.ok(evenlySpaced.guides.filter(guide => guide.type === 'gap' && guide.axis === 'x').every(guide => guide.value === 42));
 
+  const peerAligned = snapVisionBoardRect(
+    { left: 112, top: 20, width: 50, height: 30 },
+    [{ left: 153, top: 20, width: 50, height: 30 }],
+    { canvasWidth: 400, canvasHeight: 200 },
+  );
+  assert.equal(peerAligned.rect.left, 103);
+  assert.ok(peerAligned.guides.some(guide => guide.type === 'align' && guide.axis === 'x' && guide.position === 153));
+
   const canvasAligned = snapVisionBoardRect(
     { left: 149, top: 20, width: 100, height: 30 },
     [],
@@ -806,7 +814,7 @@ test('vision board movement snaps to matching edges and equal gaps between block
   assert.ok(canvasAligned.guides.some(guide => guide.type === 'align' && guide.axis === 'x' && guide.position === 200));
 
   const canvasEdgeAligned = snapVisionBoardRect(
-    { left: 5, top: 20, width: 100, height: 30 },
+    { left: 10, top: 20, width: 100, height: 30 },
     [],
     { canvasWidth: 400, canvasHeight: 200 },
   );
