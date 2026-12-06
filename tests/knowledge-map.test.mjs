@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/learn?tab=map', pathname: '/', search: '?demo=1' };
-const { ACTIONS, BINDS, S, hooks } = await import('../js/core.js');
+const { ACTIONS, BINDS, FORMS, S, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { DEFS } = await import('../js/kinds.js');
 const { addKnowledgeSimulationNodes, createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, reheatKnowledgeSimulation, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } = await import('../js/knowledge-graph-physics.js');
@@ -69,6 +69,110 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
+  }
+});
+
+test('knowledge tag manager lists attached and standalone tags with item links and color controls', () => {
+  const originalItems = S.items;
+  const originalSettings = S.settings;
+  const originalUi = S.ui;
+  S.items = [
+    { id: 'zettel-manager', kind: 'zettel', title: 'Nota sobre biologia', body: '', data: { tags: ['biologia'] } },
+    { id: 'flash-manager', kind: 'flash', title: 'Conceito de célula', body: '', data: { tags: ['biologia'] } },
+  ];
+  S.settings = { ...originalSettings, data: { ...(originalSettings.data || {}), knowledgeTags: ['solta'] } };
+  S.ui = {};
+  try {
+    const html = VIEWS_VAULT.knowledge({ tab: 'tags', params: new URLSearchParams() });
+    assert.match(html, /Gestão de etiquetas/);
+    assert.match(html, /data-form="knowledge-tag-create"/);
+    assert.match(html, /data-bind="knowledge-tag-search"/);
+    assert.match(html, /<strong>#biologia<\/strong>/);
+    assert.match(html, /data-action="knowledge-tag-open" data-id="zettel-manager"/);
+    assert.match(html, /data-action="knowledge-tag-open" data-id="flash-manager"/);
+    assert.match(html, /data-tag="solta"/);
+    assert.match(html, /data-bind="knowledge-tag-manager-color"/);
+
+    const map = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(map, /data-id="knowledge-tag:solta"/);
+  } finally {
+    S.items = originalItems;
+    S.settings = originalSettings;
+    S.ui = originalUi;
+  }
+});
+
+test('knowledge tag manager creates standalone tags and renames or removes tags across items', async () => {
+  const originalItems = S.items;
+  const originalSettings = S.settings;
+  const originalUi = S.ui;
+  const originalSave = db.save;
+  const originalSaveSettings = db.saveSettings;
+  const originalRerender = hooks.rerender;
+  const originalDocument = globalThis.document;
+  const originalLocalStorage = globalThis.localStorage;
+  const originalSetTimeout = globalThis.setTimeout;
+  const stored = new Map([
+    ['hub-knowledge-map-tag-colors-v1', JSON.stringify({ 'tag:antiga': '#123456' })],
+    ['hub-knowledge-map-tag-positions-v1', JSON.stringify({ 'knowledge-tag:antiga': { x: 120, y: 80 } })],
+  ]);
+  const toasts = [];
+  const toastContainer = { appendChild: element => toasts.push(element) };
+  globalThis.document = {
+    createElement: () => ({ className: '', innerHTML: '', remove() {} }),
+    querySelector: selector => selector === '#toasts' ? toastContainer : null,
+  };
+  globalThis.localStorage = {
+    getItem: key => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+  };
+  globalThis.setTimeout = () => 0;
+  S.items = [
+    { id: 'zettel-rename', kind: 'zettel', title: 'Nota', data: { tags: ['antiga', 'nova'] } },
+    { id: 'flash-rename', kind: 'flash', title: 'Cartão', data: { tags: ['antiga'] } },
+  ];
+  S.settings = { ...originalSettings, data: { ...(originalSettings.data || {}), knowledgeTags: ['antiga', 'independente'] } };
+  S.ui = { kmapCategory: 'tag:antiga', kmapSelected: 'knowledge-tag:antiga' };
+  db.save = async (_table, row) => ({ ...row });
+  db.saveSettings = async patch => patch;
+  hooks.rerender = () => {};
+
+  try {
+    await FORMS['knowledge-tag-create']({ elements: { tag: { value: 'Etiqueta solta' } } });
+    assert.ok(S.settings.data.knowledgeTags.includes('etiqueta solta'));
+
+    await FORMS['knowledge-tag-rename']({ dataset: { tag: 'antiga' }, elements: { tag: { value: 'NOVA' } } });
+    assert.deepEqual(S.items[0].data.tags, ['nova']);
+    assert.deepEqual(S.items[1].data.tags, ['nova']);
+    assert.deepEqual(S.settings.data.knowledgeTags, ['etiqueta solta', 'independente', 'nova']);
+    assert.equal(S.ui.kmapCategory, 'tag:nova');
+    assert.equal(S.ui.kmapSelected, 'knowledge-tag:nova');
+    assert.equal(JSON.parse(stored.get('hub-knowledge-map-tag-colors-v1'))['tag:nova'], '#123456');
+    assert.deepEqual(JSON.parse(stored.get('hub-knowledge-map-tag-positions-v1'))['knowledge-tag:nova'], { x: 120, y: 80 });
+
+    const button = { dataset: { tag: 'nova' }, innerHTML: 'Remover', isConnected: false };
+    ACTIONS['knowledge-tag-delete'](button);
+    await ACTIONS['knowledge-tag-delete'](button);
+    assert.deepEqual(S.items[0].data.tags, []);
+    assert.deepEqual(S.items[1].data.tags, []);
+    assert.deepEqual(S.settings.data.knowledgeTags, ['etiqueta solta', 'independente']);
+    assert.equal(S.ui.kmapCategory, '');
+    assert.equal(S.ui.kmapSelected, null);
+    assert.equal(JSON.parse(stored.get('hub-knowledge-map-tag-colors-v1'))['tag:nova'], undefined);
+    assert.equal(JSON.parse(stored.get('hub-knowledge-map-tag-positions-v1'))['knowledge-tag:nova'], undefined);
+    assert.ok(toasts.length >= 3);
+  } finally {
+    S.items = originalItems;
+    S.settings = originalSettings;
+    S.ui = originalUi;
+    db.save = originalSave;
+    db.saveSettings = originalSaveSettings;
+    hooks.rerender = originalRerender;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    if (originalLocalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = originalLocalStorage;
+    globalThis.setTimeout = originalSetTimeout;
   }
 });
 

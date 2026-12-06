@@ -13,16 +13,16 @@ import { VIEWS_WORK } from './views/work.js?v=pj-aura-curve-symbol';
 import { VIEWS_GROWTH } from './views/growth.js?v=flashcard-course-color-sync-v1';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=media-hub-removed-v1';
-import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-map-min-label-12-v1';
+import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-tag-manager-v1';
 import { openQuick, capture, badge } from './views/common.js?v=knowledge-library-removed-v1';
-import { HUBS } from './hubs.js?v=knowledge-library-removed-v1';
+import { HUBS } from './hubs.js?v=knowledge-tag-manager-v1';
 import { processRecurringTransactions } from './hub.js';
 import { completeWikilinkBrackets } from './wikilinks.js?v=selected-wikilink-wrap-v1';
 
 export { HUBS };
 const NAV_HUBS = HUBS.filter(([id]) => id !== 'vision');
 const { knowledge: viewKnowledge, ...VIEWS_VAULT_PAGES } = VIEWS_VAULT;
-const KNOWLEDGE_TAB_IDS = new Set(['network', 'map']);
+const KNOWLEDGE_TAB_IDS = new Set(['network', 'tags', 'map']);
 const VIEWS = {
   settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
   ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,

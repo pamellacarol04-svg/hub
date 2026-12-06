@@ -1,14 +1,15 @@
 // 13 · The Knowledge Vault: a tag network, linked notes and a knowledge map.
 // 14 · Time-Boxing & Deep Work: a Pomodoro timer that logs itself,
 // today's time boxes, a deep work log, a time-waster audit and an energy map.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, dayOf, DAYS, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $ } from '../core.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, dayOf, DAYS, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $, confirmButton } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, CLIP_KINDS, SESSION_KINDS, WASTE_KINDS, blockColor } from '../kinds.js';
+import { db } from '../data.js';
 import { photosOf, img } from '../photos.js';
 import { barChart, lineChart, chime, confetti } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
-import { HUB_TABS } from '../hubs.js?v=knowledge-library-removed-v1';
+import { HUB_TABS } from '../hubs.js?v=knowledge-tag-manager-v1';
 import { addKnowledgeSimulationNodes, createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, reheatKnowledgeSimulation, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v11';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
@@ -16,7 +17,22 @@ import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, kn
 // 13 · The Knowledge Vault
 // =====================================================================
 const KTABS = HUB_TABS.learn;
-const KNOWLEDGE_TAB_IDS = new Set(['network', 'map']);
+const KNOWLEDGE_TAB_IDS = new Set(['network', 'tags', 'map']);
+const KNOWLEDGE_TAG_ITEM_KINDS = ['zettel', 'clip', 'swipe', 'cnote', 'flash'];
+const knowledgeTagItems = () => KNOWLEDGE_TAG_ITEM_KINDS.flatMap(items);
+const normalizeKnowledgeTag = value => String(value ?? '').trim().toLowerCase();
+function standaloneKnowledgeTags() {
+  const tags = D().knowledgeTags;
+  return Array.isArray(tags) ? [...new Set(tags.map(normalizeKnowledgeTag).filter(Boolean))] : [];
+}
+function allKnowledgeTagNames(taggedItems = knowledgeTagItems()) {
+  return [...new Set([...taggedItems.flatMap(C.tagsOf), ...standaloneKnowledgeTags()])].sort((a, b) => a.localeCompare(b));
+}
+async function saveStandaloneKnowledgeTags(tags) {
+  const data = { ...D(), knowledgeTags: [...new Set(tags.map(normalizeKnowledgeTag).filter(Boolean))].sort((a, b) => a.localeCompare(b)) };
+  const saved = await db.saveSettings({ data });
+  S.settings = { ...S.settings, ...saved, data: saved?.data ?? data };
+}
 const zettelGroupKey = (zettel) => zettel.parent_id && byId(zettel.parent_id)?.kind === 'course' ? zettel.parent_id : 'uncategorized';
 ACTIONS['tag'] = (b) => { S.ui.kmapSearch = b.dataset.v; location.hash = '#/learn?tab=map'; };
 ACTIONS['z-open'] = (b) => { const z = b.dataset.id ? byId(b.dataset.id) : items('zettel').find(x => x.title.toLowerCase() === String(b.dataset.v).toLowerCase()); if (z) { S.ui.zet = z.id; const expanded = new Set(S.ui.zettelOpenCourses || []); expanded.add(b.dataset.group || zettelGroupKey(z)); S.ui.zettelOpenCourses = [...expanded]; rerender(); } else openEditor('zettel', { kind: 'zettel', title: b.dataset.v, data: { tags: [] } }); };
@@ -68,11 +84,13 @@ function knowledgeTagColors() {
   }
   return S.ui.kmapTagColors;
 }
-function saveKnowledgeColor(key, color) {
-  const colors = { ...knowledgeTagColors(), [key]: color };
+function storeKnowledgeTagColors(colors) {
   S.ui.kmapTagColors = colors;
   try { globalThis.localStorage?.setItem(KNOWLEDGE_TAG_COLORS_KEY, JSON.stringify(colors)); }
   catch (error) { fail(error); }
+}
+function saveKnowledgeColor(key, color) {
+  storeKnowledgeTagColors({ ...knowledgeTagColors(), [key]: color });
 }
 function knowledgeTagPositions() {
   if (S.ui.kmapTagPositions) return S.ui.kmapTagPositions;
@@ -94,6 +112,38 @@ function saveKnowledgeTagPosition(id, point) {
   S.ui.kmapTagPositions = positions;
   try { globalThis.localStorage?.setItem(KNOWLEDGE_TAG_POSITIONS_KEY, JSON.stringify(positions)); }
   catch (error) { fail(error); }
+}
+function moveKnowledgeTagMetadata(from, to) {
+  const colors = { ...knowledgeTagColors() };
+  const fromColor = `tag:${from}`, toColor = `tag:${to}`;
+  if ((colors[fromColor] || colors[from]) && !colors[toColor] && !colors[to]) colors[toColor] = colors[fromColor] || colors[from];
+  delete colors[fromColor];
+  delete colors[from];
+  storeKnowledgeTagColors(colors);
+
+  const positions = { ...knowledgeTagPositions() };
+  const fromId = `knowledge-tag:${encodeURIComponent(from)}`, toId = `knowledge-tag:${encodeURIComponent(to)}`;
+  if (positions[fromId] && !positions[toId]) positions[toId] = positions[fromId];
+  delete positions[fromId];
+  S.ui.kmapTagPositions = positions;
+  try { globalThis.localStorage?.setItem(KNOWLEDGE_TAG_POSITIONS_KEY, JSON.stringify(positions)); }
+  catch (error) { fail(error); }
+  if (S.ui.kmapCategory === fromColor) S.ui.kmapCategory = toColor;
+  if (S.ui.kmapSelected === fromId) S.ui.kmapSelected = toId;
+}
+function removeKnowledgeTagMetadata(tag) {
+  const colors = { ...knowledgeTagColors() };
+  delete colors[`tag:${tag}`];
+  delete colors[tag];
+  storeKnowledgeTagColors(colors);
+
+  const positions = { ...knowledgeTagPositions() };
+  delete positions[`knowledge-tag:${encodeURIComponent(tag)}`];
+  S.ui.kmapTagPositions = positions;
+  try { globalThis.localStorage?.setItem(KNOWLEDGE_TAG_POSITIONS_KEY, JSON.stringify(positions)); }
+  catch (error) { fail(error); }
+  if (S.ui.kmapCategory === `tag:${tag}`) S.ui.kmapCategory = '';
+  if (S.ui.kmapSelected === `knowledge-tag:${encodeURIComponent(tag)}`) S.ui.kmapSelected = null;
 }
 const KNOWLEDGE_PHYSICS_KEY = 'hub-knowledge-map-physics-v1';
 let knowledgeSimulation = null;
@@ -419,7 +469,7 @@ function knowledgeMapContentTransform(nodes, positions, radiusOfNode, zoom) {
   return `translate(${format(KNOWLEDGE_MAP_WIDTH / 2)} ${format(KNOWLEDGE_MAP_HEIGHT / 2)}) scale(${format(fitScale * zoom)}) translate(${format(-centerX)} ${format(-centerY)})`;
 }
 function knowledgeGraph() {
-  const taggedItems = [...items('zettel'), ...items('clip'), ...items('swipe'), ...items('cnote'), ...items('flash')];
+  const taggedItems = knowledgeTagItems();
   const contentNodes = taggedItems.filter(item => item.kind !== 'flash').map(item => ({
     item, id: item.id, title: item.title || 'Sem título',
     kind: item.kind, tags: C.tagsOf(item), category: `${item.kind}:${item.cat || 'other'}`,
@@ -436,6 +486,7 @@ function knowledgeGraph() {
     }
   }
   for (const item of taggedItems) for (const tag of new Set(C.tagsOf(item))) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+  for (const tag of standaloneKnowledgeTags()) if (!tagCounts.has(tag)) tagCounts.set(tag, 0);
   const tagNodes = new Map([...tagCounts.keys()].sort((a, b) => a.localeCompare(b)).map(tag => {
     const node = { id: `knowledge-tag:${encodeURIComponent(tag)}`, title: `#${tag}`, kind: 'tag', tags: [tag], category: `tag:${tag}`, tag, item: null, isTag: true, createdAt: tagCreatedAt.get(tag)?.createdAt || null };
     return [tag, node];
@@ -809,6 +860,117 @@ const knowledgeColor = (category, tagColors = knowledgeTagColors()) => {
   const kind = category.split(':')[0];
   const index = { zettel: 0, swipe: 1, clip: 2 }[kind];
   return KNOWLEDGE_COLORS[index ?? stableHash(category) % KNOWLEDGE_COLORS.length];
+};
+function knowledgeTagItemType(item) {
+  if (item.kind === 'clip') return CLIP_KINDS[item.cat] || 'Recorte';
+  return ({ zettel: 'Nota', swipe: 'Recorte', cnote: 'Nota Cornell', flash: 'Flashcard' })[item.kind] || 'Conteúdo';
+}
+function tabTagManager() {
+  const taggedItems = knowledgeTagItems();
+  const query = String(S.ui.knowledgeTagSearch || '').trim().toLowerCase();
+  const tags = allKnowledgeTagNames(taggedItems);
+  const tagColors = knowledgeTagColors();
+  const rows = tags.map(tag => {
+    const linkedItems = taggedItems.filter(item => C.tagsOf(item).includes(tag));
+    const matchingItems = query && !tag.includes(query)
+      ? linkedItems.filter(item => String(item.title || '').toLowerCase().includes(query))
+      : linkedItems;
+    return { tag, count: linkedItems.length, items: matchingItems };
+  }).filter(row => !query || row.tag.includes(query) || row.items.length);
+  return `<section class="knowledge-tag-manager">
+    <p class="small muted">Crie etiquetas independentes, encontre onde são usadas e atualize seus nomes e cores em um só lugar. Remover uma etiqueta também a retira de todos os itens associados.</p>
+    <form class="knowledge-tag-create" data-form="knowledge-tag-create">
+      <label class="field"><span>Nova etiqueta</span><input class="input" name="tag" maxlength="80" required placeholder="Ex.: farmacologia"></label>
+      <button class="btn sm solid" type="submit">Criar etiqueta</button>
+    </form>
+    <label class="sr-only" for="knowledge-tag-search">Pesquisar etiquetas ou itens</label>
+    <input id="knowledge-tag-search" class="input knowledge-tag-search" value="${esc(S.ui.knowledgeTagSearch || '')}" placeholder="Pesquisar etiquetas ou itens" data-bind="knowledge-tag-search">
+    <p class="knowledge-tag-result-count">${plural(rows.length, 'etiqueta encontrada', 'etiquetas encontradas')}</p>
+    <div class="knowledge-tag-list">${rows.map(({ tag, count, items: linkedItems }) => `<article class="knowledge-tag-card">
+      <header class="knowledge-tag-card-head"><strong>#${esc(tag)}</strong><label class="knowledge-tag-color"><span>Cor no mapa</span><input type="color" value="${knowledgeColor(`tag:${tag}`, tagColors)}" data-bind="knowledge-tag-manager-color" data-tag="${esc(tag)}" aria-label="Cor da etiqueta ${esc(tag)} no mapa"></label></header>
+      <div class="knowledge-tag-card-actions">
+        <form class="knowledge-tag-rename" data-form="knowledge-tag-rename" data-tag="${esc(tag)}">
+          <label class="sr-only" for="knowledge-tag-name-${encodeURIComponent(tag)}">Novo nome para ${esc(tag)}</label>
+          <input class="input" id="knowledge-tag-name-${encodeURIComponent(tag)}" name="tag" value="${esc(tag)}" maxlength="80" required>
+          <button class="btn sm ghost" type="submit">Renomear</button>
+        </form>
+        <button type="button" class="btn sm ghost danger" data-action="knowledge-tag-delete" data-tag="${esc(tag)}">Remover</button>
+      </div>
+      <details class="knowledge-tag-associated">
+        <summary>${plural(count, 'item associado', 'itens associados')}</summary>
+        ${linkedItems.length ? `<ul>${linkedItems.map(item => `<li><button type="button" data-action="knowledge-tag-open" data-id="${esc(item.id)}"><span>${esc(item.title || 'Sem título')}</span><small>${esc(knowledgeTagItemType(item))}</small></button></li>`).join('')}</ul>` : '<p class="small muted">Esta etiqueta ainda não está associada a nenhum item.</p>'}
+      </details>
+    </article>`).join('') || '<p class="small muted">Nenhuma etiqueta encontrada. Crie uma etiqueta para começar.</p>'}</div>
+  </section>`;
+}
+FORMS['knowledge-tag-create'] = async form => {
+  const tag = normalizeKnowledgeTag(form.elements.tag.value);
+  if (!tag || tag.length > 80) { toast('Informe uma etiqueta com até 80 caracteres.', { error: true }); return; }
+  if (allKnowledgeTagNames().includes(tag)) { toast('Essa etiqueta já existe.', { error: true }); return; }
+  try {
+    await saveStandaloneKnowledgeTags([...standaloneKnowledgeTags(), tag]);
+    S.ui.knowledgeTagSearch = '';
+    rerender();
+    toast('Etiqueta criada.');
+  } catch (error) { fail(error); }
+};
+FORMS['knowledge-tag-rename'] = async form => {
+  const from = normalizeKnowledgeTag(form.dataset.tag);
+  const to = normalizeKnowledgeTag(form.elements.tag.value);
+  if (!from || !to || to.length > 80) { toast('Informe um nome válido com até 80 caracteres.', { error: true }); return; }
+  if (from === to) { toast('O nome da etiqueta não foi alterado.'); return; }
+  if (!allKnowledgeTagNames().includes(from)) { toast('Essa etiqueta não está mais disponível.', { error: true }); return; }
+  try {
+    const affectedItems = knowledgeTagItems().filter(item => C.tagsOf(item).includes(from));
+    for (const item of affectedItems) {
+      const tags = [...new Set(C.tagsOf(item).map(tag => tag === from ? to : tag))];
+      await patch(item, { data: { tags } });
+    }
+    const standalone = standaloneKnowledgeTags();
+    if (standalone.includes(from)) {
+      await saveStandaloneKnowledgeTags(standalone.map(tag => tag === from ? to : tag));
+    }
+    moveKnowledgeTagMetadata(from, to);
+    S.ui.kmapRevealSignature = null;
+    rerender();
+    toast(`Etiqueta renomeada para #${to}.`);
+  } catch (error) { fail(error); }
+};
+ACTIONS['knowledge-tag-delete'] = button => confirmButton(button, 'Toque novamente para remover', async () => {
+  const tag = normalizeKnowledgeTag(button.dataset.tag);
+  try {
+    const affectedItems = knowledgeTagItems().filter(item => C.tagsOf(item).includes(tag));
+    for (const item of affectedItems) {
+      await patch(item, { data: { tags: [...new Set(C.tagsOf(item).filter(current => current !== tag))] } });
+    }
+    const standalone = standaloneKnowledgeTags();
+    if (standalone.includes(tag)) await saveStandaloneKnowledgeTags(standalone.filter(current => current !== tag));
+    removeKnowledgeTagMetadata(tag);
+    S.ui.kmapRevealSignature = null;
+    rerender();
+    toast(`Etiqueta #${tag} removida${affectedItems.length ? ` de ${plural(affectedItems.length, 'item', 'itens')}` : ''}.`);
+  } catch (error) { fail(error); }
+});
+ACTIONS['knowledge-tag-open'] = button => {
+  const item = byId(button.dataset.id);
+  if (!item) { toast('Este item não está mais disponível.', { error: true }); return; }
+  openEditor(item.kind, item);
+};
+BINDS['knowledge-tag-search'] = input => {
+  S.ui.knowledgeTagSearch = input.value;
+  clearTimeout(BINDS['knowledge-tag-search'].timer);
+  BINDS['knowledge-tag-search'].timer = setTimeout(() => {
+    rerender();
+    const search = $('#knowledge-tag-search');
+    if (search) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
+  }, 200);
+};
+BINDS['knowledge-tag-manager-color'] = (input, type) => {
+  if (type !== 'change') return;
+  const tag = normalizeKnowledgeTag(input.dataset.tag);
+  if (!tag || !/^#[\da-f]{6}$/i.test(input.value)) return;
+  saveKnowledgeColor(`tag:${tag}`, input.value);
+  rerender();
 };
 const KNOWLEDGE_CONNECTION_LABELS = {
   format: [['straight', 'Reta'], ['smooth', 'Curva suave'], ['bezier', 'Curva Bézier'], ['orthogonal', 'Ortogonal'], ['angular', 'Angular'], ['wavy', 'Ondulada']],
@@ -1213,7 +1375,7 @@ BINDS['knowledge-map-connection-setting'] = (input, type) => {
 GROUPS.swipe = () => items('swipe').flatMap(x => photosOf(x.id));
 function viewKnowledge(r) {
   const tab = KNOWLEDGE_TAB_IDS.has(r.tab) ? r.tab : 'map';
-  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Organize, etiquete, vincule e encontre novamente o que você lê e pensa.', `<button class="btn sm solid${tab === 'network' ? ' knowledge-note-capture' : ''}" data-action="quick" data-v="note">${icon('inbox')} Capturar nota</button>`)}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ network: tabNetwork, map: tabKnowledgeMap }[tab]()}</div>`;
+  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Organize, etiquete, vincule e encontre novamente o que você lê e pensa.', `<button class="btn sm solid${tab === 'network' ? ' knowledge-note-capture' : ''}" data-action="quick" data-v="note">${icon('inbox')} Capturar nota</button>`)}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ network: tabNetwork, tags: tabTagManager, map: tabKnowledgeMap }[tab]()}</div>`;
 }
 
 // =====================================================================

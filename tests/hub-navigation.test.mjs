@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const { HUBS, HUB_TABS } = await import('../js/hubs.js?v=knowledge-library-removed-v1');
+const { HUBS, HUB_TABS } = await import('../js/hubs.js?v=knowledge-tag-manager-v1');
 const removedHubs = ['health', 'kitchen', 'house'];
 
 test('health, kitchen, and house hubs are removed from navigation and tabs', () => {
@@ -42,7 +42,7 @@ test('learning and knowledge are presented as one hub without the inspirational 
   assert.equal(HUBS.some(([route]) => route === 'knowledge'), false);
   assert.deepEqual(HUB_TABS.learn.map(([tab]) => tab), [
     'courses', 'cards', 'notes', 'certs', 'study',
-    'network', 'map'
+    'network', 'tags', 'map'
   ]);
   assert.equal(HUB_TABS.learn.some(([tab]) => tab === 'library'), false);
   assert.equal('knowledge' in HUB_TABS, false);
