@@ -248,7 +248,7 @@ function projectBoard(projects, open) {
         const id = esc(project.id);
         const tasks = C.projectTasks(project);
         const completed = tasks.filter(C.isDone).length;
-        const progress = projectProgress(project);
+        const progress = C.projectProgress(project);
         const next = tasks.find(task => !C.isDone(task));
         const gradientStart = normalizeHexColor(dget(project, 'gradientStart')) || '#F9C9DF';
         return `<article class="pj-card ${open?.id === project.id ? 'sel' : ''}" data-id="${id}" data-project-search>
@@ -287,7 +287,7 @@ function projectGallery(projects) {
   if (!projects.length) return emptyNote('Nenhum projeto encontrado.', '<button class="btn sm" data-action="project-template-open">Ver templates</button>');
   return `<div class="pj-gallery">${projects.map(project => {
     const tasks = C.projectTasks(project);
-    const progress = projectProgress(project);
+    const progress = C.projectProgress(project);
     const color = normalizeHexColor(dget(project, 'gradientStart')) || '#F9C9DF';
     const archived = dget(project, 'archived');
     return `<article class="pj-gallery-card ${dget(project, 'compactCard') ? 'pj-compact' : ''}" data-project-search>
@@ -308,7 +308,7 @@ function projectList(projects) {
   if (!projects.length) return emptyNote('Nenhum projeto encontrado.');
   return `<div class="tbl-wrap"><table class="tbl pj-project-list"><thead><tr><th>Projeto</th><th>Status</th><th>Progresso</th><th>Prazo</th><th>Tarefas</th></tr></thead><tbody>${projects.map(project => {
     const tasks = C.projectTasks(project);
-    return `<tr class="pj-project-row" data-project-search><td><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}"><b>${esc(project.title)}</b></button>${dget(project, 'category') ? `<small>${esc(dget(project, 'category'))}</small>` : ''}</td><td>${esc(PROJECT_STAGES[projectStage(project)])}</td><td>${Math.round(projectProgress(project) * 100)}%</td><td>${project.day ? esc(fmtShort(project.day)) : '—'}</td><td>${tasks.filter(C.isDone).length}/${tasks.length}</td></tr>`;
+    return `<tr class="pj-project-row" data-project-search><td><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}"><b>${esc(project.title)}</b></button>${dget(project, 'category') ? `<small>${esc(dget(project, 'category'))}</small>` : ''}</td><td>${esc(PROJECT_STAGES[projectStage(project)])}</td><td>${Math.round(C.projectProgress(project) * 100)}%</td><td>${project.day ? esc(fmtShort(project.day)) : '—'}</td><td>${tasks.filter(C.isDone).length}/${tasks.length}</td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 function projectTemplates() {
@@ -320,21 +320,6 @@ function projectTemplates() {
     </article>`).join('')}</div>`;
 }
 const PROJECT_TABS = [['overview', 'Visão geral'], ['tasks', 'Tarefas'], ['roadmap', 'Fases e marcos'], ['timeline', 'Timeline'], ['calendar','Calendário'], ['notes', 'Notas'], ['files', 'Arquivos'], ['refs','Referências'], ['finance','Finanças'], ['knowledge','Knowledge'], ['library', 'Biblioteca de blocos'], ['settings','Configurações']];
-const projectProgress = project => {
-    const method = dget(project, 'progressMethod');
-    if (method === 'weighted') {
-      const tasks=C.projectTasks(project), weight=t=>Math.max(1,Number(t.data?.weight)||1);
-      const total=tasks.reduce((n,t)=>n+weight(t),0);
-      return total?tasks.filter(C.isDone).reduce((n,t)=>n+weight(t),0)/total:0;
-    }
-    if (method === 'manual') return Math.max(0, Math.min(100, Number(dget(project, 'manualProgress')) || 0)) / 100;
-    if (method === 'phases' || method === 'milestones') {
-      const list = dget(project, method) || [];
-      const completed = dget(project, `${method === 'phases' ? 'phase' : 'milestone'}States`) || [];
-      return list.length ? list.filter(value => completed.includes(value)).length / list.length : 0;
-    }
-    return C.projectPct(project);
-};
 ACTIONS['project-template-open'] = () => { location.hash = '#/career?tab=projects&view=templates'; };
 ACTIONS['project-template'] = button => {
     const template = PROJECT_TEMPLATES.find(item => item.id === button.dataset.template);
@@ -451,7 +436,7 @@ function projectWorkspace(project, requestedTab, previewType) {
     const tasks = C.projectTasks(project);
     const openTasks = tasks.filter(task => !C.isDone(task));
     const completed = tasks.filter(C.isDone).length;
-    const progress = projectProgress(project);
+    const progress = C.projectProgress(project);
     const phases = dget(project, 'phases') || [];
     const phaseStates = dget(project, 'phaseStates') || [];
     const milestones = dget(project, 'milestones') || [];
@@ -466,11 +451,12 @@ function projectWorkspace(project, requestedTab, previewType) {
     const nav=k=>projectRoute(project,k);
     const cover=photosOf(project.id).find(p=>p.id===project.data?.coverId);
     const taskAdd= `<button class="btn sm solid" data-action="pj-record" data-kind="task" data-id="${esc(project.id)}">+ Adicionar tarefa</button>`;
-    const header=`<header class="pj-dash-header" style="--identity:${normalizeHexColor(project.data?.gradientStart)||'#D8C9E8'}">
-      <a class="btn sm ghost pj-workspace-back" href="#/career?tab=projects">‹ Projetos</a> <span class="pj-stage-tag pj-workspace-stage">${esc(PROJECT_STAGES[projectStage(project)])}</span>
+    const identity=normalizeHexColor(project.data?.gradientStart)||'#D8C9E8';
+    const header=`<header class="pj-dash-header">
       <div class="pj-project-heading">${cover?img(cover,{cls:'pj-dash-cover'}):''}<span class="pj-emblem">${esc(project.data?.symbol||'')||icon('briefcase')}</span>
-      <div class="pj-workspace-title"><h2>${esc(project.title)}</h2><small>${[project.data?.category,({low:'Prioridade baixa',medium:'Prioridade média',high:'Prioridade alta'})[project.data?.priority]].filter(Boolean).map(esc).join(' · ')}</small>${project.body?`<p>${esc(project.body)}</p>`:''}</div></div>
-      <div class="pj-head-actions"><button class="icon-btn sm" aria-label="Favorito" aria-pressed="${!!project.data?.favorite}" data-action="project-favorite" data-id="${esc(project.id)}">${project.data?.favorite?'★':'☆'}</button>${bentoEditButton(project,projectBlockOrder(project))}${taskAdd}<details><summary class="btn sm" aria-label="Configurações do projeto">⚙</summary><button class="btn sm" data-action="proj-edit" data-id="${esc(project.id)}">Editar projeto</button><a href="${nav('settings')}">Organizar abas</a></details></div></header>`;
+      <div class="pj-workspace-title"><h2>${esc(project.title)}</h2><small>${[project.data?.category,({low:'Prioridade baixa',medium:'Prioridade média',high:'Prioridade alta'})[project.data?.priority]].filter(Boolean).map(esc).join(' · ')}</small>${project.body?`<p>${esc(project.body)}</p>`:''}</div></div></header>`;
+    const workspaceMeta=`<div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back" href="#/career?tab=projects">‹ Projetos</a><span class="pj-stage-tag pj-workspace-stage">${esc(PROJECT_STAGES[projectStage(project)])}</span></div>`;
+    const headActions=`<div class="pj-head-actions"><button class="icon-btn sm" aria-label="Favorito" aria-pressed="${!!project.data?.favorite}" data-action="project-favorite" data-id="${esc(project.id)}">${project.data?.favorite?'★':'☆'}</button>${bentoEditButton(project,projectBlockOrder(project))}${taskAdd}<details><summary class="btn sm" aria-label="Configurações do projeto">⚙</summary><button class="btn sm" data-action="proj-edit" data-id="${esc(project.id)}">Editar projeto</button><a href="${nav('settings')}">Organizar abas</a></details></div>`;
     let content = '';
     if (tab === 'library') {
       content = projectLibrary(project);
@@ -478,7 +464,7 @@ function projectWorkspace(project, requestedTab, previewType) {
       const cardBlock=(title,body)=>`<section class="pj-workspace-card"><h3>${esc(title)}</h3>${body}</section>`;
       const blocks={
         progress:()=>cardBlock('Progresso geral',`<div class="pj-progress-ring" style="--progress:${Math.round(progress*100)}%"><span>${Math.round(progress*100)}%</span></div><small>${completed} concluída${completed===1?'':'s'} · ${plural(openTasks.length,'pendente')} · ${tasks.length} no total</small>${openTasks.some(t=>t.day&&t.day<today())?`<small>${openTasks.filter(t=>t.day&&t.day<today()).length} em atraso</small>`:''}`),
-        tasks:l=>cardBlock('Tarefas e próximas ações',taskPanel(project,l)),
+        tasks:l=>taskPanel(project,{...l,bentoCard:true}),
         action:()=>cardBlock('Próximas ações',taskPanel(project,{variant:'Próximas ações'})),
         focus:()=>cardBlock('Foco do projeto',focusPanel(project)),
         phase:()=>cardBlock('Fase atual',stagePanel(project,'phases','phase')),
@@ -579,7 +565,7 @@ function projectWorkspace(project, requestedTab, previewType) {
       const photos = photosOf(project.id).map(photo => ({ p: photo }));
       content = `<section class="pj-workspace-card"><div class="pj-workspace-section-head"><div><h3>Arquivos e referências</h3><p class="small muted">Imagens vinculadas ao registro deste projeto.</p></div>${photoDrop({ item: project.id, label: 'Adicionar imagens', multiple: true, cls: 'm-add pj-reference-add' })}</div>${photos.length ? masonry(photos, 'project', '', 'small-m') : '<p class="small muted">Nenhuma imagem ou referência visual adicionada.</p>'}</section>`;
     }
-    return `<div class="pj-dashboard">${header}${tabNav}<section class="pj-workspace-content">${content}</section></div>`;
+    return `<div class="pj-dashboard" style="--identity:${identity}">${header}<div class="pj-workspace-toolbar">${workspaceMeta}${headActions}</div>${tabNav}<section class="pj-workspace-content">${content}</section></div>`;
 }
 ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields() });
 ACTIONS['proj-edit'] = button => {
@@ -616,7 +602,7 @@ function projectTimeline(projects) {
       <tbody>${rows.map(({ project, start, end, deadline }) => {
         const stage = projectStage(project);
         const color = normalizeHexColor(dget(project, 'timelineColor'));
-        const progress = Math.round(projectProgress(project) * 100);
+        const progress = Math.round(C.projectProgress(project) * 100);
         return `<tr data-project-search><th scope="row"><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button><small>${esc(fmtShort(start))} · ${deadline ? esc(fmtShort(deadline)) : 'Sem prazo'}</small><small>${esc(PROJECT_STAGES[stage])} · ${progress}% concluído</small></th>
           <td class="pj-track">${grid}${todayLine}<span class="pj-span col-${stage}${deadline ? '' : ' no-deadline'}" style="left:${position(start)}%;width:${position(addDays(end, 1)) - position(start)}%${color ? `;--pj-tone:${color}` : ''}">
             <span class="sr-only">${esc(PROJECT_STAGES[stage])}, ${progress}% concluído</span><i aria-hidden="true" style="width:${progress}%"></i>

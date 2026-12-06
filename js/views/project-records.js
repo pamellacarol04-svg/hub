@@ -1,7 +1,7 @@
 import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, relDay, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
 import { byId, patch, save, items, DEFS, openEditor, addBtn, dget } from '../kinds.js';
 import { taskRow, widgetHandle } from './home.js?v=home-widget-direct-drag-v25';
-import { projectTasks, isDone } from '../hub.js';
+import { projectTasks, projectProgress, isDone } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
 
 const opt=(v,label,choice)=>`<option value="${esc(v)}" ${choice===v?'selected':''}>${esc(label)}</option>`;
@@ -96,7 +96,17 @@ export function taskPanel(p,l={}){
   if(variant==='Mini Kanban')body=`<div class="pj-mini-board">${[['Pendentes',false],['Concluídas',true]].map(([title,done])=>`<div><b>${title}</b>${rows.filter(t=>!!isDone(t)===done).map(row).join('')}</div>`).join('')}</div>`;
   if(variant==='Tabela compacta')body=`<table class="tbl"><thead><tr><th>Tarefa</th><th>Prazo</th><th>Status</th></tr></thead><tbody>${rows.map(t=>`<tr><td>${btn('pj-record',esc(t.title),`${idAttr(p)} data-record="${esc(t.id)}" data-kind="task"`)}</td><td>${t.day?esc(fmtShort(t.day)):'—'}</td><td>${isDone(t)?'Concluída':'Pendente'}</td></tr>`).join('')}</tbody></table>`;
   if(variant==='Checklist')body=`<ul class="tasks">${rows.map(t=>taskRow(t)).join('')}</ul>`;
-  return `${p.data?.nextAction?`<p><b>Próxima ação</b> ${esc(p.data.nextAction)}</p>`:''}${rows.length?body:'<p>Nenhuma tarefa nesta seleção.</p>'}${add(p,'task','Adicionar tarefa')} <a href="${projUrl(p,'tasks')}">Ver todas</a>`;
+  if(l.bentoCard){
+    const taskRows=rows.map(t=>{
+      const done=isDone(t),active=!done&&['doing','in_progress'].includes(t.status);
+      const status=done?'Concluído':active?'Em andamento':'Pendente';
+      const statusClass=done?'is-done':active?'is-active':'is-pending';
+      return `<li class="task pj-bento-task-row ${done?'done':''}"><button class="tick" data-action="task-done" data-id="${esc(t.id)}" aria-pressed="${done}" aria-label="${done?'Marcar como pendente':'Concluir'}: ${esc(t.title)}">${icon('check')}</button><span class="task-t"><button class="link-plain" data-action="edit" data-id="${esc(t.id)}">${esc(t.title)}</button></span><span class="pj-task-status ${statusClass}">${status}</span></li>`;
+    }).join('');
+    const count=projectTasks(p).length;
+    return `<section class="pj-workspace-card pj-bento-task-card"><div class="pj-bento-task-heading"><small>05 · TASKS &amp; NEXT ACTIONS</small><div><h3>Tarefas do projeto</h3><span>${count} ${count===1?'tarefa':'tarefas'}</span></div></div>${taskRows?`<ul class="tasks pj-bento-task-list">${taskRows}</ul>`:'<p class="small muted">Nenhuma tarefa neste projeto.</p>'}${add(p,'task','Adicionar tarefa')}</section>`;
+  }
+  return `${p.data?.nextAction?`<p><b>Próxima ação</b> ${esc(p.data.nextAction)}</p>`:''}${rows.length?body:'<p>Nenhuma tarefa nesta seleção.</p>'}${add(p,'task','Adicionar tarefa')} <a class="pj-workspace-more" href="${projUrl(p,'tasks')}">Ver todas</a>`;
 }
 export function focusPanel(p){
   const d=p.data||{};
@@ -199,13 +209,15 @@ function activities(p){
 }
 export function gantt(p,full=false){
   const s=ganttState(p),end=addDays(s.start,s.span-1),now=daysBetween(s.start,today())*100/s.span;
+  const progress=Math.round(projectProgress(p)*100);
   const rows=activities(p).filter(r=>r.end>=s.start&&r.start<=end);
   return `<div class="pj-gantt" ${idAttr(p)}><div class="pj-gantt-tools">${btn('pj-gantt-nav','‹',idAttr(p)+' data-v="-1" aria-label="Período anterior"')}<small>${esc(fmtShort(s.start))} – ${esc(fmtShort(end))}</small>${btn('pj-gantt-nav','›',idAttr(p)+' data-v="1" aria-label="Próximo período"')}<select data-bind="pj-scale" ${idAttr(p)} aria-label="Escala">${[7,14,30,90].map(n=>opt(String(n),n+' dias',String(s.span))).join('')}</select></div>
+  <div class="pj-gantt-project-progress"><small>Progresso do projeto</small><div class="pj-gantt-track pj-gantt-progress-track" role="progressbar" aria-label="Progresso do projeto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-valuetext="${progress}% concluído"><span class="pj-gantt-progress-fill" style="width:${progress}%"></span></div><b>${progress}%</b></div>
   ${rows.map(r=>{
     const left=Math.max(0,daysBetween(s.start,r.start)),right=Math.min(s.span,daysBetween(s.start,r.end)+1);
     return `<div class="pj-gantt-row"><small>${esc(r.title)} · ${daysBetween(r.start,r.end)+1}d${r.deps?' · depende de '+esc(r.deps):''}</small><div class="pj-gantt-track" style="--today:${now}%"><div class="pj-gantt-bar" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${r.done?'#C9EEDB':'#D8C9E8'}" data-kind="${r.k}" data-key="${esc(r.id)}"><button data-gantt="move" aria-label="Mover ${esc(r.title)}">${r.done?'✓':'↔'}</button><button data-gantt="resize" aria-label="Alterar duração de ${esc(r.title)}">↦</button></div></div></div>`;
   }).join('')||'<p>Nenhuma atividade com data neste período.</p>'}
-  ${full?add(p,'task','Agendar tarefa'):`<a href="${projUrl(p,'timeline')}">Abrir timeline</a>`}</div>`;
+  ${full?add(p,'task','Agendar tarefa'):`<a class="pj-workspace-more" href="${projUrl(p,'timeline')}">Abrir timeline</a>`}</div>`;
 }
 hooks.after.push(()=>{
  for(const handle of document.querySelectorAll('.pj-gantt [data-gantt]')){

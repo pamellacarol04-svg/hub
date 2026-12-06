@@ -130,7 +130,7 @@ ACTIONS['bento-style']=b=>{
   const select=(k,label,options)=>`<label class="field">${label}<select class="input" name="${k}">${options.map(v=>option(v,v,l[k])).join('')}</select></label>`;
   openModal(modalShell('Configurar bloco',`<form class="form-grid" data-form="bento-style" data-cell="${esc(c.id)}">
     ${field('title','Título','text',l.title)}${field('bg','Fundo (HEX)','text',l.bg)}${field('gradient','Fim do degradê (HEX)','text',l.gradient)}
-    ${field('border','Borda (HEX)','text',l.border)}${field('shadow','Sombra (HEX)','text',l.shadow)}${field('radius','Raio (px)','number',l.radius??5,'min="0" max="48"')}
+    ${field('border','Borda (HEX)','text',l.border)}${field('shadow','Sombra (HEX)','text',l.shadow)}${field('radius','Raio (px)','number',l.radius??0,'min="0" max="48"')}
     ${field('padding','Padding (px)','number',l.padding??16,'min="0" max="64"')}${field('thickness','Espessura (px)','number',l.thickness??1,'min="0" max="8"')}
     ${field('offset','Sombra (px)','number',l.offset??4,'min="0" max="16"')}${select('align','Alinhamento',['left','center','right'])}
     ${select('borderStyle','Estilo da borda',['solid','dashed','dotted','none'])}
@@ -158,12 +158,17 @@ FORMS['bento-style']=f=>{
   const next=pack([...candidate.filter(c=>c.locked),...candidate.filter(c=>!c.locked&&c.id===key),...candidate.filter(c=>!c.locked&&c.id!==key)]);
   closeModal();setCells(next);
 };
+export function handleBentoCellClick(event) {
+  const cell=event.target.closest?.('.bento-cell');
+  if(!cell||!event.currentTarget.contains(cell)||event.target.closest?.('button,a,input,select,textarea,label,form,summary,[data-action],[data-bind],[contenteditable="true"]'))return;
+  ACTIONS['bento-style']({dataset:{cell:cell.dataset.cell}});
+}
 const tones={progress:'#D8C9E8',phase:'#C9EEDB',milestone:'#F6C8DC',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#EEF3FC'};
 function style(c) {
   const l=c.look||{}, bg=validColor(l.bg)||tones[c.type]||'#FFFCF7';
   const fill=l.transparent?'transparent':validColor(l.gradient)?`linear-gradient(145deg,${bg},${validColor(l.gradient)})`:bg;
   const font=({'Editorial':'Georgia,serif','Sem serifa':'Arial,sans-serif','Monoespaçada':'monospace'})[l.font]||'inherit';
-  return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${validColor(l.shadow)||'#FFD7F7'};--pad:${clamp(l.padding??16,0,64)}px;--radius:${clamp(l.radius??5,0,48)}px;--thick:${clamp(l.thickness??1,0,8)}px;--offset:${clamp(l.offset??4,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
+  return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${validColor(l.shadow)||'#FFD7F7'};--pad:${clamp(l.padding??16,0,64)}px;--radius:${clamp(l.radius??0,0,48)}px;--thick:${clamp(l.thickness??1,0,8)}px;--offset:${clamp(l.offset??4,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
 }
 export function bentoGrid(p,keys,renderBlock,labels) {
   current=p.id;
@@ -174,24 +179,27 @@ export function bentoGrid(p,keys,renderBlock,labels) {
   return `${tools}<div class="bento-grid ${s?'editing':''}" data-project="${esc(p.id)}">${layout.cells.map(c=>{
     const l=c.look||{};
     const bgPhoto=photosOf(p.id).find(photo=>photo.id===l.photo);
-    const controls=s?`<div class="bento-controls"><input aria-label="Selecionar ${esc(labels[c.type]||c.type)}" type="checkbox" value="${esc(c.id)}" data-bind="bento-select" ${s.selected.has(c.id)?'checked':''}><button type="button" class="btn sm" data-gesture="move" ${c.locked||l.pinPosition?'disabled':''} aria-label="Mover bloco">✥</button><button type="button" class="btn sm" data-gesture="size" ${c.locked||l.pinSize?'disabled':''} aria-label="Redimensionar bloco">↔</button>${button('style','Ajustar',`data-cell="${esc(c.id)}"`)}<small>${c.w} × ${c.h}</small></div>`:'';
-    return `<article class="bento-cell ${l.hideTitle?'no-title':''} ${l.title?'renamed':''}" data-mobile="${esc(l.mobile||'')}" data-type="${esc(c.type)}" data-cell="${esc(c.id)}" style="${style(c)}">${bgPhoto?img(bgPhoto,{cls:'bento-photo'}):''}${controls}${l.title&&!l.hideTitle?`<h3>${esc(l.title)}</h3>`:''}${renderBlock(c.type,l)}</article>`;
+    const movable=s&&!c.locked&&!l.pinPosition;
+    const resizeHandle=s&&!c.locked&&!l.pinSize?`<button type="button" class="bento-resize-handle" data-gesture="size" aria-label="Redimensionar bloco" title="Arraste ou use as setas para redimensionar"></button>`:'';
+    const selector=s?`<input aria-label="Selecionar ${esc(labels[c.type]||c.type)}" type="checkbox" value="${esc(c.id)}" data-bind="bento-select" ${s.selected.has(c.id)?'checked':''}>`:'';
+    return `<article class="bento-cell ${movable?'is-movable':''} ${l.hideTitle?'no-title':''} ${l.title?'renamed':''}" data-mobile="${esc(l.mobile||'')}" data-type="${esc(c.type)}" data-cell="${esc(c.id)}" style="${style(c)}">${bgPhoto?img(bgPhoto,{cls:'bento-photo'}):''}${l.title&&!l.hideTitle?`<h3>${esc(l.title)}</h3>`:''}${renderBlock(c.type,l)}${selector}${resizeHandle}</article>`;
   }).join('')}</div>${layout.cells.length?'':`<a class="btn" href="${route(p.id,'library')}">Adicionar primeiro bloco</a>`}`;
 }
 ACTIONS['bento-reset']=()=>change({template:'Universal',cells:makeCells(templateTypes.Universal,true)});
 hooks.after.push(()=>{
   const grid=document.querySelector('.bento-grid.editing');if(!grid)return;
-  for(const handle of grid.querySelectorAll('[data-gesture]:not([disabled])')){
-    const cell=handle.closest('[data-cell]'), id=cell.dataset.cell;
-    const step=()=>[(grid.clientWidth+16)/12,grid.querySelector('.bento-cell').getBoundingClientRect().height/Math.max(1,state().layout.cells[0].h)+8];
+  grid.addEventListener('click',handleBentoCellClick);
+  const step=()=>[(grid.clientWidth+16)/12,grid.querySelector('.bento-cell').getBoundingClientRect().height/Math.max(1,state().layout.cells[0].h)+8];
+  const attachGesture=(cell,gesture,handle=cell)=>{
+    const id=cell.dataset.cell;
     let next;
     const begin=()=>{
       const cells=state().layout.cells, origin=cells.find(c=>c.id===id);
       return (dx,dy)=>{
         const [sx,sy]=step(), x=Math.round(dx/sx),y=Math.round(dy/sy);
-        const candidate=handle.dataset.gesture==='size'?{...origin,w:clamp(origin.w+x,1,13-origin.x),h:clamp(origin.h+y,1,12)}:{...origin,x:clamp(origin.x+x,1,13-origin.w),y:clamp(origin.y+y,1,512)};
+        const candidate=gesture==='size'?{...origin,w:clamp(origin.w+x,1,13-origin.x),h:clamp(origin.h+y,1,12)}:{...origin,x:clamp(origin.x+x,1,13-origin.w),y:clamp(origin.y+y,1,512)};
         const selected=state().selected;
-        const companions=handle.dataset.gesture==='move'&&selected.has(id)?cells.filter(c=>selected.has(c.id)&&c.id!==id&&!c.locked&&!c.look?.pinPosition):[];
+        const companions=gesture==='move'&&selected.has(id)?cells.filter(c=>selected.has(c.id)&&c.id!==id&&!c.locked&&!c.look?.pinPosition):[];
         const moved=[candidate,...companions.map(c=>({...c,x:c.x+candidate.x-origin.x,y:c.y+candidate.y-origin.y}))];
         const others=cells.filter(c=>!moved.some(m=>m.id===c.id));
         next=pack([...others.filter(c=>c.locked||c.look?.pinPosition),...moved,...others.filter(c=>!c.locked&&!c.look?.pinPosition)]);
@@ -201,8 +209,11 @@ hooks.after.push(()=>{
         }
       };
     };
-    widgetHandle(handle,begin,()=>{if(next)setCells(next);},()=>true,{block:cell,enabled:()=>!!state(),step});
-  }
+    const canStart=gesture==='size'?()=>true:event=>!event.target.closest('button,input,select,textarea,label,form,[data-action],[data-bind],[contenteditable="true"]');
+    widgetHandle(handle,begin,()=>{if(next)setCells(next);},canStart,{block:cell,enabled:()=>!!state(),step});
+  };
+  for(const cell of grid.querySelectorAll('.bento-cell.is-movable'))attachGesture(cell,'move');
+  for(const handle of grid.querySelectorAll('[data-gesture="size"]'))attachGesture(handle.closest('.bento-cell'),'size',handle);
 });
 export const currentLayout=(p,keys)=>sessions.get(p.id)?.layout||readLayout(p,keys);
 export async function updateLibrary(p,keys,selection){

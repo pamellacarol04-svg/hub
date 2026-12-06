@@ -47,6 +47,21 @@ export const top3 = (d = today()) => sortBy(tasks().filter(t => !isDone(t) && ta
 export function velocity(wk = weekOf()) { const end = addDays(wk, 6); const list = tasks().filter(t => (t.day && t.day >= wk && t.day <= end) || (isDone(t) && dget(t, 'doneOn') >= wk && dget(t, 'doneOn') <= end) || (!isDone(t) && t.day && t.day < wk)); const done = list.filter(isDone).length; return { done, total: list.length, open: list.length - done, pct: pctOf(done, list.length) }; }
 export const projectTasks = (p) => sortBy(tasks().filter(t => t.parent_id === p.id), t => (isDone(t) ? 1 : 0) * 1e4 + (t.day ? daysBetween(today(), t.day) : 999));
 export const projectPct = (p) => { const l = projectTasks(p); return l.length ? l.filter(isDone).length / l.length : (p.status === 'done' ? 1 : 0); };
+export const projectProgress = (p) => {
+  const method = dget(p, 'progressMethod');
+  if (method === 'weighted') {
+    const list = projectTasks(p), weight = task => Math.max(1, Number(task.data?.weight) || 1);
+    const total = list.reduce((sum, task) => sum + weight(task), 0);
+    return total ? list.filter(isDone).reduce((sum, task) => sum + weight(task), 0) / total : 0;
+  }
+  if (method === 'manual') return Math.max(0, Math.min(100, Number(dget(p, 'manualProgress')) || 0)) / 100;
+  if (method === 'phases' || method === 'milestones') {
+    const list = dget(p, method) || [];
+    const completed = dget(p, `${method === 'phases' ? 'phase' : 'milestone'}States`) || [];
+    return list.length ? list.filter(value => completed.includes(value)).length / list.length : 0;
+  }
+  return projectPct(p);
+};
 
 // ---------------------------------------------------------------------
 // Habits, mood, energy

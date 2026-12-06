@@ -4,6 +4,8 @@
         "vsls-contrib.gitdoc",
         "phu1237.live-reload",
         "ritwickdey.liveserver",
-        "ms-vscode.live-server"
+        "ms-vscode.live-server",
+        "github.vscode-github-actions",
+        "github.codespaces"
     ]
 }
