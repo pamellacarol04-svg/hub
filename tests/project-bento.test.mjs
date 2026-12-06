@@ -85,7 +85,7 @@ test('clicking a project block in edit mode opens its editor but ignores interac
   }
 });
 
-test('project Gantt renders overall project completion as a progress bar', () => {
+test('project Gantt progress counts completed project tasks', () => {
   const originalItems = S.items;
   const project = {
     id: 'gantt-progress-project',
@@ -93,12 +93,23 @@ test('project Gantt renders overall project completion as a progress bar', () =>
     status: 'doing',
     data: { progressMethod: 'manual', manualProgress: 65 },
   };
-  S.items = [project];
+  S.items = [
+    project,
+    { id: 'gantt-done-task', kind: 'task', parent_id: project.id, status: 'done' },
+    { id: 'gantt-open-task', kind: 'task', parent_id: project.id, status: 'todo' },
+    { id: 'gantt-other-project-task', kind: 'task', parent_id: 'another-project', status: 'done' },
+  ];
   try {
     const html = gantt(project);
     assert.match(html, /class="pj-gantt-track pj-gantt-progress-track" role="progressbar"/);
-    assert.match(html, /aria-valuenow="65"/);
-    assert.match(html, /style="width:65%"/);
+    assert.match(html, /aria-valuenow="50"/);
+    assert.match(html, /aria-valuetext="50% concluído"/);
+    assert.match(html, /style="width:50%"/);
+
+    S.items = [project];
+    const emptyHtml = gantt(project);
+    assert.match(emptyHtml, /aria-valuenow="0"/);
+    assert.match(emptyHtml, /style="width:0%"/);
   } finally {
     S.items = originalItems;
   }

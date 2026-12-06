@@ -1,7 +1,7 @@
 import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
 import { byId, patch, save, items, DEFS, openEditor, addBtn, dget } from '../kinds.js';
 import { widgetHandle } from './home.js?v=home-widget-direct-drag-v25';
-import { projectTasks, projectProgress, isDone, taskDay } from '../hub.js';
+import { projectTasks, isDone, taskDay } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
 
 const opt=(v,label,choice)=>`<option value="${esc(v)}" ${choice===v?'selected':''}>${esc(label)}</option>`;
@@ -234,7 +234,8 @@ function activities(p){
 }
 export function gantt(p,full=false){
   const s=ganttState(p),end=addDays(s.start,s.span-1),now=daysBetween(s.start,today())*100/s.span;
-  const progress=Math.round(projectProgress(p)*100);
+  const projectTaskList=projectTasks(p),completedTasks=projectTaskList.filter(isDone).length;
+  const progress=projectTaskList.length?Math.round(completedTasks/projectTaskList.length*100):0;
   const rows=activities(p).filter(r=>r.end>=s.start&&r.start<=end);
   return `<div class="pj-gantt" ${idAttr(p)}><div class="pj-gantt-tools">${btn('pj-gantt-nav','‹',idAttr(p)+' data-v="-1" aria-label="Período anterior"')}<small>${esc(fmtShort(s.start))} – ${esc(fmtShort(end))}</small>${btn('pj-gantt-nav','›',idAttr(p)+' data-v="1" aria-label="Próximo período"')}<select data-bind="pj-scale" ${idAttr(p)} aria-label="Escala">${[7,14,30,90].map(n=>opt(String(n),n+' dias',String(s.span))).join('')}</select></div>
   <div class="pj-gantt-project-progress"><small>Progresso do projeto</small><div class="pj-gantt-track pj-gantt-progress-track" role="progressbar" aria-label="Progresso do projeto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-valuetext="${progress}% concluído"><span class="pj-gantt-progress-fill" style="width:${progress}%"></span></div><b>${progress}%</b></div>
