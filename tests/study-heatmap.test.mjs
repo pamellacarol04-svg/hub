@@ -398,7 +398,7 @@ test('changing a course color updates its linked flashcard shadows immediately',
 });
 
 test('flashcard edit buttons use square lighter course colors', () => {
-  assert.match(appCss, /\.page-learn \.box-card > button\.btn\.sm\.ghost,[\s\S]*?\.page-learn \.box-card > button\.btn\.sm\.ghost:hover \{\s*background: color-mix\(in srgb, var\(--course-shadow, #FF8FC6\) 40%, var\(--surface\)\);\s*border-radius: 0;\s*box-shadow: 4px 4px 0 #000;/);
+  assert.match(appCss, /\.page-learn \.box-card > button\.btn\.sm\.ghost,[\s\S]*?\.page-learn \.box-card > button\.btn\.sm\.ghost:hover \{\s*background: color-mix\(in srgb, var\(--course-shadow, #FF8FC6\) 40%, var\(--surface\)\);\s*border-radius: 0;\s*box-shadow: 3px 3px 0 #000;/);
 });
 
 test('flashcard prompts use DM Serif Display', () => {
