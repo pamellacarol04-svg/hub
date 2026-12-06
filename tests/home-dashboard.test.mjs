@@ -50,7 +50,8 @@ test('home controls use the requested colors and shadows', () => {
   assert.match(appCss, /\.home-vb-todo-add button \{[^}]*box-shadow: 2px 2px 0 #1C1A1F;/);
   assert.match(appCss, /\.with-side \.inbox-card \.cap-form \.btn\.solid,[\s\S]*?\{\s*background: #C9E9D7;/);
   assert.match(appCss, /\.with-side \.money-card \.mm-actions > button\.btn\.sm\[data-v="txn"\],[\s\S]*?\{\s*background: #C7CBFF;/);
-  assert.match(appCss, /\.home-vb-canvas\.home-vb-layout-scattered \{ background-color: #FFFDF9 !important; \}/);
+  assert.match(appCss, /\.with-side \.money-card \.meter\.t-c1 > i \{ background: #BCC2F4; \}/);
+  assert.match(appCss, /\.home-vb-canvas\.home-vb-layout-scattered \{ background-color: #FFFFFF !important; \}/);
   assert.match(appCss, /\.home-vb-todo-card::before \{[^}]*background: color-mix\(in srgb, #D8D4CD 76%, transparent\)/);
   assert.match(appCss, /\.caps \.icon-btn\.sm \{ border: 1px solid #000; color: #000; \}/);
   assert.match(appCss, /\.caps \.icon-btn\.sm:hover \{ background: #C9E9D7; \}/);

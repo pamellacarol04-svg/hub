@@ -2291,6 +2291,7 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
   border-radius: inherit;
   background: var(--reference-pink);
 }
+.with-side .money-card .meter.t-c1 > i { background: #BCC2F4; }
 .with-side .ftabs {
   align-items: flex-end;
   isolation: isolate;
