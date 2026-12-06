@@ -1045,10 +1045,16 @@ hooks.after.push(() => {
   const main = document.querySelector('main > .home-grid')?.closest('main');
   if (!main?.querySelector('.home-acts')) return;
   if (!homeWidgetLayoutsDirty || !homeWidgetLayouts) {
+    const migratedSpecialLayouts = Object.fromEntries(
+      ['visionBoard', 'dayClock'].filter(id => homeWidgetLayouts?.[id]).map(id => [id, homeWidgetLayouts[id]]),
+    );
     if (DEMO) {
       try { homeWidgetLayouts = JSON.parse(localStorage.getItem(homeWidgetLayoutKey)) || {}; } catch { homeWidgetLayouts = {}; }
     } else {
       homeWidgetLayouts = D().homeWidgetLayouts || {};
+    }
+    for (const [id, layout] of Object.entries(migratedSpecialLayouts)) {
+      if (!homeWidgetLayouts[id]) homeWidgetLayouts[id] = layout;
     }
   }
   const layouts = homeWidgetLayouts;
@@ -1429,7 +1435,8 @@ hooks.after.push(() => {
     resize: (width, height) => {
       const current = homeWidgetLayouts?.[id] || {};
       if (current.locked || current.lockX || current.lockY) return;
-      applySize(Math.abs(width - size) >= Math.abs(height - size) ? width : height);
+      const currentSize = svg.getBoundingClientRect().width;
+      applySize(Math.abs(width - currentSize) >= Math.abs(height - currentSize) ? width : height);
       applyPosition(x, y);
     },
     save: saveLayout,
