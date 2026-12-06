@@ -4344,13 +4344,13 @@ article.wish {
 .pj-stage-step-next { grid-column:1; align-self:end; color:var(--muted); }
 .pj-stage-step-actions { grid-column:2; justify-self:end; align-self:end; }
 .pj-dashboard .pj-stage-step-progress > span.meter.t-c1 { border-color:#000; }
-.bento-cell[data-type="timeline"] .pj-workspace-card > h3 { margin:6px 0 14px; font:400 1.75rem/1.1 "Gloock",serif; }
+.bento-cell[data-type="timeline"] .pj-workspace-card > h3 { margin:0 0 14px; font:400 23px/1.14 "Gloock",serif; }
 .pj-gantt-track { position:relative; height:22px; background:#fffcf7; }
 .pj-gantt-project-progress { display:grid; grid-template-columns:minmax(0,9rem) minmax(0,1fr) 3rem; align-items:center; gap:.6rem; margin:.4rem 0 1rem; }
 .pj-gantt-progress-track { height:12px; overflow:hidden; border:1px solid #b8a9bf; border-radius:7px; background:#fffaf7; }
 .pj-gantt-progress-fill { display:block; height:100%; border-radius:inherit; background:#C9EEDB; transition:width .2s ease; }
 .pj-gantt-project-progress > b { text-align:right; }
-.pj-gantt-sheet { overflow:auto; border:1px solid #e3d8e4; border-radius:8px; background:#fffcf7; }
+.pj-gantt-sheet { overflow:auto; border:1px solid #e3d8e4; border-radius:0; background:#fffcf7; }
 .pj-gantt-row { display:grid; grid-template-columns:minmax(8rem,38%) minmax(0,1fr); min-height:48px; margin:0; border-bottom:1px solid #e9e0e7; }
 .pj-gantt-head { min-height:36px; background:#e9dff1; font-size:.75rem; }
 .pj-gantt-head .pj-gantt-label { background:#e9dff1; font-weight:600; }

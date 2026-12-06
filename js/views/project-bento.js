@@ -172,7 +172,7 @@ function style(c) {
   const bg=validColor(l.bg)||tones[c.type]||'#FFFCF7';
   const fill=l.transparent?'transparent':validColor(l.gradient)?`linear-gradient(145deg,${bg},${validColor(l.gradient)})`:bg;
   const font=({'Editorial':'Georgia,serif','Sem serifa':'Arial,sans-serif','Monoespaçada':'monospace'})[l.font]||'inherit';
-  const padding=l.padding??(timeline?24:16),radius=l.radius??(timeline?12:0),thickness=l.thickness??(timeline?1.5:1),offset=l.offset??(timeline?6:4);
+  const padding=l.padding??(timeline?24:16),radius=l.radius??0,thickness=l.thickness??(timeline?1.5:1),offset=l.offset??(timeline?6:4);
   return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${validColor(l.shadow)||'#FFD7F7'};--pad:${clamp(padding,0,64)}px;--radius:${clamp(radius,0,48)}px;--thick:${l.thickness==null&&timeline?1.5:clamp(thickness,0,8)}px;--offset:${clamp(offset,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
 }
 export function bentoGrid(p,keys,renderBlock,labels) {
