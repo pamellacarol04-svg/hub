@@ -47,6 +47,8 @@ function tabNetwork() {
       <h4>ETIQUETAS</h4><p class="tags">${C.tagsOf(open).map(t => `<button class="tg" data-action="tag" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}</p><footer class="zettel-actions"><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></footer></article>` : emptyNote('Uma ideia por nota. Vincule-as com [[colchetes duplos]].')}</div>`;
 }
 const KNOWLEDGE_COLORS = ['#D8C9E8', '#F6C8DC', '#C8DAFA', '#C9EEDB', '#FFF1AD', '#FFD6BC'];
+const KNOWLEDGE_MAP_BASE_LABEL_SIZE = 15;
+const KNOWLEDGE_MAP_MIN_LABEL_SIZE = 12;
 const FOCUS_SCORE_COLORS = KNOWLEDGE_COLORS;
 const KNOWLEDGE_TAG_COLORS_KEY = 'hub-knowledge-map-tag-colors-v1';
 const KNOWLEDGE_TAG_POSITIONS_KEY = 'hub-knowledge-map-tag-positions-v1';
@@ -245,6 +247,26 @@ function paintKnowledgeEdges(svg, positions = null) {
     }));
   }
 }
+function updateKnowledgeMapZoomElements(svg, zoom) {
+  const radii = new Map();
+  for (const node of svg.querySelectorAll('.knowledge-node[data-id]')) {
+    const baseRadius = Number(node.dataset.baseRadius);
+    const circle = node.querySelector('circle');
+    if (!circle || !Number.isFinite(baseRadius)) continue;
+    const radius = zoomAdjustedMinimum(baseRadius, 5, zoom);
+    const labelSize = knowledgeMapLabelSize(zoom);
+    circle.setAttribute('r', radius.toFixed(3));
+    node.style.setProperty('--knowledge-map-label-size', `${labelSize.toFixed(3)}px`);
+    node.querySelector('text')?.setAttribute('y', (radius + labelSize).toFixed(1));
+    radii.set(node.dataset.id, radius);
+  }
+  for (const edge of svg.querySelectorAll('.knowledge-edge-group')) {
+    const fromRadius = radii.get(edge.dataset.from), toRadius = radii.get(edge.dataset.to);
+    if (fromRadius != null) edge.dataset.fromRadius = String(fromRadius);
+    if (toRadius != null) edge.dataset.toRadius = String(toRadius);
+  }
+  paintKnowledgeEdges(svg);
+}
 function refreshKnowledgeConnectionSettings() {
   const svg = document.querySelector?.('.knowledge-map-svg');
   if (svg) paintKnowledgeEdges(svg);
@@ -330,7 +352,7 @@ function startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree
       || dget(node.item, 'knowledgeMapPosition');
     return {
       id: node.id,
-      radius: 3 + Math.sqrt(degrees.get(node.id) || 0) / Math.sqrt(maxDegree) * 7,
+      radius: knowledgeNodeRadius(degrees.get(node.id), maxDegree),
       degree: degrees.get(node.id) || 0,
       fixed: !node.isTag && dget(node.item, 'knowledgeMapFixed', false) === true,
       position: savedPosition,
@@ -451,6 +473,15 @@ function knowledgeNodeCreationTime(node) {
   const timestamp = Date.parse(node.createdAt || node.item?.created_at || '');
   return Number.isFinite(timestamp) ? timestamp : Number.POSITIVE_INFINITY;
 }
+function knowledgeNodeRadius(degree, maxDegree) {
+  return Math.max(5, 3 + Math.sqrt(degree || 0) / Math.sqrt(maxDegree) * 7);
+}
+function zoomAdjustedMinimum(baseSize, minimum, zoom) {
+  return Math.max(baseSize, Math.ceil(minimum / zoom * 1000) / 1000);
+}
+function knowledgeMapLabelSize(zoom) {
+  return zoomAdjustedMinimum(KNOWLEDGE_MAP_BASE_LABEL_SIZE, KNOWLEDGE_MAP_MIN_LABEL_SIZE, zoom);
+}
 function orderKnowledgeNodesByCreation(nodes) {
   return [...nodes].sort((a, b) => {
     const timeDifference = knowledgeNodeCreationTime(a) - knowledgeNodeCreationTime(b);
@@ -482,12 +513,14 @@ document.addEventListener('wheel', event => {
   if (nextZoom === currentZoom) return;
 
   S.ui.kmapZoom = nextZoom;
-  const content = viewport.querySelector('.knowledge-map-content');
+  const svg = viewport.querySelector('.knowledge-map-svg');
+  const content = svg?.querySelector('.knowledge-map-content') || viewport.querySelector('.knowledge-map-content');
   const transform = content?.getAttribute('transform');
   const scale = transform?.match(/scale\(([\d.]+)\)/);
   if (scale) {
     content.setAttribute('transform', transform.replace(scale[0], `scale(${(Number(scale[1]) * nextZoom / currentZoom).toFixed(3)})`));
   }
+  if (svg) updateKnowledgeMapZoomElements(svg, nextZoom);
   const zoomLabel = document.querySelector('.knowledge-map-zoom span');
   if (zoomLabel) zoomLabel.textContent = `${Math.round(nextZoom * 100)}%`;
 }, { passive: false });
@@ -953,22 +986,24 @@ function tabKnowledgeMap() {
   const zoom = Math.max(.55, Math.min(1.8, Number(S.ui.kmapZoom) || 1));
   const selectedEdgeKey = S.ui.kmapSelectedEdge || '';
   const nodesById = new Map(allNodes.map(node => [node.id, node]));
-  const radiusOfNode = id => 3 + Math.sqrt(degrees.get(id) || 0) / Math.sqrt(maxDegree) * 7;
+  const radiusOfNode = id => knowledgeNodeRadius(degrees.get(id), maxDegree);
+  const displayRadiusOfNode = id => zoomAdjustedMinimum(radiusOfNode(id), 5, zoom);
   const contentTransform = visibleNodes.length ? knowledgeMapContentTransform(visibleNodes, positions, radiusOfNode, zoom) : '';
   const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 ${KNOWLEDGE_MAP_WIDTH} ${KNOWLEDGE_MAP_HEIGHT}" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"${reveal ? ' data-revealing="true"' : ''}><g class="knowledge-map-content" transform="${contentTransform}">
     ${visibleEdges.map((edge, index) => {
       const a = positions[edge.a], b = positions[edge.b];
       const delay = reveal ? revealSchedule.edgeDelay(index) : null;
-      return connectionMarkup(edge, a, b, nodesById, connectionConfig, selectedEdgeKey, radiusOfNode(edge.a), radiusOfNode(edge.b), delay);
+      return connectionMarkup(edge, a, b, nodesById, connectionConfig, selectedEdgeKey, displayRadiusOfNode(edge.a), displayRadiusOfNode(edge.b), delay);
     }).join('')}
     ${visibleNodes.map((node, index) => {
       const point = positions[node.id], active = selectedId === node.id, highlighted = !selected || relatedIds.has(node.id);
-      const radius = radiusOfNode(node.id);
+      const baseRadius = radiusOfNode(node.id), radius = displayRadiusOfNode(node.id);
+      const labelSize = knowledgeMapLabelSize(zoom);
       const revealClass = reveal ? ' is-revealing' : '';
       const revealDelay = reveal ? `;--knowledge-reveal-delay:${revealSchedule.nodeDelay(index)}ms` : '';
       const revealOpacity = highlighted && match(node) ? 1 : 0.2;
       const revealTarget = reveal ? `;--knowledge-reveal-opacity:${revealOpacity}` : '';
-      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}${revealClass}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}${revealDelay}${revealTarget}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta salva em flashcards ou conectada aos conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
+      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}${revealClass}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} data-base-radius="${baseRadius}" role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)};--knowledge-map-label-size:${labelSize.toFixed(3)}px${revealDelay}${revealTarget}"><circle r="${radius.toFixed(3)}"/><text y="${(radius + labelSize).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta salva em flashcards ou conectada aos conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
     }).join('')}</g></svg>` : mode === 'local' && allNodes.length ? `<div class="knowledge-map-empty">${emptyNote('Selecione um nó no modo global para explorar suas conexões diretas.')}</div>` : `<div class="knowledge-map-empty">${emptyNote('Adicione notas, recortes ou etiquetas de flashcards à sua biblioteca para começar a formar o mapa.')}${addBtn('zettel', 'Criar primeira nota', { cls: 'sm', icon: 'plus', preset: { data: { tags: [] } } })}</div>`;
   if (visibleNodes.length && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree));

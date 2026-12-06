@@ -406,14 +406,29 @@ test('knowledge map preserves wikilink direction and can hide a connection witho
   }
 });
 
-test('knowledge map applies the minimum circle radius to isolated nodes', () => {
+test('knowledge map enforces minimum node and label sizes at every zoom level', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
   S.items = [{ id: 'zettel-isolated', kind: 'zettel', title: 'Nota isolada', body: '', data: { tags: [] } }];
-  S.ui = {};
   try {
-    const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    assert.match(html, /<circle r="3\.0"\/>/);
+    const renderAtZoom = zoom => {
+      S.ui = { kmapZoom: zoom };
+      return VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    };
+    const radiusFrom = html => Number(html.match(/<circle r="([\d.]+)"\/>/)?.[1]);
+    const labelSizeFrom = html => Number(html.match(/--knowledge-map-label-size:([\d.]+)px/)?.[1]);
+    const baseRadius = radiusFrom(renderAtZoom(1));
+    const baseLabelSize = labelSizeFrom(renderAtZoom(1));
+    const zoomedOutRadius = radiusFrom(renderAtZoom(.55));
+    const zoomedOutLabelSize = labelSizeFrom(renderAtZoom(.55));
+    const zoomedInRadius = radiusFrom(renderAtZoom(1.8));
+    const zoomedInLabelSize = labelSizeFrom(renderAtZoom(1.8));
+    assert.equal(baseRadius, 5);
+    assert.equal(baseLabelSize, 15);
+    assert.ok(zoomedOutRadius * .55 >= 5, 'zooming out must not reduce the node below a 10px diameter');
+    assert.ok(zoomedOutLabelSize * .55 >= 12, 'zooming out must not reduce the label below 12px');
+    assert.equal(zoomedInRadius, 5);
+    assert.equal(zoomedInLabelSize, 15);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
@@ -616,16 +631,34 @@ test('knowledge map zooms with trackpad pinch wheel events without triggering br
   const originalUi = S.ui;
   const originalDocument = globalThis.document;
   let transform = 'translate(575 400) scale(1.2) translate(-200 -200)';
+  let nodeRadius = '5.000', nodeLabelSize = '', nodeLabelY = '';
   const content = {
     getAttribute: () => transform,
     setAttribute: (_name, value) => { transform = value; },
   };
+  const circle = {
+    setAttribute: (_name, value) => { nodeRadius = value; },
+  };
+  const label = {
+    setAttribute: (_name, value) => { nodeLabelY = value; },
+  };
+  const node = {
+    dataset: { id: 'zettel-isolated', baseRadius: '5', x: '200', y: '200' },
+    style: { setProperty: (_name, value) => { nodeLabelSize = value; } },
+    querySelector: selector => selector === 'circle' ? circle : selector === 'text' ? label : null,
+  };
+  const svg = {
+    querySelector: selector => selector === '.knowledge-map-content' ? content : null,
+    querySelectorAll: selector => selector === '.knowledge-node[data-id]' ? [node] : [],
+  };
   const zoomLabel = { textContent: '' };
-  const viewport = { querySelector: selector => selector === '.knowledge-map-content' ? content : null };
+  const viewport = {
+    querySelector: selector => selector === '.knowledge-map-svg' ? svg : selector === '.knowledge-map-content' ? content : null,
+  };
   globalThis.document = {
     querySelector: selector => selector === '.knowledge-map-zoom span' ? zoomLabel : null,
   };
-  S.ui = { kmapZoom: 1 };
+  S.ui = { kmapZoom: .65 };
   const wheel = documentListeners.find(({ type }) => type === 'wheel');
 
   try {
@@ -633,14 +666,17 @@ test('knowledge map zooms with trackpad pinch wheel events without triggering br
     wheel.listener({
       target: { closest: selector => selector === '.knowledge-map-viewport' ? viewport : null },
       ctrlKey: true,
-      deltaY: -10,
+      deltaY: 10,
       preventDefault: () => { prevented = true; },
     });
 
     assert.equal(prevented, true);
-    assert.ok(Math.abs(S.ui.kmapZoom - Math.exp(.1)) < .001);
-    assert.match(transform, /scale\(1\.326\)/);
-    assert.equal(zoomLabel.textContent, '111%');
+    assert.ok(Math.abs(S.ui.kmapZoom - .65 * Math.exp(-.1)) < .001);
+    assert.match(transform, /scale\(1\.086\)/);
+    assert.ok(Math.abs(Number(nodeRadius) * S.ui.kmapZoom - 5) < .001);
+    assert.ok(Math.abs(Number.parseFloat(nodeLabelSize) * S.ui.kmapZoom - 12) < .001);
+    assert.ok(Number(nodeLabelY) > 20);
+    assert.equal(zoomLabel.textContent, '59%');
     assert.equal(wheel.options.passive, false);
 
     const zoomBeforeScroll = S.ui.kmapZoom;

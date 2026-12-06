@@ -3025,7 +3025,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .knowledge-node { cursor: grab !important; touch-action: none; transition: opacity .16s ease; }
 .knowledge-node.is-dragging { cursor: grabbing !important; }
 .knowledge-node circle { fill: var(--knowledge-node); stroke: color-mix(in srgb, var(--ink) 46%, transparent); stroke-width: 2; transition: r .15s, stroke-width .15s, filter .15s; }
-.knowledge-node text { fill: var(--ink); font: 600 12px var(--sans); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.knowledge-node text { fill: var(--ink); font: 600 var(--knowledge-map-label-size, 12px) var(--sans); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 .knowledge-node:hover circle, .knowledge-node:focus circle { stroke: var(--ink); stroke-width: 2.5; filter: drop-shadow(0 2px 3px rgb(25 20 30 / .2)); }
 .knowledge-node:focus { outline: none; }
 .knowledge-node.is-selected circle { stroke: var(--ink); stroke-width: 2.5; filter: drop-shadow(0 2px 4px rgb(25 20 30 / .28)); }
@@ -3181,7 +3181,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   .knowledge-map-svg[data-timelapse="true"] .knowledge-edge-group { transition-duration: .01ms; transition-delay: 0ms; }
 }
 .knowledge-node circle { stroke: #000; stroke-width: 2; }
-.knowledge-node text { fill: #302C38; font: 500 15px var(--sans); stroke: #FAF6EF; stroke-width: 3px; }
+.knowledge-node text { fill: #302C38; font: 500 var(--knowledge-map-label-size, 15px) var(--sans); stroke: #FAF6EF; stroke-width: 3px; }
 .knowledge-node:hover circle, .knowledge-node:focus circle { stroke-width: 2.5; }
 .knowledge-node.is-selected circle { stroke-width: 2.5; }
 .knowledge-map-zoom { position: static; flex: 0 0 auto; align-self: flex-end; margin: 1.25rem 1.1rem 1.1rem; gap: .25rem; padding: .2rem; border: 1.5px solid #000; border-radius: 0; background: #FFFDF9; box-shadow: 8px 8px 0 #7FCDA9; }
