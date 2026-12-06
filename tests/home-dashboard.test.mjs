@@ -12,7 +12,7 @@ const moduleDocumentListeners = [];
 globalThis.document = { addEventListener: (type, listener, options) => moduleDocumentListeners.push({ type, listener, options }) };
 const { VIEWS_HOME, persistHomeWidgetLayouts } = await import('../js/views/home.js');
 const homeViewSource = await readFile(new URL('../js/views/home.js', import.meta.url), 'utf8');
-const { snapVisionBoardRect } = await import('../js/views/home-vision-board.js');
+const { GUIDE_SNAP_DISTANCE, snapVisionBoardRect } = await import('../js/views/home-vision-board.js');
 const { viewSettings } = await import('../js/views/settings.js');
 const { VIEWS_VISION } = await import('../js/views/vision.js');
 const { VIEWS_WORK } = await import('../js/views/work.js');
@@ -50,6 +50,31 @@ test('home layout drag click guard ignores clicks outside widgets', () => {
   assert.equal(stopped, false);
 });
 
+test('home layout editor prevents native dragging of linked widgets', () => {
+  const listener = moduleDocumentListeners
+    .find(entry => entry.type === 'dragstart')
+    ?.listener;
+  assert.ok(listener);
+  const wasEditing = S.ui.editHomeLayout;
+  const event = () => {
+    let prevented = false;
+    listener({
+      target: { closest: selector => selector === '.home-layout-widget a' ? {} : null },
+      preventDefault: () => { prevented = true; },
+      stopPropagation: () => {},
+    });
+    return prevented;
+  };
+  try {
+    S.ui.editHomeLayout = false;
+    assert.equal(event(), false);
+    S.ui.editHomeLayout = true;
+    assert.equal(event(), true);
+  } finally {
+    S.ui.editHomeLayout = wasEditing;
+  }
+});
+
 test('home view consumers share one cache-busted module URL', async () => {
   const sources = await Promise.all([
     '../js/app.js', '../js/views/work.js', '../js/views/planners.js', '../js/views/vision.js',
@@ -60,7 +85,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v14'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v17'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -70,9 +95,10 @@ test('home controls use the requested colors and shadows', () => {
   assert.match(appCss, /\.with-side \.money-card \.meter\.t-c1 \{\s*background: color-mix\(in srgb, #BCC2F4 35%, var\(--surface\)\);\s*\}/);
   assert.match(appCss, /\.with-side \.money-card \.meter\.t-c1 > i \{ background: #BCC2F4; \}/);
   assert.match(appCss, /\.focus-card \.fc \{[^}]*border-radius: 0;/);
-  assert.match(appCss, /\.hub\.is-editing-home-layout \.home-layout-widget\.is-selected \{\s*z-index: 4; overflow: visible;/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-widget, \.day-clock\)\.is-selected \{\s*z-index: 4; overflow: visible;/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-widget, \.day-clock\)\.is-selected \{\s*z-index: 4; overflow: visible; outline: 2px solid #B58BD8;/);
   assert.match(appCss, /\.hub\.is-editing-home-layout \.home-layout-widget\.is-selected > \.home-widget-resize \{\s*inset: auto -9px -9px auto;/);
-  assert.match(appCss, /\.hub\.is-editing-home-layout \.home-layout-widget\.is-selected\.card \{ overflow: visible !important; \}/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout :is\(\.home-layout-widget\.is-selected\.card, \.day-clock\.is-selected\) \{ overflow: visible !important; \}/);
   assert.match(appCss, /\.home-widget-rotate \{[\s\S]*top: -34px;[\s\S]*border-radius: 50%;/);
   assert.match(appCss, /\.planners-blk \.sec-head \{ margin-top: 0; \}/);
   assert.match(appCss, /\.page-learn \.deck-face \.inline > button\.btn:hover \{ background: color-mix\(in srgb, var\(--deck-color, #FF8FC6\) 40%, var\(--surface\)\); color: var\(--ink\); \}/);
@@ -832,6 +858,63 @@ test('vision board resize snaps to shared dimensions and neighboring edges', () 
   assert.ok(result.guides.some(guide => guide.type === 'size' && guide.axis === 'x'));
 });
 
+test('layout snapping supports configurable grids, margins, and custom guides', () => {
+  const outsideDefaultTolerance = snapVisionBoardRect(
+    { left: 112, top: 20, width: 50, height: 30 },
+    [{ left: 153, top: 20, width: 50, height: 30 }],
+    { canvasWidth: 400, canvasHeight: 200, threshold: 6 },
+  );
+  assert.equal(outsideDefaultTolerance.rect.left, 112);
+
+  const grid = snapVisionBoardRect(
+    { left: 11, top: 24, width: 40, height: 30 },
+    [],
+    { canvasWidth: 200, canvasHeight: 120, threshold: 6, gridSize: 16, snapToGrid: true },
+  );
+  assert.equal(grid.rect.left, 12);
+  assert.ok(grid.guides.some(guide => guide.type === 'grid' && guide.axis === 'x' && guide.position === 32));
+
+  const margin = snapVisionBoardRect(
+    { left: 11, top: 25, width: 40, height: 30 },
+    [],
+    { canvasWidth: 200, canvasHeight: 120, threshold: 6, margin: 16 },
+  );
+  assert.equal(margin.rect.left, 16);
+
+  const custom = snapVisionBoardRect(
+    { left: 94, top: 20, width: 20, height: 30 },
+    [],
+    { canvasWidth: 200, canvasHeight: 120, threshold: 6, customGuides: [{ axis: 'x', position: 100 }] },
+  );
+  assert.equal(custom.rect.left, 90);
+  assert.ok(custom.guides.some(guide => guide.type === 'align' && guide.axis === 'x' && guide.position === 100));
+
+  const columnResize = snapVisionBoardRect(
+    { left: 16, top: 10, width: 74, height: 40 },
+    [],
+    { mode: 'resize', canvasWidth: 360, canvasHeight: 400, threshold: 6, customGuides: [{ axis: 'x', position: 96 }] },
+  );
+  assert.equal(columnResize.rect.width, 80);
+  assert.equal(GUIDE_SNAP_DISTANCE, 12);
+});
+
+test('home layout editor exposes persisted smart-guide and layout controls', () => {
+  assert.match(homeViewSource, /snapTolerance: 6/);
+  assert.match(homeViewSource, /smartGuides: true/);
+  assert.match(homeViewSource, /data-layout-toggle="\$\{key\}"/);
+  assert.match(homeViewSource, /\['snapping', 'Encaixe'\]/);
+  assert.match(homeViewSource, /data-layout-preference="grid"/);
+  assert.match(homeViewSource, /data-layout-coordinate="width"/);
+  assert.match(homeViewSource, /data-layout-tool="distribute-x"/);
+  assert.match(homeViewSource, /ACTIONS\['home-layout-undo'\]/);
+  assert.match(homeViewSource, /pointerEvent\?\.altKey/);
+  assert.match(homeViewSource, /position \+= 10/);
+  assert.match(homeViewSource, /position % 50 === 0/);
+  assert.match(homeViewSource, /layout-coordinate-line-x/);
+  assert.match(homeViewSource, /customGuides: \[\.\.\.preferences\.customGuides, \.\.\.columnGuides\]/);
+  assert.match(appCss, /layout-column-gutter/);
+});
+
 test('home vision board renders all five text styles and maps saved legacy styles', () => {
   const originalItems = S.items;
   const originalPhotos = S.photos;
@@ -1155,4 +1238,14 @@ test('clock SVG keeps pointer capture for its drag and pinch gesture', () => {
 test('home layout movement applies magnetic snapping to the board and clock', () => {
   assert.match(homeViewSource, /snapHomeLayoutPosition\(board, main,/);
   assert.match(homeViewSource, /snapHomeLayoutPosition\(clock, main,/);
+});
+
+test('vision board and clock load through shared layout properties and persistence', () => {
+  assert.match(homeViewSource, /const id = 'visionBoard'/);
+  assert.match(homeViewSource, /const id = 'dayClock'/);
+  assert.match(homeViewSource, /homeLayoutControllers\.get\(id\)/);
+  assert.match(homeViewSource, /saveSpecialHomeWidgetLayout\(id, state\)/);
+  assert.match(homeViewSource, /homeWidgetLayouts\[id\] = \{ \.\.\.homeWidgetLayouts\[id\], \.\.\.state \}/);
+  assert.match(homeViewSource, /selectHomeLayoutWidget\(main, event\.target\.closest\('\.home-layout-widget, \.home-vb-widget, \.day-clock'\), event\)/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-widget, \.day-clock\)\.is-selected/);
 });
