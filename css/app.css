@@ -3661,8 +3661,6 @@ main.hub,
 .knowledge-notes-layout button.zlink { color: #969ce7; border-bottom: 0; text-decoration: none; }
 .knowledge-notes-layout .zettel-actions button.btn.sm.ghost,
 .knowledge-notes-layout .zettel-actions button.btn.sm.ghost:hover { background: #D9DBFF; }
-.page-learn button.btn.sm.solid.knowledge-note-capture,
-.page-learn button.btn.sm.solid.knowledge-note-capture:hover { background: #ffbde8; }
 .page-learn .tab-body .knowledge-notes-layout > .note-list > button.btn.sm[data-kind="zettel"],
 .page-learn .tab-body .knowledge-notes-layout > .note-list > button.btn.sm[data-kind="zettel"]:hover { background-color: #ffbde8; }
 .knowledge-notes-layout .note-list .nl { background-color: var(--surface); }

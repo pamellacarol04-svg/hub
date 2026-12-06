@@ -1375,7 +1375,7 @@ BINDS['knowledge-map-connection-setting'] = (input, type) => {
 GROUPS.swipe = () => items('swipe').flatMap(x => photosOf(x.id));
 function viewKnowledge(r) {
   const tab = KNOWLEDGE_TAB_IDS.has(r.tab) ? r.tab : 'map';
-  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Organize, etiquete, vincule e encontre novamente o que você lê e pensa.', `<button class="btn sm solid${tab === 'network' ? ' knowledge-note-capture' : ''}" data-action="quick" data-v="note">${icon('inbox')} Capturar nota</button>`)}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ network: tabNetwork, tags: tabTagManager, map: tabKnowledgeMap }[tab]()}</div>`;
+  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Organize, etiquete, vincule e encontre novamente o que você lê e pensa.')}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ network: tabNetwork, tags: tabTagManager, map: tabKnowledgeMap }[tab]()}</div>`;
 }
 
 // =====================================================================

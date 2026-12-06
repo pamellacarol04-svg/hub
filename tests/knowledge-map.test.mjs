@@ -85,6 +85,7 @@ test('knowledge tag manager lists attached and standalone tags with item links a
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'tags', params: new URLSearchParams() });
     assert.match(html, /Gestão de etiquetas/);
+    assert.doesNotMatch(html, /Capturar nota|data-action="quick" data-v="note"/);
     assert.match(html, /data-form="knowledge-tag-create"/);
     assert.match(html, /data-bind="knowledge-tag-search"/);
     assert.match(html, /<strong>#biologia<\/strong>/);

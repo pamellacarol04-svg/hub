@@ -44,6 +44,7 @@ test('learning and knowledge are presented as one hub without the inspirational 
     'courses', 'cards', 'notes', 'certs', 'study',
     'network', 'tags', 'map'
   ]);
+  assert.equal(HUB_TABS.learn.find(([tab]) => tab === 'network')?.[1], 'Notas');
   assert.equal(HUB_TABS.learn.some(([tab]) => tab === 'library'), false);
   assert.equal('knowledge' in HUB_TABS, false);
 });
