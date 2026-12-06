@@ -379,6 +379,9 @@ BINDS['deck-course-color'] = async (input, type) => {
     document.querySelectorAll('.deck[data-course-id]').forEach(deck => {
       if (deck.dataset.courseId === course.id) deck.style.setProperty('--deck-color', color);
     });
+    document.querySelectorAll('.box-card[data-course-id]').forEach(card => {
+      if (card.dataset.courseId === course.id) card.style.setProperty('--course-shadow', color);
+    });
   } catch (e) { input.value = previous; fail(e); }
 };
 let pending = []; // files chosen before a new item is saved

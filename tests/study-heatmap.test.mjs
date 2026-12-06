@@ -324,7 +324,7 @@ test('flashcard boxes filter and display the cards in the selected box', () => {
   const originalRerender = hooks.rerender;
   const originalHash = globalThis.location.hash;
   S.items = [
-    { id: 'course-1', kind: 'course', title: 'Cirurgia', data: {} },
+    { id: 'course-1', kind: 'course', title: 'Cirurgia', data: { color: '#12AB34' } },
     { id: 'deck-1', kind: 'deck', title: 'Medicina', parent_id: 'course-1', data: {} },
     { id: 'flash-1', kind: 'flash', parent_id: 'deck-1', title: 'Primeira pergunta', body: 'Primeira resposta', data: { box: 1 } },
     { id: 'flash-2', kind: 'flash', parent_id: 'deck-1', title: 'Segunda pergunta', body: 'Segunda resposta', data: { box: 2 } },
@@ -337,7 +337,7 @@ test('flashcard boxes filter and display the cards in the selected box', () => {
   try {
     ACTIONS['flash-box']({ dataset: { v: '1' } });
     const html = VIEWS_GROWTH.learn({ tab: 'cards', params: new URLSearchParams('tab=cards') });
-    assert.match(html, /class="box-card" style="--course-shadow:#FF9E62"/);
+    assert.match(html, /class="box-card" data-course-id="course-1" style="--course-shadow:#12AB34"/);
     assert.match(html, /Primeira pergunta/);
     assert.doesNotMatch(html, /Segunda pergunta/);
   } finally {
@@ -347,6 +347,46 @@ test('flashcard boxes filter and display the cards in the selected box', () => {
     hooks.rerender = originalRerender;
     if (originalHash === undefined) delete globalThis.location.hash;
     else globalThis.location.hash = originalHash;
+  }
+});
+
+test('changing a course color updates its linked flashcard shadows immediately', async () => {
+  const originalItems = S.items;
+  const originalSave = db.save;
+  const originalDocument = globalThis.document;
+  const course = { id: 'course-color', kind: 'course', title: 'Cirurgia', data: { color: '#FF9E62' } };
+  const deckStyle = {};
+  const cardStyle = {};
+  const deck = {
+    dataset: { courseId: course.id },
+    style: { setProperty: (name, value) => { deckStyle[name] = value; } },
+  };
+  const card = {
+    dataset: { courseId: course.id },
+    style: { setProperty: (name, value) => { cardStyle[name] = value; } },
+  };
+  S.items = [course];
+  db.save = async (_kind, row) => ({ ...row });
+  globalThis.document = {
+    querySelectorAll: selector => selector === '.deck[data-course-id]' ? [deck]
+      : selector === '.box-card[data-course-id]' ? [card] : [],
+  };
+
+  try {
+    const input = {
+      value: '#12ab34',
+      closest: () => ({ elements: { parent_id: { value: course.id } } }),
+    };
+    await BINDS['deck-course-color'](input, 'change');
+
+    assert.equal(S.items[0].data.color, '#12AB34');
+    assert.equal(deckStyle['--deck-color'], '#12AB34');
+    assert.equal(cardStyle['--course-shadow'], '#12AB34');
+  } finally {
+    S.items = originalItems;
+    db.save = originalSave;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
   }
 });
 

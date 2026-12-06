@@ -290,8 +290,11 @@ function tabCards() {
   ${selectedBox ? `<div class="box-cards">${boxCards.map(c => {
     const deck = byId(c.parent_id);
     const course = deck?.kind === 'deck' ? byId(deck.parent_id) : null;
-    const shadow = course?.kind === 'course' ? courseShadowColor(course) : '#FF8FC6';
-    return `<article class="box-card" style="--course-shadow:${shadow}"><b>${esc(c.title)}</b>${c.body ? `<p>${esc(c.body)}</p>` : ''}<button class="btn sm ghost" data-action="edit" data-id="${esc(c.id)}">Editar cartão</button></article>`;
+    const color = course?.kind === 'course'
+      ? normalizeHexColor(dget(course, 'color')) || courseShadowColor(course)
+      : null;
+    const courseAttributes = color ? ` data-course-id="${esc(course.id)}" style="--course-shadow:${color}"` : '';
+    return `<article class="box-card"${courseAttributes}><b>${esc(c.title)}</b>${c.body ? `<p>${esc(c.body)}</p>` : ''}<button class="btn sm ghost" data-action="edit" data-id="${esc(c.id)}">Editar cartão</button></article>`;
   }).join('') || `<p class="small muted">Nenhum cartão nesta caixa.</p>`}</div>` : ''}
   <div class="deck-grid">${decks.map(d => { const all = items('flash').filter(c => c.parent_id === d.id); const due = C.dueCards(d.id).length; const crs = d.parent_id && byId(d.parent_id); const courseColor = crs ? normalizeHexColor(dget(crs, 'color')) || '#BFDCF5' : null; const known = all.filter(c => (Number(dget(c, 'box')) || 1) >= 4).length;
     return `<article class="deck"${crs ? ` data-course-id="${esc(crs.id)}" style="--deck-color:${courseColor}"` : ''}><span class="deck-stack" aria-hidden="true"><i></i><i></i></span><div class="deck-face"><span class="kick">${esc(crs ? crs.title : 'Baralho')}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(d.id)}">${esc(d.title)}</button></h3><p class="small">${plural(all.length, 'cartão', 'cartões')} · ${known} bem conhecidos</p>${meter(C.pctOf(known, all.length), 'c4')}<div class="inline"><button class="btn sm ${due ? 'solid' : ''}" data-action="study" data-v="${esc(d.id)}" ${due ? '' : 'disabled'}>Estudar ${due}</button>${addBtn('flash', 'Cartão', { cls: 'sm ghost', parent: d.id, preset: { parent_id: d.id, data: { box: 1 } } })}<button type="button" class="btn sm ghost" data-action="flash-import-open" data-id="${esc(d.id)}" aria-label="Importar flashcards para ${esc(d.title)}">${icon('upload')} Importar</button></div></div></article>`; }).join('') || emptyNote('Crie um baralho e adicione cartões a ele.')}</div><input class="sr-only" type="file" id="flashcard-import-file" accept=".json,application/json" data-bind="flashcard-import-file" tabindex="-1">`;
