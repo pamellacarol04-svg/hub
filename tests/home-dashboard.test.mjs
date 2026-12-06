@@ -122,6 +122,14 @@ test('all site buttons use square corners', () => {
   assert.match(appCss, /:where\(button, input\[type="button"\], input\[type="submit"\], input\[type="reset"\], \.btn, \[role="button"\]\)\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
 
+test('solid button controls remain rounded', () => {
+  assert.match(appCss, /button\.btn\.solid\s*\{\s*border-radius: 999px !important;\s*\}/);
+});
+
+test('vision board task add button remains round', () => {
+  assert.match(appCss, /\.home-vb-todo-add > button\s*\{\s*border-radius: 50% !important;\s*\}/);
+});
+
 test('capture list items and input have square corners', () => {
   assert.match(appCss, /\.caps > li,\s*\.cap-form > #cap-in\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
