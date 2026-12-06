@@ -1895,6 +1895,7 @@ body.home-vb-presenting { overflow: hidden; }
 .pcard.folder.t4 .folder-body { --tc: #EDFD9E; }
 .pcard.folder { position: relative; display: flex; min-height: 160px; text-decoration: none; color: var(--ink); padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; }
 .pcard .folder-body { position: relative; z-index: 1; flex: 1; display: grid; gap: .5rem; align-content: start; justify-items: start; min-height: 160px; padding: 1rem; border: var(--bw) solid var(--edge); border-radius: 0; background: var(--surface); color: var(--ink); box-shadow: 8px 8px 0 #7FCDA9; transition: transform .15s; }
+.pcard[href="#/plan?tab=day"] .folder-body { box-shadow: 8px 8px 0 #FF9E62; }
 .pcard .folder-body::before, .pcard .folder-body::after { content: none; }
 .pcard:hover .folder-body { transform: translateY(-2px); }
 .pcard .label { color: var(--ink); opacity: .8; }
