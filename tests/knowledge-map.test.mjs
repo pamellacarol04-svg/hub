@@ -72,6 +72,34 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
   }
 });
 
+test('knowledge map connects flashcards to their tags', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  S.items = [
+    { id: 'deck-tags', kind: 'deck', title: 'Cardiologia', data: {} },
+    { id: 'flash-tagged', kind: 'flash', title: 'Conduta inicial', body: 'Resposta', parent_id: 'deck-tags', data: { tags: ['cardiologia'] } },
+  ];
+  S.ui = {};
+  try {
+    const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /aria-label="Grafo com 2 nós e 1 conexão"/);
+    assert.match(html, /data-id="flash-tagged"/);
+    assert.match(html, /data-id="knowledge-tag:cardiologia"/);
+    assert.match(html, /Etiqueta #cardiologia/);
+
+    S.ui.kmapSelected = 'flash-tagged';
+    const selected = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(selected, /Editar flashcard/);
+
+    S.items[1].data = {};
+    const untagged = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(untagged, /Flashcards sem etiqueta/);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+  }
+});
+
 test('knowledge map highlights a hovered node and its direct connections', () => {
   const classList = () => {
     const values = new Set();

@@ -397,7 +397,7 @@ function knowledgeMapContentTransform(nodes, positions, radiusOfNode, zoom) {
   return `translate(${format(KNOWLEDGE_MAP_WIDTH / 2)} ${format(KNOWLEDGE_MAP_HEIGHT / 2)}) scale(${format(fitScale * zoom)}) translate(${format(-centerX)} ${format(-centerY)})`;
 }
 function knowledgeGraph() {
-  const contentNodes = [...items('zettel'), ...items('clip'), ...items('swipe'), ...items('cnote')].map(item => ({
+  const contentNodes = [...items('zettel'), ...items('clip'), ...items('swipe'), ...items('cnote'), ...items('flash')].map(item => ({
     item, id: item.id, title: item.title || 'Sem título',
     kind: item.kind, tags: C.tagsOf(item), category: `${item.kind}:${item.cat || 'other'}`,
   })).sort((a, b) => a.title.localeCompare(b.title));
@@ -893,7 +893,7 @@ function tabKnowledgeMap() {
   const groups = [...tags].sort(([a], [b]) => a.localeCompare(b)).map(([tag, count]) => ({ key: `tag:${tag}`, label: tag, count }));
   for (const key of new Set(allNodes.filter(node => !node.isTag && !node.tags.length).map(node => node.category))) {
     const [kind, cat] = key.split(':');
-    const label = kind === 'zettel' ? 'Notas sem etiqueta' : kind === 'cnote' ? 'Notas Cornell sem etiqueta' : kind === 'clip' ? (CLIP_KINDS[cat] || 'Recortes sem etiqueta') : 'Arquivos sem etiqueta';
+    const label = kind === 'zettel' ? 'Notas sem etiqueta' : kind === 'cnote' ? 'Notas Cornell sem etiqueta' : kind === 'clip' ? (CLIP_KINDS[cat] || 'Recortes sem etiqueta') : kind === 'flash' ? 'Flashcards sem etiqueta' : 'Arquivos sem etiqueta';
     groups.push({ key, label, count: allNodes.filter(node => !node.isTag && node.category === key && !node.tags.length).length });
   }
   const connectionMap = new Map();
@@ -967,8 +967,8 @@ function tabKnowledgeMap() {
       const revealDelay = reveal ? `;--knowledge-reveal-delay:${revealSchedule.nodeDelay(index)}ms` : '';
       const revealOpacity = highlighted && match(node) ? 1 : 0.2;
       const revealTarget = reveal ? `;--knowledge-reveal-opacity:${revealOpacity}` : '';
-      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}${revealClass}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}${revealDelay}${revealTarget}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta conectada às notas e conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
-    }).join('')}</g></svg>` : mode === 'local' && allNodes.length ? `<div class="knowledge-map-empty">${emptyNote('Selecione um nó no modo global para explorar suas conexões diretas.')}</div>` : `<div class="knowledge-map-empty">${emptyNote('Adicione notas ou recortes à sua biblioteca para começar a formar o mapa.')}${addBtn('zettel', 'Criar primeira nota', { cls: 'sm', icon: 'plus', preset: { data: { tags: [] } } })}</div>`;
+      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}${revealClass}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}${revealDelay}${revealTarget}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta conectada às notas, flashcards e conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
+    }).join('')}</g></svg>` : mode === 'local' && allNodes.length ? `<div class="knowledge-map-empty">${emptyNote('Selecione um nó no modo global para explorar suas conexões diretas.')}</div>` : `<div class="knowledge-map-empty">${emptyNote('Adicione notas, flashcards ou recortes à sua biblioteca para começar a formar o mapa.')}${addBtn('zettel', 'Criar primeira nota', { cls: 'sm', icon: 'plus', preset: { data: { tags: [] } } })}</div>`;
   if (visibleNodes.length && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree));
   }
@@ -988,7 +988,7 @@ function tabKnowledgeMap() {
           <h3 class="knowledge-map-selected-label">${selected?.isTag ? 'Etiqueta selecionada' : 'Nó selecionado'}</h3>
           ${selected ? `<header class="knowledge-map-detail-head"><div class="knowledge-map-selected-card" style="--knowledge-node:${nodeColor(selected)}"><span>${esc(selected.title)}</span></div>${!selected.isTag ? `<button type="button" class="knowledge-map-favorite ${isFavorite(selected) ? 'is-active' : ''}" data-action="knowledge-map-favorite" data-id="${esc(selected.id)}" aria-label="${isFavorite(selected) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}" aria-pressed="${isFavorite(selected)}">★</button>` : ''}</header>
           <h4>Conexões</h4>${connections.length ? `<ul class="knowledge-map-connections">${connections.map(({ node }) => `<li><button type="button" data-action="knowledge-map-select" data-id="${esc(node.id)}"><i style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}"></i><span>${esc(node.title)}</span></button></li>`).join('')}</ul>` : '<p class="small muted">Nenhuma conexão encontrada.</p>'}
-          ${!selected.isTag ? `<footer class="knowledge-map-detail-actions"><button type="button" class="btn sm solid" data-action="edit" data-id="${esc(selected.id)}">Abrir nota</button></footer>` : ''}
+          ${!selected.isTag ? `<footer class="knowledge-map-detail-actions"><button type="button" class="btn sm solid" data-action="edit" data-id="${esc(selected.id)}">${selected.kind === 'flash' ? 'Editar flashcard' : 'Abrir nota'}</button></footer>` : ''}
           ` : `<p class="knowledge-map-no-selection">Selecione um nó para ver suas conexões.</p>`}
         </section>
         <details class="knowledge-map-panel knowledge-map-categories-panel"><summary><h3>Etiquetas</h3></summary>${groups.length ? `<ul class="knowledge-map-categories">${groups.map(group => {

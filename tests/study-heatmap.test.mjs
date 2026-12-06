@@ -7,7 +7,7 @@ const appCss = await readFile(new URL('../css/app.css', import.meta.url), 'utf8'
 const { S, ACTIONS, BINDS, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { studyMinutesByDay } = await import('../js/hub.js');
-const { DEFS, normalizeHexColor } = await import('../js/kinds.js');
+const { DEFS, fieldHtml, normalizeHexColor } = await import('../js/kinds.js');
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
 const { VIEWS_GROWTH } = await import('../js/views/growth.js');
@@ -348,6 +348,13 @@ test('flashcard boxes filter and display the cards in the selected box', () => {
     if (originalHash === undefined) delete globalThis.location.hash;
     else globalThis.location.hash = originalHash;
   }
+});
+
+test('flashcards expose an editor field for knowledge-map tags', () => {
+  const field = DEFS.flash.fields.find(field => field.k === 'd.tags' && field.type === 'csv');
+  assert.ok(field);
+  assert.match(fieldHtml(field), /Etiquetas \(separadas por vírgulas\)/);
+  assert.match(fieldHtml(field), /name="d__tags"/);
 });
 
 test('changing a course color updates its linked flashcard shadows immediately', async () => {
