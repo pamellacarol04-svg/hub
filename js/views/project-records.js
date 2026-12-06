@@ -266,7 +266,7 @@ export function gantt(p,full=false){
     const subtaskId=`pj-gantt-subtasks-${p.id}-${r.id}`;
     const toggle=r.subtasks?.length
       ?`<button type="button" class="pj-gantt-subtask-toggle" data-action="pj-gantt-toggle" ${idAttr(p)} data-record="${esc(r.id)}" aria-expanded="${!collapsed}" aria-controls="${esc(subtaskId)}" aria-label="${collapsed?'Mostrar':'Ocultar'} subtarefas de ${esc(r.title)}" title="${collapsed?'Mostrar':'Ocultar'} subtarefas">${collapsed?'▸':'▾'}</button>`
-      :r.k==='task'?`<span class="pj-gantt-subtask-lock" title="Sem subtarefas" role="img" aria-label="Sem subtarefas">${icon('lock')}</span>`:'';
+      :r.k==='task'?'<span class="pj-gantt-subtask-toggle is-static" title="Sem subtarefas" role="img" aria-label="Sem subtarefas">▸</span>':'';
     const labelTitle=r.k==='task'
       ?`<div class="pj-gantt-label-title">${toggle}<strong title="${esc(r.title)}">${esc(r.title)}</strong></div>`
       :`<strong title="${esc(r.title)}"><span aria-hidden="true">▾</span>${esc(r.title)}</strong>`;
