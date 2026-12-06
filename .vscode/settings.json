@@ -1,4 +1,4 @@
 {
-    "gitdoc.enabled": true,
-    "gitdocAI.enabled": true
+    "gitdoc.enabled": false,
+    "gitdocAI.enabled": false
 }
