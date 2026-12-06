@@ -252,33 +252,54 @@ export function gantt(p,full=false){
     const left=Math.max(0,daysBetween(s.start,r.start)),right=Math.min(s.span,daysBetween(s.start,r.end)+1);
     const tone=r.done?'#C9EEDB':r.deps?'#FFF1AD':['doing','in_progress'].includes(r.status)?'#D8C9E8':'#FFD6BC';
     const kind=r.k==='phases'?'Fase':'Tarefa',duration=daysBetween(r.start,r.end)+1;
-    return `<div class="pj-gantt-row ${r.k==='phases'?'is-phase':'is-task'}" role="row"><div class="pj-gantt-label" role="rowheader"><strong title="${esc(r.title)}"><span aria-hidden="true">${r.k==='phases'?'▾':'□'}</span>${esc(r.title)}</strong><small>${kind} · ${esc(fmtShort(r.start))} – ${esc(fmtShort(r.end))} · ${duration}d</small>${r.deps?`<small>Depende de ${esc(r.deps)}</small>`:''}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-bar" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${tone}" data-kind="${r.k}" data-key="${esc(r.id)}"><span class="pj-gantt-bar-fill" style="width:${r.progress}%"></span><span class="pj-gantt-bar-name">${esc(r.title)}</span><button data-gantt="move" aria-label="Mover ${esc(r.title)}">${r.done?'✓':'↔'}</button><button data-gantt="resize" aria-label="Alterar duração de ${esc(r.title)}">↦</button></div></div></div>`;
+    return `<div class="pj-gantt-row ${r.k==='phases'?'is-phase':'is-task'}" role="row"><div class="pj-gantt-label" role="rowheader"><strong title="${esc(r.title)}"><span aria-hidden="true">${r.k==='phases'?'▾':'□'}</span>${esc(r.title)}</strong><small>${kind} · ${esc(fmtShort(r.start))} – ${esc(fmtShort(r.end))} · ${duration}d</small>${r.deps?`<small>Depende de ${esc(r.deps)}</small>`:''}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-bar" role="group" tabindex="0" aria-label="${esc(r.title)}: arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${tone}" data-kind="${r.k}" data-key="${esc(r.id)}" data-resize-start="${r.start>=s.start}" data-resize-end="${r.end<=end}"><span class="pj-gantt-bar-fill" style="width:${r.progress}%"></span><span class="pj-gantt-bar-name">${esc(r.title)}</span></div></div></div>`;
   }).join('')||'<p>Nenhuma atividade com data neste período.</p>'}
   </div>
   ${full?'<div class="pj-gantt-legend"><span><i class="pj-gantt-legend-today"></i>Hoje</span><span><i style="background:#C9EEDB"></i>Concluído</span><span><i style="background:#D8C9E8"></i>Em andamento</span><span><i style="background:#FFD6BC"></i>Planejado</span><span><i style="background:#FFF1AD"></i>Aguardando</span></div>':''}
   ${full?add(p,'task','Agendar tarefa'):`<a class="pj-workspace-more" href="${projUrl(p,'timeline')}">Abrir timeline</a>`}</div>`;
 }
 hooks.after.push(()=>{
- for(const handle of document.querySelectorAll('.pj-gantt [data-gantt]')){
-  const box=handle.closest('.pj-gantt'), bar=handle.parentElement,track=bar.parentElement,p=byId(box.dataset.id),s=ganttState(p);
+ for(const bar of document.querySelectorAll('.pj-gantt .pj-gantt-bar')){
+  const box=bar.closest('.pj-gantt'),track=bar.parentElement,p=byId(box.dataset.id),s=ganttState(p),end=addDays(s.start,s.span-1);
   const row=activities(p).find(r=>r.id===bar.dataset.key&&r.k===bar.dataset.kind);
   if(!row)continue;
-  let changed=0;
-  const step=()=>[track.clientWidth/s.span,1];
-  widgetHandle(handle,()=>dx=>{
-    changed=Math.round(dx/step()[0]);
-    if(handle.dataset.gantt==='move')bar.style.transform=`translateX(${changed*step()[0]}px)`;
-    else bar.style.width=Math.max(1,daysBetween(row.start,row.end)+1+changed)*100/s.span+'%';
+  let mode='move',changed=0;
+  const cellWidth=()=>Math.max(1,track.clientWidth/s.span);
+  const duration=()=>daysBetween(row.start,row.end)+1;
+  const visibleDuration=()=>Math.max(1,Math.min(s.span,daysBetween(s.start,row.end)+1)-Math.max(0,daysBetween(s.start,row.start)));
+  widgetHandle(bar,event=>{
+    changed=0;
+    mode='move';
+    if(event){
+      const rect=bar.getBoundingClientRect(),edge=Math.min(10,rect.width/3);
+      if(bar.dataset.resizeStart==='true'&&event.clientX<=rect.left+edge)mode='resize-start';
+      else if(bar.dataset.resizeEnd==='true'&&event.clientX>=rect.right-edge)mode='resize-end';
+    }
+    return dx=>{
+      const delta=Math.round(dx/cellWidth());
+      if(mode==='move'){
+        changed=delta;
+        bar.style.transform=`translateX(${changed*cellWidth()}px)`;
+      }else if(mode==='resize-start'){
+        changed=Math.min(delta,duration()-1);
+        bar.style.transform=`translateX(${changed*cellWidth()}px)`;
+        bar.style.width=Math.max(1,visibleDuration()-changed)*100/s.span+'%';
+      }else{
+        changed=Math.max(delta,1-duration());
+        bar.style.width=Math.max(1,visibleDuration()+changed)*100/s.span+'%';
+      }
+    };
   },async()=>{
     if(!changed)return;
-    const moving=handle.dataset.gantt==='move',start=moving?addDays(row.start,changed):row.start;
-    const finish=addDays(row.end,changed),end=finish<start?start:finish;
+    const start=mode==='move'||mode==='resize-start'?addDays(row.start,changed):row.start;
+    const finish=mode==='move'||mode==='resize-end'?addDays(row.end,changed):row.end;
+    const nextEnd=finish<start?start:finish;
     try{
-      if(row.k==='task')await patch(byId(row.id),{day:end,data:{start}});
-      else{const live=byId(p.id),all=live.data?.stageDetails||{};await patch(live,{data:{stageDetails:{...all,[row.k]:{...all[row.k],[row.id]:{...detail(live,row.k,row.id),start,end}}}}});}
+      if(row.k==='task')await patch(byId(row.id),{day:nextEnd,data:{start}});
+      else{const live=byId(p.id),all=live.data?.stageDetails||{};await patch(live,{data:{stageDetails:{...all,[row.k]:{...all[row.k],[row.id]:{...detail(live,row.k,row.id),start,end:nextEnd}}}}});}
       rerender();
     }catch(error){fail(error);rerender();}
-  },()=>true,{block:bar,enabled:()=>true,step});
+  },()=>true,{block:track,enabled:()=>true,step:()=>[cellWidth(),1]});
  }
 });
 ACTIONS['pj-link-record']=b=>{

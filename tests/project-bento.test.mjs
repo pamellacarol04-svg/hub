@@ -87,6 +87,9 @@ test('clicking a project block in edit mode opens its editor but ignores interac
     handleBentoCellClick(event({
       closest: selector => selector === '.bento-cell' ? cell : selector.includes('button') ? {} : null,
     }));
+    handleBentoCellClick(event({
+      closest: selector => selector === '.bento-cell' ? cell : selector.includes('.pj-gantt-bar') ? {} : null,
+    }));
     assert.deepEqual(opened, ['click-block']);
   } finally {
     ACTIONS['bento-style'] = original;
@@ -148,6 +151,8 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /class="pj-gantt-row pj-gantt-head" role="row"/);
     assert.match(html, /class="pj-gantt-tick"/);
     assert.match(html, /class="pj-gantt-label" role="rowheader"/);
+    assert.match(html, /class="pj-gantt-bar" role="group" tabindex="0" aria-label="[^"]*"[^>]*data-resize-start="true" data-resize-end="true"/);
+    assert.doesNotMatch(html, /data-gantt=|<button[^>]*>↔/);
     assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
     assert.match(html, /class="pj-gantt-today" style="left:/);
     assert.doesNotMatch(html, /class="pj-gantt-legend"/);

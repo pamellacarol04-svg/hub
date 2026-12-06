@@ -163,7 +163,7 @@ FORMS['bento-style']=f=>{
 };
 export function handleBentoCellClick(event) {
   const cell=event.target.closest?.('.bento-cell');
-  if(!cell||!event.currentTarget.contains(cell)||event.target.closest?.('button,a,input,select,textarea,label,form,summary,[data-action],[data-bind],[contenteditable="true"]'))return;
+  if(!cell||!event.currentTarget.contains(cell)||event.target.closest?.('button,a,input,select,textarea,label,form,summary,[data-action],[data-bind],[contenteditable="true"],.pj-gantt-bar'))return;
   ACTIONS['bento-style']({dataset:{cell:cell.dataset.cell}});
 }
 const tones={progress:'#D8C9E8',phase:'#C9EEDB',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#fffcf7'};
@@ -214,7 +214,7 @@ hooks.after.push(()=>{
         }
       };
     };
-    const canStart=gesture==='size'?()=>true:event=>!event.target.closest('button,input,select,textarea,label,form,[data-action],[data-bind],[contenteditable="true"]');
+    const canStart=gesture==='size'?()=>true:event=>!event.target.closest('button,input,select,textarea,label,form,[data-action],[data-bind],[contenteditable="true"],.pj-gantt-bar');
     widgetHandle(handle,begin,()=>{if(next)setCells(next);},canStart,{block:cell,enabled:()=>!!state(),step});
   };
   for(const cell of grid.querySelectorAll('.bento-cell.is-movable'))attachGesture(cell,'move');
