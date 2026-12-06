@@ -3136,6 +3136,29 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .knowledge-edge-group:hover .knowledge-edge, .knowledge-edge-group:focus .knowledge-edge, .knowledge-edge-group.is-selected .knowledge-edge { opacity: 1 !important; filter: drop-shadow(0 0 3px currentColor); stroke-width: calc(var(--knowledge-edge-highlight, 2) * var(--knowledge-edge-base-width, 1px)) !important; }
 .knowledge-edge-group:focus { outline: none; }
 .knowledge-edge-group.is-selected .knowledge-edge { stroke: #6C3450 !important; }
+.knowledge-edge-group.is-hover-dimmed { opacity: .14; transition: opacity .16s ease; }
+.knowledge-edge-group.is-hover-related .knowledge-edge { stroke: #FF8FC6 !important; opacity: 1 !important; filter: drop-shadow(0 0 3px #FF8FC6); }
+.knowledge-map-svg:has(.knowledge-node.is-hovered) .knowledge-node.is-hover-dimmed:not(.is-search-dimmed) { opacity: .16; }
+.knowledge-map-svg:has(.knowledge-node.is-hovered) .knowledge-node.is-hover-connected:not(.is-search-dimmed),
+.knowledge-map-svg:has(.knowledge-node.is-hovered) .knowledge-node.is-hovered:not(.is-search-dimmed) { opacity: 1; }
+.knowledge-node.is-hovered circle { fill: #FF8FC6; stroke: #1C1A1F; }
+.knowledge-map-svg[data-revealing="true"] .knowledge-node.is-revealing { animation: knowledge-map-node-reveal .42s ease-out both; animation-delay: var(--knowledge-reveal-delay, 0ms); }
+.knowledge-map-svg[data-revealing="true"] .knowledge-node.is-revealing circle { transform-box: fill-box; transform-origin: center; animation: knowledge-map-node-expand .42s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--knowledge-reveal-delay, 0ms); }
+.knowledge-map-svg[data-revealing="true"] .knowledge-edge-group.is-revealing { animation: knowledge-map-edge-reveal .36s ease-out both; animation-delay: var(--knowledge-reveal-delay, 0ms); }
+.knowledge-map-svg[data-timelapse="true"] .knowledge-node,
+.knowledge-map-svg[data-timelapse="true"] .knowledge-edge-group { transition: opacity .24s ease; transition-delay: var(--knowledge-timelapse-delay, 0ms); }
+.knowledge-map-svg[data-timelapse="true"] .knowledge-node.is-timelapse-hidden,
+.knowledge-map-svg[data-timelapse="true"] .knowledge-edge-group.is-timelapse-hidden { opacity: 0 !important; pointer-events: none; }
+@keyframes knowledge-map-node-reveal { from { opacity: 0; } to { opacity: var(--knowledge-reveal-opacity, 1); } }
+@keyframes knowledge-map-node-expand { from { transform: scale(.2); } to { transform: scale(1); } }
+@keyframes knowledge-map-edge-reveal { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .knowledge-map-svg[data-revealing="true"] .knowledge-node.is-revealing,
+  .knowledge-map-svg[data-revealing="true"] .knowledge-node.is-revealing circle,
+  .knowledge-map-svg[data-revealing="true"] .knowledge-edge-group.is-revealing { animation: none !important; }
+  .knowledge-map-svg[data-timelapse="true"] .knowledge-node,
+  .knowledge-map-svg[data-timelapse="true"] .knowledge-edge-group { transition-duration: .01ms; transition-delay: 0ms; }
+}
 .knowledge-node circle { stroke: #000; stroke-width: 2; }
 .knowledge-node text { fill: #302C38; font: 500 15px var(--sans); stroke: #FAF6EF; stroke-width: 3px; }
 .knowledge-node:hover circle, .knowledge-node:focus circle { stroke-width: 2.5; }

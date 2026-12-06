@@ -9,7 +9,7 @@ import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
 import { HUB_TABS } from '../hubs.js?v=knowledge-library-removed-v1';
-import { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v9';
+import { addKnowledgeSimulationNodes, createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, reheatKnowledgeSimulation, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v11';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
 // =====================================================================
@@ -97,6 +97,10 @@ const KNOWLEDGE_PHYSICS_KEY = 'hub-knowledge-map-physics-v1';
 let knowledgeSimulation = null;
 let knowledgeSimulationFrame = null;
 let knowledgeSimulationSvg = null;
+let knowledgeMapTimelapse = null;
+const KNOWLEDGE_TIMELAPSE_FADE_MS = 240;
+const KNOWLEDGE_TIMELAPSE_NODE_INTERVAL_MS = 150;
+const KNOWLEDGE_TIMELAPSE_HIDE_STAGGER_MS = 18;
 function knowledgePhysicsSettings() {
   if (S.ui.kmapPhysics) return normalizeKnowledgePhysics(S.ui.kmapPhysics);
   try {
@@ -300,12 +304,21 @@ function queueKnowledgeSimulationFrame(svg, state) {
     if (!svg.isConnected || knowledgeSimulation !== state) return;
     if (!stepKnowledgeSimulation(state)) {
       renderKnowledgeSimulation(svg, state);
+      finishKnowledgeMapTimelapse(svg, state);
       return;
     }
     renderKnowledgeSimulation(svg, state);
     queueKnowledgeSimulationFrame(svg, state);
   };
   knowledgeSimulationFrame = requestAnimationFrame(tick);
+}
+function replaceKnowledgeSimulation(svg, state, render = true) {
+  if (knowledgeSimulationFrame != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(knowledgeSimulationFrame);
+  knowledgeSimulationFrame = null;
+  knowledgeSimulation = state;
+  knowledgeSimulationSvg = svg;
+  if (render) renderKnowledgeSimulation(svg, state);
+  queueKnowledgeSimulationFrame(svg, state);
 }
 function startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree, targetSvg = null) {
   const svg = targetSvg || document.querySelector?.('.knowledge-map-svg');
@@ -334,12 +347,7 @@ function startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree
   });
   const state = createKnowledgeSimulation(simulationNodes, simulationEdges, knowledgePhysicsSettings(), knowledgeSimulation);
   setKnowledgeSimulationBounds(state, knowledgeMapVisibleBounds(svg));
-  if (knowledgeSimulationFrame != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(knowledgeSimulationFrame);
-  knowledgeSimulationFrame = null;
-  knowledgeSimulation = state;
-  knowledgeSimulationSvg = svg;
-  renderKnowledgeSimulation(svg, state);
-  queueKnowledgeSimulationFrame(svg, state);
+  replaceKnowledgeSimulation(svg, state);
 }
 function initializeKnowledgeSimulationFromSvg(svg) {
   const graph = knowledgeGraph();
@@ -393,8 +401,18 @@ function knowledgeGraph() {
     item, id: item.id, title: item.title || 'Sem título',
     kind: item.kind, tags: C.tagsOf(item), category: `${item.kind}:${item.cat || 'other'}`,
   })).sort((a, b) => a.title.localeCompare(b.title));
+  const tagCreatedAt = new Map();
+  for (const node of contentNodes) {
+    const createdAt = node.item?.created_at;
+    const timestamp = Date.parse(createdAt || '');
+    if (!Number.isFinite(timestamp)) continue;
+    for (const tag of node.tags) {
+      const previous = tagCreatedAt.get(tag);
+      if (!previous || timestamp < previous.timestamp) tagCreatedAt.set(tag, { timestamp, createdAt });
+    }
+  }
   const tagNodes = new Map([...new Set(contentNodes.flatMap(node => node.tags))].sort((a, b) => a.localeCompare(b)).map(tag => {
-    const node = { id: `knowledge-tag:${encodeURIComponent(tag)}`, title: `#${tag}`, kind: 'tag', tags: [tag], category: `tag:${tag}`, tag, item: null, isTag: true };
+    const node = { id: `knowledge-tag:${encodeURIComponent(tag)}`, title: `#${tag}`, kind: 'tag', tags: [tag], category: `tag:${tag}`, tag, item: null, isTag: true, createdAt: tagCreatedAt.get(tag)?.createdAt || null };
     return [tag, node];
   }));
   const nodes = [...contentNodes, ...tagNodes.values()].sort((a, b) => a.title.localeCompare(b.title));
@@ -425,6 +443,18 @@ function knowledgeGraph() {
     }
   }
   return { nodes, edges: [...edges.values()] };
+}
+function knowledgeNodeCreationTime(node) {
+  const timestamp = Date.parse(node.createdAt || node.item?.created_at || '');
+  return Number.isFinite(timestamp) ? timestamp : Number.POSITIVE_INFINITY;
+}
+function orderKnowledgeNodesByCreation(nodes) {
+  return [...nodes].sort((a, b) => {
+    const timeDifference = knowledgeNodeCreationTime(a) - knowledgeNodeCreationTime(b);
+    if (timeDifference) return timeDifference;
+    if (Boolean(a.isTag) !== Boolean(b.isTag)) return a.isTag ? 1 : -1;
+    return a.id.localeCompare(b.id);
+  });
 }
 const knowledgePointerPoint = (svg, event) => {
   const content = svg?.querySelector?.('.knowledge-map-content');
@@ -458,6 +488,223 @@ document.addEventListener('wheel', event => {
   const zoomLabel = document.querySelector('.knowledge-map-zoom span');
   if (zoomLabel) zoomLabel.textContent = `${Math.round(nextZoom * 100)}%`;
 }, { passive: false });
+function setKnowledgeMapHover(svg, nodeId) {
+  const relatedIds = new Set(nodeId ? [nodeId] : []);
+  const edges = [...svg.querySelectorAll('.knowledge-edge-group[data-from][data-to]')];
+  for (const edge of edges) {
+    const related = Boolean(nodeId && (edge.dataset.from === nodeId || edge.dataset.to === nodeId));
+    edge.classList.toggle('is-hover-related', related);
+    edge.classList.toggle('is-hover-dimmed', Boolean(nodeId) && !related);
+    if (related) {
+      relatedIds.add(edge.dataset.from);
+      relatedIds.add(edge.dataset.to);
+    }
+  }
+  for (const node of svg.querySelectorAll('.knowledge-node[data-id]')) {
+    const hovered = node.dataset.id === nodeId;
+    const connected = !hovered && relatedIds.has(node.dataset.id);
+    node.classList.toggle('is-hovered', hovered);
+    node.classList.toggle('is-hover-connected', connected);
+    node.classList.toggle('is-hover-dimmed', Boolean(nodeId) && !hovered && !connected);
+  }
+}
+function updateKnowledgeMapHover(event, entering) {
+  const node = event.target.closest?.('.knowledge-node[data-id]');
+  const svg = node?.ownerSVGElement;
+  if (!node || !svg?.classList?.contains('knowledge-map-svg')) return;
+  const nextNode = event.relatedTarget?.closest?.('.knowledge-node[data-id]');
+  if (nextNode === node) return;
+  setKnowledgeMapHover(svg, entering ? node.dataset.id : nextNode?.ownerSVGElement === svg ? nextNode.dataset.id : null);
+}
+function knowledgeRevealSchedule(nodeCount, edgeCount) {
+  const nodeWindow = Math.min(Math.max(nodeCount - 1, 0) * 36, 900);
+  const edgeWindow = Math.min(Math.max(edgeCount - 1, 0) * 24, 720);
+  const stagger = (index, count, window) => count > 1 ? Math.round(index * window / (count - 1)) : 0;
+  return {
+    nodeDelay: index => stagger(index, nodeCount, nodeWindow),
+    edgeDelay: index => nodeWindow + 460 + stagger(index, edgeCount, edgeWindow),
+  };
+}
+function finishKnowledgeMapTimelapse(svg, state) {
+  const run = knowledgeMapTimelapse;
+  if (!run || run.svg !== svg || run.state !== state || run.nextIndex < run.nodes.length) return;
+  if (run.timer != null) clearTimeout(run.timer);
+  for (const { element } of run.nodes) {
+    element.classList.remove('is-timelapse-hidden');
+    element.style.removeProperty('--knowledge-timelapse-delay');
+  }
+  for (const { element } of run.edges) {
+    element.classList.remove('is-timelapse-hidden');
+    element.style.removeProperty('--knowledge-timelapse-delay');
+  }
+  svg.removeAttribute('data-timelapse');
+  knowledgeMapTimelapse = null;
+}
+function scheduleKnowledgeMapTimelapse(run, delay, callback) {
+  run.timer = setTimeout(() => {
+    run.timer = null;
+    if (knowledgeMapTimelapse !== run) return;
+    if (!run.svg.isConnected) {
+      knowledgeMapTimelapse = null;
+      return;
+    }
+    callback();
+  }, delay);
+}
+function revealKnowledgeTimelapseElement(element) {
+  element.style.setProperty('--knowledge-timelapse-delay', '0ms');
+  element.classList.remove('is-timelapse-hidden');
+}
+function addNextKnowledgeTimelapseNode(run) {
+  if (knowledgeMapTimelapse !== run) return;
+  const record = run.nodes[run.nextIndex];
+  if (!record) {
+    finishKnowledgeMapTimelapse(run.svg, run.state);
+    return;
+  }
+  const id = record.node.id;
+  const connectedEdges = run.edges.filter(edge => {
+    const otherId = edge.a === id ? edge.b : edge.a;
+    return (edge.a === id || edge.b === id)
+      && run.visibleIds.has(otherId)
+      && !run.visibleEdgeKeys.has(edge.key);
+  });
+  const simulationNode = record.simulation.fixed
+    ? record.simulation
+    : { ...record.simulation, position: undefined };
+  addKnowledgeSimulationNodes(run.state, [simulationNode], connectedEdges);
+  run.visibleIds.add(id);
+  revealKnowledgeTimelapseElement(record.element);
+  for (const edge of connectedEdges) {
+    run.visibleEdgeKeys.add(edge.key);
+    revealKnowledgeTimelapseElement(edge.element);
+  }
+  run.nextIndex++;
+  queueKnowledgeSimulationFrame(run.svg, run.state);
+  if (run.nextIndex < run.nodes.length) {
+    scheduleKnowledgeMapTimelapse(run, run.nodeInterval, () => addNextKnowledgeTimelapseNode(run));
+  } else if (typeof requestAnimationFrame !== 'function' || run.state.alpha < 0.012) {
+    finishKnowledgeMapTimelapse(run.svg, run.state);
+  }
+}
+function beginKnowledgeMapTimelapse(run) {
+  const first = run.nodes[0];
+  run.visibleIds = new Set([first.node.id]);
+  run.visibleEdgeKeys = new Set();
+  run.nextIndex = 1;
+  run.state = createKnowledgeSimulation([first.simulation], [], knowledgePhysicsSettings(), null);
+  setKnowledgeSimulationBounds(run.state, knowledgeMapVisibleBounds(run.svg));
+  revealKnowledgeTimelapseElement(first.element);
+  replaceKnowledgeSimulation(run.svg, run.state, false);
+  if (run.nodes.length > 1) {
+    scheduleKnowledgeMapTimelapse(run, run.nodeInterval, () => addNextKnowledgeTimelapseNode(run));
+  } else if (typeof requestAnimationFrame !== 'function' || run.state.alpha < 0.012) {
+    finishKnowledgeMapTimelapse(run.svg, run.state);
+  }
+}
+function startKnowledgeMapTimelapse(svg) {
+  const graph = knowledgeGraph();
+  const nodeElements = [...svg.querySelectorAll('.knowledge-node[data-id]')];
+  if (!nodeElements.length) return;
+  const nodeElementsById = new Map(nodeElements.map(element => [element.dataset.id, element]));
+  const graphNodesById = new Map(graph.nodes.map(node => [node.id, node]));
+  const edgeElements = [...svg.querySelectorAll('.knowledge-edge-group[data-from][data-to]')];
+  const graphEdgesByKey = new Map(graph.edges.map(edge => [knowledgeConnectionKey(edge), edge]));
+  const connectionConfig = knowledgeConnectionSettings();
+  const degrees = new Map(nodeElements.map(element => [element.dataset.id, 0]));
+  const edges = edgeElements.flatMap(element => {
+    const edge = graphEdgesByKey.get(element.dataset.edgeKey);
+    if (!edge) return [];
+    degrees.set(edge.a, (degrees.get(edge.a) || 0) + 1);
+    degrees.set(edge.b, (degrees.get(edge.b) || 0) + 1);
+    const settings = resolveKnowledgeConnection(connectionConfig, edge);
+    return [{
+      ...edge,
+      key: element.dataset.edgeKey,
+      weight: knowledgeConnectionForceWeight(settings),
+      element,
+    }];
+  });
+  const nodes = orderKnowledgeNodesByCreation(nodeElements
+    .map(element => graphNodesById.get(element.dataset.id))
+    .filter(Boolean))
+    .map(node => {
+      const element = nodeElementsById.get(node.id);
+      const circleRadius = Number(element.querySelector('circle')?.getAttribute('r'));
+      const x = Number(element.dataset.x), y = Number(element.dataset.y);
+      return {
+        node,
+        element,
+        simulation: {
+          id: node.id,
+          radius: Number.isFinite(circleRadius) ? circleRadius : 4,
+          degree: degrees.get(node.id) || 0,
+          fixed: !node.isTag && dget(node.item, 'knowledgeMapFixed', false) === true,
+          position: Number.isFinite(x) && Number.isFinite(y) ? { x, y } : undefined,
+        },
+      };
+    });
+  if (knowledgeMapTimelapse?.timer != null) clearTimeout(knowledgeMapTimelapse.timer);
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const run = {
+    svg,
+    nodes,
+    edges,
+    nextIndex: 0,
+    timer: null,
+    state: null,
+    nodeInterval: reducedMotion ? 0 : KNOWLEDGE_TIMELAPSE_NODE_INTERVAL_MS,
+    visibleIds: new Set(),
+    visibleEdgeKeys: new Set(),
+  };
+  knowledgeMapTimelapse = run;
+  svg.removeAttribute('data-revealing');
+  svg.setAttribute('data-timelapse', 'true');
+  svg.getBoundingClientRect();
+  const nodeOrder = new Map(nodes.map((record, index) => [record.node.id, index]));
+  let maxHideDelay = 0;
+  for (const [index, record] of nodes.entries()) {
+    const delay = reducedMotion ? 0 : (nodes.length - index - 1) * KNOWLEDGE_TIMELAPSE_HIDE_STAGGER_MS;
+    maxHideDelay = Math.max(maxHideDelay, delay);
+    record.element.classList.remove('is-revealing');
+    record.element.style.setProperty('--knowledge-timelapse-delay', `${delay}ms`);
+    record.element.classList.add('is-timelapse-hidden');
+  }
+  for (const edge of edges) {
+    const removalOrder = Math.max(nodeOrder.get(edge.a) ?? 0, nodeOrder.get(edge.b) ?? 0);
+    const delay = reducedMotion ? 0 : Math.max(0, (nodes.length - removalOrder - 1) * KNOWLEDGE_TIMELAPSE_HIDE_STAGGER_MS - 12);
+    maxHideDelay = Math.max(maxHideDelay, delay);
+    edge.element.classList.remove('is-revealing');
+    edge.element.style.setProperty('--knowledge-timelapse-delay', `${delay}ms`);
+    edge.element.classList.add('is-timelapse-hidden');
+  }
+  if (!knowledgeSimulation || knowledgeSimulationSvg !== svg) {
+    const state = createKnowledgeSimulation(
+      nodes.map(record => record.simulation),
+      edges.map(({ element, ...edge }) => edge),
+      knowledgePhysicsSettings(),
+      null,
+    );
+    setKnowledgeSimulationBounds(state, knowledgeMapVisibleBounds(svg));
+    replaceKnowledgeSimulation(svg, state, false);
+  }
+  if (reheatKnowledgeSimulation(knowledgeSimulation)) queueKnowledgeSimulationFrame(svg, knowledgeSimulation);
+  scheduleKnowledgeMapTimelapse(run, maxHideDelay + (reducedMotion ? 0 : KNOWLEDGE_TIMELAPSE_FADE_MS) + 32, () => beginKnowledgeMapTimelapse(run));
+}
+document.addEventListener('animationend', event => {
+  const element = event.target;
+  if (!element.matches?.('.knowledge-node.is-revealing, .knowledge-edge-group.is-revealing')
+    || !['knowledge-map-node-reveal', 'knowledge-map-edge-reveal'].includes(event.animationName)) return;
+  element.classList.remove('is-revealing');
+  const svg = element.ownerSVGElement;
+  if (svg && !svg.querySelector('.knowledge-node.is-revealing, .knowledge-edge-group.is-revealing')) {
+    svg.removeAttribute('data-revealing');
+  }
+});
+document.addEventListener('pointerover', event => updateKnowledgeMapHover(event, true));
+document.addEventListener('pointerout', event => updateKnowledgeMapHover(event, false));
+document.addEventListener('focusin', event => updateKnowledgeMapHover(event, true));
+document.addEventListener('focusout', event => updateKnowledgeMapHover(event, false));
 document.addEventListener('pointerdown', event => {
   const node = event.target.closest?.('.knowledge-node[data-id]');
   if (!node || event.button !== 0) return;
@@ -539,7 +786,7 @@ function connectionDescription(edge) {
       ? `Os nós compartilham ${edge.label.replace('Etiqueta ', 'a etiqueta ')}.`
       : edge.label;
 }
-function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRadius, toRadius) {
+function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRadius, toRadius, revealDelay = null) {
   const key = knowledgeConnectionKey(edge);
   const settings = resolveKnowledgeConnection(config, edge);
   const style = weightedConnectionStyle(settings);
@@ -566,7 +813,9 @@ function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRa
     return `<path class="knowledge-edge ${esc(edge.type)}" data-offset="${index ? -1 : 1}" d="${d}" style="${inline}"${!index && settings.direction === 'both' ? ` marker-start="url(#${markerId}-start)"` : ''}${!index && settings.direction !== 'none' ? ` marker-end="url(#${markerId}-end)"` : ''}/>`;
   }).join('');
   const hitPath = `<path class="knowledge-edge-hit" d="${connectionPath(from, to, settings)}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>`;
-  return `<g class="knowledge-edge-group${selectedKey === key ? ' is-selected' : ''}" data-action="knowledge-map-edge" data-edge-key="${esc(key)}" data-from="${esc(edge.a)}" data-to="${esc(edge.b)}" data-from-radius="${fromRadius}" data-to-radius="${toRadius}" data-from-title="${esc(fromTitle)}" data-to-title="${esc(toTitle)}" data-description="${esc(description)}" data-type="${esc(edge.type)}" data-marker-start="${markerId}-start" data-marker-end="${markerId}-end" role="button" tabindex="0" aria-label="${esc(title)}">${marker}${paths}${hitPath}<title>${esc(title)}</title><desc>${esc(description)}</desc></g>`;
+  const reveal = revealDelay == null ? '' : ' is-revealing';
+  const revealStyle = revealDelay == null ? '' : ` style="--knowledge-reveal-delay:${revealDelay}ms"`;
+  return `<g class="knowledge-edge-group${selectedKey === key ? ' is-selected' : ''}${reveal}" data-action="knowledge-map-edge" data-edge-key="${esc(key)}" data-from="${esc(edge.a)}" data-to="${esc(edge.b)}" data-from-radius="${fromRadius}" data-to-radius="${toRadius}" data-from-title="${esc(fromTitle)}" data-to-title="${esc(toTitle)}" data-description="${esc(description)}" data-type="${esc(edge.type)}" data-marker-start="${markerId}-start" data-marker-end="${markerId}-end" role="button" tabindex="0" aria-label="${esc(title)}"${revealStyle}>${marker}${paths}${hitPath}<title>${esc(title)}</title><desc>${esc(description)}</desc></g>`;
 }
 function connectionSettingsPanel(allEdges) {
   const config = knowledgeConnectionSettings();
@@ -627,6 +876,13 @@ function tabKnowledgeMap() {
     && (mode !== 'local' || (selected && relatedIds.has(node.id))));
   const visibleIds = new Set(visibleNodes.map(node => node.id));
   const visibleEdges = activeEdges.filter(edge => visibleIds.has(edge.a) && visibleIds.has(edge.b));
+  const revealSignature = JSON.stringify([
+    visibleNodes.map(node => node.id).sort(),
+    visibleEdges.map(knowledgeConnectionKey).sort(),
+  ]);
+  const reveal = visibleNodes.length > 0 && S.ui.kmapRevealSignature !== revealSignature;
+  S.ui.kmapRevealSignature = revealSignature;
+  const revealSchedule = knowledgeRevealSchedule(visibleNodes.length, visibleEdges.length);
   const positions = knowledgeMapSeedPositions(visibleNodes);
   const physics = knowledgePhysicsSettings();
   const tagColors = knowledgeTagColors();
@@ -698,15 +954,20 @@ function tabKnowledgeMap() {
   const nodesById = new Map(allNodes.map(node => [node.id, node]));
   const radiusOfNode = id => 3 + Math.sqrt(degrees.get(id) || 0) / Math.sqrt(maxDegree) * 7;
   const contentTransform = visibleNodes.length ? knowledgeMapContentTransform(visibleNodes, positions, radiusOfNode, zoom) : '';
-  const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 ${KNOWLEDGE_MAP_WIDTH} ${KNOWLEDGE_MAP_HEIGHT}" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"><g class="knowledge-map-content" transform="${contentTransform}">
-    ${visibleEdges.map(edge => {
+  const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 ${KNOWLEDGE_MAP_WIDTH} ${KNOWLEDGE_MAP_HEIGHT}" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"${reveal ? ' data-revealing="true"' : ''}><g class="knowledge-map-content" transform="${contentTransform}">
+    ${visibleEdges.map((edge, index) => {
       const a = positions[edge.a], b = positions[edge.b];
-      return connectionMarkup(edge, a, b, nodesById, connectionConfig, selectedEdgeKey, radiusOfNode(edge.a), radiusOfNode(edge.b));
+      const delay = reveal ? revealSchedule.edgeDelay(index) : null;
+      return connectionMarkup(edge, a, b, nodesById, connectionConfig, selectedEdgeKey, radiusOfNode(edge.a), radiusOfNode(edge.b), delay);
     }).join('')}
-    ${visibleNodes.map(node => {
+    ${visibleNodes.map((node, index) => {
       const point = positions[node.id], active = selectedId === node.id, highlighted = !selected || relatedIds.has(node.id);
       const radius = radiusOfNode(node.id);
-      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta conectada às notas e conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
+      const revealClass = reveal ? ' is-revealing' : '';
+      const revealDelay = reveal ? `;--knowledge-reveal-delay:${revealSchedule.nodeDelay(index)}ms` : '';
+      const revealOpacity = highlighted && match(node) ? 1 : 0.2;
+      const revealTarget = reveal ? `;--knowledge-reveal-opacity:${revealOpacity}` : '';
+      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}${revealClass}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}${revealDelay}${revealTarget}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta conectada às notas e conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
     }).join('')}</g></svg>` : mode === 'local' && allNodes.length ? `<div class="knowledge-map-empty">${emptyNote('Selecione um nó no modo global para explorar suas conexões diretas.')}</div>` : `<div class="knowledge-map-empty">${emptyNote('Adicione notas ou recortes à sua biblioteca para começar a formar o mapa.')}${addBtn('zettel', 'Criar primeira nota', { cls: 'sm', icon: 'plus', preset: { data: { tags: [] } } })}</div>`;
   if (visibleNodes.length && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree));
@@ -719,7 +980,7 @@ function tabKnowledgeMap() {
     <div class="knowledge-map-layout">
       <section class="knowledge-map-canvas" aria-label="Mapa interativo">
         <div class="knowledge-map-viewport"><div class="knowledge-map-graph">${svg}</div></div>
-        <div class="knowledge-map-zoom"><button type="button" data-action="knowledge-map-zoom" data-v="-1" aria-label="Diminuir zoom">−</button><span>${Math.round((S.ui.kmapZoom || 1) * 100)}%</span><button type="button" data-action="knowledge-map-zoom" data-v="1" aria-label="Aumentar zoom">+</button><button type="button" data-action="knowledge-map-fit" aria-label="Ajustar mapa à tela" title="Ajustar mapa">◎</button></div>
+        <div class="knowledge-map-zoom"><button type="button" data-action="knowledge-map-zoom" data-v="-1" aria-label="Diminuir zoom">−</button><span>${Math.round((S.ui.kmapZoom || 1) * 100)}%</span><button type="button" data-action="knowledge-map-zoom" data-v="1" aria-label="Aumentar zoom">+</button><button type="button" data-action="knowledge-map-fit" aria-label="Ajustar mapa à tela" title="Ajustar mapa">◎</button><button type="button" data-action="knowledge-map-reorganize" aria-label="Reorganizar grafo" title="Reorganizar grafo">${icon('magic')}</button></div>
         ${query ? `<p class="knowledge-map-search-result">${allNodes.filter(match).length} resultados para “${esc(S.ui.kmapSearch)}”</p>` : ''}
       </section>
       <aside class="knowledge-map-details" aria-label="Controles e detalhes do conhecimento">
@@ -821,6 +1082,11 @@ ACTIONS['knowledge-map-connection-delete'] = button => {
 };
 ACTIONS['knowledge-map-zoom'] = button => { S.ui.kmapZoom = Math.max(.55, Math.min(1.8, (Number(S.ui.kmapZoom) || 1) + Number(button.dataset.v) * .15)); rerender(); };
 ACTIONS['knowledge-map-fit'] = () => { S.ui.kmapZoom = 1; rerender(); };
+ACTIONS['knowledge-map-reorganize'] = () => {
+  const svg = globalThis.document?.querySelector?.('.knowledge-map-svg') || knowledgeSimulationSvg;
+  if (!svg) return;
+  startKnowledgeMapTimelapse(svg);
+};
 ACTIONS['knowledge-map-fullscreen'] = async () => {
   try { await document.querySelector('.knowledge-map-canvas')?.requestFullscreen?.(); }
   catch (error) { fail(error); }

@@ -6,7 +6,7 @@ export const KNOWLEDGE_PHYSICS_PRESETS = Object.freeze({
     linkDistance: 53.6,
     collisionPadding: 10,
     velocityDecay: 0.45,
-    alphaDecay: 0.0145,
+    alphaDecay: 0.0055,
     simulationIntensity: 1,
     repelDistanceMax: 1707.5,
   }),
@@ -17,7 +17,7 @@ export const KNOWLEDGE_PHYSICS_PRESETS = Object.freeze({
     linkDistance: 76,
     collisionPadding: 12.5,
     velocityDecay: 0.45,
-    alphaDecay: 0.0145,
+    alphaDecay: 0.0055,
     simulationIntensity: 1,
     repelDistanceMax: 1707.5,
   }),
@@ -28,7 +28,7 @@ export const KNOWLEDGE_PHYSICS_PRESETS = Object.freeze({
     linkDistance: 118,
     collisionPadding: 17.5,
     velocityDecay: 0.45,
-    alphaDecay: 0.0145,
+    alphaDecay: 0.0055,
     simulationIntensity: 1,
     repelDistanceMax: 2000,
   }),
@@ -99,10 +99,11 @@ export function createKnowledgeSimulation(nodes, edges, params, previous = null)
     target: indexById.get(edge.b),
     weight: Number.isFinite(Number(edge.weight)) ? Number(edge.weight) : 1,
     key: edge.key,
+    type: edge.type,
   })).filter(link => link.source != null && link.target != null);
   const previousNodeIds = new Set((previous?.nodes || []).map(node => node.id));
   const sameNodes = previousNodeIds.size === graphNodes.length && graphNodes.every(node => previousNodeIds.has(node.id));
-  const linkKey = link => link.key || `${graphNodes[link.source].id}|${graphNodes[link.target].id}`;
+  const linkKey = link => link.key || `${graphNodes[link.source].id}|${graphNodes[link.target].id}|${link.type || ''}`;
   const previousLinkKeys = new Set((previous?.links || []).map(link => linkKey(link)));
   const sameLinks = sameNodes && previousLinkKeys.size === links.length && links.every(link => previousLinkKeys.has(linkKey(link)));
   const bounds = graphNodes.reduce((current, node) => ({
@@ -119,6 +120,63 @@ export function createKnowledgeSimulation(nodes, edges, params, previous = null)
     draggingId: null,
     bounds: previous?.bounds || bounds,
   };
+}
+
+export function addKnowledgeSimulationNodes(state, nodes, edges = []) {
+  if (!state) return false;
+  const indexById = new Map(state.nodes.map((node, index) => [node.id, index]));
+  let changed = false;
+  for (const node of nodes) {
+    if (indexById.has(node.id)) continue;
+    const linkedNodes = edges
+      .filter(edge => (edge.a === node.id && indexById.has(edge.b)) || (edge.b === node.id && indexById.has(edge.a)))
+      .map(edge => state.nodes[indexById.get(edge.a === node.id ? edge.b : edge.a)]);
+    const anchors = linkedNodes.length ? linkedNodes : state.nodes;
+    const centroid = anchors.length
+      ? anchors.reduce((point, anchor) => ({ x: point.x + anchor.x / anchors.length, y: point.y + anchor.y / anchors.length }), { x: 0, y: 0 })
+      : { x: KNOWLEDGE_MAP_WIDTH / 2, y: KNOWLEDGE_MAP_HEIGHT / 2 };
+    const position = Number.isFinite(node.position?.x) && Number.isFinite(node.position?.y) ? node.position : centroid;
+    const radius = Number.isFinite(node.radius) ? node.radius : 4;
+    const index = state.nodes.length;
+    state.nodes.push({
+      id: node.id,
+      x: position.x,
+      y: position.y,
+      vx: 0,
+      vy: 0,
+      radius,
+      fixed: Boolean(node.fixed),
+      manuallyFixed: Boolean(node.fixed),
+      degree: node.degree || 0,
+    });
+    indexById.set(node.id, index);
+    state.bounds = {
+      minX: Math.min(state.bounds.minX, position.x - radius),
+      maxX: Math.max(state.bounds.maxX, position.x + radius),
+      minY: Math.min(state.bounds.minY, position.y - radius),
+      maxY: Math.max(state.bounds.maxY, position.y + radius),
+    };
+    changed = true;
+  }
+
+  const linkKey = edge => edge.key || `${edge.a}|${edge.b}|${edge.type || ''}`;
+  const existingLinks = new Set(state.links.map(link =>
+    link.key || `${state.nodes[link.source].id}|${state.nodes[link.target].id}|${link.type || ''}`));
+  for (const edge of edges) {
+    const source = indexById.get(edge.a), target = indexById.get(edge.b), key = linkKey(edge);
+    if (source == null || target == null || existingLinks.has(key)) continue;
+    state.links.push({
+      source,
+      target,
+      weight: Number.isFinite(Number(edge.weight)) ? Number(edge.weight) : 1,
+      key,
+      type: edge.type,
+    });
+    existingLinks.add(key);
+    changed = true;
+  }
+  if (changed) state.alpha = Math.max(state.alpha, state.params.simulationIntensity);
+  return changed;
 }
 
 export function setKnowledgeSimulationBounds(state, bounds) {
@@ -212,6 +270,20 @@ export function stepKnowledgeSimulation(state) {
   }
   state.alpha *= 1 - params.alphaDecay;
   return state.alpha >= 0.012;
+}
+
+export function reheatKnowledgeSimulation(state) {
+  if (!state?.nodes.length || !state.params?.simulationIntensity) return false;
+  const movableNodes = state.nodes.filter(node => !node.fixed);
+  if (!movableNodes.length) return false;
+  for (const node of movableNodes) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 8 + Math.random() * 6;
+    node.vx = Math.cos(angle) * speed;
+    node.vy = Math.sin(angle) * speed;
+  }
+  state.alpha = state.params.simulationIntensity;
+  return true;
 }
 
 export function pinKnowledgeNode(state, id, fixed) {

@@ -5,7 +5,7 @@ globalThis.location = { hash: '#/learn?tab=map', pathname: '/', search: '?demo=1
 const { ACTIONS, BINDS, S, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { DEFS } = await import('../js/kinds.js');
-const { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } = await import('../js/knowledge-graph-physics.js');
+const { addKnowledgeSimulationNodes, createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, reheatKnowledgeSimulation, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } = await import('../js/knowledge-graph-physics.js');
 const { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, KNOWLEDGE_CONNECTION_DEFAULTS, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } = await import('../js/knowledge-graph-connections.js');
 const originalDocument = globalThis.document;
 const documentListeners = [];
@@ -69,6 +69,193 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
+  }
+});
+
+test('knowledge map highlights a hovered node and its direct connections', () => {
+  const classList = () => {
+    const values = new Set();
+    return {
+      contains: value => values.has(value),
+      toggle(value, enabled) {
+        if (enabled) values.add(value);
+        else values.delete(value);
+      },
+    };
+  };
+  const svg = { classList: classList() };
+  const makeNode = id => ({
+    dataset: { id },
+    ownerSVGElement: svg,
+    classList: classList(),
+    closest(selector) {
+      if (selector === '.knowledge-node[data-id]') return this;
+      if (selector === '.knowledge-map-svg') return svg;
+      return null;
+    },
+  });
+  const nodes = ['a', 'b', 'c'].map(makeNode);
+  const makeEdge = (from, to) => ({ dataset: { from, to }, classList: classList() });
+  const edges = [makeEdge('a', 'b'), makeEdge('b', 'c')];
+  svg.classList.toggle('knowledge-map-svg', true);
+  svg.querySelectorAll = selector => selector.startsWith('.knowledge-node') ? nodes : edges;
+
+  const listener = type => documentListeners.filter(entry => entry.type === type).at(-1)?.listener;
+  listener('pointerover')({ target: nodes[0], relatedTarget: null });
+  assert.equal(nodes[0].classList.contains('is-hovered'), true);
+  assert.equal(nodes[1].classList.contains('is-hover-connected'), true);
+  assert.equal(nodes[2].classList.contains('is-hover-dimmed'), true);
+  assert.equal(edges[0].classList.contains('is-hover-related'), true);
+  assert.equal(edges[1].classList.contains('is-hover-dimmed'), true);
+
+  listener('pointerout')({ target: nodes[0], relatedTarget: null });
+  assert.equal(nodes[0].classList.contains('is-hovered'), false);
+  assert.equal(nodes[1].classList.contains('is-hover-connected'), false);
+  assert.equal(nodes[2].classList.contains('is-hover-dimmed'), false);
+  assert.equal(edges[0].classList.contains('is-hover-related'), false);
+  assert.equal(edges[1].classList.contains('is-hover-dimmed'), false);
+});
+
+test('knowledge map reveals new graph signatures in a stagger and avoids replaying them', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  S.items = notes;
+  S.ui = {};
+  try {
+    const render = () => VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    const revealDelays = (html, className) => [...html.matchAll(new RegExp(`<g class="${className}[^"]*is-revealing"[^>]*>`, 'g'))]
+      .map(([tag]) => Number(tag.match(/--knowledge-reveal-delay:(\d+)ms/)?.[1]));
+    const initial = render();
+    const nodeDelays = revealDelays(initial, 'knowledge-node');
+    const edgeDelays = revealDelays(initial, 'knowledge-edge-group');
+    assert.match(initial, /data-revealing="true"/);
+    assert.ok(nodeDelays.length > 1);
+    assert.equal(new Set(nodeDelays).size, nodeDelays.length);
+    assert.ok(edgeDelays.length > 0);
+    assert.ok(Math.min(...edgeDelays) > Math.max(...nodeDelays));
+
+    S.ui.kmapSelected = 'zettel-cell';
+    const sameGraph = render();
+    assert.doesNotMatch(sameGraph, /data-revealing="true"|knowledge-node[^"]*is-revealing|knowledge-edge-group[^"]*is-revealing/);
+
+    S.items = [...notes, { id: 'zettel-extra', kind: 'zettel', title: 'Nota extra', body: '', data: { tags: [] } }];
+    const changedGraph = render();
+    assert.match(changedGraph, /data-revealing="true"/);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+  }
+});
+
+test('reorganize button rebuilds nodes in creation order and reveals edges with their endpoints', () => {
+  const originalDocument = globalThis.document;
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  const originalSetTimeout = globalThis.setTimeout;
+  const originalClearTimeout = globalThis.clearTimeout;
+  S.items = [
+    { id: 'note-late', kind: 'zettel', title: 'Later', created_at: '2026-04-02T12:00:00Z', data: { tags: ['late'] } },
+    { id: 'note-early', kind: 'zettel', title: 'Earlier', created_at: '2026-04-01T12:00:00Z', data: { tags: ['early'] } },
+  ];
+  S.ui = {};
+  const timers = new Map();
+  let nextTimerId = 0;
+  globalThis.setTimeout = (callback, delay) => {
+    const id = ++nextTimerId;
+    timers.set(id, { callback, delay });
+    return id;
+  };
+  globalThis.clearTimeout = id => timers.delete(id);
+  const attributes = new Map();
+  const makeClassList = () => {
+    const values = new Set(['is-revealing']);
+    return {
+      add: value => values.add(value),
+      contains: value => values.has(value),
+      remove: value => values.delete(value),
+    };
+  };
+  const makeNode = id => {
+    const styles = new Map();
+    const attributes = new Map([['r', '8']]);
+    return {
+      dataset: { id, x: '350', y: '310' },
+      classList: makeClassList(),
+      style: {
+        setProperty: (key, value) => styles.set(key, value),
+        removeProperty: key => styles.delete(key),
+        getPropertyValue: key => styles.get(key),
+      },
+      querySelector: selector => selector === 'circle' ? { getAttribute: key => attributes.get(key) } : null,
+    };
+  };
+  const makeEdge = (from, to, edgeKey) => {
+    const styles = new Map();
+    return {
+      dataset: { from, to, edgeKey },
+      classList: makeClassList(),
+      style: {
+        setProperty: (key, value) => styles.set(key, value),
+        removeProperty: key => styles.delete(key),
+        getPropertyValue: key => styles.get(key),
+      },
+    };
+  };
+  const nodes = ['knowledge-tag:late', 'note-late', 'note-early', 'knowledge-tag:early'].map(makeNode);
+  const edges = [
+    makeEdge('note-early', 'knowledge-tag:early', 'knowledge-tag:early|note-early|tag'),
+    makeEdge('note-late', 'knowledge-tag:late', 'knowledge-tag:late|note-late|tag'),
+  ];
+  const svg = {
+    isConnected: true,
+    querySelectorAll: selector => selector.startsWith('.knowledge-node') ? nodes : edges,
+    removeAttribute: key => attributes.delete(key),
+    setAttribute: (key, value) => attributes.set(key, value),
+    getBoundingClientRect: () => ({}),
+  };
+  globalThis.document = { querySelector: () => svg };
+  const advance = () => {
+    const [id, timer] = timers.entries().next().value || [];
+    assert.ok(timer);
+    timers.delete(id);
+    timer.callback();
+  };
+  try {
+    ACTIONS['knowledge-map-reorganize']();
+
+    assert.equal(attributes.get('data-timelapse'), 'true');
+    assert.ok(nodes.every(node => node.classList.contains('is-timelapse-hidden')));
+    assert.ok(edges.every(edge => edge.classList.contains('is-timelapse-hidden')));
+    assert.equal(nodes.find(node => node.dataset.id === 'knowledge-tag:late').style.getPropertyValue('--knowledge-timelapse-delay'), '0ms');
+    assert.equal(nodes.find(node => node.dataset.id === 'note-early').style.getPropertyValue('--knowledge-timelapse-delay'), '54ms');
+
+    advance();
+    assert.equal(nodes.find(node => node.dataset.id === 'note-early').classList.contains('is-timelapse-hidden'), false);
+    assert.ok(edges.every(edge => edge.classList.contains('is-timelapse-hidden')));
+
+    advance();
+    assert.equal(nodes.find(node => node.dataset.id === 'knowledge-tag:early').classList.contains('is-timelapse-hidden'), false);
+    assert.equal(edges.find(edge => edge.dataset.edgeKey.includes('early')).classList.contains('is-timelapse-hidden'), false);
+    assert.equal(edges.find(edge => edge.dataset.edgeKey.includes('late')).classList.contains('is-timelapse-hidden'), true);
+
+    advance();
+    assert.equal(nodes.find(node => node.dataset.id === 'note-late').classList.contains('is-timelapse-hidden'), false);
+    assert.equal(edges.find(edge => edge.dataset.edgeKey.includes('late')).classList.contains('is-timelapse-hidden'), true);
+
+    advance();
+    assert.equal(nodes.some(node => node.classList.contains('is-timelapse-hidden')), false);
+    assert.equal(edges.some(edge => edge.classList.contains('is-timelapse-hidden')), false);
+    assert.equal(attributes.has('data-timelapse'), false);
+  } finally {
+    for (const id of timers.keys()) globalThis.clearTimeout(id);
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    if (originalItems === undefined) delete S.items;
+    else S.items = originalItems;
+    if (originalUi === undefined) delete S.ui;
+    else S.ui = originalUi;
+    globalThis.setTimeout = originalSetTimeout;
+    globalThis.clearTimeout = originalClearTimeout;
   }
 });
 
@@ -358,6 +545,41 @@ test('knowledge physics clamps independent settings and springs linked nodes tow
   stepKnowledgeSimulation(normalWeight);
   stepKnowledgeSimulation(strongerWeight);
   assert.ok(Math.abs(strongerWeight.nodes[1].x - strongerWeight.nodes[0].x) < Math.abs(normalWeight.nodes[1].x - normalWeight.nodes[0].x));
+});
+
+test('knowledge graph settles over a longer interval and reheats with visible organic movement', () => {
+  const slowSettle = createKnowledgeSimulation([
+    { id: 'a', radius: 8, position: { x: 200, y: 200 } },
+  ], [], KNOWLEDGE_PHYSICS_DEFAULTS);
+  for (let frame = 0; frame < 600; frame++) assert.equal(stepKnowledgeSimulation(slowSettle), true);
+
+  const reheat = createKnowledgeSimulation([
+    { id: 'a', radius: 8, position: { x: 350, y: 310 } },
+  ], [], { ...KNOWLEDGE_PHYSICS_DEFAULTS, centerForce: 0, repelForce: 0, linkForce: 0 });
+  const { x, y } = reheat.nodes[0];
+  assert.equal(reheatKnowledgeSimulation(reheat), true);
+  assert.equal(reheat.alpha, 1);
+  stepKnowledgeSimulation(reheat);
+  assert.ok(Math.hypot(reheat.nodes[0].x - x, reheat.nodes[0].y - y) > 4);
+  assert.ok(Math.hypot(reheat.nodes[0].x - x, reheat.nodes[0].y - y) < 8);
+});
+
+test('incremental layout connects new nodes and moves nodes already in the simulation', () => {
+  const state = createKnowledgeSimulation([
+    { id: 'existing', radius: 8, degree: 1, position: { x: 350, y: 310 } },
+  ], [], { ...KNOWLEDGE_PHYSICS_DEFAULTS, centerForce: 0, repelForce: 0, linkDistance: 30 });
+  const originalX = state.nodes[0].x;
+  assert.equal(addKnowledgeSimulationNodes(state, [
+    { id: 'inserted', radius: 8, degree: 1 },
+  ], [{ a: 'existing', b: 'inserted', key: 'existing|inserted|tag', type: 'tag', weight: 1 }]), true);
+  assert.equal(state.nodes.length, 2);
+  assert.equal(state.links.length, 1);
+  assert.equal(state.nodes[1].x, state.nodes[0].x);
+  assert.equal(state.nodes[1].y, state.nodes[0].y);
+  assert.equal(state.alpha, KNOWLEDGE_PHYSICS_DEFAULTS.simulationIntensity);
+
+  stepKnowledgeSimulation(state);
+  assert.notEqual(state.nodes[0].x, originalX);
 });
 
 test('knowledge map zooms with trackpad pinch wheel events without triggering browser zoom', () => {
