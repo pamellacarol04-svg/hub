@@ -153,7 +153,7 @@ function titleCaseNode(el) {
   visit(el);
 }
 hooks.after.push(() => {
-  document.querySelectorAll('h1, h2, .sec-head h2, .card-head h2, .hub-head h1, .pj-card-title h4, .deck-face h3').forEach(titleCaseNode);
+  document.querySelectorAll('h1, h2, .sec-head h2, .card-head h2, .hub-head h1, .pj-card-title h4, .deck-face h3, .ftab span').forEach(titleCaseNode);
 });
 
 // ---------------------------------------------------------------------
