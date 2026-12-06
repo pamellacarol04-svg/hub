@@ -834,7 +834,8 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .boxes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-bottom: 1.4rem; }
 .lbox { display: grid; width: min(267px, 100%); height: 110px; justify-items: center; padding: .8rem; border: var(--bw) solid var(--c5); background: var(--card); box-shadow: none; color: var(--ink); cursor: pointer; } .lbox b { font: 600 2rem/1 var(--serif); } .lbox small { color: var(--muted); font-weight: 700; }
 .lbox.b1 { border-color: #000; box-shadow: 8px 8px 0 #D3E647; }
-.lbox[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lbox[aria-pressed="true"] { border-width: 2.5px !important; }
+.lbox:focus-visible:not([aria-pressed="true"]) { outline: 2px solid var(--ink); outline-offset: 2px; }
 .box-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: .8rem; margin: 0 0 1.4rem; }
 .box-card { display: grid; grid-template-rows: auto 1fr auto; width: min(400px, 100%); gap: .35rem; padding: 1rem; border: var(--bw) solid var(--edge); border-radius: 12px; background: #FFFDF8; box-shadow: 8px 8px 0 var(--course-shadow, #FF8FC6); }
 .page-learn .box-card > button.btn.sm.ghost,

@@ -398,6 +398,11 @@ test('flashcard prompts use DM Serif Display', () => {
   assert.match(appCss, /\.box-card b \{ font: 400 18px\/1\.25 "DM Serif Display", serif; \}/);
 });
 
+test('selected flashcard boxes use a thicker border without a double outline', () => {
+  assert.match(appCss, /\.lbox\[aria-pressed="true"\] \{ border-width: 2\.5px !important; \}/);
+  assert.match(appCss, /\.lbox:focus-visible:not\(\[aria-pressed="true"\]\) \{ outline: 2px solid var\(--ink\); outline-offset: 2px; \}/);
+});
+
 test('flashcard JSON import appends new cards to the selected deck and offers its template', async () => {
   const originalItems = S.items;
   const originalStudy = S.ui.study;
