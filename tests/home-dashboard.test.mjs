@@ -300,6 +300,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fffcf7; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring span \{ font-family:"Fraunces",var\(--serif\); font-size:1\.5rem; \}/);
+    assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);
     assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
     assert.match(appCss, /\.pj-workspace-stage \{ grid-area: stage; justify-self: start; height: 30px; font-size: 12\.8px; align-items: center; justify-content: center; text-align: center; \}/);
     assert.match(workspace, /class="pj-progress-ring" style="--progress:40%"/);
