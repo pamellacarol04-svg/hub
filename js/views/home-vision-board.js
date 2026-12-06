@@ -823,7 +823,7 @@ ACTIONS['home-vb-redo'] = async () => {
   } catch (error) { historyIndex -= 1; fail(error); }
 };
 
-export const GUIDE_SNAP_DISTANCE = 12;
+export const GUIDE_SNAP_DISTANCE = 6;
 const rectAnchors = (rect) => ({
   x: [rect.left, rect.left + rect.width / 2, rect.left + rect.width],
   y: [rect.top, rect.top + rect.height / 2, rect.top + rect.height],
@@ -833,7 +833,16 @@ const nearestSnap = (candidates, threshold) => candidates
   .filter(candidate => Math.abs(candidate.delta) <= threshold)
   .sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || (a.kind === b.kind ? 0 : a.kind === 'align' ? -1 : 1))[0] || null;
 
-export function snapVisionBoardRect(rect, peers, { mode = 'move', canvasWidth, canvasHeight, threshold = GUIDE_SNAP_DISTANCE } = {}) {
+export function snapVisionBoardRect(rect, peers, {
+  mode = 'move',
+  canvasWidth,
+  canvasHeight,
+  threshold = GUIDE_SNAP_DISTANCE,
+  margin = 0,
+  gridSize = 0,
+  snapToGrid = false,
+  customGuides = [],
+} = {}) {
   const snapped = { ...rect };
   const snaps = {};
   for (const axis of ['x', 'y']) {
@@ -842,7 +851,13 @@ export function snapVisionBoardRect(rect, peers, { mode = 'move', canvasWidth, c
     const size = horizontal ? 'width' : 'height';
     const end = snapped[start] + snapped[size];
     const canvasSize = horizontal ? canvasWidth : canvasHeight;
-    const canvasAnchors = canvasSize > 0 ? [0, canvasSize / 2, canvasSize] : [];
+    const inset = Math.min(Math.max(0, margin), canvasSize / 2);
+    const canvasAnchors = canvasSize > 0
+      ? [...new Set([0, inset, canvasSize / 2, canvasSize - inset, canvasSize])]
+      : [];
+    const customAnchors = customGuides
+      .filter(guide => guide.axis === axis && Number.isFinite(guide.position))
+      .map(guide => guide.position);
     const candidates = [];
     if (mode === 'resize') {
       for (const peer of peers) {
@@ -856,6 +871,11 @@ export function snapVisionBoardRect(rect, peers, { mode = 'move', canvasWidth, c
         candidates.push({ delta: peerSize - snapped[size], kind: 'size' });
       }
       for (const target of canvasAnchors) candidates.push({ delta: target - end, kind: 'align' });
+      for (const target of customAnchors) candidates.push({ delta: target - end, kind: 'guide' });
+      if (snapToGrid && gridSize > 0) {
+        const target = Math.round(end / gridSize) * gridSize;
+        candidates.push({ delta: target - end, kind: 'grid' });
+      }
     } else {
       const anchors = [snapped[start], snapped[start] + snapped[size] / 2, end];
       const peerAnchors = peers.flatMap(peer => {
@@ -868,6 +888,11 @@ export function snapVisionBoardRect(rect, peers, { mode = 'move', canvasWidth, c
       }
       for (const ownAnchor of anchors) {
         for (const target of canvasAnchors) candidates.push({ delta: target - ownAnchor, kind: 'align' });
+        for (const target of customAnchors) candidates.push({ delta: target - ownAnchor, kind: 'guide' });
+        if (snapToGrid && gridSize > 0) {
+          const target = Math.round(ownAnchor / gridSize) * gridSize;
+          candidates.push({ delta: target - ownAnchor, kind: 'grid' });
+        }
       }
       if (canvasSize > 0) {
         for (let first = 0; first < peers.length; first += 1) {
@@ -908,11 +933,19 @@ export function snapVisionBoardRect(rect, peers, { mode = 'move', canvasWidth, c
       return [peerStart, peerStart + peerSize / 2, peerStart + peerSize];
     });
     const canvasSize = horizontal ? canvasWidth : canvasHeight;
-    const alignmentTargets = [...peersAnchors, ...(canvasSize > 0 ? [0, canvasSize / 2, canvasSize] : [])];
+    const inset = Math.min(Math.max(0, margin), canvasSize / 2);
+    const canvasAnchors = canvasSize > 0
+      ? [...new Set([0, inset, canvasSize / 2, canvasSize - inset, canvasSize])]
+      : [];
+    const customAnchors = customGuides
+      .filter(guide => guide.axis === axis && Number.isFinite(guide.position))
+      .map(guide => guide.position);
+    const alignmentTargets = [...peersAnchors, ...canvasAnchors, ...customAnchors];
     for (const anchor of anchors) {
       if (alignmentTargets.some(target => Math.abs(target - anchor) <= 1)) guides.push({ type: 'align', axis, position: anchor });
     }
     const snap = snaps[axis];
+    if (snap?.kind === 'grid') guides.push({ type: 'grid', axis, position: snapped[start] + (mode === 'resize' ? snapped[size] : 0) });
     if (snap?.kind === 'spacing') {
       const beforeEnd = snap.before[start] + snap.before[size];
       const afterStart = snap.after[start];
