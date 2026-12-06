@@ -157,7 +157,8 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /class="pj-gantt-label" role="rowheader"/);
     assert.match(html, /class="pj-gantt-edit" data-action="pj-record" data-id="gantt-grid-project" data-kind="task" data-record="gantt-grid-task" aria-label="Editar tarefa: Revisar cronograma"/);
     assert.match(html, /class="pj-gantt-edit" data-action="pj-stage" data-id="gantt-grid-project" data-name="Fase de revisão" aria-label="Editar fase: Fase de revisão"/);
-    assert.match(html, /class="pj-gantt-label-heading">.*<\/div><ul class="pj-gantt-subtasks"><li><span aria-hidden="true">☑<\/span>Preparar pauta<\/li><li><span aria-hidden="true">□<\/span>Enviar revisão<\/li><\/ul>/);
+    assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><span aria-hidden="true">☑<\/span><span>Preparar pauta<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
+    assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><span aria-hidden="true">□<\/span><span>Enviar revisão<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
     assert.match(html, /class="pj-gantt-bar" role="group" tabindex="0" aria-label="[^"]*"[^>]*data-resize-start="true" data-resize-end="true"/);
     assert.doesNotMatch(html, /data-gantt=|<button[^>]*>↔/);
     assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
