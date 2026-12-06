@@ -842,6 +842,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .page-learn .box-card > button.btn.sm.ghost:hover {
   background: color-mix(in srgb, var(--course-shadow, #FF8FC6) 40%, var(--surface));
   border-radius: 0;
+  box-shadow: 4px 4px 0 #000;
 }
 .box-card b { font: 400 18px/1.25 "DM Serif Display", serif; }
 .box-card p { margin: 0; color: var(--ink2); }
