@@ -520,7 +520,7 @@ function plannerCards() {
   const t = today(); const d = parseDay(t); const y = d.getFullYear(); const v = C.velocity(); const top = C.top3(t);
   const tone = { yellow: 't3', blue: 't1', green: 't4', pink: 't2' };
   const one = (title, href, sub, tag) => `<a class="pcard folder ${tone[tag[1]]}" href="${href}"><span class="folder-body"><span class="label">${esc(sub)}</span><b class="pc-t">${esc(title)}</b><span class="tag">${esc(tag[0])}</span></span></a>`;
-  return `<section class="planners-blk"><header class="sec-head"><span class="label">Tudo Se Organiza Sozinho, sem Novas Páginas para Criar</span><h2>Seus <em>Planejadores</em></h2></header>
+  return `<section class="planners-blk"><header class="sec-head"><h2>Seus <em>Planejadores</em></h2></header>
     <div class="pcards">${one('Hoje', '#/plan?tab=day', DAYS_LONG[d.getDay()], [top.length ? `${plural(top.length, 'Prioridade')}` : 'Livre', 'yellow'])}${one('Esta Semana', '#/plan?tab=week', `Semana ${C.isoWeek(t)}`, [`${v.done}/${v.total} concluídas`, 'blue'])}${one(MONTHS_LONG[d.getMonth()], '#/plan?tab=month', `Este mês · ${y}`, [`Faltam ${daysBetween(t, monthEnd(t))} Dias`, 'green'])}</div></section>`;
 }
 

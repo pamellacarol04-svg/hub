@@ -43,7 +43,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-vb-fonts-v2'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-planners-label-removed-v1'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -118,7 +118,10 @@ test('home focus keeps meetings and top three without the habits block', () => {
 test('home dashboard removes the selected header labels and planner shortcut', () => {
   const html = VIEWS_HOME.home({}, HUBS);
   const moneyHeader = html.match(/<section class="card tone t1 money-card[^"]*">[\s\S]*?<header class="card-head">([\s\S]*?)<\/header>/)?.[1] || '';
+  const plannerHeader = html.match(/<section class="planners-blk">([\s\S]*?)<\/header>/)?.[1] || '';
   assert.doesNotMatch(moneyHeader, /class="label"/);
+  assert.doesNotMatch(plannerHeader, /class="label"/);
+  assert.match(plannerHeader, /<h2>Seus <em>Planejadores<\/em><\/h2>/);
   assert.doesNotMatch(moneyHeader, /data-v="txn"/);
   assert.match(html, /class="mm-actions"><button class="btn sm" data-action="quick" data-v="txn"/);
   assert.doesNotMatch(html, /Economizado este mês/);
