@@ -2265,6 +2265,12 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
 .with-side .inbox-card .cap-form .btn.solid:hover { background: #C9E9D7; }
 .with-side .money-card .mm-actions > button.btn.sm[data-v="txn"],
 .with-side .money-card .mm-actions > button.btn.sm[data-v="txn"]:hover { background: #C7CBFF; }
+.with-side .focus-card .fc > button.btn.sm.ghost,
+.with-side .focus-card .fc > button.btn.sm.ghost:hover,
+.topbar .btn.sm.topbar-layout,
+.topbar .btn.sm.topbar-layout:hover,
+.with-side .vb-head .vb-pick > button.btn.sm.ghost.home-vb-board-delete,
+.with-side .vb-head .vb-pick > button.btn.sm.ghost.home-vb-board-delete:hover { background: #FFBDE8; }
 .with-side .input:not(textarea), .with-side select.input {
   border-radius: 999px;
   border: var(--bw) solid #000;
@@ -2832,7 +2838,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .topbar-home-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: .4rem; align-items: stretch; }
 .topbar-home-actions > .btn { justify-content: center; }
 .crumbs .cr-home-current, .crumbs .cr-home-current:hover {
-  border: 1px solid var(--edge); background: #FF8FC6; color: #1C1A1F;
+  border: 0; background: transparent; color: #1C1A1F;
 }
 
 .brain-dump { display: grid; gap: 1.25rem; }
