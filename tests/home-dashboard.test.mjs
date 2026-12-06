@@ -126,6 +126,10 @@ test('solid button controls remain rounded', () => {
   assert.match(appCss, /button\.btn\.solid\s*\{\s*border-radius: 999px !important;\s*\}/);
 });
 
+test('small icon buttons remain round', () => {
+  assert.match(appCss, /button\.icon-btn\.sm\s*\{\s*border-radius: 50% !important;\s*\}/);
+});
+
 test('vision board task add button remains round', () => {
   assert.match(appCss, /\.home-vb-todo-add > button\s*\{\s*border-radius: 50% !important;\s*\}/);
 });

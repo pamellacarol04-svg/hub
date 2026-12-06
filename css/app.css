@@ -3898,6 +3898,10 @@ button.btn.solid {
   border-radius: 999px !important;
 }
 
+button.icon-btn.sm {
+  border-radius: 50% !important;
+}
+
 .home-vb-todo-add > button {
   border-radius: 50% !important;
 }
