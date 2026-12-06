@@ -3902,6 +3902,14 @@ button.icon-btn.sm {
   border-radius: 50% !important;
 }
 
+button.tb-btn.side-open {
+  border: 0 !important;
+}
+
+button.sd-go {
+  border-radius: 50% !important;
+}
+
 .home-vb-todo-add > button {
   border-radius: 50% !important;
 }

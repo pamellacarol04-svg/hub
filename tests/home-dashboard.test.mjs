@@ -130,6 +130,14 @@ test('small icon buttons remain round', () => {
   assert.match(appCss, /button\.icon-btn\.sm\s*\{\s*border-radius: 50% !important;\s*\}/);
 });
 
+test('sidebar toggle has no border', () => {
+  assert.match(appCss, /button\.tb-btn\.side-open\s*\{\s*border: 0 !important;\s*\}/);
+});
+
+test('sidebar dump submit button remains round', () => {
+  assert.match(appCss, /button\.sd-go\s*\{\s*border-radius: 50% !important;\s*\}/);
+});
+
 test('vision board task add button remains round', () => {
   assert.match(appCss, /\.home-vb-todo-add > button\s*\{\s*border-radius: 50% !important;\s*\}/);
 });
