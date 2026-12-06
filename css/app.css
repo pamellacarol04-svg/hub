@@ -857,6 +857,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .deck-stack i { position: absolute; inset: 0 0 10px 10px; border: var(--bw) solid var(--edge); background: var(--card); box-shadow: none; transition: transform .3s ease; } .deck-stack i:first-child { transform: rotate(3deg); } .deck-stack i:last-child { transform: rotate(-2deg); }
 .deck:hover .deck-stack i:first-child { transform: translate(-2px, -2px) rotate(4deg); } .deck:hover .deck-stack i:last-child { transform: translate(2px, 2px) rotate(-3deg); }
 .deck-face { position: relative; display: grid; gap: .4rem; padding: 1.2rem; border: var(--bw) solid #000; background: var(--card); box-shadow: none; transition: transform .3s ease; } .deck-face h3 { font: 600 1.6rem var(--serif); color: var(--ink); } .deck-face h3 .link-plain { font-family: "Gloock", serif; color: var(--deck-color, var(--ink)); }
+.page-learn .deck-face .kick { text-transform: none; }
 .deck:hover .deck-face { transform: translateY(-2px); }
 .page-learn .deck-face .inline > button.btn,
 .page-learn .deck-face .inline > button.btn:hover { background: color-mix(in srgb, var(--deck-color, #FF8FC6) 40%, var(--surface)); color: var(--ink); }
