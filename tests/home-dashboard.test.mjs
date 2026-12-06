@@ -280,6 +280,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-workspace-meta \{ display:flex; align-items:center; gap:8px; margin-top:0; \}/);
     assert.match(appCss, /\.pj-head-actions \{ justify-content:flex-end; margin:0 0 0 auto; \}/);
     assert.match(appCss, /\.pj-head-actions button\.btn\.sm\.solid,\.pj-head-actions summary\.btn\.sm \{ box-shadow:2px 2px 0 #000; \}/);
+    assert.match(appCss, /\.pj-gantt-track \{ position:relative; height:22px; background:linear-gradient\(to right,transparent calc\(var\(--today\) - 1px\),#D63384 var\(--today\),transparent calc\(var\(--today\) \+ 2px\)\),#fffcf7; border:1px solid #000; box-shadow:2px 2px 0 #000; \}/);
     assert.match(appCss, /\.pj-roadmap-bento-track::before \{[^}]*background:#c4acd7;/);
     assert.match(appCss, /\.pj-roadmap-bento-card \{[^}]*border:1px solid #000;[^}]*box-shadow:4px 4px 0 #000;/);
     assert.match(appCss, /\.pj-roadmap-bento-phase\.is-done \.pj-roadmap-bento-card \{ border-color:#000;/);

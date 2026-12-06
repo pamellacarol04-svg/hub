@@ -4344,7 +4344,7 @@ article.wish {
 .pj-stage-step-next { grid-column:1; align-self:end; color:var(--muted); }
 .pj-stage-step-actions { grid-column:2; justify-self:end; align-self:end; }
 .pj-dashboard .pj-stage-step-progress > span.meter.t-c1 { border-color:#000; }
-.pj-gantt-track { position:relative; height:22px; background:linear-gradient(to right,transparent calc(var(--today) - 1px),#a64671 var(--today),transparent calc(var(--today) + 2px)),#fff9; border:1px solid #25223133; }
+.pj-gantt-track { position:relative; height:22px; background:linear-gradient(to right,transparent calc(var(--today) - 1px),#D63384 var(--today),transparent calc(var(--today) + 2px)),#fffcf7; border:1px solid #000; box-shadow:2px 2px 0 #000; }
 .pj-gantt-project-progress { display:grid; grid-template-columns:minmax(0,9rem) minmax(0,1fr) 3rem; align-items:center; gap:.6rem; margin:.4rem 0 1rem; }
 .pj-gantt-progress-track { height:12px; background:#fff9; overflow:hidden; }
 .pj-gantt-progress-fill { display:block; height:100%; background:#C9EEDB; transition:width .2s ease; }
