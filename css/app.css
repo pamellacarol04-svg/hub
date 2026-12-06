@@ -4354,7 +4354,7 @@ article.wish {
 .pj-gantt-row { display:grid; grid-template-columns:minmax(8rem,38%) minmax(0,1fr); min-height:48px; margin:0; border-bottom:1px solid #000; }
 .pj-gantt-head { min-height:36px; background:#e9dff1; font-size:.75rem; }
 .pj-gantt-head .pj-gantt-label { background:#e9dff1; font-weight:600; }
-.pj-gantt-label { display:grid; align-content:center; gap:3px; min-width:0; padding:8px; border-right:1px solid #000; background:#fffcf7; }
+.pj-gantt-label { display:grid; align-content:center; gap:3px; min-width:0; padding:8px; background:#fffcf7; }
 .pj-gantt-label strong { display:flex; gap:6px; min-width:0; overflow:hidden; font-size:.78rem; text-overflow:ellipsis; white-space:nowrap; }
 .pj-gantt-label strong > span { flex:none; }
 .pj-gantt-label small { margin:0; color:#76677d; font-size:.64rem; line-height:1.25; letter-spacing:0; overflow-wrap:anywhere; }
