@@ -85,7 +85,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v22'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v23'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -1254,4 +1254,8 @@ test('vision board and clock load through shared layout properties and persisten
 
 test('horizontal layout ruler stays below the sticky topbar while scrolling', () => {
   assert.match(appCss, /\.layout-ruler-x \{ position: sticky; z-index: 1; top: 54px;/);
+});
+
+test('moved day clock has no card background, border, or shadow', () => {
+  assert.match(appCss, /main\.hub \.day-clock\.card\.is-moved \{ background: transparent; border-color: transparent; box-shadow: none; \}/);
 });
