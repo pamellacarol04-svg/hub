@@ -4352,9 +4352,10 @@ article.wish {
 .pj-gantt-project-progress > b { text-align:right; }
 .pj-gantt-sheet { overflow:auto; border:1px solid #000; border-radius:0; background:#fffcf7; box-shadow:none; }
 .pj-gantt-row { display:grid; grid-template-columns:minmax(8rem,38%) minmax(0,1fr); min-height:48px; margin:0; border-bottom:1px solid #000; }
-.pj-gantt-row.is-task { height:45px; min-height:45px; }
-.pj-gantt-row.is-task .pj-gantt-label { min-height:41px; height:41px; }
-.pj-gantt-row.is-task .pj-gantt-track { min-height:44px; height:44px; }
+.pj-gantt-row.is-task { height:41px; min-height:41px; }
+.pj-gantt-row.is-task .pj-gantt-label,
+.pj-gantt-row.is-task .pj-gantt-track { min-height:40px; height:40px; }
+.pj-gantt-row.is-task .pj-gantt-label { min-height:40px; height:40px; }
 .pj-gantt-head { min-height:36px; background:#e9dff1; font-size:.75rem; }
 .pj-gantt-head .pj-gantt-label { background:#e9dff1; font-weight:600; }
 .pj-gantt-label { display:grid; align-content:center; gap:3px; min-width:0; height:45px; padding:4px 8px; background:#fffcf7; }
