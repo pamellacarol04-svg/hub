@@ -1,6 +1,9 @@
 {
     "recommendations": [
         "ms-ceintl.vscode-language-pack-pt-br",
-        "vsls-contrib.gitdoc"
+        "vsls-contrib.gitdoc",
+        "phu1237.live-reload",
+        "ritwickdey.liveserver",
+        "ms-vscode.live-server"
     ]
 }

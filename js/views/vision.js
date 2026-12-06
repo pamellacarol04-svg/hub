@@ -502,8 +502,7 @@ function tabQuarter() {
 }
 function viewPlan(r) {
   const tab = pickTab(PTABS, r.tab);
-  const actions = `<button class="btn sm solid" data-action="quick" data-v="task">${icon('plus')} Tarefa</button>`;
-  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal e mensal, com um espaço para despejar ideias e organizar o que importa.', actions)}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
+  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal e mensal, com um espaço para despejar ideias e organizar o que importa.')}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
 }
 export const VIEWS_VISION = { vision: viewVision, plan: viewPlan };
 

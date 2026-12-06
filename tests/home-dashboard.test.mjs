@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/home', pathname: '/', search: '?demo=1' };
-const { ACTIONS, BINDS, FORMS, S, today, parseDay, monthEnd, daysBetween, MONTHS_LONG } = await import('../js/core.js');
+const { ACTIONS, BINDS, FORMS, S, today, addDays, parseDay, monthEnd, daysBetween, MONTHS_LONG } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const C = await import('../js/hub.js');
 const appCss = await readFile(new URL('../css/app.css', import.meta.url), 'utf8');
@@ -122,8 +122,347 @@ test('all site buttons use square corners', () => {
   assert.match(appCss, /:where\(button, input\[type="button"\], input\[type="submit"\], input\[type="reset"\], \.btn, \[role="button"\]\)\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
 
-test('small solid and ghost buttons use the requested pink background', () => {
-  assert.match(appCss, /button\.btn\.solid,\s*button\.btn\.solid:hover,\s*button\.btn\.sm\.solid,\s*button\.btn\.sm\.solid:hover,\s*button\.btn\.sm\.ghost,\s*button\.btn\.sm\.ghost:hover\s*\{\s*background-color: #FFBDE8 !important;\s*\}/);
+test('chip links have black borders', () => {
+  assert.match(appCss, /\.chip\s*\{[^}]*border: 1px solid #000;/);
+  assert.match(appCss, /\.chips button\.chip,\s*\.chips a\.chip\s*\{\s*border-color: #000;\s*\}/);
+});
+
+test('resume experience button has a black shadow', () => {
+  assert.match(appCss, /\.folio-top \.resume \.inline\.no-print > button\.btn\.sm\s*\{\s*box-shadow: 2px 2px 0 #000;\s*\}/);
+});
+
+test('all small buttons have a black shadow', () => {
+  assert.match(appCss, /button\.btn\.sm,\s*button\.btn\.sm:hover\s*\{\s*box-shadow: 2px 2px 0 #000;\s*\}/);
+});
+
+test('projects include search, indicators, filters, and archive actions', async () => {
+  const originalDocument = globalThis.document;
+  globalThis.document = {
+    addEventListener() {},
+    elementFromPoint: () => null
+  };
+  try {
+    const html = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams('tab=projects&view=board') });
+    assert.match(html, /<h2 class="pj-heading">Projetos<\/h2>/);
+    assert.ok(html.indexOf('class="pj-heading"') < html.indexOf('class="pj-toolbar-actions"'));
+    assert.ok(html.indexOf('class="pj-toolbar-actions"') < html.indexOf('class="pj-metrics"'));
+    assert.match(appCss, /\.pj-heading \{ margin: 0 0 \.75rem; font: 400 30px\/1\.15 "Gloock", serif; \}/);
+    assert.match(html, /class="pj-metrics"/);
+    assert.match(html, /placeholder="Pesquisar projetos"/);
+    assert.match(html, /data-action="project-filter"/);
+    assert.match(appCss, /\.pj-metrics \{ display: grid; grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); gap: 16\.5px; width: 100%; \}/);
+    assert.match(appCss, /\.pj-metric \{[^}]*width: 100%; min-width: 0; min-height: 110px;[^}]*box-shadow: 8px 8px 0 #000;/);
+    for (const [filter, color] of [['active', '#FF9E62'], ['done', '#FF475E'], ['paused', '#B980FA'], ['overdue', '#FF88E8']]) {
+      assert.match(appCss, new RegExp(String.raw`\.pj-metric\[data-v="${filter}"\] \{ box-shadow: 8px 8px 0 ${color}; \}`));
+    }
+    assert.match(appCss, /\.pj-metric span \{ font-size: 14px; font-weight: 700; \}/);
+    assert.match(appCss, /\.pj-tools > \.input \{ width: 220px; height: 35px; min-height: 35px; border: 1px solid #000; border-radius: 0; \}/);
+    assert.match(appCss, /\.with-side \.pj-tools > \.input \{ border-radius: 0; \}/);
+    assert.match(appCss, /\.pj-tools \.chips \.chip \{ border-radius: 0; \}/);
+    assert.match(appCss, /\.pj-tools \.chips a\.chip \{ background: #FFBDE8; \}/);
+    assert.match(appCss, /\.pj-gallery \{[^}]*gap: 1rem; margin-top: 2\.5rem; \}/);
+    assert.match(appCss, /\.pj-gallery-card \.pj-progress > \.meter\.t-c1 \{ height: 11px; border-color: #000; \}/);
+    assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; box-shadow: 8px 8px 0 var\(--t2\); \}/);
+    assert.match(appCss, /\.pj-workspace-card \{ box-shadow: 8px 8px 0 var\(--t2\); \}/);
+    assert.match(appCss, /\.pj-workspace-title h2 \{[^}]*text-align: left; \}/);
+    assert.match(appCss, /\.pj-metric b \{ font-family: "Fraunces", var\(--serif\); font-size: 32px; \}/);
+    assert.match(appCss, /\.pj-metric\.sel \{ height: 110px; background: #fff; box-shadow: 8px 8px 0 #D3E647; \}/);
+    assert.equal((html.match(/class="pj-metric /g) || []).length, 5);
+    assert.match(html, /data-v="overdue"[^>]*><b>\d+<\/b><span>Atrasados<\/span>/);
+    for (const removedFilter of ['upcoming', 'pending', 'favorites', 'archived', 'planned']) {
+      assert.doesNotMatch(html, new RegExp(`data-v="${removedFilter}"`));
+    }
+    const workJs = await readFile(new URL('../js/views/work.js', import.meta.url), 'utf8');
+    assert.match(workJs, /ACTIONS\['project-duplicate'\]/);
+    assert.match(workJs, /ACTIONS\['project-archive'\]/);
+  } finally {
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
+});
+
+test('project editor includes portfolio and planning fields', async () => {
+  const workJs = await readFile(new URL('../js/views/work.js', import.meta.url), 'utf8');
+  const kindsJs = await readFile(new URL('../js/kinds.js', import.meta.url), 'utf8');
+  assert.match(kindsJs, /Data de início/);
+  assert.match(kindsJs, /Previsão de conclusão/);
+  assert.match(kindsJs, /Cálculo do progresso/);
+  assert.match(workJs, /ACTIONS\['project-duplicate'\]/);
+  assert.match(workJs, /ACTIONS\['project-restore'\]/);
+});
+
+test('project views render the gallery, templates, and an individual project workspace', () => {
+  const originalItems = S.items;
+  const originalSearch = S.ui.projectSearch;
+  const project = {
+    id: 'project-workspace-test',
+    kind: 'project',
+    title: 'Plano do site',
+    body: 'Atualizar as páginas principais.',
+    status: 'doing',
+    day: '2026-07-12',
+    data: {
+      progressMethod: 'manual',
+      manualProgress: 40,
+      phases: ['Planejamento', 'Implementação'],
+      milestones: ['Publicação'],
+      start: '2026-06-01',
+      quickLinks: ['javascript:alert(1)', 'https://example.test/plan'],
+    },
+  };
+  const task = {
+    id: 'project-workspace-task',
+    kind: 'task',
+    title: 'Revisar página inicial',
+    parent_id: project.id,
+    status: 'todo',
+    day: '2026-07-01',
+    data: {},
+  };
+  S.items = [project, task];
+  try {
+    const gallery = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams('tab=projects&view=gallery') });
+    assert.match(gallery, /class="pj-gallery"/);
+    assert.match(gallery, /Plano do site/);
+    assert.match(gallery, /data-action="proj-open" data-id="project-workspace-test"/);
+
+    const templates = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams('tab=projects&view=templates') });
+    assert.match(templates, /class="pj-templates"/);
+    assert.match(templates, /data-action="project-template" data-template="launch"/);
+
+    const workspace = VIEWS_WORK.career({
+      tab: 'projects',
+      params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=overview'),
+    });
+    assert.match(workspace, /pj-workspace-tabs/);
+    assert.match(workspace, /class="btn sm ghost pj-workspace-back"/);
+    assert.match(workspace, /class="pj-stage-tag pj-workspace-stage">/);
+    assert.match(workspace, /class="pj-workspace-title"[\s\S]*<h2>Plano do site<\/h2>/);
+    assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
+    assert.match(appCss, /\.pj-workspace-stage \{ grid-area: stage; justify-self: start; height: 30px; font-size: 12\.8px; align-items: center; justify-content: center; text-align: center; \}/);
+    assert.match(workspace, /class="pj-progress-ring" style="--progress:40%"/);
+    assert.match(workspace, /data-action="project-phase-toggle"/);
+    assert.match(workspace, /https:\/\/example\.test\/plan/);
+    assert.doesNotMatch(workspace, /javascript:alert/);
+
+    const timeline = VIEWS_WORK.career({
+      tab: 'projects',
+      params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=timeline'),
+    });
+    assert.match(timeline, /<section class="pj-workspace-content"><div class="pj-timeline-scroll"/);
+    assert.doesNotMatch(timeline, /class="pj-workspace-card"/);
+
+    const roadmap = VIEWS_WORK.career({
+      tab: 'projects',
+      params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=roadmap'),
+    });
+    assert.match(roadmap, /Fases do projeto/);
+    assert.match(roadmap, /Publicação/);
+  } finally {
+    S.items = originalItems;
+    S.ui.projectSearch = originalSearch;
+  }
+});
+
+test('project search filters rendered cards without replacing the input', () => {
+  const originalDocument = globalThis.document;
+  const originalSearch = S.ui.projectSearch;
+  const elements = [
+    { textContent: 'Website launch', hidden: false },
+    { textContent: 'Research plan', hidden: false },
+  ];
+  globalThis.document = { querySelectorAll: () => elements };
+  try {
+    BINDS['project-search']({ value: 'launch' }, 'input');
+    assert.deepEqual(elements.map(element => element.hidden), [false, true]);
+    BINDS['project-search']({ value: '' }, 'input');
+    assert.deepEqual(elements.map(element => element.hidden), [false, false]);
+  } finally {
+    S.ui.projectSearch = originalSearch;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
+});
+
+test('overdue project metric counts only open, unarchived projects past their deadline', () => {
+  const originalItems = S.items;
+  const originalFilter = S.ui.projectFilter;
+  const originalSearch = S.ui.projectSearch;
+  S.items = [
+    { id: 'late-open', kind: 'project', title: 'Atrasado', status: 'doing', day: addDays(today(), -1), data: {} },
+    { id: 'due-today', kind: 'project', title: 'Hoje', status: 'doing', day: today(), data: {} },
+    { id: 'late-done', kind: 'project', title: 'Concluído', status: 'done', day: addDays(today(), -1), data: {} },
+    { id: 'late-archived', kind: 'project', title: 'Arquivado', status: 'doing', day: addDays(today(), -1), data: { archived: true } },
+  ];
+  try {
+    const allProjects = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams('tab=projects&view=gallery') });
+    assert.match(allProjects, /data-v="overdue"[^>]*><b>1<\/b><span>Atrasados<\/span>/);
+
+    S.ui.projectFilter = 'overdue';
+    const filtered = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams('tab=projects&view=gallery') });
+    assert.match(filtered, /Atrasado/);
+    assert.doesNotMatch(filtered, /data-id="(?:due-today|late-done|late-archived)"/);
+  } finally {
+    S.items = originalItems;
+    S.ui.projectFilter = originalFilter;
+    S.ui.projectSearch = originalSearch;
+  }
+});
+
+test('project phase and milestone completion persist on the existing project record', async () => {
+  const originalItems = S.items;
+  const originalSave = db.save;
+  S.items = [{ id: 'phase-test', kind: 'project', title: 'Projeto', status: 'doing', data: { phases: ['Planejar'], milestones: ['Publicar'] } }];
+  db.save = async (_table, row) => ({ ...row });
+  try {
+    await ACTIONS['project-phase-toggle']({ dataset: { id: 'phase-test', phase: 'Planejar' } });
+    assert.deepEqual(S.items[0].data.phaseStates, ['Planejar']);
+    await ACTIONS['project-milestone-toggle']({ dataset: { id: 'phase-test', milestone: 'Publicar' } });
+    assert.deepEqual(S.items[0].data.milestoneStates, ['Publicar']);
+  } finally {
+    db.save = originalSave;
+    S.items = originalItems;
+  }
+});
+
+test('career includes a blank Network tab beside portfolio', async () => {
+  const { HUB_TABS } = await import('../js/hubs.js');
+  assert.deepEqual(HUB_TABS.career.map(([tab]) => tab), [
+    'projects', 'crm', 'meetings', 'portfolio', 'network'
+  ]);
+  assert.deepEqual(HUB_TABS.career.at(-1), ['network', 'Network']);
+
+  const html = VIEWS_WORK.career({ tab: 'network' });
+  assert.match(html, /href="#\/career\?tab=network" class="ftab" aria-current="page"/);
+  const tabBody = html.match(/<div class="tab-body">([\s\S]*?)<\/div>\s*$/)?.[1];
+  assert.equal(tabBody, '');
+});
+
+test('small and solid buttons use the requested pink background', () => {
+  assert.match(appCss, /button\.btn\.sm,\s*button\.btn\.sm:hover,\s*button\.btn\.solid,\s*button\.btn\.solid:hover\s*\{\s*background-color: #FFBDE8 !important;\s*\}/);
+});
+
+test('money out button uses the requested pink background', () => {
+  assert.match(appCss, /\.page-money \.wk-bar \.right\.inline > button\.btn\.sm:not\(\.ghost\),\s*\.page-money \.wk-bar \.right\.inline > button\.btn\.sm:not\(\.ghost\):hover\s*\{\s*background-color: #FFBDE8 !important;\s*\}/);
+});
+
+test('money register and out buttons have a shadow', () => {
+  assert.match(appCss, /\.page-money \.hh-actions > button\.btn\.sm\.solid\[data-action="quick"\]\[data-v="txn"\],[\s\S]*?\.page-money \.wk-bar \.right\.inline > button\.btn\.sm:not\(\.ghost\):hover\s*\{\s*box-shadow: 2px 2px 0 var\(--ink\) !important;\s*\}/);
+});
+
+test('subscription add button has a shadow', () => {
+  assert.match(appCss, /\.page-money \.hh-actions > button\.btn\.sm\[data-kind="sub"\],\s*\.page-money \.hh-actions > button\.btn\.sm\[data-kind="sub"\]:hover\s*\{\s*box-shadow: 2px 2px 0 var\(--ink\) !important;\s*\}/);
+});
+
+test('finance tickets use the requested shadow colors', () => {
+  assert.match(appCss, /\.page-money \.tab-body \.ticket\.c1 \{ box-shadow: 8px 8px 0 #FF9E62; \}/);
+  assert.match(appCss, /\.page-money \.tab-body \.ticket\.c2 \{ box-shadow: 8px 8px 0 #B980FA; \}/);
+  assert.match(appCss, /\.page-money \.tab-body \.ticket\.c3 \{ box-shadow: 8px 8px 0 #FF475E; \}/);
+  assert.match(appCss, /\.page-money \.tab-body \.ticket\.c4 \{ box-shadow: 8px 8px 0 #D3E647; \}/);
+});
+
+test('monthly calendar header and container shadow use the requested pink', () => {
+  assert.match(appCss, /\.mc-overview\s*\{[^}]*min\(1000px, calc\(75% - \.75rem\)\)/);
+  assert.match(appCss, /\.mc-scroll\s*\{[\s\S]*?--mc-grid-pink: #FFBDE8;[\s\S]*?width: 1000px; max-width: 100%;[\s\S]*?box-shadow: 8px 8px 0 var\(--mc-grid-pink\);/);
+  assert.match(appCss, /\.mc-grid\s*\{\s*width: 100%; min-width: 978px;/);
+  assert.match(appCss, /\.mc-grid th\s*\{[^}]*width: 134px; height: 34px;[^}]*border: 1px solid #000; background: var\(--mc-grid-pink\);/);
+  assert.match(appCss, /\.mc-outside\s*\{\s*background: var\(--mc-grid-surface\);\s*\}/);
+});
+
+test('monthly calendar day buttons have no shadow in any selection state', () => {
+  assert.match(appCss, /\.mc-day, \.mc-day\[aria-pressed="true"\]\s*\{\s*box-shadow: none;\s*\}/);
+});
+
+test('current monthly calendar day has a thicker border without a background override', () => {
+  assert.match(appCss, /\.mc-day\[aria-current="date"\]\s*\{\s*border-width: 2px;\s*\}/);
+});
+
+test('monthly calendar day buttons are 134 by 99 pixels', () => {
+  assert.match(appCss, /\.mc-day\s*\{[^}]*flex: 0 0 134px;[^}]*width: 134px; min-width: 134px; max-width: 134px; height: 99px; min-height: 99px; max-height: 99px;/);
+});
+
+test('selected monthly calendar task rows have square corners', () => {
+  assert.match(appCss, /\.mc-selected-list > li\.mc-upcoming-row\.mc-kind-task\s*\{\s*border-radius: 0 !important;\s*\}/);
+});
+
+test('selected monthly calendar task actions sit together and row icons are square', () => {
+  assert.match(appCss, /\.mc-selected-list > li\.mc-kind-task\s*\{\s*grid-template-columns: 32px minmax\(0, 1fr\) auto auto;\s*\}/);
+  assert.match(appCss, /\.mc-selected-list \.mc-kind-task > \.mc-row-action\s*\{\s*grid-column: 3;\s*grid-row: 1;\s*\}/);
+  assert.match(appCss, /\.mc-selected-list \.mc-kind-task > \.mc-selected-edit\s*\{\s*grid-column: 4;\s*grid-row: 1;\s*\}/);
+  assert.match(appCss, /\.mc-row-icon\s*\{[\s\S]*?border-radius: 0;/);
+  assert.match(appCss, /\.mc-selected-list \.mc-kind-task \.mc-row-copy > button\s*\{\s*width: 180px; max-width: 100%;/);
+});
+
+test('net worth hero has a black border and lilac shadow', () => {
+  assert.match(appCss, /\.page-money \.tab-body > section\.nw-hero\s*\{\s*border: var\(--bw\) solid #000;\s*box-shadow: 8px 8px 0 #A6ACFF;\s*\}/);
+});
+
+test('wish articles have square corners', () => {
+  assert.match(appCss, /article\.wish\s*\{\s*border-radius: 0 !important;\s*\}/);
+});
+
+test('wish articles use a responsive 300px width', () => {
+  assert.match(appCss, /\.wish-grid\s*\{[^}]*grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 300px\), 300px\)\);/);
+  assert.match(appCss, /\.page-money \.wish-grid > article\.wish\s*\{\s*width: 300px; max-width: 100%;\s*\}/);
+});
+
+test('wish articles have a translucent lilac tape strip matching their shadow across the top edge', () => {
+  assert.match(appCss, /\.page-money \.wish-grid > article\.wish\s*\{\s*overflow: visible;\s*\}/);
+  assert.match(appCss, /\.page-money \.wish-grid > article\.wish::before\s*\{[\s\S]*?top: -8px;[\s\S]*?left: 50%;[\s\S]*?width: 84px;[\s\S]*?height: 22px;[\s\S]*?background: #B980FA;[\s\S]*?opacity: \.55;[\s\S]*?content: "";/);
+});
+
+test('add wish button has square corners and lilac shadow', () => {
+  assert.match(appCss, /\.page-money button\.wish\.add,\s*\.page-money button\.wish\.add:hover\s*\{\s*border-radius: 0 !important;\s*box-shadow: 8px 8px 0 #B980FA;\s*\}/);
+});
+
+test('wish cards, add label, and icon use the lilac color', () => {
+  assert.match(appCss, /\.page-money \.wish-grid > article\.wish,\s*\.page-money \.wish-grid > article\.wish:hover\s*\{\s*box-shadow: 8px 8px 0 #B980FA;\s*\}/);
+  assert.match(appCss, /\.page-money button\.wish\.add b,\s*\.page-money button\.wish\.add svg\.ic\s*\{\s*color: #B980FA;\s*\}/);
+});
+
+test('wish title has a divider immediately below the photo', () => {
+  assert.match(appCss, /\.page-money article\.wish > h3\s*\{\s*border-top: 1px solid #000 !important;\s*width: calc\(100% \+ 2rem\);\s*margin-left: -1rem;\s*padding: \.45rem 1rem 0;\s*\}/);
+});
+
+test('wish photo has a black border', () => {
+  assert.match(appCss, /\.page-money article\.wish \.wish-ph img\s*\{\s*border: 1px solid #000 !important;\s*\}/);
+});
+
+test('debt method buttons have no background', () => {
+  assert.match(appCss, /\.page-money \.okr-bar \.segs button,\s*\.page-money \.okr-bar \.segs button:hover\s*\{\s*background: transparent !important;\s*\}/);
+  assert.match(appCss, /\.page-money \.okr-bar \.segs button\[aria-pressed="true"\]\s*\{\s*color: var\(--accent-ink\);\s*\}/);
+  assert.match(appCss, /\.page-money \.okr-bar \.segs button:hover,\s*\.page-money \.okr-bar \.segs button\[aria-pressed="true"\]:hover\s*\{\s*color: #000;\s*\}/);
+});
+
+test('subscriptions card has a border and shadow while its inner table does not', () => {
+  assert.match(appCss, /\.page-money \.tab-body > section\.card:has\(\.tbl-wrap\)\s*\{\s*border: var\(--bw\) solid var\(--edge\) !important;\s*box-shadow: 8px 8px 0 var\(--panel-shadow, var\(--panel-chrome\)\) !important;\s*\}/);
+  assert.match(appCss, /\.page-money \.tab-body > section\.card:has\(\.tbl-wrap\) \.tbl-wrap\s*\{\s*box-shadow: none !important;\s*\}/);
+  assert.match(appCss, /\.page-money \.tab-body > section\.card:has\(\.tbl-wrap\) \.tbl\s*\{\s*border: 0 !important;\s*\}/);
+});
+
+test('credit card invoice tables have no shadow', () => {
+  assert.match(appCss, /\.page-money \.card-invoice \.tbl-wrap\s*\{\s*box-shadow: none !important;\s*\}/);
+});
+
+test('credit card invoice tables have a black outline', () => {
+  assert.match(appCss, /\.page-money \.card-invoice \.tbl\s*\{\s*border: 1px solid #000 !important;\s*\}/);
+});
+
+test('credit card invoice table separators are black', () => {
+  assert.match(appCss, /\.page-money \.card-invoice \.tbl th,\s*\.page-money \.card-invoice \.tbl td\s*\{\s*border-bottom-color: #000 !important;\s*border-bottom-style: solid !important;\s*\}/);
+});
+
+test('credit card invoice progress bar has a black border', () => {
+  assert.match(appCss, /\.cc-progress\s*\{[^}]*border: 1\.8px solid #000 !important;/);
+});
+
+test('credit card invoice cards have the requested pink shadow', () => {
+  assert.match(appCss, /\.page-money \.credit-card-grid > section\.card\.card-invoice\s*\{\s*box-shadow: 8px 8px 0 #FF9DDD !important;\s*\}/);
+});
+
+test('credit card invoice cards use a responsive 450px width', () => {
+  assert.match(appCss, /\.credit-card-grid\s*\{[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 450px\), 450px\)\);/);
+  assert.match(appCss, /\.credit-card-grid > \.card\s*\{[^}]*width: 450px; max-width: 100%;/);
 });
 
 test('small icon buttons remain round', () => {
@@ -146,8 +485,56 @@ test('capture list items and input have square corners', () => {
   assert.match(appCss, /\.caps > li,\s*\.cap-form > #cap-in\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
 
+test('day task title and priority controls have square corners', () => {
+  assert.match(appCss, /\.cap-form\.day-task > #dt-in,\s*\.cap-form\.day-task > #dt-p\s*\{\s*height: 40px;\s*border-radius: 0 !important;\s*\}/);
+});
+
 test('day note textarea has square corners', () => {
   assert.match(appCss, /textarea#day-note\.input\.day-note\s*\{\s*border-radius: 0 !important;\s*\}/);
+});
+
+test('Brain Dump textarea has a black border', () => {
+  assert.match(appCss, /\.bd-capture #plan-brain-dump\s*\{\s*border: var\(--bw\) solid #000; border-radius: 0;\s*\}/);
+});
+
+test('Brain Dump task cards have a 4px shadow in every zone', () => {
+  assert.match(appCss, /\.bd-task\s*\{[^}]*box-shadow: 4px 4px 0 #000;/);
+  assert.match(appCss, /\.bd-zone-inbox \.bd-task\s*\{[\s\S]*?box-shadow: 4px 4px 0 #000;/);
+});
+
+test('Brain Dump zone icons use pink', () => {
+  assert.match(appCss, /\.bd-zone-icon\s*\{[^}]*background: #FF3EBB;/);
+});
+
+test('project timeline container has square corners', () => {
+  assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*border-radius: 0;/);
+});
+
+test('project timeline headers have a black bottom line', () => {
+  assert.match(appCss, /\.pj-timeline thead th\s*\{\s*border-bottom: 1px solid #000;\s*\}/);
+});
+
+test('project timeline headers and container use the requested orange colors', () => {
+  assert.match(appCss, /\.pj-timeline thead th:first-child, \.pj-months\s*\{[^}]*background: #FF9E62;/);
+  assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*box-shadow: 8px 8px 0 #FFC39E;/);
+});
+
+test('completed project timeline spans are square and 20px high', () => {
+  assert.match(appCss, /\.pj-span\.col-done,\s*\.pj-span\.col-backlog\s*\{\s*height: 20px; border-radius: 0;\s*\}/);
+});
+
+test('project timeline fits without a horizontal scrollbar', async () => {
+  assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*overflow-x: hidden;/);
+  assert.match(appCss, /\.pj-timeline\s*\{[^}]*width: 100%; min-width: 0;/);
+  const workJs = await readFile(new URL('../js/views/work.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(workJs, /--timeline-width:/);
+});
+
+test('project timeline scale uses daily labels instead of month names', async () => {
+  const workJs = await readFile(new URL('../js/views/work.js', import.meta.url), 'utf8');
+  assert.match(workJs, /Array\.from\(\{ length: 15 \}/);
+  assert.match(workJs, /Escala diária/);
+  assert.match(workJs, /D\$\{day\}/);
 });
 
 test('home month planner opens the current month calendar', () => {
@@ -245,11 +632,9 @@ test('vision add actions remain available on direct routes while removed tabs st
   assert.doesNotMatch(manifest, /<header class="card-head">[\s\S]*?data-kind="manifest"/);
 });
 
-test('planner, money, and focus actions appear in their page headers', () => {
-  const dayPlan = VIEWS_VISION.plan({ tab: 'day' });
-  const dayActions = dayPlan.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
-  assert.match(dayActions, /data-action="quick" data-v="task"/);
-  assert.doesNotMatch(dayActions, /data-kind="objective"/);
+test('planning header omits the quick task action while money and focus actions remain', () => {
+  const monthPlan = VIEWS_VISION.plan({ tab: 'month' });
+  assert.doesNotMatch(monthPlan, /data-action="quick" data-v="task"/);
 
   const subscriptions = VIEWS_WORK.money({ tab: 'subs' });
   const subscriptionActions = subscriptions.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';

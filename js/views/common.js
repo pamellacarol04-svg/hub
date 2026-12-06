@@ -43,7 +43,7 @@ export const hubHead = (n, kicker, title, lede = '', actions = '') => {
 };
 /** Section tabs: a row of underlined tabs, like the pages of a pillar. */
 const sectionTabIcons = {
-  career: { projects: 'briefcase', crm: 'users', meetings: 'notebook', portfolio: 'image' },
+  career: { projects: 'briefcase', crm: 'users', meetings: 'notebook', portfolio: 'image', network: 'network' },
   vision: { board: 'image', identity: 'sparkle', manifest: 'book' },
   learn: { map: 'network', network: 'network' }
 };
