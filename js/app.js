@@ -10,7 +10,7 @@ import { viewGuide } from './views/guide.js?v=knowledge-library-removed-v1';
 import { VIEWS_HOME } from './views/home.js?v=home-vb-fonts-v2';
 import { VIEWS_VISION } from './views/vision.js?v=memory-archive-removed-v1';
 import { VIEWS_WORK } from './views/work.js?v=pj-aura-curve-symbol';
-import { VIEWS_GROWTH } from './views/growth.js?v=cornell-edit-corner-v1';
+import { VIEWS_GROWTH } from './views/growth.js?v=flashcard-import-v1';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=media-hub-removed-v1';
 import { VIEWS_VAULT } from './views/mindvault.js?v=zettel-course-groups-v4';

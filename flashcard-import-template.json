@@ -1,0 +1,9 @@
+{
+  "format": "hub-flashcards-v1",
+  "cards": [],
+  "_instructions": "Copie o objeto _example para cards e substitua os valores. Na tela de Flashcards, use Importar no baralho desejado. A importação acrescenta os cartões sem alterar os existentes; cada cartão começa na caixa 1.",
+  "_example": {
+    "front": "Qual é a pergunta?",
+    "back": "Escreva a resposta aqui."
+  }
+}

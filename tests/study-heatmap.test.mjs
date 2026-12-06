@@ -347,6 +347,118 @@ test('flashcard boxes filter and display the cards in the selected box', () => {
   }
 });
 
+test('flashcard JSON import appends new cards to the selected deck and offers its template', async () => {
+  const originalItems = S.items;
+  const originalStudy = S.ui.study;
+  const originalHash = globalThis.location.hash;
+  const originalInsertMany = db.insertMany;
+  const originalDocument = globalThis.document;
+  const originalRerender = hooks.rerender;
+  const toasts = [];
+  let pickerOpened = false;
+  const deck = { id: 'deck-import', kind: 'deck', title: 'Cardiologia', data: {} };
+  S.items = [deck, { id: 'flash-existing', kind: 'flash', parent_id: deck.id, title: 'Existente', body: 'Resposta', data: { box: 2 } }];
+  S.ui.study = null;
+  globalThis.location.hash = '#/learn?tab=cards';
+  db.insertMany = async (_kind, rows) => rows.map((row, index) => ({ ...row, id: `flash-imported-${index + 1}` }));
+  hooks.rerender = () => {};
+  const input = {
+    value: 'flashcards.json',
+    dataset: {},
+    click() { pickerOpened = true; },
+    files: [{
+      size: 100,
+      text: async () => JSON.stringify({
+        format: 'hub-flashcards-v1',
+        cards: [
+          { front: '  O que é ECG?  ', back: '  Eletrocardiograma.  ' },
+          { front: 'Qual é a segunda pergunta?', back: 'Segunda resposta.' },
+        ],
+      }),
+    }],
+  };
+  globalThis.document = {
+    getElementById: () => input,
+    createElement: () => ({ className: '', innerHTML: '', remove() {} }),
+    querySelector: () => ({ appendChild: element => toasts.push(element.innerHTML) }),
+  };
+
+  try {
+    const html = VIEWS_GROWTH.learn({ tab: 'cards', params: new URLSearchParams('tab=cards') });
+    assert.match(html, /href="\.\/flashcard-import-template\.json" download/);
+    assert.match(html, /data-action="flash-import-open" data-id="deck-import"/);
+
+    ACTIONS['flash-import-open']({ dataset: { id: deck.id } });
+    assert.equal(pickerOpened, true);
+    assert.equal(input.dataset.deckId, deck.id);
+    await BINDS['flashcard-import-file'](input, 'change');
+
+    assert.equal(input.value, '');
+    assert.equal(input.dataset.deckId, undefined);
+    assert.deepEqual(S.items.filter(item => item.kind === 'flash').map(({ title, body, parent_id, data }) => ({ title, body, parent_id, data })), [
+      { title: 'Existente', body: 'Resposta', parent_id: deck.id, data: { box: 2 } },
+      { title: 'O que é ECG?', body: 'Eletrocardiograma.', parent_id: deck.id, data: { box: 1 } },
+      { title: 'Qual é a segunda pergunta?', body: 'Segunda resposta.', parent_id: deck.id, data: { box: 1 } },
+    ]);
+    assert.match(toasts[0], /2 flashcards importados para Cardiologia/);
+  } finally {
+    S.items = originalItems;
+    S.ui.study = originalStudy;
+    if (originalHash === undefined) delete globalThis.location.hash;
+    else globalThis.location.hash = originalHash;
+    db.insertMany = originalInsertMany;
+    hooks.rerender = originalRerender;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
+});
+
+test('invalid flashcard JSON is rejected before any cards are saved', async () => {
+  const originalItems = S.items;
+  const originalInsertMany = db.insertMany;
+  const originalDocument = globalThis.document;
+  const originalRerender = hooks.rerender;
+  const originalConsoleError = console.error;
+  const toasts = [];
+  let saveCalled = false;
+  const deck = { id: 'deck-invalid-import', kind: 'deck', title: 'Clínica', data: {} };
+  S.items = [deck];
+  db.insertMany = async () => { saveCalled = true; return []; };
+  hooks.rerender = () => {};
+  console.error = () => {};
+  globalThis.document = {
+    createElement: () => ({ className: '', innerHTML: '', remove() {} }),
+    querySelector: () => ({ appendChild: element => toasts.push({ className: element.className, innerHTML: element.innerHTML }) }),
+  };
+  const input = {
+    value: 'invalid-flashcards.json',
+    dataset: { deckId: deck.id },
+    files: [{
+      size: 100,
+      text: async () => JSON.stringify({
+        format: 'hub-flashcards-v1',
+        cards: [{ front: 'Pergunta válida', back: 'Resposta válida' }, { front: '  ', back: 'Sem pergunta' }],
+      }),
+    }],
+  };
+
+  try {
+    await BINDS['flashcard-import-file'](input, 'change');
+    assert.equal(saveCalled, false);
+    assert.deepEqual(S.items, [deck]);
+    assert.equal(input.value, '');
+    assert.match(toasts[0].innerHTML, /Flashcard 2/);
+    assert.match(toasts[0].className, /toast err/);
+  } finally {
+    S.items = originalItems;
+    db.insertMany = originalInsertMany;
+    hooks.rerender = originalRerender;
+    console.error = originalConsoleError;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
+});
+
 test('stopping a lesson timer completes its syllabus step and saves study time', async () => {
   const originalItems = S.items;
   const originalTimer = S.ui.studyTimer;

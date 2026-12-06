@@ -18,6 +18,7 @@ const STUDY_HEAT_LABELS = ['Sem estudo', '1 a 29 min', '30 a 59 min', '60 a 119 
 const STUDY_HEAT_COLOR_DEFAULTS = ['#E6E5E3', '#D5DFEA', '#B8CEE1', '#9DB8D7', '#82A5CD', '#5E8DC1', '#3B74B5'];
 const STUDY_IMPORT_FORMAT = 'hub-study-sessions-v1';
 const SYLLABUS_IMPORT_FORMAT = 'hub-course-syllabus-v1';
+const FLASHCARD_IMPORT_FORMAT = 'hub-flashcards-v1';
 const JSON_IMPORT_MAX_BYTES = 2 * 1024 * 1024;
 const JSON_IMPORT_MAX_ENTRIES = 1000;
 ACTIONS['syl-step'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; const st = C.stepsOf(x); const i = Number(b.dataset.i); st[i] = { ...st[i], done: !st[i].done }; try { await patch(x, { data: { steps: st } }); if (st.every(s => s.done)) bigWin(`${x.title}: grade curricular concluída.`); rerender(); } catch (e) { fail(e); } };
@@ -230,6 +231,45 @@ BINDS['study-import-file'] = async (input, type) => {
     rerender();
   } catch (e) { fail(e); }
 };
+ACTIONS['flash-import-open'] = (button) => {
+  const deck = byId(button.dataset.id);
+  if (!deck || deck.kind !== 'deck') { fail(new Error('Selecione um baralho válido para importar os flashcards.')); return; }
+  const input = document.getElementById('flashcard-import-file');
+  if (!input) { fail(new Error('Não foi possível abrir o campo para selecionar o arquivo JSON.')); return; }
+  input.dataset.deckId = deck.id;
+  input.click();
+};
+BINDS['flashcard-import-file'] = async (input, type) => {
+  if (type !== 'change') return;
+  const file = input.files?.[0];
+  const deckId = input.dataset.deckId;
+  delete input.dataset.deckId;
+  input.value = '';
+  if (!file) return;
+  try {
+    if (!deckId) throw new Error('Selecione um baralho antes de importar os flashcards.');
+    if (file.size > JSON_IMPORT_MAX_BYTES) throw new Error('O arquivo JSON deve ter no máximo 2 MB.');
+    const payload = JSON.parse(await file.text());
+    if (payload?.format !== FLASHCARD_IMPORT_FORMAT || !Array.isArray(payload.cards)) {
+      throw new Error('Formato inválido. Use o modelo JSON de flashcards.');
+    }
+    if (payload.cards.length > JSON_IMPORT_MAX_ENTRIES) throw new Error('O arquivo pode conter no máximo 1.000 flashcards.');
+    if (!payload.cards.length) { toast('O arquivo não contém flashcards para importar.'); return; }
+    const deck = byId(deckId);
+    if (!deck || deck.kind !== 'deck') throw new Error('O baralho selecionado não está mais disponível.');
+    const cards = payload.cards.map((card, index) => {
+      const rowNumber = index + 1;
+      if (!card || typeof card !== 'object' || Array.isArray(card)) throw new Error(`Flashcard ${rowNumber}: registro inválido.`);
+      const front = typeof card.front === 'string' ? card.front.trim() : '';
+      if (!front || front.length > 300) throw new Error(`Flashcard ${rowNumber}: a frente deve ter entre 1 e 300 caracteres.`);
+      if (typeof card.back !== 'string') throw new Error(`Flashcard ${rowNumber}: informe o verso como texto.`);
+      return { kind: 'flash', title: front, body: card.back.trim(), parent_id: deck.id, data: { box: 1 } };
+    });
+    await saveMany(cards);
+    toast(`${plural(cards.length, 'flashcard', 'flashcards')} importados para ${deck.title}.`);
+    rerender();
+  } catch (e) { fail(e); }
+};
 ACTIONS['grade'] = async (b) => { const c = byId(b.dataset.id); if (!c) return; const box = Number(dget(c, 'box')) || 1; const g = b.dataset.v; const nb = g === 'again' ? 1 : g === 'hard' ? box : Math.min(5, box + 1); const due = g === 'again' ? today() : addDays(today(), g === 'hard' ? 1 : C.BOX_DAYS[nb]);
   try { await patch(c, { data: { box: nb, due, seen: (Number(dget(c, 'seen')) || 0) + 1 } }); S.ui.flip = false; S.ui.studied = (S.ui.studied || 0) + 1; if (g === 'again') S.ui.skip = [...(S.ui.skip || []), c.id]; rerender(); } catch (e) { fail(e); } };
 ACTIONS['flash-box'] = (b) => { S.ui.flashBox = Number(b.dataset.v) === S.ui.flashBox ? null : Number(b.dataset.v); rerender(); };
@@ -244,12 +284,12 @@ function tabCards() {
   const boxes = [1, 2, 3, 4, 5].map(b => flashCards.filter(c => (Number(dget(c, 'box')) || 1) === b).length);
   const selectedBox = Number(S.ui.flashBox) || 0;
   const boxCards = selectedBox ? flashCards.filter(c => (Number(dget(c, 'box')) || 1) === selectedBox) : [];
-  return `<div class="okr-bar"><button class="btn sm solid" data-action="study" data-v="all" ${C.dueCards().length ? '' : 'disabled'}>${icon('brain')} Estudar tudo pendente (${C.dueCards().length})</button>${addBtn('deck', 'Baralho', { cls: 'sm ghost' })}${addBtn('flash', 'Cartão', { cls: 'sm ghost' })}</div>
+  return `<div class="okr-bar"><button class="btn sm solid" data-action="study" data-v="all" ${C.dueCards().length ? '' : 'disabled'}>${icon('brain')} Estudar tudo pendente (${C.dueCards().length})</button>${addBtn('deck', 'Baralho', { cls: 'sm ghost' })}${addBtn('flash', 'Cartão', { cls: 'sm ghost' })}<a class="btn sm ghost" href="./flashcard-import-template.json" download>Baixar modelo JSON</a></div>
   <p class="small muted evergreen">${icon('repeat')} Repetição espaçada: um cartão que você sabe avança de caixa e volta mais tarde (1, 2, 4, 8 e 16 dias). Quando erra, volta para a caixa 1.</p>
   <div class="boxes">${boxes.map((n, i) => `<button type="button" class="lbox b${i + 1}" data-action="flash-box" data-v="${i + 1}" aria-pressed="${selectedBox === i + 1}"><b class="num">${n}</b><small>Box ${i + 1}</small><small>${plural(n, 'carta', 'cartas')}</small></button>`).join('')}</div>
   ${selectedBox ? `<div class="box-cards">${boxCards.map(c => `<article class="box-card"><b>${esc(c.title)}</b>${c.body ? `<p>${esc(c.body)}</p>` : ''}<button class="btn sm ghost" data-action="edit" data-id="${esc(c.id)}">Editar cartão</button></article>`).join('') || `<p class="small muted">Nenhum cartão nesta caixa.</p>`}</div>` : ''}
   <div class="deck-grid">${decks.map(d => { const all = items('flash').filter(c => c.parent_id === d.id); const due = C.dueCards(d.id).length; const crs = d.parent_id && byId(d.parent_id); const courseColor = crs ? normalizeHexColor(dget(crs, 'color')) || '#BFDCF5' : null; const known = all.filter(c => (Number(dget(c, 'box')) || 1) >= 4).length;
-    return `<article class="deck"${crs ? ` data-course-id="${esc(crs.id)}" style="--deck-color:${courseColor}"` : ''}><span class="deck-stack" aria-hidden="true"><i></i><i></i></span><div class="deck-face"><span class="kick">${esc(crs ? crs.title : 'Baralho')}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(d.id)}">${esc(d.title)}</button></h3><p class="small">${plural(all.length, 'cartão', 'cartões')} · ${known} bem conhecidos</p>${meter(C.pctOf(known, all.length), 'c4')}<div class="inline"><button class="btn sm ${due ? 'solid' : ''}" data-action="study" data-v="${esc(d.id)}" ${due ? '' : 'disabled'}>Estudar ${due}</button>${addBtn('flash', 'Cartão', { cls: 'sm ghost', parent: d.id, preset: { parent_id: d.id, data: { box: 1 } } })}</div></div></article>`; }).join('') || emptyNote('Crie um baralho e adicione cartões a ele.')}</div>`;
+    return `<article class="deck"${crs ? ` data-course-id="${esc(crs.id)}" style="--deck-color:${courseColor}"` : ''}><span class="deck-stack" aria-hidden="true"><i></i><i></i></span><div class="deck-face"><span class="kick">${esc(crs ? crs.title : 'Baralho')}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(d.id)}">${esc(d.title)}</button></h3><p class="small">${plural(all.length, 'cartão', 'cartões')} · ${known} bem conhecidos</p>${meter(C.pctOf(known, all.length), 'c4')}<div class="inline"><button class="btn sm ${due ? 'solid' : ''}" data-action="study" data-v="${esc(d.id)}" ${due ? '' : 'disabled'}>Estudar ${due}</button>${addBtn('flash', 'Cartão', { cls: 'sm ghost', parent: d.id, preset: { parent_id: d.id, data: { box: 1 } } })}<button type="button" class="btn sm ghost" data-action="flash-import-open" data-id="${esc(d.id)}" aria-label="Importar flashcards para ${esc(d.title)}">${icon('upload')} Importar</button></div></div></article>`; }).join('') || emptyNote('Crie um baralho e adicione cartões a ele.')}</div><input class="sr-only" type="file" id="flashcard-import-file" accept=".json,application/json" data-bind="flashcard-import-file" tabindex="-1">`;
 }
 ACTIONS['cn-open'] = (b) => {
   S.ui.cnote = S.ui.cnote === b.dataset.id ? null : b.dataset.id;
