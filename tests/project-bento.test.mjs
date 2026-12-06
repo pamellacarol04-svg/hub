@@ -154,6 +154,8 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /class="pj-gantt-bar" role="group" tabindex="0" aria-label="[^"]*"[^>]*data-resize-start="true" data-resize-end="true"/);
     assert.doesNotMatch(html, /data-gantt=|<button[^>]*>↔/);
     assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
+    assert.match(html, /class="pj-gantt-bar-percent">50%<\/span>/);
+    assert.match(html, /aria-label="Revisar cronograma: 50% concluído;/);
     assert.match(html, /class="pj-gantt-today" style="left:/);
     assert.doesNotMatch(html, /class="pj-gantt-legend"/);
     assert.match(html, /Etapas e tarefas<\/strong><small>[^<]+<\/small>/);
