@@ -6,23 +6,23 @@ import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-win
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js?v=flashcard-front-textarea-v1';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
-import { viewGuide } from './views/guide.js?v=focus-tabs-removed-v3';
+import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
 import { VIEWS_HOME } from './views/home.js?v=home-widget-direct-drag-v25';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-direct-drag-v25';
 import { VIEWS_WORK } from './views/work.js?v=home-widget-direct-drag-v25';
 import { VIEWS_GROWTH } from './views/growth.js?v=flashcard-course-color-sync-v1';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
-import { VIEWS_VAULT } from './views/mindvault.js?v=focus-tabs-removed-v3';
+import { VIEWS_VAULT } from './views/mindvault.js?v=focus-moved-to-learn-v1';
 import { openQuick, capture, badge } from './views/common.js?v=knowledge-library-removed-v1';
-import { HUBS } from './hubs.js?v=focus-tabs-removed-v3';
+import { HUBS } from './hubs.js?v=focus-moved-to-learn-v1';
 import { processRecurringTransactions } from './hub.js';
 import { completeWikilinkBrackets } from './wikilinks.js?v=selected-wikilink-wrap-v1';
 
 export { HUBS };
 const NAV_HUBS = HUBS.filter(([id]) => id !== 'vision');
 const { knowledge: viewKnowledge, ...VIEWS_VAULT_PAGES } = VIEWS_VAULT;
-const KNOWLEDGE_TAB_IDS = new Set(['network', 'tags', 'map']);
+const KNOWLEDGE_TAB_IDS = new Set(['estimate', 'network', 'tags', 'map']);
 const VIEWS = {
   settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
   ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,
@@ -93,6 +93,10 @@ function drawer(cur) {
 }
 function renderShell() {
   const r = route();
+  if (r.name === 'focus') {
+    location.hash = '#/learn?tab=estimate';
+    return;
+  }
   if (r.name === 'knowledge' || (r.name === 'learn' && ['inbox', 'swipe', 'library'].includes(r.tab))) {
     const params = new URLSearchParams(r.params);
     if (!params.has('tab') || ['inbox', 'swipe', 'library'].includes(params.get('tab'))) params.set('tab', 'map');
@@ -112,8 +116,8 @@ function renderShell() {
       <a href="#/home" ${cur === 'home' ? 'aria-current="page"' : ''}>${icon('house')}<span>Início</span></a>
       <a href="#/plan" ${cur === 'plan' ? 'aria-current="page"' : ''}>${icon('target')}<span>Semana</span></a>
       <button class="fab" data-action="quick" data-v="note" aria-label="Captura rápida">${icon('plus')}</button>
-      <a href="#/focus" ${cur === 'focus' ? 'aria-current="page"' : ''}>${icon('timer')}<span>Foco</span></a>
-      <button data-action="nav-open" ${['home', 'plan', 'focus'].includes(cur) ? '' : 'aria-current="page"'}>${icon('menu')}<span>Hubs</span></button>
+      <a href="#/learn?tab=estimate" ${cur === 'learn' && r.tab === 'estimate' ? 'aria-current="page"' : ''}>${icon('timer')}<span>Foco</span></a>
+      <button data-action="nav-open" ${['home', 'plan'].includes(cur) || (cur === 'learn' && r.tab === 'estimate') ? '' : 'aria-current="page"'}>${icon('menu')}<span>Hubs</span></button>
     </nav>`;
   setSide(sideCollapsed(), false);
   document.title = `${pageLabel(cur)} · ${APP}`;
@@ -225,7 +229,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'd' && $('#side-dump')) { e.preventDefault(); $('#side-dump').focus(); }
   else if (k === 'h') { e.preventDefault(); location.hash = '#/home'; }
   else if (k === 'p') { e.preventDefault(); location.hash = '#/plan'; }
-  else if (k === 'f') { e.preventDefault(); location.hash = '#/focus'; }
+  else if (k === 'f') { e.preventDefault(); location.hash = '#/learn?tab=estimate'; }
   else if (/^[0-9]$/.test(k)) { const h = HUBS[Number(k)]; if (h) { e.preventDefault(); location.hash = '#/' + h[0]; } }
 });
 modal().addEventListener('close', () => { const m = modal(); if (m.open) return; /* something new was opened straight after closing: keep it */ m.innerHTML = ''; const fn = m._onClose; m._onClose = null; fn?.(); });

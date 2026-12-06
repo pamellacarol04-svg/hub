@@ -4,7 +4,7 @@ import test from 'node:test';
 globalThis.location = { hash: '#/home', pathname: '/', search: '' };
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
-const { HUBS, HUB_TABS } = await import('../js/hubs.js?v=focus-tabs-removed-v3');
+const { HUBS, HUB_TABS } = await import('../js/hubs.js?v=focus-moved-to-learn-v1');
 const { VIEWS_WORLD } = await import('../js/views/world.js?v=relationships-page-removed-v1');
 const { viewGuide } = await import('../js/views/guide.js?v=knowledge-library-removed-v1');
 const { S } = await import('../js/core.js');
@@ -47,7 +47,7 @@ test('relationships page is removed from navigation, view routes, and guide', ()
   assert.equal('social' in HUB_TABS, false);
   assert.equal('social' in VIEWS_WORLD, false);
   assert.doesNotMatch(viewGuide(), /Relacionamentos|#\/social/);
-  assert.match(viewGuide(), /1 – 8/);
+  assert.match(viewGuide(), /1 – 7/);
 });
 
 test('relationship dates stay visible in planning without links to the removed page', () => {
@@ -75,10 +75,13 @@ test('learning and knowledge are presented as one hub without the inspirational 
   assert.equal(learningHub?.[1], 'Aprendizado e Conhecimento');
   assert.equal(HUBS.some(([route]) => route === 'knowledge'), false);
   assert.deepEqual(HUB_TABS.learn.map(([tab]) => tab), [
-    'courses', 'cards', 'notes', 'certs', 'study',
+    'courses', 'cards', 'notes', 'certs', 'study', 'estimate',
     'network', 'tags', 'map'
   ]);
   assert.equal(HUB_TABS.learn.find(([tab]) => tab === 'network')?.[1], 'Notas');
+  assert.deepEqual(HUB_TABS.learn.find(([tab]) => tab === 'estimate'), ['estimate', 'Temporizador de foco']);
   assert.equal(HUB_TABS.learn.some(([tab]) => tab === 'library'), false);
   assert.equal('knowledge' in HUB_TABS, false);
+  assert.equal(HUBS.some(([route]) => route === 'focus'), false);
+  assert.equal('focus' in HUB_TABS, false);
 });

@@ -5,10 +5,9 @@ export const HUBS = [
   ['plan', 'Planejamento Estratégico', 'target', 'semanas, trimestres, objetivos', 'blue'],
   ['money', 'Finanças', 'wallet', 'entradas, saídas e patrimônio', 'green'],
   ['career', 'Carreira e Negócios', 'briefcase', 'projetos, pessoas e portfólio', 'blue'],
-  ['learn', 'Aprendizado e Conhecimento', 'graduation', 'cursos, notas e mapa de conhecimento', 'brown'],
+  ['learn', 'Aprendizado e Conhecimento', 'graduation', 'cursos, notas, foco e mapa de conhecimento', 'brown'],
   ['mind', 'Bem-estar Mental', 'heartbeat', 'humor, gatilhos e terapia', 'pink'],
   ['travel', 'Viagens e Aventuras', 'airplane', 'mapa, viagens e diário', 'blue'],
-  ['focus', 'Trabalho Profundo', 'timer', 'estimativas e cronômetro de foco', 'red'],
 ];
 
 /** Each hub's pages, shown under it in the sidebar and as tabs on the page. */
@@ -17,8 +16,7 @@ export const HUB_TABS = {
   plan: [['day', 'Diário'], ['week', 'Semanal'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs']],
   money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos']],
   career: [['projects', 'Projetos'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']],
-  learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'Notas Cornell'], ['certs', 'Certificados'], ['study', 'Tempo de estudo'], ['network', 'Notas'], ['tags', 'Gestão de etiquetas'], ['map', 'Mapa do Conhecimento']],
+  learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'Notas Cornell'], ['certs', 'Certificados'], ['study', 'Tempo de estudo'], ['estimate', 'Temporizador de foco'], ['network', 'Notas'], ['tags', 'Gestão de etiquetas'], ['map', 'Mapa do Conhecimento']],
   mind: [['mood', 'Humor'], ['triggers', 'Gatilhos'], ['therapy', 'Notas de terapia']],
   travel: [['map', 'Mapa mundial'], ['trips', 'Viagens'], ['bucket', 'Lista de desejos'], ['diary', 'Diário de viagem']],
-  focus: [['estimate', 'Temporizador de foco']],
 };

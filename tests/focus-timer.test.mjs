@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-globalThis.location = { hash: '#/focus?tab=estimate', pathname: '/', search: '?demo' };
+globalThis.location = { hash: '#/learn?tab=estimate', pathname: '/', search: '?demo' };
 const { S, ACTIONS, hooks, today } = await import('../js/core.js');
-const { HUB_TABS } = await import('../js/hubs.js?v=focus-tabs-removed-v3');
+const { HUB_TABS } = await import('../js/hubs.js?v=focus-moved-to-learn-v1');
 const { db } = await import('../js/data.js');
 const { byId } = await import('../js/kinds.js');
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
-const { VIEWS_VAULT } = await import('../js/views/mindvault.js?v=focus-tabs-removed-v3');
+const { VIEWS_VAULT } = await import('../js/views/mindvault.js?v=focus-moved-to-learn-v1');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
 const originalItems = S.items;
@@ -22,22 +22,23 @@ test.after(() => {
 function renderEstimator(items = []) {
   S.items = items;
   S.ui = {};
-  return VIEWS_VAULT.focus({ tab: 'estimate' });
+  return VIEWS_VAULT.knowledge({ tab: 'estimate' });
 }
 
 test('focus tabs for Pomodoro, audit, energy, time boxes, and focus log are removed', () => {
-  assert.deepEqual(HUB_TABS.focus.map(([tab]) => tab), ['estimate']);
+  assert.equal('focus' in HUB_TABS, false);
+  assert.ok(HUB_TABS.learn.some(([tab, label]) => tab === 'estimate' && label === 'Temporizador de foco'));
   for (const tab of ['timer', 'audit', 'energy', 'boxes', 'log']) {
-    const removedTab = VIEWS_VAULT.focus({ tab });
+    const removedTab = VIEWS_VAULT.knowledge({ tab });
     assert.doesNotMatch(removedTab, /Pomodoro|Perdas de tempo|Mapa de energia|Blocos de tempo|Registro de foco|Registrar perda de tempo|data-action="pomo"/);
   }
 });
 
-test('focus estimator is available as a deep-work tab and renders an empty-state timer', () => {
+test('focus estimator is available under learning and knowledge and renders an empty-state timer', () => {
   const html = renderEstimator();
 
-  assert.ok(HUB_TABS.focus.some(([tab, label]) => tab === 'estimate' && label === 'Temporizador de foco'));
-  assert.deepEqual(HUB_TABS.focus[0], ['estimate', 'Temporizador de foco']);
+  assert.deepEqual(HUB_TABS.learn.find(([tab]) => tab === 'estimate'), ['estimate', 'Temporizador de foco']);
+  assert.equal('focus' in VIEWS_VAULT, false);
   assert.match(html, /data-form="focus-clock-start"/);
   assert.match(html, /class="script-kicker">Adivinhe, depois confira<\/span>/);
   assert.match(html, /<em>foco<\/em> <span class="sticker"/);
@@ -103,7 +104,7 @@ test('focus estimator history excludes Pomodoro sessions', () => {
   S.ui = {};
 
   try {
-    const estimator = VIEWS_VAULT.focus({ tab: 'estimate' });
+    const estimator = VIEWS_VAULT.knowledge({ tab: 'estimate' });
 
     assert.match(estimator, /Tarefa exclusiva do temporizador/);
     assert.doesNotMatch(estimator, /Sessão registrada manualmente/);
@@ -130,7 +131,7 @@ test('running focus timer uses the dial face and running-card treatment', async 
   S.ui = testUi;
 
   try {
-    const html = VIEWS_VAULT.focus({ tab: 'estimate' });
+    const html = VIEWS_VAULT.knowledge({ tab: 'estimate' });
 
     assert.match(html, /class="card focus-clock-card timer-card is-running"/);
     assert.match(html, /class="focus-clock-face" role="timer"/);

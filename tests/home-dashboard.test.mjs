@@ -273,7 +273,7 @@ test('planner, money, and focus actions appear in their page headers', () => {
   const career = VIEWS_WORK.career({ tab: 'crm' });
   assert.doesNotMatch(career.slice(0, career.indexOf('<div class="tab-body">')), /data-kind="project"/);
 
-  const focus = VIEWS_VAULT.focus({ tab: 'estimate' });
+  const focus = VIEWS_VAULT.knowledge({ tab: 'estimate' });
   const focusActions = focus.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
   assert.doesNotMatch(focusActions, /data-kind="session"/);
   assert.equal((focus.match(/data-kind="session"/g) || []).length, 0);

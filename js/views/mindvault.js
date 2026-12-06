@@ -1,5 +1,5 @@
 // 13 · The Knowledge Vault: a tag network, linked notes and a knowledge map.
-// 14 · Time-Boxing & Deep Work: a focus timer with a personal estimator.
+// 14 · Focus: a timer with a personal estimator.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, dayOf, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $, confirmButton } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, CLIP_KINDS } from '../kinds.js';
 import { db } from '../data.js';
@@ -8,7 +8,7 @@ import { barChart, lineChart } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
-import { HUB_TABS } from '../hubs.js?v=focus-tabs-removed-v3';
+import { HUB_TABS } from '../hubs.js?v=focus-moved-to-learn-v1';
 import { addKnowledgeSimulationNodes, createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, reheatKnowledgeSimulation, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v11';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
@@ -16,7 +16,7 @@ import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, kn
 // 13 · The Knowledge Vault
 // =====================================================================
 const KTABS = HUB_TABS.learn;
-const KNOWLEDGE_TAB_IDS = new Set(['network', 'tags', 'map']);
+const KNOWLEDGE_TAB_IDS = new Set(['estimate', 'network', 'tags', 'map']);
 const KNOWLEDGE_TAG_ITEM_KINDS = ['zettel', 'clip', 'swipe', 'cnote', 'flash'];
 const knowledgeTagItems = () => KNOWLEDGE_TAG_ITEM_KINDS.flatMap(items);
 const normalizeKnowledgeTag = value => String(value ?? '').trim().toLowerCase();
@@ -1374,13 +1374,12 @@ BINDS['knowledge-map-connection-setting'] = (input, type) => {
 GROUPS.swipe = () => items('swipe').flatMap(x => photosOf(x.id));
 function viewKnowledge(r) {
   const tab = KNOWLEDGE_TAB_IDS.has(r.tab) ? r.tab : 'map';
-  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Organize, etiquete, vincule e encontre novamente o que você lê e pensa.')}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ network: tabNetwork, tags: tabTagManager, map: tabKnowledgeMap }[tab]()}</div>`;
+  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Organize, etiquete, vincule e encontre novamente o que você lê e pensa.')}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ estimate: tabFocusEstimator, network: tabNetwork, tags: tabTagManager, map: tabKnowledgeMap }[tab]()}</div>`;
 }
 
 // =====================================================================
 // 14 · Time-Boxing & Deep Work
 // =====================================================================
-const FTABS = [['estimate', 'Temporizador de foco']];
 const FOCUS_GUESS_PRESETS = [5, 10, 15, 25, 45, 60, 90];
 const focusClock = () => (S.ui.focusClock ||= { title: '', guessMin: 25, elapsedMs: 0, startedAt: null, paused: false, taskId: null, savedSessionId: null, saving: false });
 const focusElapsed = (t = focusClock()) => Math.max(0, (Number(t.elapsedMs) || 0) + (t.startedAt ? Date.now() - t.startedAt : 0));
@@ -1549,9 +1548,4 @@ function tabFocusEstimator() {
     ${card(`Sessões <em>recentes</em>`, recentList, { cls: 'focus-sessions-card' })}
   </section>`;
 }
-function viewFocus(r) {
-  const tab = pickTab(FTABS, r.tab);
-  return `${hubHead(14, 'Proteja Suas Horas', 'Foco e <em>Estimativas</em>', 'Estime a duração das tarefas e acompanhe o tempo usando o temporizador de foco.')}${folderTabs('focus', FTABS, tab)}<div class="tab-body">${{ estimate: tabFocusEstimator }[tab]()}</div>`;
-}
-
-export const VIEWS_VAULT = { knowledge: viewKnowledge, focus: viewFocus };
+export const VIEWS_VAULT = { knowledge: viewKnowledge };

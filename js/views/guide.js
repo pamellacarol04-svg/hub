@@ -8,13 +8,12 @@ const PARTS = [
   ['target', 'plan', 'Planejamento Estratégico', 'Sua semana atual, tarefas que avançam automaticamente, revisão semanal, ano de 12 semanas, OKRs e revisões trimestrais.'],
   ['wallet', 'money', 'Finanças', 'Entradas e saídas com gráfico de gastos, assinaturas, método de pagamento de dívidas, patrimônio líquido e lista de desejos.'],
   ['briefcase', 'career', 'Carreira e Negócios', 'Projetos que avançam conforme as tarefas são concluídas, contatos, notas de reuniões com ações, foto profissional, currículo e portfólio.'],
-  ['graduation', 'learn', 'Aprendizado e Conhecimento', 'Cursos com grade curricular importável por JSON, flashcards de repetição espaçada, notas Cornell, cronômetro com heatmap de estudo, certificados, rede de etiquetas e mapa de conhecimento.'],
+  ['graduation', 'learn', 'Aprendizado e Conhecimento', 'Cursos com grade curricular importável por JSON, flashcards de repetição espaçada, notas Cornell, cronômetro com heatmap de estudo, temporizador de foco com estimativas personalizadas, certificados, rede de etiquetas e mapa de conhecimento.'],
   ['heartbeat', 'mind', 'Bem-estar Mental', 'Registro diário de humor e sentimentos, gatilhos e notas de terapia.'],
   ['airplane', 'travel', 'Viagens e Aventuras', 'Mapa mundial, viagens com roteiro diário, orçamento e bagagem, lista de desejos e diário de viagem.'],
-  ['timer', 'focus', 'Trabalho Profundo', 'Cronômetro de foco com estimativas personalizadas.'],
 ];
 const LINKS = ['Tarefas pertencem a projetos e o progresso do projeto vem das tarefas concluídas.', 'Itens de ação das reuniões se tornam tarefas no projeto correspondente.', 'Baralhos de flashcards e notas Cornell pertencem aos cursos.', 'Viagens e registros no diário atualizam o mapa mundial.', 'Início e revisões trimestrais reúnem dados automaticamente.'];
-const KEYS = [['N', 'Captura rápida: caixa de entrada, tarefa, reunião ou dinheiro'], ['D', 'Abrir a caixa de captura da barra lateral'], ['/', 'Pesquisar em tudo'], ['H', 'Início'], ['P', 'Planejamento Estratégico (esta semana)'], ['F', 'Trabalho Profundo'], ['1 – 8', 'Hubs 1 a 8'], ['0', 'Início']];
+const KEYS = [['N', 'Captura rápida: caixa de entrada, tarefa, reunião ou dinheiro'], ['D', 'Abrir a caixa de captura da barra lateral'], ['/', 'Pesquisar em tudo'], ['H', 'Início'], ['P', 'Planejamento Estratégico (esta semana)'], ['F', 'Temporizador de foco'], ['1 – 7', 'Hubs 1 a 7'], ['0', 'Início']];
 export function viewGuide() {
   return `${hubHead(0, 'Como Tudo se Conecta', 'O <em>Guia</em>', 'Um sistema de hubs conectados. Registre algo uma vez e ele aparece onde for necessário.')}
   <div class="guide-grid">${PARTS.map(([ic, r, t, d], i) => `<a href="#/${r}" class="guide-card card"><span class="g-ic">${icon(ic)}</span><span class="kick">${i ? `Nº ${String(i).padStart(2, '0')}` : 'Comece aqui'}</span><b>${esc(t)}</b><p class="small">${esc(d)}</p></a>`).join('')}</div>
