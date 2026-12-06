@@ -354,6 +354,10 @@ test('flashcard edit buttons use square lighter course colors', () => {
   assert.match(appCss, /\.page-learn \.box-card > button\.btn\.sm\.ghost,[\s\S]*?\.page-learn \.box-card > button\.btn\.sm\.ghost:hover \{\s*background: color-mix\(in srgb, var\(--course-shadow, #FF8FC6\) 40%, var\(--surface\)\);\s*border-radius: 0;/);
 });
 
+test('flashcard prompts use DM Serif Display', () => {
+  assert.match(appCss, /\.box-card b \{ font: 600 1\.05rem\/1\.25 "DM Serif Display", serif; \}/);
+});
+
 test('flashcard JSON import appends new cards to the selected deck and offers its template', async () => {
   const originalItems = S.items;
   const originalStudy = S.ui.study;
