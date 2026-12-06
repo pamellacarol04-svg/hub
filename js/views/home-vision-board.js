@@ -842,6 +842,7 @@ export function snapVisionBoardRect(rect, peers, { mode = 'move', canvasWidth, c
     const size = horizontal ? 'width' : 'height';
     const end = snapped[start] + snapped[size];
     const canvasSize = horizontal ? canvasWidth : canvasHeight;
+    const canvasAnchors = canvasSize > 0 ? [0, canvasSize / 2, canvasSize] : [];
     const candidates = [];
     if (mode === 'resize') {
       for (const peer of peers) {
@@ -854,15 +855,19 @@ export function snapVisionBoardRect(rect, peers, { mode = 'move', canvasWidth, c
         }
         candidates.push({ delta: peerSize - snapped[size], kind: 'size' });
       }
+      for (const target of canvasAnchors) candidates.push({ delta: target - end, kind: 'align' });
     } else {
       const anchors = [snapped[start], snapped[start] + snapped[size] / 2, end];
-      for (const peer of peers) {
+      const peerAnchors = peers.flatMap(peer => {
         const peerStart = peer[start];
         const peerSize = peer[size];
-        const peerAnchors = [peerStart, peerStart + peerSize / 2, peerStart + peerSize];
-        for (const ownAnchor of anchors) {
-          for (const target of peerAnchors) candidates.push({ delta: target - ownAnchor, kind: 'align' });
-        }
+        return [peerStart, peerStart + peerSize / 2, peerStart + peerSize];
+      });
+      for (const ownAnchor of anchors) {
+        for (const target of peerAnchors) candidates.push({ delta: target - ownAnchor, kind: 'align' });
+      }
+      for (const ownAnchor of anchors) {
+        for (const target of canvasAnchors) candidates.push({ delta: target - ownAnchor, kind: 'align' });
       }
       if (canvasSize > 0) {
         for (let first = 0; first < peers.length; first += 1) {
@@ -902,8 +907,10 @@ export function snapVisionBoardRect(rect, peers, { mode = 'move', canvasWidth, c
       const peerSize = peer[size];
       return [peerStart, peerStart + peerSize / 2, peerStart + peerSize];
     });
+    const canvasSize = horizontal ? canvasWidth : canvasHeight;
+    const alignmentTargets = [...peersAnchors, ...(canvasSize > 0 ? [0, canvasSize / 2, canvasSize] : [])];
     for (const anchor of anchors) {
-      if (peersAnchors.some(target => Math.abs(target - anchor) <= 1)) guides.push({ type: 'align', axis, position: anchor });
+      if (alignmentTargets.some(target => Math.abs(target - anchor) <= 1)) guides.push({ type: 'align', axis, position: anchor });
     }
     const snap = snaps[axis];
     if (snap?.kind === 'spacing') {

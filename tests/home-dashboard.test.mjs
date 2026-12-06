@@ -60,7 +60,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v12'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v13'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -796,6 +796,22 @@ test('vision board movement snaps to matching edges and equal gaps between block
   assert.equal(evenlySpaced.rect.left, 132);
   assert.equal(evenlySpaced.guides.filter(guide => guide.type === 'gap' && guide.axis === 'x').length, 2);
   assert.ok(evenlySpaced.guides.filter(guide => guide.type === 'gap' && guide.axis === 'x').every(guide => guide.value === 42));
+
+  const canvasAligned = snapVisionBoardRect(
+    { left: 149, top: 20, width: 100, height: 30 },
+    [],
+    { canvasWidth: 400, canvasHeight: 200 },
+  );
+  assert.equal(canvasAligned.rect.left, 150);
+  assert.ok(canvasAligned.guides.some(guide => guide.type === 'align' && guide.axis === 'x' && guide.position === 200));
+
+  const canvasEdgeAligned = snapVisionBoardRect(
+    { left: 5, top: 20, width: 100, height: 30 },
+    [],
+    { canvasWidth: 400, canvasHeight: 200 },
+  );
+  assert.equal(canvasEdgeAligned.rect.left, 0);
+  assert.ok(canvasEdgeAligned.guides.some(guide => guide.type === 'align' && guide.axis === 'x' && guide.position === 0));
 });
 
 test('vision board resize snaps to shared dimensions and neighboring edges', () => {
@@ -1126,4 +1142,9 @@ test('clock SVG keeps pointer capture for its drag and pinch gesture', () => {
     homeViewSource.indexOf("svg.addEventListener('pointermove'"),
   );
   assert.match(pointerDown, /event\.stopPropagation\(\)/);
+});
+
+test('home layout movement applies magnetic snapping to the board and clock', () => {
+  assert.match(homeViewSource, /snapHomeLayoutPosition\(board, main,/);
+  assert.match(homeViewSource, /snapHomeLayoutPosition\(clock, main,/);
 });

@@ -11,7 +11,7 @@ import { donut, lineChart, groupBars } from '../ui.js';
 import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
-import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v3';
+import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v4';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -170,6 +170,36 @@ function showLayoutGuides(block) {
   size.style.top = Math.max(4, Math.min(window.innerHeight - 28, rect.bottom + 6)) + 'px';
 }
 
+function homeLayoutPeerRects(main, block) {
+  const bounds = main.getBoundingClientRect();
+  return [...main.querySelectorAll('.home-layout-widget, .home-vb-widget, .day-clock')]
+    .filter(node => node !== block && !node.contains(block) && !block.contains(node))
+    .map(node => {
+      const rect = node.getBoundingClientRect();
+      return { left: rect.left - bounds.left, top: rect.top - bounds.top, width: rect.width, height: rect.height };
+    })
+    .filter(rect => rect.width > 0 && rect.height > 0);
+}
+
+function snapHomeLayoutPosition(block, main, nextX, nextY, currentX, currentY, peers) {
+  const bounds = main.getBoundingClientRect();
+  const rect = block.getBoundingClientRect();
+  const candidate = {
+    left: rect.left - bounds.left - currentX + nextX,
+    top: rect.top - bounds.top - currentY + nextY,
+    width: rect.width,
+    height: rect.height,
+  };
+  const snapped = snapVisionBoardRect(candidate, peers, {
+    canvasWidth: bounds.width,
+    canvasHeight: bounds.height,
+  }).rect;
+  return {
+    x: nextX + snapped.left - candidate.left,
+    y: nextY + snapped.top - candidate.top,
+  };
+}
+
 function widgetHandle(handle, begin, save, canStart = () => true) {
   const block = handle.closest('.home-layout-widget, .home-vb-widget, .day-clock-frame, .day-clock');
   const showGuides = !handle.matches('.home-widget-rotate');
@@ -260,9 +290,13 @@ hooks.after.push(() => {
   resize(layout.width, layout.height);
   position(Number.isFinite(layout.x) ? layout.x : 0, Number.isFinite(layout.y) ? layout.y : 0);
   widgetHandle(canvas, () => {
+    const peers = homeLayoutPeerRects(main, board);
     const startX = x;
     const startY = y;
-    return (dx, dy) => position(startX + dx, startY + dy);
+    return (dx, dy) => {
+      const snapped = snapHomeLayoutPosition(board, main, startX + dx, startY + dy, x, y, peers);
+      position(snapped.x, snapped.y);
+    };
   }, save, event => S.ui.editHomeLayout && !event.target.closest('[data-vb-object], button, input, select, textarea, label, form, [contenteditable="true"]'));
   widgetHandle(board.querySelector('[data-board-resize]'), () => {
     const width = board.getBoundingClientRect().width;
@@ -374,16 +408,7 @@ hooks.after.push(() => {
       block.style.translate = x || y ? x + 'px ' + y + 'px' : '';
       block.classList.toggle('is-layout-moved', Boolean(x || y));
     };
-    const peerRects = () => {
-      const bounds = main.getBoundingClientRect();
-      return [...main.querySelectorAll('.home-layout-widget, .home-vb-widget, .day-clock')]
-        .filter(node => node !== block && !node.contains(block) && !block.contains(node))
-        .map(node => {
-          const rect = node.getBoundingClientRect();
-          return { left: rect.left - bounds.left, top: rect.top - bounds.top, width: rect.width, height: rect.height };
-        })
-        .filter(rect => rect.width > 0 && rect.height > 0);
-    };
+    const peerRects = () => homeLayoutPeerRects(main, block);
     const save = () => {
       layouts[id] = { x, y, width: parseFloat(block.style.width), height: parseFloat(block.style.minHeight), rotation };
       if (id === 'focus') {
@@ -543,6 +568,10 @@ hooks.after.push(() => {
     clock.style.transform = x || y ? 'translate(' + x + 'px, ' + y + 'px)' : '';
     clock.classList.toggle('is-moved', Boolean(x || y));
   };
+  const applySnappedPosition = (nextX, nextY, peers) => {
+    const snapped = snapHomeLayoutPosition(clock, main, nextX, nextY, x, y, peers);
+    applyPosition(snapped.x, snapped.y);
+  };
   const saveLayout = () => {
     try {
       localStorage.setItem(dayClockSizeKey, String(size));
@@ -555,9 +584,10 @@ hooks.after.push(() => {
   x = y = 0;
   applyPosition(savedPosition.x, savedPosition.y);
   widgetHandle(clock, () => {
+    const peers = homeLayoutPeerRects(main, clock);
     const startX = x;
     const startY = y;
-    return (dx, dy) => applyPosition(startX + dx, startY + dy);
+    return (dx, dy) => applySnappedPosition(startX + dx, startY + dy, peers);
   }, saveLayout, event => S.ui.editHomeLayout && !event.target.closest('button, input, select, textarea, label, form, [contenteditable="true"]'));
   widgetHandle(handle, () => {
     const width = svg.getBoundingClientRect().width;
@@ -579,7 +609,13 @@ hooks.after.push(() => {
     };
   };
   const startGesture = () => {
-    origin = { ...gesture(), offsetX: x, offsetY: y, size: svg.getBoundingClientRect().width };
+    origin = {
+      ...gesture(),
+      offsetX: x,
+      offsetY: y,
+      size: svg.getBoundingClientRect().width,
+      peers: homeLayoutPeerRects(main, clock),
+    };
   };
   const point = event => ({ x: event.pageX, y: event.pageY });
 
@@ -598,7 +634,7 @@ hooks.after.push(() => {
     pointers.set(event.pointerId, point(event));
     const current = gesture();
     if (origin.distance) applySize(origin.size * current.distance / origin.distance);
-    applyPosition(origin.offsetX + current.x - origin.x, origin.offsetY + current.y - origin.y);
+    applySnappedPosition(origin.offsetX + current.x - origin.x, origin.offsetY + current.y - origin.y, origin.peers);
     showLayoutGuides(clock);
   });
   const releasePointer = event => {
