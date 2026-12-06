@@ -85,7 +85,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v23'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v24'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -1257,5 +1257,5 @@ test('horizontal layout ruler stays below the sticky topbar while scrolling', ()
 });
 
 test('moved day clock has no card background, border, or shadow', () => {
-  assert.match(appCss, /main\.hub \.day-clock\.card\.is-moved \{ background: transparent; border-color: transparent; box-shadow: none; \}/);
+  assert.match(appCss, /main\.hub \.day-clock\.card\.is-moved \{ background: transparent !important; border: 0 !important; box-shadow: none !important; \}/);
 });

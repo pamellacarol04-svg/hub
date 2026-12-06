@@ -8,8 +8,8 @@ import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js?v=knowledge-library-removed-v1';
-import { taskRow } from './home.js?v=home-widget-direct-drag-v23';
-import { tabDay } from './planners.js?v=home-widget-direct-drag-v23';
+import { taskRow } from './home.js?v=home-widget-direct-drag-v24';
+import { tabDay } from './planners.js?v=home-widget-direct-drag-v24';
 import * as C from '../hub.js';
 
 // =====================================================================

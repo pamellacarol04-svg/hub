@@ -1940,7 +1940,7 @@ body.home-vb-presenting { overflow: hidden; }
 .day-clock { --day-clock-size: 600px; display: grid; place-items: center; width: 100%; }
 .day-clock:is(.is-moved, .is-adjusting) { position: relative; z-index: 2; }
 .day-clock.card { padding: .9rem; }
-main.hub .day-clock.card.is-moved { background: transparent; border-color: transparent; box-shadow: none; }
+main.hub .day-clock.card.is-moved { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 .hg-right > .day-clock { grid-column: 1 / -1; justify-self: center; width: min(calc(var(--day-clock-size) + 2rem), calc(100% + 4rem), calc(100vw - 2rem)); }
 .day-clock-frame { position: relative; width: min(100%, var(--day-clock-size)); }
 .day-clock-svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; }
