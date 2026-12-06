@@ -25,6 +25,11 @@ test('Cornell note tags link to the knowledge map', () => {
   try {
     const html = VIEWS_GROWTH.learn({ tab: 'notes', params: new URLSearchParams() });
     assert.match(html, /<a class="tag cn-tag-link" href="#\/learn\?tab=map" title="Abrir no Mapa do Conhecimento" aria-label="Abrir Mapa do Conhecimento pela etiqueta cardiologia">cardiologia<\/a>/);
+    assert.match(html, /<header><span class="kick">Notas · 4 dez 2026<\/span><h2>Cardiology<\/h2><\/header>/);
+    assert.match(html, /<footer class="cn-actions"><button class="btn sm ghost" data-action="edit" data-id="cornell-note">/);
+    const noteHeader = html.match(/<article class="cornell">.*?<header>(.*?)<\/header>/s)?.[1];
+    assert.ok(noteHeader);
+    assert.doesNotMatch(noteHeader, /data-action="edit"/);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;

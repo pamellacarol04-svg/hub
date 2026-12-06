@@ -4,24 +4,25 @@ import { db } from './data.js';
 import { S, $, esc, icon, APP, ACTIONS, FORMS, BINDS, hooks, route, toast, modal, closeModal, openModal, modalShell, applyTheme, rerender, fail, today, fmtDay, sparkle, DEMO, demoGate, buyLink, firstName, DAYS_LONG, MONTHS, MONTHS_LONG, parseDay } from './core.js';
 import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-window-v4';
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
-import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData } from './kinds.js';
+import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
-import { viewGuide } from './views/guide.js?v=learning-knowledge-merged-v1';
+import { viewGuide } from './views/guide.js?v=knowledge-library-removed-v1';
 import { VIEWS_HOME } from './views/home.js?v=home-vb-fonts-v2';
 import { VIEWS_VISION } from './views/vision.js?v=memory-archive-removed-v1';
 import { VIEWS_WORK } from './views/work.js?v=pj-aura-curve-symbol';
-import { VIEWS_GROWTH } from './views/growth.js?v=learning-knowledge-merged-v1';
+import { VIEWS_GROWTH } from './views/growth.js?v=cornell-edit-corner-v1';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=media-hub-removed-v1';
-import { VIEWS_VAULT } from './views/mindvault.js?v=learning-knowledge-merged-v1';
-import { openQuick, capture, badge } from './views/common.js?v=learning-knowledge-merged-v1';
-import { HUBS } from './hubs.js?v=learning-knowledge-merged-v1';
+import { VIEWS_VAULT } from './views/mindvault.js?v=zettel-course-groups-v4';
+import { openQuick, capture, badge } from './views/common.js?v=knowledge-library-removed-v1';
+import { HUBS } from './hubs.js?v=knowledge-library-removed-v1';
 import { processRecurringTransactions } from './hub.js';
+import { completeWikilinkBrackets } from './wikilinks.js?v=selected-wikilink-wrap-v1';
 
 export { HUBS };
 const NAV_HUBS = HUBS.filter(([id]) => id !== 'vision');
 const { knowledge: viewKnowledge, ...VIEWS_VAULT_PAGES } = VIEWS_VAULT;
-const KNOWLEDGE_TAB_IDS = new Set(['inbox', 'library', 'network', 'map', 'swipe']);
+const KNOWLEDGE_TAB_IDS = new Set(['network', 'map']);
 const VIEWS = {
   settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
   ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,
@@ -39,7 +40,8 @@ async function loadData() {
   const removedArchiveData = await removeMemoryArchiveData();
   const removedJournalData = await removeMindJournalData();
   const removedMediaData = await removeMediaHubData();
-  if (removedArchiveData || removedJournalData || removedMediaData) toast('Os dados das áreas removidas foram apagados.');
+  const removedKnowledgeClips = await removeKnowledgeClipsData();
+  if (removedArchiveData || removedJournalData || removedMediaData || removedKnowledgeClips) toast('Os dados das áreas removidas foram apagados.');
   applyTheme();
 }
 ACTIONS._reload = loadData;
@@ -91,9 +93,11 @@ function drawer(cur) {
 }
 function renderShell() {
   const r = route();
-  if (r.name === 'knowledge') {
+  if (r.name === 'knowledge' || (r.name === 'learn' && ['inbox', 'swipe', 'library'].includes(r.tab))) {
     const params = new URLSearchParams(r.params);
-    if (!params.has('tab')) params.set('tab', 'inbox');
+    if (!params.has('tab') || ['inbox', 'swipe', 'library'].includes(params.get('tab'))) params.set('tab', 'map');
+    params.delete('clip');
+    params.delete('title');
     location.hash = `#/learn?${params}`;
     return;
   }
@@ -187,7 +191,7 @@ document.addEventListener('paste', async (e) => {
   const edit = $('#modal input[data-bind="ed-files"]'); if (edit) { e.preventDefault(); const dt = new DataTransfer(); files.forEach(f => dt.items.add(f)); edit.files = dt.files; edit.dispatchEvent(new Event('change', { bubbles: true })); return; }
   if (modal().open || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   const r = route();
-  const hook = r.name === 'home' ? 'vibe' : r.name === 'vision' ? 'vpin' : r.name === 'learn' && r.tab === 'swipe' ? 'swipe' : null;
+  const hook = r.name === 'home' ? 'vibe' : r.name === 'vision' ? 'vpin' : null;
   if (!hook) return;
   e.preventDefault(); await PICK_HOOKS[hook]?.(files); rerender();
 });
@@ -208,6 +212,7 @@ document.addEventListener('click', (e) => {
   ACTIONS[t.dataset.action](t, e);
 });
 for (const type of ['input', 'change']) document.addEventListener(type, (e) => { const b = e.target.dataset?.bind; if (b) BINDS[b]?.(e.target, type, e); });
+document.addEventListener('beforeinput', completeWikilinkBrackets);
 document.addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-action]') && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
   if (e.key === 'Escape') { if (document.body.classList.contains('nav-on')) { document.body.classList.remove('nav-on'); return; } }

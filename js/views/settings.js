@@ -5,7 +5,7 @@ import { db, hasCloud } from '../data.js';
 import { saveSettings, download } from '../ui.js';
 import { items, dget, sortBy, EXP_CATS, INC_CATS, PLAN_CATEGORY_COLORS, planCategories, normalizeHexColor } from '../kinds.js';
 import { photoBytes, fmtBytes, makeZip, isPdf } from '../photos.js';
-import { D, saveData, seg, hubHead } from './common.js?v=learning-knowledge-merged-v1';
+import { D, saveData, seg, hubHead } from './common.js?v=knowledge-library-removed-v1';
 import { calendarIcs } from '../calendar-export.mjs';
 import { CLOCK_COLOR_KEY, CLOCK_COLOR_FIELDS, CLOCK_COLOR_HEX, readClockColors } from '../clock-colors.js';
 

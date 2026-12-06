@@ -1,54 +1,55 @@
-// 13 · The Knowledge Vault: a web clipper and read-later inbox, a tagged library, a tag network and
-// linked notes, and a swipe file.  14 · Time-Boxing & Deep Work: a Pomodoro timer that logs itself,
+// 13 · The Knowledge Vault: a tag network, linked notes and a knowledge map.
+// 14 · Time-Boxing & Deep Work: a Pomodoro timer that logs itself,
 // today's time boxes, a deep work log, a time-waster audit and an energy map.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $ } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, CLIP_KINDS, CLIP_STATUS, SESSION_KINDS, WASTE_KINDS, blockColor } from '../kinds.js';
-import { photosOf, img, PICK_HOOKS } from '../photos.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, dayOf, DAYS, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $ } from '../core.js';
+import { items, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, CLIP_KINDS, SESSION_KINDS, WASTE_KINDS, blockColor } from '../kinds.js';
+import { photosOf, img } from '../photos.js';
 import { barChart, lineChart, chime, confetti } from '../ui.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, itemsFromFiles } from './common.js?v=learning-knowledge-merged-v1';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
-import { HUB_TABS } from '../hubs.js?v=learning-knowledge-merged-v1';
-import { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v6';
+import { HUB_TABS } from '../hubs.js?v=knowledge-library-removed-v1';
+import { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v9';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
 // =====================================================================
 // 13 · The Knowledge Vault
 // =====================================================================
 const KTABS = HUB_TABS.learn;
-const KNOWLEDGE_TAB_IDS = new Set(['inbox', 'library', 'network', 'map', 'swipe']);
-ACTIONS['clip-st'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; try { await patch(x, { status: b.dataset.v }); toast(b.dataset.v === 'read' ? 'Lido. Arquivado na biblioteca.' : 'Arquivado.'); rerender(); } catch (e) { fail(e); } };
-ACTIONS['tag'] = (b) => { S.ui.tag = S.ui.tag === b.dataset.v ? null : b.dataset.v; if (b.dataset.go) location.hash = '#/learn?tab=library'; else rerender(); };
-FORMS['clip-add'] = async (f) => { const u = f.elements.url.value.trim(); if (!u) return; const url = /^https?:\/\//i.test(u) ? u : `https://${u}`; let host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* fine */ }
-  try { const x = await save({ kind: 'clip', title: f.elements.title.value.trim() || host || url, url, status: 'unread', cat: 'article', data: { tags: [] } }); f.reset(); toast('Capturado. Adicione etiquetas ou trechos importantes a qualquer momento.'); rerender(); openEditor('clip', x); } catch (e) { fail(e); } };
-const clipLi = (c) => `<li class="clip-row ${esc(c.status || 'unread')}"><span class="cl-k">${esc(CLIP_KINDS[c.cat] || 'Link')}</span><div class="cl-b"><button class="link-plain" data-action="edit" data-id="${esc(c.id)}"><b>${esc(c.title)}</b></button>${c.url ? `<a class="small muted" href="${esc(c.url)}" target="_blank" rel="noopener">${esc((() => { try { return new URL(c.url).hostname.replace(/^www\./, ''); } catch { return c.url; } })())} ${icon('external')}</a>` : ''}${c.body ? `<p class="small">${esc(String(c.body).slice(0, 200))}</p>` : ''}<p class="tags">${C.tagsOf(c).map(t => `<button class="tg" data-action="tag" data-v="${esc(t)}" data-go="1">#${esc(t)}</button>`).join('')}</p></div>
-  <span class="cl-acts">${c.status === 'unread' ? `<button class="btn sm" data-action="clip-st" data-id="${esc(c.id)}" data-v="read">${icon('check')} Lido</button>` : ''}${c.status !== 'archived' ? `<button class="icon-btn sm" data-action="clip-st" data-id="${esc(c.id)}" data-v="archived" aria-label="Arquivar">${icon('archive')}</button>` : ''}</span></li>`;
-function tabInbox() {
-  const l = sortBy(items('clip').filter(c => c.status === 'unread'), c => c.created_at, -1); const mark = `javascript:(function(){location.href='${location.origin}${location.pathname}#/learn?tab=inbox&clip='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)})()`;
-  return `${card(`Captura <em>da web</em>`, `<form class="clip-form" data-form="clip-add" autocomplete="off"><label class="sr-only" for="cl-u">Link</label><input class="input" id="cl-u" name="url" placeholder="Cole um link" inputmode="url"><label class="sr-only" for="cl-t">Título</label><input class="input" id="cl-t" name="title" placeholder="Título (opcional)"><button class="btn solid">${icon('paperclip')} Capturar</button></form>
-    <p class="small muted">Ou arraste este botão para a barra de favoritos e toque nele em qualquer página para capturar: <a class="bookmarklet" href="${esc(mark)}" onclick="return false">${icon('paperclip')} Capturar no HUB</a></p>`, { cls: 'clipper', tape: 'blue' })}
-  ${card(`Ler <em>depois</em> <small class="muted">${l.length}</small>`, l.length ? `<ul class="clips">${l.map(clipLi).join('')}</ul>` : emptyNote('Nada pendente. Capture algo que mereça sua atenção.'), { cls: 'lined' })}`;
-}
-function tabLibrary() {
-  const t = S.ui.tag; const q = (S.ui.kq || '').toLowerCase(); const l = sortBy(items('clip').filter(c => c.status !== 'unread' && (!t || C.tagsOf(c).includes(t)) && (!q || `${c.title} ${c.body || ''} ${C.tagsOf(c).join(' ')}`.toLowerCase().includes(q))), c => c.created_at, -1); const g = C.tagGraph();
-  return `<div class="okr-bar"><label class="sr-only" for="kq">Pesquisar na biblioteca</label><input class="input" id="kq" placeholder="Pesquisar na biblioteca" value="${esc(S.ui.kq || '')}" data-bind="kq">${addBtn('clip', 'Recorte', { cls: 'sm right', preset: { status: 'read', cat: 'article' } })}</div>
-  <p class="tags tag-cloud">${g.nodes.map(n => `<button class="tg ${t === n.t ? 'on' : ''}" data-action="tag" data-v="${esc(n.t)}">#${esc(n.t)} <small>${n.n}</small></button>`).join('')}</p>
-  ${card(t ? `#${esc(t)}` : `A <em>biblioteca</em>`, l.length ? `<ul class="clips">${l.map(clipLi).join('')}</ul>` : emptyNote('Nada por aqui ainda.'), { cls: 'lined' })}`;
-}
-BINDS.kq = (t) => { S.ui.kq = t.value; clearTimeout(BINDS.kq.t); BINDS.kq.t = setTimeout(() => { rerender(); const i = $('#kq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
-ACTIONS['z-open'] = (b) => { const z = b.dataset.id ? byId(b.dataset.id) : items('zettel').find(x => x.title.toLowerCase() === String(b.dataset.v).toLowerCase()); if (z) { S.ui.zet = z.id; rerender(); } else openEditor('zettel', { kind: 'zettel', title: b.dataset.v, data: { tags: [] } }); };
+const KNOWLEDGE_TAB_IDS = new Set(['network', 'map']);
+const zettelGroupKey = (zettel) => zettel.parent_id && byId(zettel.parent_id)?.kind === 'course' ? zettel.parent_id : 'uncategorized';
+ACTIONS['tag'] = (b) => { S.ui.kmapSearch = b.dataset.v; location.hash = '#/learn?tab=map'; };
+ACTIONS['z-open'] = (b) => { const z = b.dataset.id ? byId(b.dataset.id) : items('zettel').find(x => x.title.toLowerCase() === String(b.dataset.v).toLowerCase()); if (z) { S.ui.zet = z.id; const expanded = new Set(S.ui.zettelOpenCourses || []); expanded.add(b.dataset.group || zettelGroupKey(z)); S.ui.zettelOpenCourses = [...expanded]; rerender(); } else openEditor('zettel', { kind: 'zettel', title: b.dataset.v, data: { tags: [] } }); };
+ACTIONS['z-course-toggle'] = (b) => { const expanded = new Set(S.ui.zettelOpenCourses || []); if (expanded.has(b.dataset.group)) expanded.delete(b.dataset.group); else expanded.add(b.dataset.group); S.ui.zettelOpenCourses = [...expanded]; rerender(); };
 const linkify = (body) => esc(body || '').replace(/\[\[([^\]]{1,120})\]\]/g, (_, t) => `<button class="zlink" data-action="z-open" data-v="${t}">${t}</button>`).replace(/\n/g, '<br>');
 function tabNetwork() {
-  const hasTags = C.tagGraph().nodes.length > 0; const zs = sortBy(items('zettel'), z => z.updated_at || z.created_at, -1); const open = (S.ui.zet && byId(S.ui.zet)) || zs[0];
+  const hasTags = C.tagGraph().nodes.length > 0; const zs = sortBy(items('zettel'), z => z.updated_at || z.created_at, -1); const courses = sortBy(items('course'), course => course.title || '');
+  const courseIds = new Set(courses.map(course => course.id));
+  const noteGroups = courses.map(course => ({ key: course.id, title: course.title, notes: zs.filter(z => z.parent_id === course.id) }));
+  const unlinkedNotes = zs.filter(z => !courseIds.has(z.parent_id));
+  if (unlinkedNotes.length) noteGroups.push({ key: 'uncategorized', title: 'Sem curso', notes: unlinkedNotes });
+  const open = (S.ui.zet && byId(S.ui.zet)) || zs[0];
+  const openCourse = open?.parent_id ? byId(open.parent_id) : null;
+  const createdAt = open?.created_at && new Date(open.created_at);
+  const openDate = createdAt && Number.isFinite(createdAt.getTime()) ? fmtLong(dayOf(open.created_at)) : '';
+  const headerLabel = [openCourse?.kind === 'course' ? openCourse.title || 'Sem curso' : 'Sem curso', openDate].filter(Boolean).join(' · ');
+  const expandedCourses = new Set(S.ui.zettelOpenCourses ?? (open ? [zettelGroupKey(open)] : []));
+  const noteGroupsHtml = noteGroups.map(group => {
+    const expanded = expandedCourses.has(group.key); const groupId = `zettel-course-${esc(group.key)}`;
+    const notes = group.notes.map(z => `<li><button class="nl ${open?.id === z.id ? 'on' : ''}" data-action="z-open" data-group="${esc(group.key)}" data-id="${esc(z.id)}" aria-pressed="${open?.id === z.id}"><b>${esc(z.title)}</b><small>${C.linksIn(z.body).length} links · ${C.backlinks(z).length} referências</small></button></li>`).join('');
+    return `<li class="cn-course-group"><button class="cn-course-toggle" data-action="z-course-toggle" data-group="${esc(group.key)}" aria-expanded="${expanded}" aria-controls="${groupId}"><b>${esc(group.title)}</b><small>${plural(group.notes.length, 'nota', 'notas')}</small><span aria-hidden="true">${expanded ? '−' : '+'}</span></button><ul class="cn-course-items" id="${groupId}"${expanded ? '' : ' hidden'}>${notes || '<li class="small muted cn-course-empty">Nenhuma nota neste curso.</li>'}</ul></li>`;
+  }).join('');
   return `<section class="knowledge-tag-network"><header><h2>A rede de <em>etiquetas</em></h2></header>${hasTags ? '' : emptyNote('Marque seus recortes e notas e a rede será criada.')}</section>
   </section>
-  <div class="notes-layout"><aside class="note-list">${addBtn('zettel', 'Nota', { cls: 'sm', preset: { data: { tags: [] } } })}<ul>${zs.map(z => `<li><button class="nl ${open?.id === z.id ? 'on' : ''}" data-action="z-open" data-id="${esc(z.id)}" aria-pressed="${open?.id === z.id}"><b>${esc(z.title)}</b><small>${C.linksIn(z.body).length} links · ${C.backlinks(z).length} referências</small></button></li>`).join('')}</ul></aside>
-    ${open ? `<article class="zettel card lined">${binder()}<header class="card-head"><h2>${esc(open.title)}</h2></header><p class="z-body">${linkify(open.body)}</p><p class="tags">${C.tagsOf(open).map(t => `<button class="tg" data-action="tag" data-v="${esc(t)}" data-go="1">#${esc(t)}</button>`).join('')}</p>
-      <h4>Referenciado por</h4>${C.backlinks(open).length ? `<p>${C.backlinks(open).map(z => `<button class="zlink" data-action="z-open" data-id="${esc(z.id)}">${esc(z.title)}</button>`).join(' ')}</p>` : '<p class="small muted">Nenhuma nota referencia esta ainda. Escreva [[' + esc(open.title) + ']] em outra nota.</p>'}<footer class="zettel-actions"><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></footer></article>` : emptyNote('Uma ideia por nota. Vincule-as com [[colchetes duplos]].')}</div>`;
+  <div class="notes-layout knowledge-notes-layout"><aside class="note-list">${addBtn('zettel', 'Nota', { cls: 'sm', preset: { data: { tags: [] } } })}<ul class="cn-course-list">${noteGroupsHtml}</ul></aside>
+    ${open ? `<article class="zettel card lined">${binder()}<header class="card-head"><span class="kick">${esc(headerLabel)}</span><h2>${esc(open.title)}</h2></header><p class="z-body">${linkify(open.body)}</p>
+      <h4>Referenciado por</h4>${C.backlinks(open).length ? `<p>${C.backlinks(open).map(z => `<button class="zlink" data-action="z-open" data-id="${esc(z.id)}">${esc(z.title)}</button>`).join(' ')}</p>` : '<p class="small muted">Nenhuma nota referencia esta ainda. Escreva [[' + esc(open.title) + ']] em outra nota.</p>'}
+      <h4>ETIQUETAS</h4><p class="tags">${C.tagsOf(open).map(t => `<button class="tg" data-action="tag" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}</p><footer class="zettel-actions"><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></footer></article>` : emptyNote('Uma ideia por nota. Vincule-as com [[colchetes duplos]].')}</div>`;
 }
 const KNOWLEDGE_COLORS = ['#D8C9E8', '#F6C8DC', '#C8DAFA', '#C9EEDB', '#FFF1AD', '#FFD6BC'];
 const FOCUS_SCORE_COLORS = KNOWLEDGE_COLORS;
 const KNOWLEDGE_TAG_COLORS_KEY = 'hub-knowledge-map-tag-colors-v1';
+const KNOWLEDGE_TAG_POSITIONS_KEY = 'hub-knowledge-map-tag-positions-v1';
 const stableHash = value => [...String(value)].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 7);
 const focusScoreColor = id => FOCUS_SCORE_COLORS[stableHash(id) % FOCUS_SCORE_COLORS.length];
 function knowledgeTagColors() {
@@ -69,6 +70,27 @@ function saveKnowledgeColor(key, color) {
   const colors = { ...knowledgeTagColors(), [key]: color };
   S.ui.kmapTagColors = colors;
   try { globalThis.localStorage?.setItem(KNOWLEDGE_TAG_COLORS_KEY, JSON.stringify(colors)); }
+  catch (error) { fail(error); }
+}
+function knowledgeTagPositions() {
+  if (S.ui.kmapTagPositions) return S.ui.kmapTagPositions;
+  try {
+    const saved = globalThis.localStorage?.getItem(KNOWLEDGE_TAG_POSITIONS_KEY);
+    const positions = saved ? JSON.parse(saved) : {};
+    S.ui.kmapTagPositions = positions && typeof positions === 'object' && !Array.isArray(positions)
+      ? Object.fromEntries(Object.entries(positions).filter(([id, point]) =>
+        id.startsWith('knowledge-tag:') && Number.isFinite(point?.x) && Number.isFinite(point?.y)))
+      : {};
+  } catch (error) {
+    fail(error);
+    S.ui.kmapTagPositions = {};
+  }
+  return S.ui.kmapTagPositions;
+}
+function saveKnowledgeTagPosition(id, point) {
+  const positions = { ...knowledgeTagPositions(), [id]: { x: point.x, y: point.y } };
+  S.ui.kmapTagPositions = positions;
+  try { globalThis.localStorage?.setItem(KNOWLEDGE_TAG_POSITIONS_KEY, JSON.stringify(positions)); }
   catch (error) { fail(error); }
 }
 const KNOWLEDGE_PHYSICS_KEY = 'hub-knowledge-map-physics-v1';
@@ -291,10 +313,11 @@ function startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree
   const simulationNodes = visibleNodes.map(node => {
     const savedPosition = S.ui.kmapPhysicsPositions?.[node.id]
       || S.ui.kmapPositions?.[node.id]
+      || (node.isTag ? knowledgeTagPositions()[node.id] : null)
       || dget(node.item, 'knowledgeMapPosition');
     return {
       id: node.id,
-      radius: 8 + Math.sqrt(degrees.get(node.id) || 0) / Math.sqrt(maxDegree) * 13,
+      radius: 3 + Math.sqrt(degrees.get(node.id) || 0) / Math.sqrt(maxDegree) * 7,
       degree: degrees.get(node.id) || 0,
       fixed: !node.isTag && dget(node.item, 'knowledgeMapFixed', false) === true,
       position: savedPosition,
@@ -338,6 +361,7 @@ function knowledgeMapSeedPositions(nodes) {
   return Object.fromEntries(nodes.map((node, index) => {
     const saved = S.ui.kmapPhysicsPositions?.[node.id]
       || S.ui.kmapPositions?.[node.id]
+      || (node.isTag ? knowledgeTagPositions()[node.id] : null)
       || dget(node.item, 'knowledgeMapPosition');
     const angle = index * 2.399963229728653;
     const radius = 30 + 230 * Math.sqrt((index + 1) / count);
@@ -414,9 +438,29 @@ const knowledgePointerPoint = (svg, event) => {
     y: local.y,
   };
 };
+document.addEventListener('wheel', event => {
+  const viewport = event.target.closest?.('.knowledge-map-viewport');
+  if (!viewport || !event.ctrlKey) return;
+  event.preventDefault();
+
+  const currentZoom = Math.max(.55, Math.min(1.8, Number(S.ui.kmapZoom) || 1));
+  const delta = Math.max(-.2, Math.min(.2, -event.deltaY * .01));
+  const nextZoom = Math.max(.55, Math.min(1.8, currentZoom * Math.exp(delta)));
+  if (nextZoom === currentZoom) return;
+
+  S.ui.kmapZoom = nextZoom;
+  const content = viewport.querySelector('.knowledge-map-content');
+  const transform = content?.getAttribute('transform');
+  const scale = transform?.match(/scale\(([\d.]+)\)/);
+  if (scale) {
+    content.setAttribute('transform', transform.replace(scale[0], `scale(${(Number(scale[1]) * nextZoom / currentZoom).toFixed(3)})`));
+  }
+  const zoomLabel = document.querySelector('.knowledge-map-zoom span');
+  if (zoomLabel) zoomLabel.textContent = `${Math.round(nextZoom * 100)}%`;
+}, { passive: false });
 document.addEventListener('pointerdown', event => {
   const node = event.target.closest?.('.knowledge-node[data-id]');
-  if (!node || node.dataset.isTag || event.button !== 0) return;
+  if (!node || event.button !== 0) return;
   const point = knowledgePointerPoint(node.ownerSVGElement, event);
   if (point && (knowledgeSimulationSvg !== node.ownerSVGElement || !knowledgeSimulation?.nodes.some(item => item.id === node.dataset.id))) {
     initializeKnowledgeSimulationFromSvg(node.ownerSVGElement);
@@ -453,6 +497,10 @@ const finishKnowledgeDrag = async () => {
   S.ui.kmapPositions = { ...S.ui.kmapPositions, [drag.id]: { x: position.x, y: position.y } };
   renderKnowledgeSimulation(drag.svg, knowledgeSimulation);
   queueKnowledgeSimulationFrame(drag.svg, knowledgeSimulation);
+  if (drag.node.dataset.isTag) {
+    saveKnowledgeTagPosition(drag.id, position);
+    return;
+  }
   const item = byId(drag.id);
   if (!item) return;
   try { await patch(item, { data: { knowledgeMapPosition: { x: position.x, y: position.y } } }); }
@@ -648,7 +696,7 @@ function tabKnowledgeMap() {
   const zoom = Math.max(.55, Math.min(1.8, Number(S.ui.kmapZoom) || 1));
   const selectedEdgeKey = S.ui.kmapSelectedEdge || '';
   const nodesById = new Map(allNodes.map(node => [node.id, node]));
-  const radiusOfNode = id => 8 + Math.sqrt(degrees.get(id) || 0) / Math.sqrt(maxDegree) * 13;
+  const radiusOfNode = id => 3 + Math.sqrt(degrees.get(id) || 0) / Math.sqrt(maxDegree) * 7;
   const contentTransform = visibleNodes.length ? knowledgeMapContentTransform(visibleNodes, positions, radiusOfNode, zoom) : '';
   const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 ${KNOWLEDGE_MAP_WIDTH} ${KNOWLEDGE_MAP_HEIGHT}" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"><g class="knowledge-map-content" transform="${contentTransform}">
     ${visibleEdges.map(edge => {
@@ -860,16 +908,10 @@ BINDS['knowledge-map-connection-setting'] = (input, type) => {
   }
   refreshKnowledgeConnectionSettings();
 };
-PICK_HOOKS.swipe = async (files) => { await itemsFromFiles(files, 'swipe', { data: { tags: [] } }); toast('Adicionado aos arquivos inspiradores.'); };
 GROUPS.swipe = () => items('swipe').flatMap(x => photosOf(x.id));
-function tabSwipe() {
-  const l = sortBy(items('swipe'), x => x.created_at, -1);
-  return `<p class="small muted">Capturas de telas bem feitas: anúncios, e-mails, layouts e legendas. Inspire-se como um artista.</p>${masonry(l.map(x => ({ p: photosOf(x.id)[0], cap: x.title || 'Por que funciona…', id: x.id, sub: C.tagsOf(x).map(t => '#' + t).join(' ') })).filter(x => x.p), 'swipe', photoDrop({ hook: 'swipe', label: 'Adicionar capturas', multiple: true, cls: 'm-add' }))}`;
-}
 function viewKnowledge(r) {
-  const tab = KNOWLEDGE_TAB_IDS.has(r.tab) ? r.tab : 'inbox';
-  if (r.params.get('clip')) { const u = r.params.get('clip'); const t = r.params.get('title') || ''; history.replaceState(null, '', `${location.pathname}${location.search}#/learn?tab=inbox`); setTimeout(async () => { try { const x = await save({ kind: 'clip', title: t.slice(0, 300) || u, url: /^https?:/i.test(u) ? u : null, status: 'unread', cat: 'article', data: { tags: [] } }); toast('Clipped to HUB.'); rerender(); openEditor('clip', x); } catch (e) { fail(e); } }, 0); }
-  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Capture, etiquete, vincule e encontre novamente. Tudo o que você lê e pensa em um só lugar pesquisável.', `<button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button>`)}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ inbox: tabInbox, library: tabLibrary, network: tabNetwork, map: tabKnowledgeMap, swipe: tabSwipe }[tab]()}</div>`;
+  const tab = KNOWLEDGE_TAB_IDS.has(r.tab) ? r.tab : 'map';
+  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Organize, etiquete, vincule e encontre novamente o que você lê e pensa.', `<button class="btn sm solid${tab === 'network' ? ' knowledge-note-capture' : ''}" data-action="quick" data-v="note">${icon('inbox')} Capturar nota</button>`)}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ network: tabNetwork, map: tabKnowledgeMap }[tab]()}</div>`;
 }
 
 // =====================================================================

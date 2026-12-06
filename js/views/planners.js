@@ -2,7 +2,7 @@
 // calculated from today so the views continue to advance with the calendar.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, plural, hhmm } from '../core.js';
 import { items, byId, save, dget, sortBy, addBtn, blockColor } from '../kinds.js';
-import { D, saveData, card, emptyNote, label, pin } from './common.js?v=learning-knowledge-merged-v1';
+import { D, saveData, card, emptyNote, label, pin } from './common.js?v=knowledge-library-removed-v1';
 import { taskRow } from './home.js?v=home-vb-fonts-v2';
 import * as C from '../hub.js';
 

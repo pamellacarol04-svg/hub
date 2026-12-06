@@ -8,7 +8,7 @@ import { items, byId, save, patch, remove, dget, sortBy, addBtn, TRIGGER_KINDS, 
 import { photosOf, img, isPdf, PICK_HOOKS } from '../photos.js';
 import { lineChart, barChart } from '../ui.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, polaroid, faces, FACE_WORDS, amt, itemsFromFiles } from './common.js?v=learning-knowledge-merged-v1';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, polaroid, faces, FACE_WORDS, amt, itemsFromFiles } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
 
 // =====================================================================

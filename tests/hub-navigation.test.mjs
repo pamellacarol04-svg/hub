@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const { HUBS, HUB_TABS } = await import('../js/hubs.js?v=learning-knowledge-merged-v1');
+const { HUBS, HUB_TABS } = await import('../js/hubs.js?v=knowledge-library-removed-v1');
 const removedHubs = ['health', 'kitchen', 'house'];
 
 test('health, kitchen, and house hubs are removed from navigation and tabs', () => {
@@ -36,13 +36,14 @@ test('mental wellness retains mood, triggers, and therapy without gratitude', ()
   assert.deepEqual(HUB_TABS.mind.map(([tab]) => tab), ['mood', 'triggers', 'therapy']);
 });
 
-test('learning and knowledge are presented as one hub with all sections preserved', () => {
+test('learning and knowledge are presented as one hub without the inspirational files page', () => {
   const learningHub = HUBS.find(([route]) => route === 'learn');
   assert.equal(learningHub?.[1], 'Aprendizado e Conhecimento');
   assert.equal(HUBS.some(([route]) => route === 'knowledge'), false);
   assert.deepEqual(HUB_TABS.learn.map(([tab]) => tab), [
     'courses', 'cards', 'notes', 'certs', 'study',
-    'inbox', 'library', 'network', 'map', 'swipe'
+    'network', 'map'
   ]);
+  assert.equal(HUB_TABS.learn.some(([tab]) => tab === 'library'), false);
   assert.equal('knowledge' in HUB_TABS, false);
 });

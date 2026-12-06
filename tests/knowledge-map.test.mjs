@@ -4,11 +4,12 @@ import test from 'node:test';
 globalThis.location = { hash: '#/learn?tab=map', pathname: '/', search: '?demo=1' };
 const { ACTIONS, BINDS, S, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
+const { DEFS } = await import('../js/kinds.js');
 const { createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } = await import('../js/knowledge-graph-physics.js');
 const { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, KNOWLEDGE_CONNECTION_DEFAULTS, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } = await import('../js/knowledge-graph-connections.js');
 const originalDocument = globalThis.document;
 const documentListeners = [];
-globalThis.document = { addEventListener: (type, listener) => documentListeners.push({ type, listener }) };
+globalThis.document = { addEventListener: (type, listener, options) => documentListeners.push({ type, listener, options }) };
 const { VIEWS_VAULT } = await import('../js/views/mindvault.js');
 if (originalDocument === undefined) delete globalThis.document;
 else globalThis.document = originalDocument;
@@ -115,6 +116,49 @@ test('knowledge network omits the tag graph and its explanatory text', () => {
   }
 });
 
+test('knowledge network groups notes by course and supports unassigned notes', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  const originalRerender = hooks.rerender;
+  S.items = [
+    { id: 'course-biology', kind: 'course', title: 'Biologia' },
+    { id: 'course-writing', kind: 'course', title: 'Escrita' },
+    { id: 'zettel-biology', kind: 'zettel', title: 'Célula', body: 'Biologia celular.', parent_id: 'course-biology', created_at: '2026-04-06T12:00:00Z', data: { tags: ['estudo'] } },
+    { id: 'zettel-free', kind: 'zettel', title: 'Ideia livre', body: 'Sem curso.', created_at: '2026-04-07T12:00:00Z', data: { tags: [] } },
+    { id: 'zettel-orphan', kind: 'zettel', title: 'Curso removido', body: '', parent_id: 'course-deleted', data: { tags: [] } },
+  ];
+  S.ui = { zet: 'zettel-biology' };
+  hooks.rerender = () => {};
+  try {
+    const html = VIEWS_VAULT.knowledge({ tab: 'network', params: new URLSearchParams() });
+    assert.ok(DEFS.zettel.fields.some(field => field.k === 'parent_id' && field.type === 'select'));
+    assert.match(html, /data-action="z-course-toggle" data-group="course-biology" aria-expanded="true"/);
+    assert.match(html, /data-action="z-course-toggle" data-group="course-writing" aria-expanded="false"/);
+    assert.match(html, /data-action="z-open" data-group="course-biology" data-id="zettel-biology"/);
+    assert.match(html, /<header class="card-head"><span class="kick">Biologia · 6 abr 2026<\/span><h2>Célula<\/h2><\/header>/);
+    assert.ok(html.indexOf('<h4>Referenciado por</h4>') < html.indexOf('<h4>ETIQUETAS</h4>'));
+    assert.ok(html.indexOf('<h4>ETIQUETAS</h4>') < html.indexOf('<p class="tags"><button class="tg" data-action="tag" data-v="estudo">#estudo</button></p>'));
+    assert.match(html, /<b>Sem curso<\/b>/);
+    assert.match(html, /data-id="zettel-free"/);
+    assert.match(html, /data-id="zettel-orphan"/);
+
+    S.ui.zet = 'zettel-free';
+    const unassignedHtml = VIEWS_VAULT.knowledge({ tab: 'network', params: new URLSearchParams() });
+    assert.match(unassignedHtml, /<header class="card-head"><span class="kick">Sem curso · 7 abr 2026<\/span><h2>Ideia livre<\/h2><\/header>/);
+
+    ACTIONS['z-course-toggle']({ dataset: { group: 'course-writing' } });
+    assert.ok(S.ui.zettelOpenCourses.includes('course-writing'));
+
+    ACTIONS['z-open']({ dataset: { group: 'course-biology', id: 'zettel-biology' } });
+    assert.equal(S.ui.zet, 'zettel-biology');
+    assert.ok(S.ui.zettelOpenCourses.includes('course-biology'));
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+    hooks.rerender = originalRerender;
+  }
+});
+
 test('knowledge map preserves wikilink direction and can hide a connection without changing notes', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
@@ -129,7 +173,7 @@ test('knowledge map preserves wikilink direction and can hide a connection witho
     assert.doesNotMatch(html, /<label class="knowledge-map-connection-control" hidden><span>Tamanho das setas<\/span>/);
     assert.match(html, /<label class="knowledge-map-connection-control"><span>Espaçamento dos tracejados<\/span>/);
     assert.doesNotMatch(html, /<label class="knowledge-map-connection-control" hidden><span>Espaçamento dos tracejados<\/span>/);
-    assert.match(html, /data-from="zettel-z" data-to="zettel-a" data-from-radius="21" data-to-radius="21" data-from-title="Zed" data-to-title="Alpha"/);
+    assert.match(html, /data-from="zettel-z" data-to="zettel-a" data-from-radius="10" data-to-radius="10" data-from-title="Zed" data-to-title="Alpha"/);
     assert.match(html, /Zed → Alpha/);
     assert.match(html, /marker-end="url\(#knowledge-arrow-/);
     assert.doesNotMatch(html, /marker-start="url\(#knowledge-arrow-/);
@@ -145,6 +189,20 @@ test('knowledge map preserves wikilink direction and can hide a connection witho
   }
 });
 
+test('knowledge map applies the minimum circle radius to isolated nodes', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  S.items = [{ id: 'zettel-isolated', kind: 'zettel', title: 'Nota isolada', body: '', data: { tags: [] } }];
+  S.ui = {};
+  try {
+    const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(html, /<circle r="3\.0"\/>/);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+  }
+});
+
 test('knowledge map keeps its SVG viewport fixed and fits graph contents before applying zoom', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
@@ -154,12 +212,12 @@ test('knowledge map keeps its SVG viewport fixed and fits graph contents before 
       S.ui = { kmapZoom: zoom };
       return VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
     };
-    const scaleFrom = html => Number(html.match(/class="knowledge-map-content" transform="translate\(543 400\) scale\(([\d.]+)\)/)?.[1]);
+    const scaleFrom = html => Number(html.match(/class="knowledge-map-content" transform="translate\(575 400\) scale\(([\d.]+)\)/)?.[1]);
     const baseHtml = renderAtZoom(1);
     const baseScale = scaleFrom(baseHtml);
     const zoomedHtml = renderAtZoom(1.5);
     const zoomedScale = scaleFrom(zoomedHtml);
-    assert.match(baseHtml, /<svg class="knowledge-map-svg" viewBox="0 0 1086 800"[^>]*><g class="knowledge-map-content" transform=/);
+    assert.match(baseHtml, /<svg class="knowledge-map-svg" viewBox="0 0 1150 800"[^>]*><g class="knowledge-map-content" transform=/);
     assert.ok(baseScale > 1, 'the graph should expand to use the available canvas at the default zoom');
     assert.ok(Math.abs(zoomedScale / baseScale - 1.5) < 0.002, 'the selected zoom should scale the fitted graph');
     assert.match(zoomedHtml, /class="knowledge-map-zoom"/);
@@ -300,6 +358,54 @@ test('knowledge physics clamps independent settings and springs linked nodes tow
   stepKnowledgeSimulation(normalWeight);
   stepKnowledgeSimulation(strongerWeight);
   assert.ok(Math.abs(strongerWeight.nodes[1].x - strongerWeight.nodes[0].x) < Math.abs(normalWeight.nodes[1].x - normalWeight.nodes[0].x));
+});
+
+test('knowledge map zooms with trackpad pinch wheel events without triggering browser zoom', () => {
+  const originalUi = S.ui;
+  const originalDocument = globalThis.document;
+  let transform = 'translate(575 400) scale(1.2) translate(-200 -200)';
+  const content = {
+    getAttribute: () => transform,
+    setAttribute: (_name, value) => { transform = value; },
+  };
+  const zoomLabel = { textContent: '' };
+  const viewport = { querySelector: selector => selector === '.knowledge-map-content' ? content : null };
+  globalThis.document = {
+    querySelector: selector => selector === '.knowledge-map-zoom span' ? zoomLabel : null,
+  };
+  S.ui = { kmapZoom: 1 };
+  const wheel = documentListeners.find(({ type }) => type === 'wheel');
+
+  try {
+    let prevented = false;
+    wheel.listener({
+      target: { closest: selector => selector === '.knowledge-map-viewport' ? viewport : null },
+      ctrlKey: true,
+      deltaY: -10,
+      preventDefault: () => { prevented = true; },
+    });
+
+    assert.equal(prevented, true);
+    assert.ok(Math.abs(S.ui.kmapZoom - Math.exp(.1)) < .001);
+    assert.match(transform, /scale\(1\.326\)/);
+    assert.equal(zoomLabel.textContent, '111%');
+    assert.equal(wheel.options.passive, false);
+
+    const zoomBeforeScroll = S.ui.kmapZoom;
+    prevented = false;
+    wheel.listener({
+      target: { closest: selector => selector === '.knowledge-map-viewport' ? viewport : null },
+      ctrlKey: false,
+      deltaY: -10,
+      preventDefault: () => { prevented = true; },
+    });
+    assert.equal(prevented, false);
+    assert.equal(S.ui.kmapZoom, zoomBeforeScroll);
+  } finally {
+    S.ui = originalUi;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
 });
 
 test('knowledge physics permits nodes in the extra area exposed when zooming out', () => {
@@ -580,15 +686,24 @@ test('knowledge map selection, local mode, and category filter use existing node
   }
 });
 
-test('dragging a knowledge node saves its graph position to that record', async () => {
+test('dragging knowledge nodes saves record positions and persists tag positions', async () => {
   const originalItems = S.items;
   const originalUi = S.ui;
   const originalSave = db.save;
+  const originalLocalStorage = globalThis.localStorage;
+  const storedPositions = new Map();
   const nodeClasses = new Set();
+  const tagNodeClasses = new Set();
   const node = {
     dataset: { id: 'zettel-cell' },
     ownerSVGElement: null,
     classList: { add: value => nodeClasses.add(value), remove: value => nodeClasses.delete(value) },
+    setAttribute(name, value) { this[name] = value; },
+  };
+  const tagNode = {
+    dataset: { id: 'knowledge-tag:biologia', isTag: 'true' },
+    ownerSVGElement: null,
+    classList: { add: value => tagNodeClasses.add(value), remove: value => tagNodeClasses.delete(value) },
     setAttribute(name, value) { this[name] = value; },
   };
   const relatedNode = { dataset: { id: 'zettel-bio' }, setAttribute(name, value) { this[name] = value; } };
@@ -618,12 +733,17 @@ test('dragging a knowledge node saves its graph position to that record', async 
     }),
     getScreenCTM: () => screenMatrix,
     querySelector: selector => selector === '.knowledge-map-content' ? content : null,
-    querySelectorAll: selector => selector === '.knowledge-node[data-id]' ? [node, relatedNode] : selector === '.knowledge-edge-group' ? [edge] : [],
+    querySelectorAll: selector => selector === '.knowledge-node[data-id]' ? [node, relatedNode, tagNode] : selector === '.knowledge-edge-group' ? [edge] : [],
   };
   node.ownerSVGElement = svg;
+  tagNode.ownerSVGElement = svg;
   const handlers = Object.fromEntries(documentListeners.filter(({ type }) => ['pointerdown', 'pointermove', 'pointerup'].includes(type)).map(({ type, listener }) => [type, listener]));
   S.items = notes.map(item => ({ ...item, data: { ...item.data } }));
   S.ui = {};
+  globalThis.localStorage = {
+    getItem: key => storedPositions.get(key) ?? null,
+    setItem: (key, value) => storedPositions.set(key, value),
+  };
   db.save = async (_table, row) => ({ ...row });
 
   try {
@@ -641,9 +761,32 @@ test('dragging a knowledge node saves its graph position to that record', async 
     assert.deepEqual(S.items.find(item => item.id === 'zettel-cell').data.knowledgeMapPosition, { x: 1140, y: 1000 });
     assert.equal(nodeClasses.has('is-dragging'), false);
     assert.match(edgePath.d, /^M-?\d+(?:\.\d+)? -?\d+(?:\.\d+)? L-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?$/);
+
+    handlers.pointerdown({
+      target: { closest: selector => selector === '.knowledge-node[data-id]' ? tagNode : null },
+      button: 0, clientX: 120, clientY: 140,
+    });
+    let tagMovePrevented = false;
+    handlers.pointermove({ clientX: 300, clientY: 240, preventDefault: () => { tagMovePrevented = true; } });
+    assert.equal(tagMovePrevented, true);
+    assert.ok(tagNodeClasses.has('is-dragging'));
+    await handlers.pointerup();
+
+    assert.deepEqual(S.ui.kmapTagPositions['knowledge-tag:biologia'], { x: 440, y: 280 });
+    assert.equal(tagNodeClasses.has('is-dragging'), false);
+    const savedTagPositions = JSON.parse(storedPositions.get('hub-knowledge-map-tag-positions-v1'));
+    assert.deepEqual(savedTagPositions['knowledge-tag:biologia'], { x: 440, y: 280 });
+
+    delete S.ui.kmapTagPositions;
+    S.ui.kmapPositions = {};
+    S.ui.kmapPhysicsPositions = {};
+    const restoredHtml = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.ok(restoredHtml.includes('data-id="knowledge-tag:biologia" data-x="440" data-y="280"'));
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
     db.save = originalSave;
+    if (originalLocalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = originalLocalStorage;
   }
 });

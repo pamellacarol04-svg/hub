@@ -10,7 +10,7 @@ import { readClockColors } from '../clock-colors.js';
 import { donut, lineChart, groupBars } from '../ui.js';
 import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=learning-knowledge-merged-v1';
+import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { visionBand } from './home-vision-board.js?v=home-vb-fonts-v2';
 import * as C from '../hub.js';
 

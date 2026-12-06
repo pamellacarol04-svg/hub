@@ -7,7 +7,7 @@ import { items, byId, save, saveMany, patch, dget, sortBy, addBtn, LIFE_AREAS, Q
 import { photosOf, PICK_HOOKS } from '../photos.js';
 import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js?v=learning-knowledge-merged-v1';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js?v=knowledge-library-removed-v1';
 import { taskRow } from './home.js?v=home-vb-fonts-v2';
 import { tabDay } from './planners.js?v=memory-archive-removed-v1';
 import * as C from '../hub.js';

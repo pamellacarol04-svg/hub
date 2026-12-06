@@ -62,6 +62,14 @@ export async function removeMediaHubData() {
   if (removedReadingGoal) S.settings = await db.saveSettings({ data });
   return ids.length + Number(removedReadingGoal);
 }
+export async function removeKnowledgeClipsData() {
+  const data = { ...(S.settings?.data || {}) };
+  if (data.knowledgeClipsCleared) return 0;
+  const ids = S.items.filter(item => item.kind === 'clip').map(item => item.id);
+  for (const id of ids) if (byId(id)) await remove(id);
+  S.settings = await db.saveSettings({ data: { ...data, knowledgeClipsCleared: true } });
+  return ids.length;
+}
 
 // ---------------------------------------------------------------------
 // ---------------------------------------------------------------------
@@ -126,7 +134,7 @@ export const OCCASIONS = { birthday: 'Aniversário', anniversary: 'Comemoração
 export const CONFLICT_STATUS = { open: 'Ainda aberto', talking: 'Conversando sobre o assunto', resolved: 'Resolvido' };
 // 13 Knowledge
 export const CLIP_KINDS = { article: 'Artigo', video: 'Vídeo', thread: 'Thread', paper: 'Documento', newsletter: 'Newsletter', other: 'Outro' };
-export const CLIP_STATUS = { unread: 'Ler depois', read: 'Lido', archived: 'Arquivado' };
+export const CLIP_STATUS = { read: 'Lido', archived: 'Arquivado' };
 // 14 Focus
 export const SESSION_KINDS = { pomodoro: 'Pomodoro', deep: 'Trabalho profundo', shallow: 'Trabalho superficial' };
 export const WASTE_KINDS = { social: 'Redes sociais', news: 'Notícias', video: 'Vídeos e TV', shopping: 'Compras', phone: 'Telefone sem motivo', meetings: 'Reuniões', other: 'Outro' };
@@ -227,7 +235,7 @@ export const DEFS = {
   // 13 Knowledge Vault
   clip:     { label: 'Recorte', fields: [F.title('Título', ''), F.url('Link'), F.cat('Tipo', CLIP_KINDS), F.status('Status', CLIP_STATUS), tags(), F.body('Trechos importantes e por que isso importa', '', 4)] },
   swipe:    { label: 'Arquivo inspirador', fields: [{ k: 'title', label: 'Por que é bom', type: 'text', max: 200, wide: true }, F.url('Fonte'), tags()], photos: 'one', photoLabel: 'Adicionar captura de tela' },
-  zettel:   { label: 'Nota', fields: [F.title('Ideia (uma por nota)', 'Ex.: Hábitos vencem metas'), F.body('Nota. Vincule outras notas com [[Título da nota]]', '', 6), tags()] },
+  zettel:   { label: 'Nota', fields: [F.title('Ideia (uma por nota)', 'Ex.: Hábitos vencem metas'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso')), { ...F.body('Nota. Vincule outras notas com [[Título da nota]]', '', 6), wikilinks: true }, tags()] },
   // 14 Time-Boxing & Deep Work
   session:  { label: 'Sessão de foco', fields: [F.title('No que trabalhei', ''), F.day('Data', true), { k: 'num', label: 'Minutos', type: 'number', req: true, min: 1, max: 600 }, F.cat('Tipo', SESSION_KINDS), sel('parent_id', 'Tarefa', refOpts('task', 'Sem tarefa'))] },
   study:    { label: 'Sessão de estudo', fields: [F.title('O que estudei', 'Ex.: Revisão de flashcards'), F.day('Data', true), { k: 'num', label: 'Minutos', type: 'number', req: true, min: 1, max: 1440 }, F.ref('parent_id', 'course', 'Curso', 'Estudo livre')] },
@@ -254,7 +262,7 @@ export function fieldHtml(f, x = {}) {
   const lab = `<span>${esc(f.label)}${f.req ? '' : ''}</span>`;
   const wide = f.wide || ['textarea', 'lines', 'tags', 'members'].includes(f.type) ? ' wide' : '';
   switch (f.type) {
-    case 'textarea': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="${f.rows || 3}" maxlength="20000" placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea></label>`;
+    case 'textarea': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="${f.rows || 3}" maxlength="20000"${f.wikilinks ? ' data-wikilink-input' : ''} placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea></label>`;
     case 'lines': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="5" placeholder="${esc(f.ph || 'One per line')}">${esc((v || []).join('\n'))}</textarea></label>`;
     case 'date': return `<label class="field">${lab}<input class="input" type="date" id="${id}" name="${name}" value="${esc(v || '')}" ${f.req ? 'required' : ''}></label>`;
     case 'month': return `<label class="field">${lab}<input class="input" type="month" id="${id}" name="${name}" value="${esc(String(v || x.__default?.month || '').slice(0, 7))}" ${f.req ? 'required' : ''}></label>`;

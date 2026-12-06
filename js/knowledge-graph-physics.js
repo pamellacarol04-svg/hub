@@ -48,7 +48,7 @@ export const KNOWLEDGE_PHYSICS_RANGES = Object.freeze({
   repelDistanceMax: [100, 2000],
 });
 
-export const KNOWLEDGE_MAP_WIDTH = 1086;
+export const KNOWLEDGE_MAP_WIDTH = 1150;
 export const KNOWLEDGE_MAP_HEIGHT = 800;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));

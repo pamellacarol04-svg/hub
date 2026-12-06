@@ -1,6 +1,6 @@
 // The guide: what each hub is for, how they connect, and the keyboard shortcuts.
 import { esc, icon } from '../core.js';
-import { card, hubHead } from './common.js?v=learning-knowledge-merged-v1';
+import { card, hubHead } from './common.js?v=knowledge-library-removed-v1';
 
 const PARTS = [
   ['house', 'home', 'Início', 'Uma saudação com a data, semana e trimestre, sua vibe atual, reuniões de hoje, principais tarefas e hábitos, caixa de entrada e mapa de consistência dos hábitos.'],
@@ -8,7 +8,7 @@ const PARTS = [
   ['target', 'plan', 'Planejamento Estratégico', 'Sua semana atual, tarefas que avançam automaticamente, revisão semanal, ano de 12 semanas, OKRs e revisões trimestrais.'],
   ['wallet', 'money', 'Finanças', 'Entradas e saídas com gráfico de gastos, assinaturas, método de pagamento de dívidas, patrimônio líquido e lista de desejos.'],
   ['briefcase', 'career', 'Carreira e Negócios', 'Projetos que avançam conforme as tarefas são concluídas, contatos, notas de reuniões com ações, foto profissional, currículo e portfólio.'],
-  ['graduation', 'learn', 'Aprendizado e Conhecimento', 'Cursos com grade curricular importável por JSON, flashcards de repetição espaçada, notas Cornell, cronômetro com heatmap de estudo, certificados, recortes da web, biblioteca, mapa de conhecimento e arquivos inspiradores.'],
+  ['graduation', 'learn', 'Aprendizado e Conhecimento', 'Cursos com grade curricular importável por JSON, flashcards de repetição espaçada, notas Cornell, cronômetro com heatmap de estudo, certificados, rede de etiquetas e mapa de conhecimento.'],
   ['heartbeat', 'mind', 'Bem-estar Mental', 'Registro diário de humor e sentimentos, gatilhos e notas de terapia.'],
   ['airplane', 'travel', 'Viagens e Aventuras', 'Mapa mundial, viagens com roteiro diário, orçamento e bagagem, lista de desejos e diário de viagem.'],
   ['users', 'social', 'Relacionamentos', 'Contagem de aniversários e datas especiais, tamanhos e preferências, presentes com links, eventos e diário de conflitos.'],
