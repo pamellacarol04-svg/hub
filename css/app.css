@@ -1879,7 +1879,7 @@ body.home-vb-presenting { overflow: hidden; }
 .hg-main, .hg-right { display: grid; gap: 1.4rem; min-width: 0; }
 .hg-main > .metrics .sec-head { margin-top: .4rem; }
 .focus-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)) !important; gap: 1rem; }
-.focus-card .fc { padding: .9rem 1rem; border: var(--bw) solid #000; border-radius: 14px; background: var(--surface); }
+.focus-card .fc { padding: .9rem 1rem; border: var(--bw) solid #000; border-radius: 0; background: var(--surface); }
 .focus-card .fc h3 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .6rem; }
 .focus-card .fc h3 .ic { width: 15px; height: 15px; }
 .task { border-radius: 12px; }
@@ -1888,7 +1888,7 @@ body.home-vb-presenting { overflow: hidden; }
 .hab.on { background: color-mix(in srgb, var(--t4) calc(80% * var(--tk)), var(--surface)); border-color: var(--edge); color: var(--ink); }
 .meets li { border-radius: 10px; }
 /* the planners as file folders */
-.planners-blk .sec-head { margin-top: .4rem; }
+.planners-blk .sec-head { margin-top: 0; }
 .pcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem 1rem; padding: .8rem 3px 0; }
 .pcard.folder.t1 .folder-body { --tc: #D3D4FF; }
 .pcard.folder.t2 .folder-body { --tc: #FFCCAD; }
