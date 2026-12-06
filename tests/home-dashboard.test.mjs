@@ -54,6 +54,7 @@ test('home controls use the requested colors and shadows', () => {
   assert.match(appCss, /\.with-side \.money-card \.meter\.t-c1 > i \{ background: #BCC2F4; \}/);
   assert.match(appCss, /\.focus-card \.fc \{[^}]*border-radius: 0;/);
   assert.match(appCss, /\.planners-blk \.sec-head \{ margin-top: 0; \}/);
+  assert.match(appCss, /\.page-learn \.deck-face \.inline > button\.btn:hover \{ background: color-mix\(in srgb, var\(--deck-color, #FF8FC6\) 40%, var\(--surface\)\); color: var\(--ink\); \}/);
   assert.match(appCss, /\.home-vb-toolbar \.home-vb-tool \{ height: 30px; min-height: 30px; padding: 0 10px; \}/);
   assert.match(appCss, /\.home-vb-widget \.vb-head button\.btn\.sm \{ height: 30px; \}/);
   assert.match(appCss, /\.home-vb-canvas\.home-vb-layout-scattered \{ background-color: #FFFFFF !important; \}/);
