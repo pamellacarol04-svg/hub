@@ -1679,9 +1679,9 @@ label.home-vb-tool { margin: 0; }
 }
 
 /* The home vision board is a movable, persistent canvas. */
-.home-vb-preview { overflow: hidden; padding: 0; border: 1.5px solid #1C1A1F; border-radius: 27px; background: var(--surface); box-shadow: 8px 8px 0 #F091C4; }
+.home-vb-preview { overflow: hidden; padding: 0; border: 1.5px solid #1C1A1F; border-radius: 0; background: var(--surface); box-shadow: 8px 8px 0 #F091C4; }
 .home-vb-preview:not(.home-vb-present) { display: flex; flex-direction: column; border: 0; box-shadow: 8px 8px 0 #F091C4; }
-.home-vb-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; overflow-x: auto; margin: 0; padding: 8px 12px; border: 1px solid #1C1A1F; border-radius: 27px 27px 0 0; background: #FFFEFC; scrollbar-width: thin; }
+.home-vb-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; overflow-x: auto; margin: 0; padding: 8px 12px; border: 1px solid #1C1A1F; border-radius: 0; background: #FFFEFC; scrollbar-width: thin; }
 .home-vb-context { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; overflow: visible; margin: 0; padding: 6px 12px; border-right: 1px solid #1C1A1F; border-bottom: 1px solid #1C1A1F; border-left: 1px solid #1C1A1F; background: #E5E8FF; }
 .home-vb-context-main { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 5px; width: auto; min-width: 0; }
 .home-vb-context-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; width: auto; }
@@ -1706,7 +1706,7 @@ label.home-vb-tool { margin: 0; }
 .home-vb-tape-color-input::-webkit-color-swatch, .home-vb-sticker-color-input::-webkit-color-swatch, .home-vb-caption-color-input::-webkit-color-swatch { border: 0; border-radius: 3px; }
 .home-vb-size-control { display: inline-flex; align-items: center; height: 36px; overflow: hidden; border: 1px solid #1C1A1F; border-radius: 12px; background: #FFFEFC; color: #1C1A1F; }
 .home-vb-caption-size-control { height: 32px; }
-.home-vb-size-control button { width: 29px; height: 100%; border: 0; background: transparent; color: inherit; font: 400 1.2rem/1 var(--sans); cursor: pointer; }
+.home-vb-size-control button { width: 29px; height: 100%; border: 0; box-shadow: none; background: transparent; color: inherit; font: 400 1.2rem/1 var(--sans); cursor: pointer; }
 .home-vb-size-control span { min-width: 23px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .home-vb-select { width: 165px; min-width: 165px; height: 32px; padding: 0 10px; border: 1px solid #D9CFC5; border-radius: 12px; background-color: #FFFEFC; font-size: .76rem; }
 .home-vb-context .home-vb-select, .home-vb-context select.input { border: 1px solid #1C1A1F; }
@@ -1888,17 +1888,16 @@ body.home-vb-presenting { overflow: hidden; }
 .meets li { border-radius: 10px; }
 /* the planners as file folders */
 .planners-blk .sec-head { margin-top: .4rem; }
-.pcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.2rem 1rem; padding: 1.3rem 3px 0; }
+.pcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem 1rem; padding: .8rem 3px 0; }
 .pcard.folder.t1 .folder-body { --tc: #D3D4FF; }
 .pcard.folder.t2 .folder-body { --tc: #FFCCAD; }
 .pcard.folder.t3 .folder-body { --tc: #FFC1F3; }
 .pcard.folder.t4 .folder-body { --tc: #EDFD9E; }
-.pcard.folder { position: relative; display: flex; text-decoration: none; color: var(--on); padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; }
-.pcard .folder-body { position: relative; z-index: 1; flex: 1; display: grid; gap: .35rem; align-content: start; justify-items: start; padding: 1rem 1rem .9rem; border: var(--bw) solid var(--edge); border-radius: 0 var(--r) var(--r) var(--r); background: var(--tc, var(--t1)); color: var(--on); box-shadow: 4px 4px 0 var(--edge); transition: transform .15s; }
-.pcard .folder-body::before { content: ""; position: absolute; left: -1.5px; top: -1.2rem; width: 46%; height: 1.3rem; background: var(--tc, var(--t1)); border: var(--bw) solid var(--edge); border-bottom: 0; border-radius: 12px 16px 0 0; }
-.pcard .folder-body::after { content: ""; position: absolute; left: 0; right: calc(54% + var(--bw)); top: -1px; height: 3px; background: var(--tc, var(--t1)); }
+.pcard.folder { position: relative; display: flex; min-height: 160px; text-decoration: none; color: var(--ink); padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; }
+.pcard .folder-body { position: relative; z-index: 1; flex: 1; display: grid; gap: .5rem; align-content: start; justify-items: start; min-height: 160px; padding: 1rem; border: var(--bw) solid var(--edge); border-radius: 0; background: var(--surface); color: var(--ink); box-shadow: 8px 8px 0 #7FCDA9; transition: transform .15s; }
+.pcard .folder-body::before, .pcard .folder-body::after { content: none; }
 .pcard:hover .folder-body { transform: translateY(-2px); }
-.pcard .label { color: var(--on); opacity: .8; }
+.pcard .label { color: var(--ink); opacity: .8; }
 .pc-t { font: 600 1.5rem/1.05 var(--serif); letter-spacing: -.02em; }
 .pcard .tag { background: var(--surface); color: var(--ink); }
 .pcard.t1 .tag, .pcard.t2 .tag, .pcard.t4 .tag,
