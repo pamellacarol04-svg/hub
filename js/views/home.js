@@ -585,6 +585,7 @@ hooks.after.push(() => {
 
   svg.addEventListener('pointerdown', event => {
     if (!S.ui.editHomeLayout || event.button !== 0 || pointers.size >= 2) return;
+    event.stopPropagation();
     svg.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, point(event));
     startGesture();

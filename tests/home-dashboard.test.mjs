@@ -11,6 +11,7 @@ const importDocument = globalThis.document;
 const moduleDocumentListeners = [];
 globalThis.document = { addEventListener: (type, listener, options) => moduleDocumentListeners.push({ type, listener, options }) };
 const { VIEWS_HOME, persistHomeWidgetLayouts } = await import('../js/views/home.js');
+const homeViewSource = await readFile(new URL('../js/views/home.js', import.meta.url), 'utf8');
 const { snapVisionBoardRect } = await import('../js/views/home-vision-board.js');
 const { viewSettings } = await import('../js/views/settings.js');
 const { VIEWS_VISION } = await import('../js/views/vision.js');
@@ -59,7 +60,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v11'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v12'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -1117,4 +1118,12 @@ test('home dashboard shows the larger 24-hour clock directly above the monthly m
   } finally {
     S.items = originalItems;
   }
+});
+
+test('clock SVG keeps pointer capture for its drag and pinch gesture', () => {
+  const pointerDown = homeViewSource.slice(
+    homeViewSource.indexOf("svg.addEventListener('pointerdown'"),
+    homeViewSource.indexOf("svg.addEventListener('pointermove'"),
+  );
+  assert.match(pointerDown, /event\.stopPropagation\(\)/);
 });
