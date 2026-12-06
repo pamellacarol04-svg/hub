@@ -944,7 +944,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .ph-empty { all: unset; cursor: pointer; display: grid; place-items: center; align-content: center; gap: .3rem; aspect-ratio: 3 / 4; border: 1.5px dashed var(--hair); color: var(--muted); } .ph-empty:focus-visible { outline: 2px solid var(--accent); }
 
 /* ---------- 7 Â· Mind, 8 Â· Kitchen, 9 Â· Home ---------- */
-.feel-chips { margin: .3rem 0 1rem; } .fc h3, .card h3 { } .mood-note { display: grid; gap: .5rem; justify-items: start; }
+.feel-chips { margin: .3rem 0 1rem; } .mood-note { display: grid; gap: .5rem; justify-items: start; }
 .mind-day-field { max-width: 230px; margin-bottom: .8rem; }
 .mood-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; } .mood-cal b { font: 700 .66rem var(--sans); color: var(--muted); padding-bottom: .2rem; }
 .mood-cal i { display: grid; place-items: center; aspect-ratio: 1; font: 600 .76rem var(--sans); font-style: normal; border-radius: 3px; background: var(--card2); color: var(--muted); }
