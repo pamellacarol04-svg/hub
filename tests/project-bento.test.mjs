@@ -108,16 +108,18 @@ test('project Gantt progress counts completed project tasks', () => {
     { id: 'gantt-other-project-task', kind: 'task', parent_id: 'another-project', status: 'done' },
   ];
   try {
-    const html = gantt(project);
+    const html = gantt(project, true);
     assert.match(html, /class="pj-gantt-track pj-gantt-progress-track" role="progressbar"/);
+    assert.match(html, /class="pj-gantt-tools"/);
     assert.match(html, /aria-valuenow="50"/);
     assert.match(html, /aria-valuetext="50% concluído"/);
     assert.match(html, /style="width:50%"/);
 
     S.items = [project];
-    const emptyHtml = gantt(project);
+    const emptyHtml = gantt(project, true);
     assert.match(emptyHtml, /aria-valuenow="0"/);
     assert.match(emptyHtml, /style="width:0%"/);
+    assert.doesNotMatch(gantt(project), /pj-gantt-project-progress|pj-gantt-tools/);
   } finally {
     S.items = originalItems;
   }
@@ -148,6 +150,8 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
     assert.match(html, /class="pj-gantt-today" style="left:/);
     assert.match(html, /class="pj-gantt-legend"/);
+    assert.match(html, /Etapas e tarefas<\/strong><small>[^<]+<\/small>/);
+    assert.doesNotMatch(html, /pj-gantt-project-progress|pj-gantt-tools/);
   } finally {
     S.items = originalItems;
   }
