@@ -111,6 +111,7 @@ test('project Gantt progress counts completed project tasks', () => {
     const html = gantt(project, true);
     assert.match(html, /class="pj-gantt-track pj-gantt-progress-track" role="progressbar"/);
     assert.match(html, /class="pj-gantt-tools"/);
+    assert.match(html, /class="pj-gantt-legend"/);
     assert.match(html, /aria-valuenow="50"/);
     assert.match(html, /aria-valuetext="50% concluído"/);
     assert.match(html, /style="width:50%"/);
@@ -149,7 +150,7 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /class="pj-gantt-label" role="rowheader"/);
     assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
     assert.match(html, /class="pj-gantt-today" style="left:/);
-    assert.match(html, /class="pj-gantt-legend"/);
+    assert.doesNotMatch(html, /class="pj-gantt-legend"/);
     assert.match(html, /Etapas e tarefas<\/strong><small>[^<]+<\/small>/);
     assert.doesNotMatch(html, /pj-gantt-project-progress|pj-gantt-tools/);
   } finally {
