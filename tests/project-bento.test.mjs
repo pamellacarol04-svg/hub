@@ -53,7 +53,7 @@ test('timeline dashboard block follows the reference style with square corners',
     id: 'timeline-style-project',
     data: { bento: { cells: [{ id: 'timeline-style', type: 'timeline', x: 1, y: 1, w: 6, h: 4 }] } },
   }, ['timeline'], () => '', { timeline: 'Timeline' });
-  assert.match(html, /data-type="timeline"[^>]*--fill:#fffcf7;[^"]*--pad:24px;--radius:0px;--thick:1\.5px;--offset:6px/);
+  assert.match(html, /data-type="timeline"[^>]*--fill:#fffcf7;[^"]*--pad:16px;--radius:0px;--thick:1\.5px;--offset:6px/);
 });
 
 test('project dashboard edit mode moves blocks directly and provides a corner resize handle', async () => {

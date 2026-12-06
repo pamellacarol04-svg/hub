@@ -4225,6 +4225,7 @@ article.wish {
 .pj-dashboard .pj-workspace-tabs .chip { min-height:28px; padding:4px 8px; font-size:.83rem; }
 .bento-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); grid-auto-rows:minmax(42px,auto); gap:16px; align-items:stretch; }
 .bento-cell { container-type:inline-size; display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere; grid-column:var(--x)/span var(--w); grid-row:var(--y)/span var(--h); background:var(--fill); padding:var(--pad); border:var(--thick) var(--borderstyle) var(--edge); border-radius:var(--radius); box-shadow:var(--offset) var(--offset) 0 var(--shadow); }
+.bento-cell[data-type="timeline"] { padding-top:16px; }
 .bento-cell > .pj-workspace-card { border:0; padding:0; background:transparent; box-shadow:none; }
 .bento-cell > .pj-bento-task-card { height:100%; }
 .pj-bento-task-heading { margin-bottom:1rem; }
