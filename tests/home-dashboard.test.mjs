@@ -123,7 +123,7 @@ test('all site buttons use square corners', () => {
 });
 
 test('small solid and ghost buttons use the requested pink background', () => {
-  assert.match(appCss, /button\.btn\.sm\.solid,\s*button\.btn\.sm\.solid:hover,\s*button\.btn\.sm\.ghost,\s*button\.btn\.sm\.ghost:hover\s*\{\s*background-color: #FFBDE8;\s*\}/);
+  assert.match(appCss, /button\.btn\.solid,\s*button\.btn\.solid:hover,\s*button\.btn\.sm\.solid,\s*button\.btn\.sm\.solid:hover,\s*button\.btn\.sm\.ghost,\s*button\.btn\.sm\.ghost:hover\s*\{\s*background-color: #FFBDE8 !important;\s*\}/);
 });
 
 test('small icon buttons remain round', () => {
