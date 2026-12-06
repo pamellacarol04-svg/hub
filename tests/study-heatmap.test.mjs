@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 globalThis.location = { search: '', pathname: '/' };
+const appCss = await readFile(new URL('../css/app.css', import.meta.url), 'utf8');
 const { S, ACTIONS, BINDS, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { studyMinutesByDay } = await import('../js/hub.js');
@@ -346,6 +348,10 @@ test('flashcard boxes filter and display the cards in the selected box', () => {
     if (originalHash === undefined) delete globalThis.location.hash;
     else globalThis.location.hash = originalHash;
   }
+});
+
+test('flashcard edit buttons use square lighter course colors', () => {
+  assert.match(appCss, /\.page-learn \.box-card > button\.btn\.sm\.ghost,[\s\S]*?\.page-learn \.box-card > button\.btn\.sm\.ghost:hover \{\s*background: color-mix\(in srgb, var\(--course-shadow, #FF8FC6\) 40%, var\(--surface\)\);\s*border-radius: 0;/);
 });
 
 test('flashcard JSON import appends new cards to the selected deck and offers its template', async () => {
