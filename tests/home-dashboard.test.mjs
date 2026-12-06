@@ -59,7 +59,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v3'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v11'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -69,11 +69,18 @@ test('home controls use the requested colors and shadows', () => {
   assert.match(appCss, /\.with-side \.money-card \.meter\.t-c1 \{\s*background: color-mix\(in srgb, #BCC2F4 35%, var\(--surface\)\);\s*\}/);
   assert.match(appCss, /\.with-side \.money-card \.meter\.t-c1 > i \{ background: #BCC2F4; \}/);
   assert.match(appCss, /\.focus-card \.fc \{[^}]*border-radius: 0;/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout \.home-layout-widget\.is-selected \{\s*z-index: 4; overflow: visible;/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout \.home-layout-widget\.is-selected > \.home-widget-resize \{\s*inset: auto -9px -9px auto;/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout \.home-layout-widget\.is-selected\.card \{ overflow: visible !important; \}/);
+  assert.match(appCss, /\.home-widget-rotate \{[\s\S]*top: -34px;[\s\S]*border-radius: 50%;/);
   assert.match(appCss, /\.planners-blk \.sec-head \{ margin-top: 0; \}/);
   assert.match(appCss, /\.page-learn \.deck-face \.inline > button\.btn:hover \{ background: color-mix\(in srgb, var\(--deck-color, #FF8FC6\) 40%, var\(--surface\)\); color: var\(--ink\); \}/);
   assert.match(appCss, /\.home-vb-toolbar \.home-vb-tool \{ height: 30px; min-height: 30px; padding: 0 10px; \}/);
   assert.match(appCss, /\.home-vb-widget \.vb-head button\.btn\.sm \{ height: 30px; \}/);
-  assert.match(appCss, /\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-canvas, \.day-clock\) > \.home-widget-resize,[\s\S]*?border-radius: 50%;/);
+  assert.match(appCss, /\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-canvas-wrap, \.home-vb-canvas, \.day-clock\) > \.home-widget-resize,[\s\S]*?border-radius: 50%;/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-canvas-wrap, \.day-clock\) > \.home-widget-resize,[\s\S]*?inset: auto -9px -9px auto;/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-canvas-wrap, \.day-clock\):is\(:hover, :focus-within\) > \.home-widget-resize:hover/);
+  assert.match(appCss, /\.hub\.is-editing-home-layout \.home-vb-preview \{ overflow: visible; \}/);
   assert.match(appCss, /\.home-vb-canvas\.home-vb-layout-scattered \{ background-color: #FFFFFF !important; \}/);
   assert.match(appCss, /\.home-vb-todo-card::before \{[^}]*background: color-mix\(in srgb, #D8D4CD 76%, transparent\)/);
   assert.match(appCss, /\.caps \.icon-btn\.sm \{ border: 1px solid #000; color: #000; \}/);
@@ -136,6 +143,7 @@ test('home focus keeps meetings and top three without the habits block', () => {
 
   assert.match(focusCard, /Reuniões e blocos/);
   assert.match(focusCard, /Top 3/);
+  assert.doesNotMatch(focusCard, /class="btn sm ghost" data-action="quick"/);
   assert.doesNotMatch(focusCard, /Hábitos|habit-tick/);
 });
 
@@ -468,10 +476,9 @@ test('empty home vision board uses the toolbar as its header and leaves the canv
     assert.match(html, /class="home-vb-canvas home-vb-layout-scattered"/);
     assert.match(html, /class="home-vb-canvas home-vb-layout-scattered" data-action="home-vb-deselect" data-drop="" data-hook="vpin-home"/);
     const canvasStart = html.indexOf('<div class="home-vb-canvas home-vb-layout-scattered"');
-    const canvasEnd = html.indexOf('</div>', canvasStart);
-    const canvas = html.slice(canvasStart, canvasEnd);
     assert.doesNotMatch(html, /home-widget-move|data-board-move/);
-    assert.match(canvas, /data-board-resize/);
+    assert.match(html, /<div class="home-vb-canvas-wrap">\s*<div class="home-vb-canvas/);
+    assert.match(html, /<\/div>\s*<button type="button" class="widget-resize home-widget-resize" data-board-resize/);
     assert.doesNotMatch(html, /home-vb-empty-cta|class="pdrop vdrop"|Comece seu quadro de visão/);
     for (const tool of ['home-vb-text', 'home-vb-sticker-menu', 'home-vb-color-menu', 'home-vb-background-menu']) {
       assert.match(html, new RegExp(`data-action="${tool}"`));

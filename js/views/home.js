@@ -172,36 +172,47 @@ function showLayoutGuides(block) {
 
 function widgetHandle(handle, begin, save, canStart = () => true) {
   const block = handle.closest('.home-layout-widget, .home-vb-widget, .day-clock-frame, .day-clock');
+  const showGuides = !handle.matches('.home-widget-rotate');
   let drag;
+  const finishDrag = event => {
+    if (!drag || (event?.pointerId !== undefined && drag.id !== event.pointerId)) return;
+    const finished = drag;
+    drag = null;
+    window.removeEventListener('pointerup', finishDrag);
+    window.removeEventListener('pointercancel', finishDrag);
+    window.removeEventListener('blur', finishDrag);
+    if (handle.hasPointerCapture(finished.id)) handle.releasePointerCapture(finished.id);
+    clearLayoutGuides();
+    if (finished.moved) save();
+    if (finished.moved && handle.matches('.home-layout-widget, .home-vb-canvas, .day-clock')) {
+      suppressedLayoutClick = handle;
+      clearTimeout(suppressedLayoutClickTimer);
+      suppressedLayoutClickTimer = setTimeout(() => { suppressedLayoutClick = null; }, 0);
+    }
+  };
   handle.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag || !canStart(event)) return;
     clearLayoutGuides();
-    showLayoutGuides(block);
+    if (showGuides) showLayoutGuides(block);
     handle.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.pageX, y: event.pageY, moved: false, update: begin() };
+    drag = { id: event.pointerId, x: event.pageX, y: event.pageY, moved: false, update: begin(event) };
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+    window.addEventListener('blur', finishDrag);
   });
   handle.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) return;
+    if (event.buttons === 0) {
+      finishDrag(event);
+      return;
+    }
     if (Math.abs(event.pageX - drag.x) + Math.abs(event.pageY - drag.y) > 3) drag.moved = true;
     if (!drag.moved) return;
     event.preventDefault();
-    drag.update(event.pageX - drag.x, event.pageY - drag.y);
-    showLayoutGuides(block);
+    drag.update(event.pageX - drag.x, event.pageY - drag.y, event);
+    if (showGuides) showLayoutGuides(block);
   });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    handle.addEventListener(type, event => {
-      if (drag?.id !== event.pointerId) return;
-      const moved = drag.moved;
-      drag = null;
-      clearLayoutGuides();
-      if (moved) save();
-      if (moved && handle.matches('.home-layout-widget, .home-vb-canvas, .day-clock')) {
-        suppressedLayoutClick = handle;
-        clearTimeout(suppressedLayoutClickTimer);
-        suppressedLayoutClickTimer = setTimeout(() => { suppressedLayoutClick = null; }, 0);
-      }
-    });
-  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.addEventListener(type, finishDrag);
   handle.addEventListener('keydown', event => {
     if (event.target !== handle) return;
     const delta = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[event.key];
@@ -302,6 +313,20 @@ hooks.after.push(() => {
   }
   const layouts = homeWidgetLayouts;
   main.classList.toggle('is-editing-home-layout', Boolean(S.ui.editHomeLayout));
+  if (!S.ui.editHomeLayout) S.ui.homeLayoutSelectedId = null;
+  main.addEventListener('click', event => {
+    if (!S.ui.editHomeLayout || event.target.closest('button, input, select, textarea, label, form, a, [data-action], [data-bind], [contenteditable="true"]')) return;
+    const widget = event.target.closest('.home-layout-widget');
+    main.querySelectorAll('.home-layout-widget').forEach(block => {
+      block.classList.toggle('is-selected', block === widget);
+    });
+    S.ui.homeLayoutSelectedId = widget?.dataset.homeLayoutId || null;
+  });
+  main.addEventListener('keydown', event => {
+    if (!S.ui.editHomeLayout || event.key !== 'Escape') return;
+    S.ui.homeLayoutSelectedId = null;
+    main.querySelectorAll('.home-layout-widget.is-selected').forEach(block => block.classList.remove('is-selected'));
+  });
 
   for (const [selector, id, label] of homeWidgets) {
     let block = main.querySelector(selector);
@@ -315,15 +340,31 @@ hooks.after.push(() => {
     }
     const saved = layouts[id] || {};
     block.classList.add('home-layout-widget');
+    block.dataset.homeLayoutId = id;
     block.tabIndex = S.ui.editHomeLayout ? 0 : -1;
+    block.classList.toggle('is-selected', Boolean(S.ui.editHomeLayout && S.ui.homeLayoutSelectedId === id));
     let x = 0;
     let y = 0;
+    let rotation = Number.isFinite(saved.rotation) ? Math.max(-180, Math.min(180, saved.rotation)) : 0;
+    const setRotation = next => {
+      const bounded = Math.max(-180, Math.min(180, next));
+      rotation = Math.abs(bounded) < 0.01 ? 0 : bounded;
+      block.style.rotate = rotation ? `${rotation}deg` : '';
+    };
     const resize = (width, height) => {
       if (Number.isFinite(width)) {
         const max = block.parentElement.clientWidth;
         block.style.width = Math.min(max, Math.max(Math.min(125, max), width)) + 'px';
       }
       if (Number.isFinite(height)) block.style.minHeight = Math.max(36, Math.min(1000, height)) + 'px';
+    };
+    const fitFocusChildWidths = () => {
+      if (id !== 'focus') return;
+      const grid = block.querySelector('.focus-cols');
+      if (!grid) return;
+      const children = [...grid.children].filter(child => child.matches('.fc.home-layout-widget'));
+      if (!children.length) return;
+      children.forEach(child => { child.style.width = '100%'; });
     };
     const move = (nextX, nextY) => {
       const bounds = main.getBoundingClientRect();
@@ -344,10 +385,18 @@ hooks.after.push(() => {
         .filter(rect => rect.width > 0 && rect.height > 0);
     };
     const save = () => {
-      layouts[id] = { x, y, width: parseFloat(block.style.width), height: parseFloat(block.style.minHeight) };
+      layouts[id] = { x, y, width: parseFloat(block.style.width), height: parseFloat(block.style.minHeight), rotation };
+      if (id === 'focus') {
+        for (const [selector, childId] of homeWidgets) {
+          const child = main.querySelector(selector);
+          if (!child?.matches('.fc.home-layout-widget') || !block.contains(child)) continue;
+          layouts[childId] = { ...layouts[childId], width: child.getBoundingClientRect().width };
+        }
+      }
       homeWidgetLayoutsDirty = true;
     };
     resize(saved.width, saved.height);
+    setRotation(rotation);
     move(Number.isFinite(saved.x) ? saved.x : 0, Number.isFinite(saved.y) ? saved.y : 0);
     widgetHandle(block, () => {
       const bounds = main.getBoundingClientRect();
@@ -364,7 +413,8 @@ hooks.after.push(() => {
         ).rect;
         move(startX + snapped.left - start.left, startY + snapped.top - start.top);
       };
-    }, save, event => !event.target.closest('button, input, select, textarea, label, form, [data-action], [data-bind], [contenteditable="true"]'));
+    }, save, event => event.target.closest('.home-layout-widget') === block &&
+      !event.target.closest('button, input, select, textarea, label, form, [data-action], [data-bind], [contenteditable="true"]'));
     block.addEventListener('keydown', event => {
       if (event.target !== block) return;
       const delta = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[event.key];
@@ -385,6 +435,25 @@ hooks.after.push(() => {
       block.append(button);
       return button;
     };
+    widgetHandle(control('Girar', 'home-widget-rotate', '↻'), event => {
+      const rect = block.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const startAngle = event ? Math.atan2(event.clientY - centerY, event.clientX - centerX) : 0;
+      const startRotation = rotation;
+      return (dx, _dy, pointerEvent) => {
+        if (!pointerEvent) {
+          setRotation(startRotation + dx / 12 * 5);
+        } else {
+          const currentAngle = Math.atan2(pointerEvent.clientY - centerY, pointerEvent.clientX - centerX);
+          let delta = (currentAngle - startAngle) * 180 / Math.PI;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+          setRotation(startRotation + delta);
+        }
+        move(x, y);
+      };
+    }, save);
     widgetHandle(control('Redimensionar', 'widget-resize home-widget-resize', ''), () => {
       const bounds = main.getBoundingClientRect();
       const { width, height } = block.getBoundingClientRect();
@@ -398,6 +467,7 @@ hooks.after.push(() => {
           { mode: 'resize', canvasWidth: bounds.width, canvasHeight: bounds.height },
         ).rect;
         resize(Math.max(Math.min(125, block.parentElement.clientWidth), snapped.width), Math.max(36, snapped.height));
+        fitFocusChildWidths();
         move(x, y);
       };
     }, save);
@@ -417,8 +487,11 @@ ACTIONS['home-layout-save'] = async button => {
     await persistHomeWidgetLayouts(homeWidgetLayouts || {});
     homeWidgetLayoutsDirty = false;
     S.ui.editHomeLayout = false;
+    S.ui.homeLayoutSelectedId = null;
     clearLayoutGuides();
-    document.querySelector('main#main')?.classList.remove('is-editing-home-layout');
+    const main = document.querySelector('main#main');
+    main?.classList.remove('is-editing-home-layout');
+    main?.querySelectorAll('.home-layout-widget.is-selected').forEach(block => block.classList.remove('is-selected'));
     document.querySelectorAll('.home-vb-canvas, .day-clock').forEach(block => { block.tabIndex = -1; });
     button.dataset.action = 'home-layout-edit';
     button.setAttribute('aria-pressed', 'false');
@@ -607,8 +680,8 @@ export const taskRow = (t, opts = {}) => { const c = C.carried(t); const p = t.p
 function focus() {
   const t = today(); const m = meetingsOn(t); const top = C.top3(t); const openToday = C.tasksOn(t).filter(x => x.status !== 'done').length;
   return card(`Foco de <em>Hoje</em>`, `<div class="focus-cols">
-    <div class="fc"><h3>${icon('clock')} Reuniões e blocos</h3>${m.length ? `<ul class="meets">${m.map(x => `<li class="tn-${esc(x.tone)}" ${x.color ? `style="--block-color:${x.color}"` : ''}><span class="mt-at">${x.at ? esc(hhmm(x.at)) : 'Dia inteiro'}</span><button class="link-plain" data-action="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${x.meet ? `<small>${icon('users')}</small>` : ''}</li>`).join('')}</ul>` : `<p class="small muted">Nada marcado. Seu dia está livre.</p>`}<button class="btn sm ghost" data-action="quick" data-v="block">${icon('plus')} Reunião</button></div>
-    <div class="fc"><h3>${icon('target')} Top 3</h3>${top.length ? `<ol class="tasks top">${top.map(x => taskRow(x)).join('')}</ol>` : `<p class="small muted">Nenhuma tarefa aberta para hoje.</p>`}${openToday > 3 ? `<a class="small" href="#/plan?tab=day">+ ${openToday - 3} mais hoje</a>` : ''}<button class="btn sm ghost" data-action="quick" data-v="task">${icon('plus')} Tarefa</button></div>
+    <div class="fc"><h3>${icon('clock')} Reuniões e blocos</h3>${m.length ? `<ul class="meets">${m.map(x => `<li class="tn-${esc(x.tone)}" ${x.color ? `style="--block-color:${x.color}"` : ''}><span class="mt-at">${x.at ? esc(hhmm(x.at)) : 'Dia inteiro'}</span><button class="link-plain" data-action="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${x.meet ? `<small>${icon('users')}</small>` : ''}</li>`).join('')}</ul>` : `<p class="small muted">Nada marcado. Seu dia está livre.</p>`}</div>
+    <div class="fc"><h3>${icon('target')} Top 3</h3>${top.length ? `<ol class="tasks top">${top.map(x => taskRow(x)).join('')}</ol>` : `<p class="small muted">Nenhuma tarefa aberta para hoje.</p>`}${openToday > 3 ? `<a class="small" href="#/plan?tab=day">+ ${openToday - 3} mais hoje</a>` : ''}</div>
   </div>`, { cls: 'focus-card', tone: 't2' });
 }
 

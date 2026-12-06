@@ -1689,6 +1689,7 @@ label.home-vb-tool { margin: 0; }
 
 /* The home vision board is a movable, persistent canvas. */
 .home-vb-preview { overflow: hidden; padding: 0; border: 1.5px solid #1C1A1F; border-radius: 0; background: var(--surface); box-shadow: 8px 8px 0 #F091C4; }
+.hub.is-editing-home-layout .home-vb-preview { overflow: visible; }
 .home-vb-preview:not(.home-vb-present) { display: flex; flex-direction: column; border: 0; box-shadow: 8px 8px 0 #F091C4; }
 .home-vb-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; overflow-x: auto; margin: 0; padding: 8px 12px; border: 1px solid #1C1A1F; border-radius: 0; background: #FFFEFC; scrollbar-width: thin; }
 .home-vb-context { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; overflow: visible; margin: 0; padding: 6px 12px; border-right: 1px solid #1C1A1F; border-bottom: 1px solid #1C1A1F; border-left: 1px solid #1C1A1F; background: #E5E8FF; }
@@ -1734,6 +1735,9 @@ label.home-vb-tool { margin: 0; }
 .home-vb-delete { color: #B93638; }
 .home-vb-confirm { color: #1C1A1F; }
 .home-vb-canvas { width: calc(100% - 24px); height: clamp(470px, 47vw, 720px); min-height: 0; margin: 12px; border: var(--bw) solid var(--edge); border-radius: var(--r); background-color: #FFF9F0; background-image: linear-gradient(rgb(241 155 182 / .25) 1px, transparent 1px), linear-gradient(90deg, rgb(241 155 182 / .25) 1px, transparent 1px); background-size: 55px 55px; box-shadow: none; touch-action: none; }
+.home-vb-canvas-wrap { position: relative; width: 100%; min-width: 0; }
+.home-vb-preview:not(.home-vb-present) .home-vb-canvas-wrap { flex: 1 1 auto; }
+.home-vb-preview:not(.home-vb-present) .home-vb-canvas-wrap > .home-vb-canvas { width: 100%; margin: 0; }
 .home-vb-canvas.home-vb-layout-scattered, .home-vb-canvas.home-vb-layout-neat, .home-vb-canvas.home-vb-layout-compact { border: 1px solid #1C1A1F; border-radius: 27px; }
 .home-vb-canvas.home-vb-layout-scattered { border-radius: 0; }
 .home-vb-preview:not(.is-locked) .home-vb-canvas.home-vb-layout-scattered { border-top: 0; border-radius: 0; }
@@ -2811,29 +2815,54 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   content: ''; width: 8px; height: 8px;
   border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor;
 }
-.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-resize,
-.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > .home-widget-resize:active {
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-resize,
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .home-vb-canvas, .day-clock) > .home-widget-resize:active {
   opacity: 1; pointer-events: auto; transform: none;
 }
-.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-resize:hover {
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-resize:hover {
   background: transparent; color: var(--ink);
 }
 @media (hover: none) {
-  .is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > .home-widget-resize {
+  .is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .home-vb-canvas, .day-clock) > .home-widget-resize {
     opacity: 1; pointer-events: auto; transform: none;
   }
 }
-.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > .home-widget-resize,
-.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-resize:hover {
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .home-vb-canvas, .day-clock) > .home-widget-resize,
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-resize:hover {
   inset: auto 4px 4px auto;
   width: 17px; height: 17px;
   border: 2px solid #fff; border-radius: 50%;
   background: #6866E9; color: #fff;
   box-shadow: 0 1px 5px rgb(0 0 0 / .35);
 }
-.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > .home-widget-resize::after { display: none; }
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .home-vb-canvas, .day-clock) > .home-widget-resize::after { display: none; }
 
-.home-vb-canvas > .home-widget-resize { inset: auto 4px 4px auto; }
+.home-vb-canvas-wrap > .home-widget-resize { inset: auto -9px -9px auto; }
+.hub.is-editing-home-layout .home-layout-widget.is-selected {
+  z-index: 4; overflow: visible; outline: 2px solid #6866E9; outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgb(104 102 233 / .15), 0 9px 24px rgb(45 37 63 / .2);
+}
+.hub.is-editing-home-layout .home-layout-widget.is-selected.card { overflow: visible !important; }
+.is-editing-home-layout .home-layout-widget:not(.is-selected) > .home-widget-resize {
+  opacity: 0; pointer-events: none; visibility: hidden;
+}
+.hub.is-editing-home-layout .home-layout-widget.is-selected > .home-widget-resize {
+  inset: auto -9px -9px auto;
+  opacity: 1; pointer-events: auto; transform: none; visibility: visible;
+}
+.hub.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .day-clock) > .home-widget-resize,
+.hub.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .day-clock):is(:hover, :focus-within) > .home-widget-resize:hover,
+.hub.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas-wrap, .day-clock) > .home-widget-resize:active {
+  inset: auto -9px -9px auto;
+}
+.home-widget-rotate {
+  position: absolute; z-index: 6; top: -34px; left: calc(50% - 11px);
+  display: none; place-items: center; width: 22px; height: 22px; padding: 0;
+  border: 2px solid #fff; border-radius: 50%; background: #6866E9; color: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / .35); cursor: grab; font-size: 15px; line-height: 1;
+  touch-action: none;
+}
+.is-editing-home-layout .home-layout-widget.is-selected > .home-widget-rotate { display: grid; }
 .topbar .topbar-layout { white-space: nowrap; }
 
 /* Reserve space inside the shortcut block so its layout handles stay within it. */

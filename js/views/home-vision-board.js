@@ -1138,9 +1138,11 @@ export function visionBand() {
   const head = `<div class="vb-head"><div class="vb-pick"><span class="kick">vision board</span><select class="input home-vb-board-select" aria-label="Selecionar quadro" data-bind="home-vb-board">${boards.map(board => `<option value="${esc(board.id)}" ${board.id === currentBoardId() ? 'selected' : ''}>${esc(board.title || 'Meu quadro')}</option>`).join('')}</select><button class="btn sm ghost home-vb-board-new" data-action="home-vb-board-new">${icon('plus')} Novo</button><button type="button" class="btn sm ghost home-vb-board-delete" data-action="home-vb-board-delete" aria-label="Apagar quadro atual" title="${esc(deleteTitle)}" ${canDeleteBoard ? '' : 'disabled'}>${icon('trash')} Apagar</button></div><div class="vb-right"><button class="btn sm" data-action="home-vb-lock" aria-pressed="${locked}">${icon(locked ? 'lockOpen' : 'lock')} ${locked ? 'Unlock board' : 'Lock board'}</button></div></div>`;
   return `<div class="home-vb-widget">${head}<section class="vision-hero home-vb-preview ${isPresenting ? 'home-vb-present' : ''} ${locked ? 'is-locked' : ''}" aria-label="Quadro de visão">
     ${toolbar}${contextToolbar(selected)}
-    <div class="home-vb-canvas${legacyBackground ? ` ${legacyBackground}` : ''} home-vb-layout-${LAYOUTS.some(([value]) => value === boardConfig.layout) ? boardConfig.layout : 'scattered'}" data-action="home-vb-deselect" data-drop="" data-hook="vpin-home" style="${background ? `background:${background}` : ''}">
-      ${backgroundPhoto ? `<div class="home-vb-background-photo">${img(backgroundPhoto, { ratio: false, alt: 'Fundo do quadro' })}</div>` : ''}
-      ${itemMarkup}
+    <div class="home-vb-canvas-wrap">
+      <div class="home-vb-canvas${legacyBackground ? ` ${legacyBackground}` : ''} home-vb-layout-${LAYOUTS.some(([value]) => value === boardConfig.layout) ? boardConfig.layout : 'scattered'}" data-action="home-vb-deselect" data-drop="" data-hook="vpin-home" style="${background ? `background:${background}` : ''}">
+        ${backgroundPhoto ? `<div class="home-vb-background-photo">${img(backgroundPhoto, { ratio: false, alt: 'Fundo do quadro' })}</div>` : ''}
+        ${itemMarkup}
+      </div>
       ${isPresenting ? '' : '<button type="button" class="widget-resize home-widget-resize" data-board-resize aria-label="Redimensionar quadro de visão" title="Arraste ou use as setas para redimensionar"></button>'}
     </div>
     ${isPresenting ? `<div class="home-vb-presentation-controls"><span>Momento de inspiração</span><strong data-vb-timer>05:00</strong><button class="btn" data-action="home-vb-present-close">${icon('close')} Sair da apresentação</button></div>` : ''}
