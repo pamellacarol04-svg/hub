@@ -7,7 +7,7 @@ const appCss = await readFile(new URL('../css/app.css', import.meta.url), 'utf8'
 const { S, ACTIONS, BINDS, hooks } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { studyMinutesByDay } = await import('../js/hub.js');
-const { DEFS, fieldHtml, normalizeHexColor } = await import('../js/kinds.js');
+const { DEFS, fieldHtml, normalizeHexColor, readForm } = await import('../js/kinds.js');
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
 const { VIEWS_GROWTH } = await import('../js/views/growth.js');
@@ -355,6 +355,19 @@ test('flashcards expose an editor field for knowledge-map tags', () => {
   assert.ok(field);
   assert.match(fieldHtml(field), /Etiquetas \(separadas por vírgulas\)/);
   assert.match(fieldHtml(field), /name="d__tags"/);
+});
+
+test('flashcard front is a required expandable textarea backed by the title field', () => {
+  const [front] = DEFS.flash.fields;
+  assert.equal(front.k, 'title');
+  assert.equal(front.type, 'textarea');
+  assert.equal(front.rows, 3);
+  assert.equal(front.req, true);
+  assert.match(fieldHtml(front), /<textarea[^>]*name="title"[^>]*rows="3"[^>]*maxlength="300" required/);
+
+  const { row, error } = readForm({ elements: { title: { value: 'Pergunta em várias linhas' } } }, [front]);
+  assert.equal(error, undefined);
+  assert.equal(row.title, 'Pergunta em várias linhas');
 });
 
 test('changing a course color updates its linked flashcard shadows immediately', async () => {

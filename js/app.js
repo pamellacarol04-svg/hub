@@ -4,7 +4,7 @@ import { db } from './data.js';
 import { S, $, esc, icon, APP, ACTIONS, FORMS, BINDS, hooks, route, toast, modal, closeModal, openModal, modalShell, applyTheme, rerender, fail, today, fmtDay, sparkle, DEMO, demoGate, buyLink, firstName, DAYS_LONG, MONTHS, MONTHS_LONG, parseDay } from './core.js';
 import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-window-v4';
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
-import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js';
+import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js?v=flashcard-front-textarea-v1';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js?v=knowledge-library-removed-v1';
 import { VIEWS_HOME } from './views/home.js?v=home-planners-label-removed-v1';

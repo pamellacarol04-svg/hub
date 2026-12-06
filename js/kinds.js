@@ -201,7 +201,7 @@ export const DEFS = {
   // 5 Academic & Learning
   course:   { label: 'Curso', fields: [F.title('Curso', 'Ex.: Introdução à pesquisa UX'), F.d('code', 'Código ou plataforma', 'text'), F.d('teacher', 'Professor', 'text'), F.day('Termina em'), F.url('Link do curso'), F.steps('Grade curricular (uma semana ou módulo por linha)')] },
   deck:     { label: 'Baralho de flashcards', fields: [F.title('Baralho', 'Ex.: Métodos de pesquisa'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso'), { bind: 'deck-course-select' })] },
-  flash:    { label: 'Flashcard', fields: [F.title('Frente (pergunta)', 'Ex.: O que é teste com fala em voz alta?'), F.body('Verso (resposta)', '', 3), sel('parent_id', 'Baralho', refOpts('deck', 'Escolha um baralho')), tags('Etiquetas (separadas por vírgulas)', 'Ex.: cardiologia, farmacologia')] },
+  flash:    { label: 'Flashcard', fields: [{ ...F.title('Frente (pergunta)', 'Ex.: O que é teste com fala em voz alta?'), type: 'textarea', rows: 3 }, F.body('Verso (resposta)', '', 3), sel('parent_id', 'Baralho', refOpts('deck', 'Escolha um baralho')), tags('Etiquetas (separadas por vírgulas)', 'Ex.: cardiologia, farmacologia')] },
   cnote:    { label: 'Nota Cornell', fields: [F.title('Tema', 'Ex.: Semana 3: entrevistas'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso')), F.day('Data', true), F.lines('cues', 'Perguntas-chave (uma por linha)'), F.body('Anotações (um tópico por linha)', 'Um tópico por linha', 6), F.d('summary', 'Resumo (em tópicos)', 'textarea', { wide: true, rows: 2, ph: 'Um tópico por linha' }), tags('Etiquetas (separadas por vírgula)', 'Ex.: insuficiência cardíaca, tratamento')] },
   cert:     { label: 'Certificado', fields: [F.title('Certificado', 'Ex.: Google UX Design'), F.d('issuer', 'Emitido por', 'text'), F.day('Conquistado em'), F.url('Link de verificação')], photos: 'one', files: true, photoLabel: 'Adicionar certificado (foto ou PDF)' },
   // 6 Health & Fitness
@@ -262,7 +262,7 @@ export function fieldHtml(f, x = {}) {
   const lab = `<span>${esc(f.label)}${f.req ? '' : ''}</span>`;
   const wide = f.wide || ['textarea', 'lines', 'tags', 'members'].includes(f.type) ? ' wide' : '';
   switch (f.type) {
-    case 'textarea': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="${f.rows || 3}" maxlength="20000"${f.wikilinks ? ' data-wikilink-input' : ''} placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea></label>`;
+    case 'textarea': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="${f.rows || 3}" maxlength="${f.max || 20000}"${f.req ? ' required' : ''}${f.wikilinks ? ' data-wikilink-input' : ''} placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea></label>`;
     case 'lines': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="5" placeholder="${esc(f.ph || 'One per line')}">${esc((v || []).join('\n'))}</textarea></label>`;
     case 'date': return `<label class="field">${lab}<input class="input" type="date" id="${id}" name="${name}" value="${esc(v || '')}" ${f.req ? 'required' : ''}></label>`;
     case 'month': return `<label class="field">${lab}<input class="input" type="month" id="${id}" name="${name}" value="${esc(String(v || x.__default?.month || '').slice(0, 7))}" ${f.req ? 'required' : ''}></label>`;
