@@ -72,28 +72,30 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
   }
 });
 
-test('knowledge map connects flashcards to their tags', () => {
+test('knowledge map shows flashcard tags without showing flashcards as nodes', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
   S.items = [
     { id: 'deck-tags', kind: 'deck', title: 'Cardiologia', data: {} },
     { id: 'flash-tagged', kind: 'flash', title: 'Conduta inicial', body: 'Resposta', parent_id: 'deck-tags', data: { tags: ['cardiologia'] } },
+    { id: 'flash-untagged', kind: 'flash', title: 'Sem etiqueta', body: 'Resposta', parent_id: 'deck-tags', data: {} },
   ];
   S.ui = {};
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    assert.match(html, /aria-label="Grafo com 2 nós e 1 conexão"/);
-    assert.match(html, /data-id="flash-tagged"/);
+    assert.match(html, /aria-label="Grafo com 1 nó e 0 conexões"/);
+    assert.doesNotMatch(html, /data-id="flash-tagged"/);
+    assert.doesNotMatch(html, /Conduta inicial/);
+    assert.doesNotMatch(html, /Flashcards sem etiqueta/);
     assert.match(html, /data-id="knowledge-tag:cardiologia"/);
-    assert.match(html, /Etiqueta #cardiologia/);
+    assert.match(html, /<span>cardiologia<\/span><small>1<\/small>/);
 
-    S.ui.kmapSelected = 'flash-tagged';
-    const selected = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    assert.match(selected, /Editar flashcard/);
-
-    S.items[1].data = {};
-    const untagged = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
-    assert.match(untagged, /Flashcards sem etiqueta/);
+    S.items.push({ id: 'zettel-tagged', kind: 'zettel', title: 'Conduta clínica', body: 'Nota relacionada.', data: { tags: ['cardiologia'] } });
+    const shared = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(shared, /aria-label="Grafo com 2 nós e 1 conexão"/);
+    assert.match(shared, /data-from="knowledge-tag:cardiologia" data-to="zettel-tagged"/);
+    assert.doesNotMatch(shared, /data-id="flash-tagged"/);
+    assert.doesNotMatch(shared, /Conduta inicial/);
   } finally {
     S.items = originalItems;
     S.ui = originalUi;

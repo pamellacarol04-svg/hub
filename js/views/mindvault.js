@@ -397,21 +397,24 @@ function knowledgeMapContentTransform(nodes, positions, radiusOfNode, zoom) {
   return `translate(${format(KNOWLEDGE_MAP_WIDTH / 2)} ${format(KNOWLEDGE_MAP_HEIGHT / 2)}) scale(${format(fitScale * zoom)}) translate(${format(-centerX)} ${format(-centerY)})`;
 }
 function knowledgeGraph() {
-  const contentNodes = [...items('zettel'), ...items('clip'), ...items('swipe'), ...items('cnote'), ...items('flash')].map(item => ({
+  const taggedItems = [...items('zettel'), ...items('clip'), ...items('swipe'), ...items('cnote'), ...items('flash')];
+  const contentNodes = taggedItems.filter(item => item.kind !== 'flash').map(item => ({
     item, id: item.id, title: item.title || 'Sem título',
     kind: item.kind, tags: C.tagsOf(item), category: `${item.kind}:${item.cat || 'other'}`,
   })).sort((a, b) => a.title.localeCompare(b.title));
+  const tagCounts = new Map();
   const tagCreatedAt = new Map();
-  for (const node of contentNodes) {
-    const createdAt = node.item?.created_at;
+  for (const item of taggedItems) {
+    const createdAt = item.created_at;
     const timestamp = Date.parse(createdAt || '');
     if (!Number.isFinite(timestamp)) continue;
-    for (const tag of node.tags) {
+    for (const tag of C.tagsOf(item)) {
       const previous = tagCreatedAt.get(tag);
       if (!previous || timestamp < previous.timestamp) tagCreatedAt.set(tag, { timestamp, createdAt });
     }
   }
-  const tagNodes = new Map([...new Set(contentNodes.flatMap(node => node.tags))].sort((a, b) => a.localeCompare(b)).map(tag => {
+  for (const item of taggedItems) for (const tag of new Set(C.tagsOf(item))) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+  const tagNodes = new Map([...tagCounts.keys()].sort((a, b) => a.localeCompare(b)).map(tag => {
     const node = { id: `knowledge-tag:${encodeURIComponent(tag)}`, title: `#${tag}`, kind: 'tag', tags: [tag], category: `tag:${tag}`, tag, item: null, isTag: true, createdAt: tagCreatedAt.get(tag)?.createdAt || null };
     return [tag, node];
   }));
@@ -442,7 +445,7 @@ function knowledgeGraph() {
       for (let j = i + 1; j < taggedNodes.length; j++) addEdge(taggedNodes[i], taggedNodes[j], 'tag', `Etiqueta #${tag}`);
     }
   }
-  return { nodes, edges: [...edges.values()] };
+  return { nodes, edges: [...edges.values()], tagCounts };
 }
 function knowledgeNodeCreationTime(node) {
   const timestamp = Date.parse(node.createdAt || node.item?.created_at || '');
@@ -888,12 +891,10 @@ function tabKnowledgeMap() {
   const tagColors = knowledgeTagColors();
   const nodeColor = node => knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category, tagColors);
   const match = node => !query || `${node.title} ${node.item?.body || ''} ${node.tags.join(' ')}`.toLowerCase().includes(query);
-  const tags = new Map();
-  for (const node of allNodes.filter(node => !node.isTag)) for (const tag of node.tags) tags.set(tag, (tags.get(tag) || 0) + 1);
-  const groups = [...tags].sort(([a], [b]) => a.localeCompare(b)).map(([tag, count]) => ({ key: `tag:${tag}`, label: tag, count }));
+  const groups = [...graph.tagCounts].sort(([a], [b]) => a.localeCompare(b)).map(([tag, count]) => ({ key: `tag:${tag}`, label: tag, count }));
   for (const key of new Set(allNodes.filter(node => !node.isTag && !node.tags.length).map(node => node.category))) {
     const [kind, cat] = key.split(':');
-    const label = kind === 'zettel' ? 'Notas sem etiqueta' : kind === 'cnote' ? 'Notas Cornell sem etiqueta' : kind === 'clip' ? (CLIP_KINDS[cat] || 'Recortes sem etiqueta') : kind === 'flash' ? 'Flashcards sem etiqueta' : 'Arquivos sem etiqueta';
+    const label = kind === 'zettel' ? 'Notas sem etiqueta' : kind === 'cnote' ? 'Notas Cornell sem etiqueta' : kind === 'clip' ? (CLIP_KINDS[cat] || 'Recortes sem etiqueta') : 'Arquivos sem etiqueta';
     groups.push({ key, label, count: allNodes.filter(node => !node.isTag && node.category === key && !node.tags.length).length });
   }
   const connectionMap = new Map();
@@ -967,8 +968,8 @@ function tabKnowledgeMap() {
       const revealDelay = reveal ? `;--knowledge-reveal-delay:${revealSchedule.nodeDelay(index)}ms` : '';
       const revealOpacity = highlighted && match(node) ? 1 : 0.2;
       const revealTarget = reveal ? `;--knowledge-reveal-opacity:${revealOpacity}` : '';
-      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}${revealClass}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}${revealDelay}${revealTarget}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta conectada às notas, flashcards e conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
-    }).join('')}</g></svg>` : mode === 'local' && allNodes.length ? `<div class="knowledge-map-empty">${emptyNote('Selecione um nó no modo global para explorar suas conexões diretas.')}</div>` : `<div class="knowledge-map-empty">${emptyNote('Adicione notas, flashcards ou recortes à sua biblioteca para começar a formar o mapa.')}${addBtn('zettel', 'Criar primeira nota', { cls: 'sm', icon: 'plus', preset: { data: { tags: [] } } })}</div>`;
+      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}${revealClass}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)}${revealDelay}${revealTarget}"><circle r="${radius.toFixed(1)}"/><text y="${(radius + 15).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta salva em flashcards ou conectada aos conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
+    }).join('')}</g></svg>` : mode === 'local' && allNodes.length ? `<div class="knowledge-map-empty">${emptyNote('Selecione um nó no modo global para explorar suas conexões diretas.')}</div>` : `<div class="knowledge-map-empty">${emptyNote('Adicione notas, recortes ou etiquetas de flashcards à sua biblioteca para começar a formar o mapa.')}${addBtn('zettel', 'Criar primeira nota', { cls: 'sm', icon: 'plus', preset: { data: { tags: [] } } })}</div>`;
   if (visibleNodes.length && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree));
   }
