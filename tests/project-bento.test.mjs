@@ -7,11 +7,11 @@ globalThis.window = { __testHarness: true, addEventListener() {} };
 const memory = new Map();
 globalThis.sessionStorage = { getItem: k => memory.get(k), setItem: (k,v) => memory.set(k,v) };
 globalThis.localStorage = { removeItem() {} };
-const { ACTIONS, S } = await import('../js/core.js');
+const { ACTIONS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
-const { byId, save } = await import('../js/kinds.js');
+const { byId, save, DEFS } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js');
-const { gantt, taskPanel, stream } = await import('../js/views/project-records.js');
+const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid fills its 12 by 9 rectangle with no collisions', () => {
@@ -23,7 +23,21 @@ test('universal grid fills its 12 by 9 rectangle with no collisions', () => {
     taken.add(x+','+y);
   }
   assert.equal(taken.size,108);
+  const taskCell=cells.find(c=>c.type==='tasks');
+  assert.ok(taskCell.w*taskCell.h>Math.max(...cells.filter(c=>c.type!=='tasks').map(c=>c.w*c.h)));
   assert.deepEqual(pack(cells),cells);
+  assert.equal(templateTypes.Universal.includes('milestone'),false);
+});
+
+test('legacy milestone blocks are hidden without mutating saved project data', () => {
+  const project = { data: { bento: { template: 'Universal', cells: [
+    { id: 'legacy-milestone', type: 'milestone', x: 1, y: 1, w: 3, h: 2 },
+    { id: 'legacy-release', type: 'release', x: 1, y: 3, w: 3, h: 2 },
+    { id: 'phase', type: 'phase', x: 4, y: 1, w: 3, h: 2 },
+  ] } } };
+  const layout = readLayout(project, ['phase']);
+  assert.deepEqual(layout.cells.map(cell => cell.type), ['phase']);
+  assert.equal(project.data.bento.cells.length, 3);
 });
 
 test('project dashboard blocks default to square corners', () => {
@@ -117,8 +131,104 @@ test('Bento task card shows task count and status badges while retaining task ac
     assert.match(html, /pj-task-status is-active">Em andamento/);
     assert.match(html, /pj-task-status is-pending">Pendente/);
     assert.match(html, /data-action="task-done"/);
-    assert.match(html, /data-action="edit"/);
+    assert.match(html, /data-action="pj-record"[^>]*data-kind="task"[^>]*data-record="task-active"/);
     assert.match(html, /data-kind="task">Adicionar tarefa/);
+  } finally {
+    S.items = originalItems;
+  }
+});
+
+test('Bento task variants use project records without expandable summaries', () => {
+  const originalItems = S.items;
+  const project = { id: 'bento-task-variants-project', kind: 'project', title: 'Projeto', data: {} };
+  const otherProject = { id: 'bento-task-variants-other', kind: 'project', title: 'Outro projeto', data: {} };
+  S.items = [
+    project,
+    { id: 'task-blocker', kind: 'task', title: 'Pré-requisito', parent_id: project.id, status: 'todo', cat: 'med', day: today(), data: {} },
+    { id: 'task-high-late', kind: 'task', title: 'Alta com prazo distante', parent_id: project.id, status: 'todo', cat: 'high', day: addDays(today(), 5), data: {} },
+    { id: 'task-high-early', kind: 'task', title: 'Alta com prazo próximo', parent_id: project.id, status: 'doing', cat: 'high', day: addDays(today(), 1), data: { steps: ['Rascunho'] } },
+    { id: 'task-blocked', kind: 'task', title: 'Bloqueada', parent_id: project.id, status: 'todo', cat: 'high', day: today(), data: { requires: ['task-blocker'] } },
+    { id: 'task-low', kind: 'task', title: 'Baixa prioridade', parent_id: project.id, status: 'todo', cat: 'low', day: today(), data: {} },
+    { id: 'task-done', kind: 'task', title: 'Já concluída', parent_id: project.id, status: 'done', cat: 'low', data: {} },
+    otherProject,
+    { id: 'task-other-project', kind: 'task', title: 'Tarefa de outro projeto', parent_id: otherProject.id, status: 'todo', data: {} },
+  ];
+  try {
+    const simple = taskPanel(project, { bentoCard: true, limit: 20 });
+    assert.doesNotMatch(simple, /Tarefa de outro projeto/);
+    assert.equal((simple.match(/data-action="task-done"/g) || []).length, 6);
+    assert.match(simple, /data-id="task-high-early"/);
+    assert.match(simple, /Bloqueada por Pré-requisito/);
+    assert.match(simple, /Prazo/);
+    assert.match(simple, /Prioridade Alta/);
+    assert.match(simple, /class="pj-task-priority is-high">Prioridade Alta/);
+    assert.doesNotMatch(simple, /pj-task-expand|Dependências|Rascunho|data-direction=/);
+    assert.deepEqual(DEFS.task.fields.find(field => field.k === 'status').options.find(([value]) => value === 'doing'), ['doing', 'Em andamento']);
+    assert.ok(DEFS.task.fields.some(field => field.k === 'd.steps'));
+
+    const variants = ['Lista simples', 'Lista detalhada', 'Checklist', 'Mini Kanban', 'Tabela compacta', 'Próximas ações'];
+    for (const variant of variants) {
+      const html = taskPanel(project, { bentoCard: true, variant, limit: 20 });
+      assert.match(html, new RegExp(`data-variant="${variant}"`));
+      assert.doesNotMatch(html, /pj-task-expand|<summary>/);
+    }
+    assert.match(taskPanel(project, { bentoCard: true, variant: 'Mini Kanban' }), /Em andamento · 1/);
+    assert.match(taskPanel(project, { bentoCard: true, variant: 'Tabela compacta' }), /<th>Prioridade<\/th>/);
+    assert.doesNotMatch(taskPanel(project, { bentoCard: true, variant: 'Tabela compacta' }), /<th>Detalhes<\/th>/);
+    const projectTaskView = taskPanel(project, { limit: 20 });
+    assert.match(projectTaskView, /pj-task-expand/);
+    assert.match(projectTaskView, /Dependências/);
+    assert.match(projectTaskView, /Rascunho/);
+    assert.match(projectTaskView, /data-direction="-1"/);
+    assert.match(projectTaskView, /data-direction="1"/);
+    const blocked = taskPanel(project, { bentoCard: true, filter: 'Bloqueadas', limit: 20 });
+    assert.match(blocked, /Bloqueada/);
+    assert.doesNotMatch(blocked, /Alta com prazo distante/);
+
+    const nextActions = taskPanel(project, { bentoCard: true, variant: 'Próximas ações', limit: 20 });
+    assert.doesNotMatch(nextActions, />Bloqueada</);
+    assert.ok(nextActions.indexOf('Alta com prazo próximo') < nextActions.indexOf('Alta com prazo distante'));
+    assert.ok(nextActions.indexOf('Alta com prazo distante') < nextActions.indexOf('Baixa prioridade'));
+  } finally {
+    S.items = originalItems;
+  }
+});
+
+test('Bento roadmap shows phases and task checklists while ignoring legacy milestone data', () => {
+  const originalItems = S.items;
+  const project = {
+    id: 'bento-roadmap-project',
+    kind: 'project',
+    data: {
+      phases: ['Planejamento', 'Desenvolvimento', 'Testes'],
+      phaseStates: ['Planejamento'],
+      milestones: ['Plano aprovado', 'Versão beta'],
+      milestoneStates: ['Plano aprovado'],
+      stageDetails: {
+        milestones: {
+          'Plano aprovado': { phase: 'Planejamento' },
+          'Versão beta': { phase: 'Desenvolvimento', end: '2026-07-12' },
+        },
+      },
+    },
+  };
+  S.items = [
+    project,
+    { id: 'roadmap-done-task', kind: 'task', title: 'Rascunho', parent_id: project.id, status: 'done', data: { phase: 'Desenvolvimento' } },
+    { id: 'roadmap-open-task', kind: 'task', title: 'Implementar', parent_id: project.id, status: 'todo', data: { phase: 'Desenvolvimento' } },
+  ];
+  try {
+    const html = roadmapPanel(project);
+    assert.match(html, /pj-roadmap-bento-phase is-done/);
+    assert.match(html, /FASE ATUAL/);
+    assert.match(html, /aria-valuenow="50"/);
+    assert.match(html, /<details class="pj-roadmap-checklist" open>/);
+    assert.doesNotMatch(html, /Plano aprovado|Versão beta|milestone|marco/i);
+    assert.doesNotMatch(html, /pj-roadmap-phase-toggle|data-action="project-phase-toggle"/);
+    assert.match(html, /data-action="task-done"[^>]*data-id="roadmap-done-task"/);
+    assert.match(html, /data-action="edit"[^>]*data-id="roadmap-open-task"/);
+    assert.match(html, /<strong>Testes<\/strong>/);
+    assert.match(html, /data-name="">Adicionar fase/);
   } finally {
     S.items = originalItems;
   }

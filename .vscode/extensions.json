@@ -6,6 +6,7 @@
         "ritwickdey.liveserver",
         "ms-vscode.live-server",
         "github.vscode-github-actions",
-        "github.codespaces"
+        "github.codespaces",
+        "simonsiefke.svg-preview"
     ]
 }

@@ -1,7 +1,7 @@
-import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, relDay, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
+import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
 import { byId, patch, save, items, DEFS, openEditor, addBtn, dget } from '../kinds.js';
-import { taskRow, widgetHandle } from './home.js?v=home-widget-direct-drag-v25';
-import { projectTasks, projectProgress, isDone } from '../hub.js';
+import { widgetHandle } from './home.js?v=home-widget-direct-drag-v25';
+import { projectTasks, projectProgress, isDone, taskDay } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
 
 const opt=(v,label,choice)=>`<option value="${esc(v)}" ${choice===v?'selected':''}>${esc(label)}</option>`;
@@ -32,9 +32,9 @@ function deps(p,t) {
 function recordFields(p,kind,record){
   const tasks=projectTasks(p), stages=(key)=>[['','Nenhum'],...(p.data?.[key]||[]).map(v=>[v,v])];
   const fields=[...DEFS[kind].fields];
-  if(kind==='task')fields.push(field('d.start','Início','date'),{k:'d.weight',label:'Peso',type:'number',min:1,default:1},sel('d.phase','Fase',stages('phases')),sel('d.milestone','Marco',stages('milestones')),field('d.steps','Subtarefas (uma por linha)','steps'));
+  if(kind==='task')fields.push(field('d.start','Início','date'),{k:'d.weight',label:'Peso',type:'number',min:1,default:1},sel('d.phase','Fase',stages('phases')));
   if(kind==='projectWait')fields.push(ref('d.task','Tarefa vinculada',tasks),ref('d.contact','Contato',items('contact')));
-  if(kind==='projectJournal')fields.push(ref('d.task','Tarefa',tasks),sel('d.phase','Fase',stages('phases')),sel('d.milestone','Marco',stages('milestones')),ref('d.document','Referência',linked(p,'clip')));
+  if(kind==='projectJournal')fields.push(ref('d.task','Tarefa',tasks),sel('d.phase','Fase',stages('phases')),ref('d.document','Referência',linked(p,'clip')));
   return fields;
 }
 ACTIONS['pj-record']=b=>{
@@ -62,15 +62,16 @@ ACTIONS['pj-step']=async b=>{
 };
 ACTIONS['pj-up']=async b=>{
   const p=byId(b.dataset.id),kind=b.dataset.kind,list=ordered(p,kind),i=list.findIndex(r=>r.id===b.dataset.record);
-  if(i<1)return;
-  [list[i-1],list[i]]=[list[i],list[i-1]];
+  const next=i+(Number(b.dataset.direction)||-1);
+  if(i<0||next<0||next>=list.length)return;
+  [list[i],list[next]]=[list[next],list[i]];
   await patch(p,{data:{itemOrders:{...p.data?.itemOrders,[kind]:list.map(r=>r.id)}}});rerender();
 };
 function ordered(p,kind){
   const rank=new Map((p.data?.itemOrders?.[kind]||[]).map((id,i)=>[id,i]));
   return linked(p,kind).sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity));
 }
-const up=(p,r)=>btn('pj-up','↑',`${idAttr(p)} data-kind="${esc(r.kind)}" data-record="${esc(r.id)}" aria-label="Mover para cima"`);
+const up=(p,r,direction=-1)=>btn('pj-up',direction<0?'↑':'↓',`${idAttr(p)} data-kind="${esc(r.kind)}" data-record="${esc(r.id)}" data-direction="${direction}" aria-label="Mover para ${direction<0?'cima':'baixo'}"`);
 export function taskPanel(p,l={}){
   let rows=ordered(p,'task');
   const variant=l.variant||'Lista simples';
@@ -78,33 +79,52 @@ export function taskPanel(p,l={}){
   if(filters[l.filter])rows=rows.filter(filters[l.filter]);
   if(l.period&&l.period!=='Todo o período'){
     const finish=addDays(today(),l.period==='Hoje'?0:l.period==='Próximos 7 dias'?6:29);
-    rows=rows.filter(t=>t.day>=today()&&t.day<=finish);
+    rows=rows.filter(t=>taskDay(t)>=today()&&taskDay(t)<=finish);
   }
-  if(l.sort==='Prazo')rows.sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999'));
+  const priorityRank={high:0,med:1,low:2};
+  const deadline=t=>t.day||'9999-12-31';
+  if(l.sort==='Prazo')rows.sort((a,b)=>deadline(a).localeCompare(deadline(b)));
   if(l.sort==='Nome')rows.sort((a,b)=>a.title.localeCompare(b.title));
-  if(l.sort==='Prioridade'){const rank={high:0,med:1,low:2};rows.sort((a,b)=>(rank[a.cat]??1)-(rank[b.cat]??1));}
+  if(l.sort==='Prioridade')rows.sort((a,b)=>(priorityRank[a.cat]??1)-(priorityRank[b.cat]??1)||deadline(a).localeCompare(deadline(b)));
   if(variant==='Próximas ações'){
-    const rank={high:0,med:1,low:2};
-    rows=rows.filter(t=>!isDone(t)&&!deps(p,t).length).sort((a,b)=>(rank[a.cat]??1)-(rank[b.cat]??1)||String(a.day||'9999').localeCompare(b.day||'9999'));
+    rows=rows.filter(t=>!isDone(t)&&!deps(p,t).length).sort((a,b)=>(priorityRank[a.cat]??1)-(priorityRank[b.cat]??1)||deadline(a).localeCompare(deadline(b)));
   }
-  rows=rows.slice(0,Number(l.limit)||8);
-  function row(t){
+  const filteredCount=rows.length;
+  rows=rows.slice(0,Number(l.limit)>0?Number(l.limit):8);
+  const priorityLabel={high:'Alta',med:'Média',low:'Baixa'};
+  const taskStatus=t=>isDone(t)?['Concluído','is-done']:['doing','in_progress'].includes(t.status)?['Em andamento','is-active']:['Pendente','is-pending'];
+  const requiredTasks=t=>{
+    const ids=Array.isArray(t.data?.requires)?t.data.requires:[];
+    return projectTasks(p).filter(other=>ids.includes(other.id));
+  };
+  function taskSummary(t,bento=false){
+    const done=isDone(t),day=taskDay(t),[status,statusClass]=taskStatus(t);
+    const priority=priorityLabel[t.cat]||'Não definida';
+    const category=['high','med','low'].includes(t.cat)?t.cat:'med';
     const blockers=deps(p,t);
-    return `<div class="pj-task-detail"><ul class="tasks">${taskRow(t,{day:true})}</ul>${blockers.length?`<small>Bloqueada por ${blockers.map(r=>esc(r.title)).join(', ')}</small>`:''}<details ${variant==='Lista detalhada'?'open':''}><summary>Detalhes</summary><p>${esc(t.body||'Sem anotação.')}</p>${(t.data?.steps||[]).map((s,i)=>btn('pj-step',`${s.done?'☑':'☐'} ${esc(s.t||s)}`,`${idAttr(t)} data-index="${i}"`)).join('')}${edit(p,t)}${btn('pj-deps','Dependências',idAttr(t))}${up(p,t)}</details></div>`;
+    return `<li class="task pr-${category} ${done?'done':''} ${bento?'pj-bento-task-row':''}"><button class="tick" data-action="task-done" data-id="${esc(t.id)}" aria-pressed="${done}" aria-label="${done?'Marcar como pendente':'Concluir'}: ${esc(t.title)}">${icon('check')}</button><span class="task-t"><button class="link-plain" data-action="pj-record" data-id="${esc(p.id)}" data-kind="task" data-record="${esc(t.id)}">${esc(t.title)}</button><small>${day?`Prazo ${esc(fmtShort(day))}`:'Sem prazo definido'}</small></span><span class="pj-task-status ${statusClass}">${status}</span><span class="pj-task-priority is-${category}">Prioridade ${priority}</span>${blockers.length?'<span class="pj-task-blocked-tag">Bloqueada</span>':''}</li>`;
   }
-  let body=rows.map(row).join('');
-  if(variant==='Mini Kanban')body=`<div class="pj-mini-board">${[['Pendentes',false],['Concluídas',true]].map(([title,done])=>`<div><b>${title}</b>${rows.filter(t=>!!isDone(t)===done).map(row).join('')}</div>`).join('')}</div>`;
-  if(variant==='Tabela compacta')body=`<table class="tbl"><thead><tr><th>Tarefa</th><th>Prazo</th><th>Status</th></tr></thead><tbody>${rows.map(t=>`<tr><td>${btn('pj-record',esc(t.title),`${idAttr(p)} data-record="${esc(t.id)}" data-kind="task"`)}</td><td>${t.day?esc(fmtShort(t.day)):'—'}</td><td>${isDone(t)?'Concluída':'Pendente'}</td></tr>`).join('')}</tbody></table>`;
-  if(variant==='Checklist')body=`<ul class="tasks">${rows.map(t=>taskRow(t)).join('')}</ul>`;
+  function taskDetails(t){
+    const blockers=deps(p,t),prerequisites=requiredTasks(t),steps=t.data?.steps||[];
+    return `<p>${esc(t.body||'Sem anotação.')}</p>${steps.length?`<ul class="pj-task-steps">${steps.map((s,i)=>`<li>${btn('pj-step',`${s.done?'☑':'☐'} ${esc(s.t||s)}`,`${idAttr(t)} data-index="${i}" aria-pressed="${!!s.done}"`)}</li>`).join('')}</ul>`:'<p class="small muted">Nenhuma subtarefa.</p>'}<p class="pj-task-dependencies">${prerequisites.length?`Dependências: ${prerequisites.map(r=>esc(r.title)).join(', ')}`:'Sem dependências configuradas.'}${blockers.length?` · Bloqueada por ${blockers.map(r=>esc(r.title)).join(', ')}`:''}</p><div class="pj-task-actions">${edit(p,t)}${btn('pj-deps','Dependências',idAttr(t))}${up(p,t,-1)}${up(p,t,1)}</div>`;
+  }
+  function row(t,{open=false,bento=false}={}){
+    const blockers=deps(p,t);
+    const expandable=bento?'':`<details class="pj-task-expand" ${open?'open':''}><summary>Detalhes</summary>${taskDetails(t)}</details>`;
+    return `<div class="pj-task-detail ${bento?'pj-bento-task-detail':''}"><ul class="tasks ${bento?'pj-bento-task-list':''}">${taskSummary(t,bento)}</ul>${blockers.length?`<small class="pj-task-blocked">Bloqueada por ${blockers.map(r=>esc(r.title)).join(', ')}</small>`:''}${expandable}</div>`;
+  }
+  let body=rows.map(t=>row(t,{open:variant==='Lista detalhada',bento:l.bentoCard})).join('');
+  if(variant==='Mini Kanban')body=`<div class="pj-mini-board">${[['Pendentes',t=>!isDone(t)&&!['doing','in_progress'].includes(t.status)],['Em andamento',t=>!isDone(t)&&['doing','in_progress'].includes(t.status)],['Concluídas',isDone]].map(([title,predicate])=>`<section class="pj-mini-board-column"><b>${title} · ${rows.filter(predicate).length}</b>${rows.filter(predicate).map(t=>row(t,{bento:l.bentoCard})).join('')||'<p class="small muted">Nenhuma tarefa.</p>'}</section>`).join('')}</div>`;
+  if(variant==='Tabela compacta'){
+    const detailsHeading=l.bentoCard?'':'<th>Detalhes</th>';
+    body=`<div class="pj-task-table-wrap"><table class="tbl pj-task-table"><thead><tr><th>Tarefa</th><th>Prazo</th><th>Prioridade</th><th>Status</th>${detailsHeading}</tr></thead><tbody>${rows.map(t=>{const day=taskDay(t),[status,statusClass]=taskStatus(t),priority=priorityLabel[t.cat]||'Não definida',blockers=deps(p,t),detailsCell=l.bentoCard?'':`<td><details class="pj-task-expand"><summary>Abrir</summary>${taskDetails(t)}</details></td>`;return `<tr><td><button class="tick" data-action="task-done" data-id="${esc(t.id)}" aria-pressed="${isDone(t)}" aria-label="${isDone(t)?'Marcar como pendente':'Concluir'}: ${esc(t.title)}">${icon('check')}</button> <button class="link-plain" data-action="pj-record" data-id="${esc(p.id)}" data-kind="task" data-record="${esc(t.id)}">${esc(t.title)}</button>${blockers.length?'<small class="pj-task-blocked">Bloqueada</small>':''}</td><td>${day?esc(fmtShort(day)):'—'}</td><td>${priority}</td><td><span class="pj-task-status ${statusClass}">${status}</span></td>${detailsCell}</tr>`;}).join('')}</tbody></table></div>`;
+  }
+  if(variant==='Checklist')body=`<div class="pj-task-checklist">${rows.map(t=>row(t,{bento:l.bentoCard})).join('')}</div>`;
   if(l.bentoCard){
-    const taskRows=rows.map(t=>{
-      const done=isDone(t),active=!done&&['doing','in_progress'].includes(t.status);
-      const status=done?'Concluído':active?'Em andamento':'Pendente';
-      const statusClass=done?'is-done':active?'is-active':'is-pending';
-      return `<li class="task pj-bento-task-row ${done?'done':''}"><button class="tick" data-action="task-done" data-id="${esc(t.id)}" aria-pressed="${done}" aria-label="${done?'Marcar como pendente':'Concluir'}: ${esc(t.title)}">${icon('check')}</button><span class="task-t"><button class="link-plain" data-action="edit" data-id="${esc(t.id)}">${esc(t.title)}</button></span><span class="pj-task-status ${statusClass}">${status}</span></li>`;
-    }).join('');
     const count=projectTasks(p).length;
-    return `<section class="pj-workspace-card pj-bento-task-card"><div class="pj-bento-task-heading"><small>05 · TASKS &amp; NEXT ACTIONS</small><div><h3>Tarefas do projeto</h3><span>${count} ${count===1?'tarefa':'tarefas'}</span></div></div>${taskRows?`<ul class="tasks pj-bento-task-list">${taskRows}</ul>`:'<p class="small muted">Nenhuma tarefa neste projeto.</p>'}${add(p,'task','Adicionar tarefa')}</section>`;
+    const empty=variant==='Próximas ações'?'Nenhuma tarefa executável sem bloqueios.':count?'Nenhuma tarefa corresponde aos filtros.':'Nenhuma tarefa neste projeto.';
+    const content=rows.length?body:`<p class="small muted">${empty}</p>`;
+    return `<section class="pj-workspace-card pj-bento-task-card"><div class="pj-bento-task-heading"><small>05 · TASKS &amp; NEXT ACTIONS</small><div><h3>Tarefas do projeto</h3><span>${count} ${count===1?'tarefa':'tarefas'}</span></div></div><div class="pj-bento-task-content" data-variant="${esc(variant)}">${content}</div>${filteredCount>rows.length?`<a class="pj-bento-task-more" href="${projUrl(p,'tasks')}">Ver todas as tarefas (${filteredCount})</a>`:''}${add(p,'task','Adicionar tarefa')}</section>`;
   }
   return `${p.data?.nextAction?`<p><b>Próxima ação</b> ${esc(p.data.nextAction)}</p>`:''}${rows.length?body:'<p>Nenhuma tarefa nesta seleção.</p>'}${add(p,'task','Adicionar tarefa')} <a class="pj-workspace-more" href="${projUrl(p,'tasks')}">Ver todas</a>`;
 }
@@ -113,49 +133,57 @@ export function focusPanel(p){
   return `<strong>${esc(d.focus||'Defina o foco do projeto.')}</strong>${['weekPriority','outcome','focusNote'].map(k=>d[k]?`<p>${esc(d[k])}</p>`:'').join('')}<details><summary>Editar foco</summary><form data-form="pj-focus" ${idAttr(p)}><select name="period" aria-label="Período">${['Semanal','Diário','Personalizado'].map(v=>opt(v,v,d.focusPeriod)).join('')}</select>${[['focus','Objetivo atual'],['weekPriority','Prioridade da semana'],['outcome','Resultado esperado'],['focusNote','Anotação']].map(([k,label])=>`<label class="field">${label}<input name="${k}" class="input" value="${esc(d[k]||'')}"></label>`).join('')}<button class="btn sm">Salvar foco</button></form></details>`;
 }
 FORMS['pj-focus']=async f=>{const {period,...d}=Object.fromEntries(new FormData(f));await patch(byId(f.dataset.id),{data:{...d,focusPeriod:period}});rerender();};
-function stageTasks(p,kind,name){return projectTasks(p).filter(t=>t.data?.[kind==='phases'?'phase':'milestone']===name);}
-const stageBtn=(p,k,name,label)=>btn('pj-stage',label,`${idAttr(p)} data-kind="${k}" data-name="${esc(name)}"`);
-export function stagePanel(p,k,mode){
-  const values=p.data?.[k]||[],done=p.data?.[k==='phases'?'phaseStates':'milestoneStates']||[];
+function stageTasks(p,name){return projectTasks(p).filter(t=>t.data?.phase===name);}
+const stageBtn=(p,name,label)=>btn('pj-stage',label,`${idAttr(p)} data-name="${esc(name)}"`);
+export function stagePanel(p,mode){
+  const values=p.data?.phases||[],done=p.data?.phaseStates||[];
   const pending=values.filter(v=>!done.includes(v));
-  let selected=pending[0];
-  if(k==='milestones'){
-    selected=pending.slice().sort((a,b)=>String(detail(p,k,a).end||'9999').localeCompare(detail(p,k,b).end||'9999'))[0];
-    if(p.data?.milestoneMode==='manual'&&values.includes(p.data?.pinnedMilestone))selected=p.data.pinnedMilestone;
-    if(p.data?.milestoneMode==='deadline'){
-      const next=projectTasks(p).filter(t=>!isDone(t)&&t.day).sort((a,b)=>a.day.localeCompare(b.day))[0];
-      return next?`<strong>${esc(next.title)}</strong><p>${esc(fmtShort(next.day))} · ${esc(relDay(next.day))}</p>${edit(p,next)}`:'<p>Nenhuma tarefa com prazo.</p>'+add(p,'task','Adicionar tarefa');
-    }
-  }
+  const selected=pending[0];
   const list=mode==='roadmap'?values:selected?[selected]:[];
   const body=list.map((name,index)=>{
-    const d=detail(p,k,name),tasks=stageTasks(p,k,name),n=tasks.filter(isDone).length;
+    const d=detail(p,'phases',name),tasks=stageTasks(p,name),n=tasks.filter(isDone).length;
     const status=done.includes(name)?'Concluída':d.blocked?'Bloqueada':d.end&&d.end<today()?'Atrasada':name===selected?'Atual':'Futura';
-    return `<div class="pj-stage-step"><small>${values.indexOf(name)+1} de ${values.length} · ${status}</small><strong>${esc(name)}</strong>${d.body?`<p>${esc(d.body)}</p>`:''}
-    ${d.start||d.end?`<small>${[d.start,d.end].filter(Boolean).map(day=>esc(fmtShort(day))).join(' → ')}${k==='milestones'&&d.end?' · '+esc(relDay(d.end)):''}</small>`:''}
-    ${meter(done.includes(name)?1:tasks.length?n/tasks.length:0,'c1','Progresso')}
-    <small>${n}/${tasks.length} tarefas · ${tasks.length-n} restantes</small>
-    ${mode==='phase'&&values[values.indexOf(name)+1]?`<small>Próxima · ${esc(values[values.indexOf(name)+1])}</small>`:''}
-    ${(p.data?.milestones||[]).filter(m=>k==='phases'&&detail(p,'milestones',m).phase===name).map(m=>`<small>◆ ${esc(m)}</small>`).join('')}
-    ${stageBtn(p,k,name,'Detalhes')}${mode==='roadmap'?btn('project-phase-toggle',done.includes(name)?'Reabrir':'Concluir',idAttr(p)+` data-phase="${esc(name)}"`):''}</div>`;
+    const dates=d.start||d.end?`<small class="pj-stage-step-dates">${[d.start,d.end].filter(Boolean).map(day=>esc(fmtShort(day))).join(' → ')}</small>`:'';
+    const next=mode==='phase'&&values[index+1]?`<small class="pj-stage-step-next">Próxima · ${esc(values[index+1])}</small>`:'';
+    const actions=mode==='roadmap'?`<div class="pj-stage-step-actions">${btn('project-phase-toggle',done.includes(name)?'Reabrir':'Concluir',idAttr(p)+` data-phase="${esc(name)}"`)}</div>`:'';
+    return `<div class="pj-stage-step"><div class="pj-stage-step-heading"><small>${index+1} de ${values.length} · ${status}</small>${stageBtn(p,name,'Detalhes')}</div><strong class="pj-stage-step-title">${esc(name)}</strong>${d.body?`<p class="pj-stage-step-description">${esc(d.body)}</p>`:''}${dates}<div class="pj-stage-step-progress">${meter(done.includes(name)?1:tasks.length?n/tasks.length:0,'c1','Progresso')}<small>${n}/${tasks.length} tarefas · ${tasks.length-n} restantes</small></div>${next}${actions}</div>`;
   }).join('');
-  return (body||`<p>${values.length?'Etapas concluídas.':k==='phases'?'Nenhuma fase definida.':'Nenhum marco definido.'}</p>`)+stageBtn(p,k,'',k==='phases'?'Adicionar fase':'Adicionar marco');
+  return (body||`<p>${values.length?'Etapas concluídas.':'Nenhuma fase definida.'}</p>`)+stageBtn(p,'','Adicionar fase');
+}
+export function roadmapPanel(p){
+  const phases=p.data?.phases||[];
+  const completedPhases=new Set(p.data?.phaseStates||[]);
+  const currentPhase=phases.find(name=>!completedPhases.has(name));
+  const taskMarkup=t=>{
+    const done=isDone(t);
+    return `<li class="pj-roadmap-bento-task ${done?'is-done':''}"><button class="tick" data-action="task-done" data-id="${esc(t.id)}" aria-pressed="${done}" aria-label="${done?'Marcar como pendente':'Concluir'}: ${esc(t.title)}">${icon('check')}</button><button class="link-plain" data-action="edit" data-id="${esc(t.id)}">${esc(t.title)}</button></li>`;
+  };
+  const phaseMarkup=(name,index)=>{
+    const d=detail(p,'phases',name),tasks=stageTasks(p,name),done=completedPhases.has(name),current=name===currentPhase;
+    const completed=tasks.filter(isDone).length,progress=done?100:tasks.length?Math.round(completed/tasks.length*100):0;
+    const phaseLabel=done?`FASE ${String(index+1).padStart(2,'0')} · CONCLUÍDA`:d.blocked?`FASE ${String(index+1).padStart(2,'0')} · BLOQUEADA`:d.end&&d.end<today()?`FASE ${String(index+1).padStart(2,'0')} · ATRASADA`:current?'FASE ATUAL':`FASE ${String(index+1).padStart(2,'0')}`;
+    const dates=d.start||d.end?`<small class="pj-roadmap-phase-dates">${[d.start,d.end].filter(Boolean).map(day=>esc(fmtShort(day))).join(' → ')}</small>`:'';
+    const checklist=tasks.length?`<details class="pj-roadmap-checklist" ${current?'open':''}><summary>Checklist <span>${completed}/${tasks.length}</span></summary><ul class="tasks">${tasks.map(taskMarkup).join('')}</ul></details>`:current&&!done?'<small class="pj-roadmap-empty-tasks">Nenhuma tarefa vinculada</small>':'';
+    const progressCopy=tasks.length?`${progress}% concluído · ${completed}/${tasks.length} tarefas`:current&&!done?'Nenhuma tarefa vinculada':done?'Fase concluída':'';
+    return `<li class="pj-roadmap-bento-item pj-roadmap-bento-phase ${done?'is-done':''} ${current?'is-current':''} ${d.blocked?'is-blocked':''}"><span class="pj-roadmap-bento-node" aria-hidden="true">${done?icon('check'):index+1}</span><article class="pj-roadmap-bento-card"><header><small>${phaseLabel}</small></header><strong>${esc(name)}</strong>${d.body?`<p>${esc(d.body)}</p>`:''}${dates}<div class="pj-roadmap-progress" role="progressbar" aria-label="Progresso da fase ${esc(name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div>${progressCopy?`<small class="pj-roadmap-progress-copy">${progressCopy}</small>`:''}${checklist}</article></li>`;
+  };
+  const entries=phases.map(phaseMarkup);
+  return `<div class="pj-roadmap-bento"><ol class="pj-roadmap-bento-track">${entries.join('')}</ol>${phases.length?'':'<p class="pj-roadmap-empty">Nenhuma fase definida.</p>'}${stageBtn(p,'','Adicionar fase')}</div>`;
 }
 ACTIONS['pj-stage']=b=>{
-  const p=byId(b.dataset.id),k=b.dataset.kind,name=b.dataset.name,d=detail(p,k,name);
-  openModal(modalShell(name||'Nova etapa',`<form data-form="pj-stage" ${idAttr(p)} data-kind="${k}" data-name="${esc(name)}" class="form-grid">
+  const p=byId(b.dataset.id),name=b.dataset.name,d=detail(p,'phases',name);
+  openModal(modalShell(name||'Nova fase',`<form data-form="pj-stage" ${idAttr(p)} data-name="${esc(name)}" class="form-grid">
   <label class="field">Nome<input name="name" required value="${esc(name)}" ${name?'readonly':''}></label><label class="field">Descrição<textarea name="body">${esc(d.body||'')}</textarea></label>
   ${[['start','Início'],['end','Prazo']].map(([key,label])=>`<label class="field">${label}<input type="date" name="${key}" value="${esc(d[key]||'')}"></label>`).join('')}
-  ${k==='milestones'?`<label>Fase<select name="phase">${['',...(p.data?.phases||[])].map(v=>opt(v,v||'Sem fase',d.phase)).join('')}</select></label>`:''}
-  <label><input name="blocked" type="checkbox" ${d.blocked?'checked':''}> Bloqueada</label><label><input name="done" type="checkbox" ${(p.data?.[k==='phases'?'phaseStates':'milestoneStates']||[]).includes(name)?'checked':''}> Concluída</label>
-  <div class="wide">${name?stageTasks(p,k,name).map(t=>`<span>${esc(t.title)} · ${isDone(t)?'Concluída':'Pendente'}</span>`).join('<br>'):''}</div><button class="btn solid">Salvar</button></form>`));
+  <label><input name="blocked" type="checkbox" ${d.blocked?'checked':''}> Bloqueada</label><label><input name="done" type="checkbox" ${(p.data?.phaseStates||[]).includes(name)?'checked':''}> Concluída</label>
+  <div class="wide">${name?stageTasks(p,name).map(t=>`<span>${esc(t.title)} · ${isDone(t)?'Concluída':'Pendente'}</span>`).join('<br>'):''}</div><button class="btn solid">Salvar</button></form>`));
 };
 FORMS['pj-stage']=async f=>{
-  const p=byId(f.dataset.id), k=f.dataset.kind, {name,done,...detail}=Object.fromEntries(new FormData(f)), label=name.trim();
+  const p=byId(f.dataset.id), {name,done,...detail}=Object.fromEntries(new FormData(f)), label=name.trim();
   if(!label||detail.start&&detail.end&&detail.end<detail.start){toast('Confira o nome e o período.');return;}
-  if(!f.dataset.name&&(p.data?.[k]||[]).includes(label)){toast('Esse nome já existe.');return;}
-  const state=k==='phases'?'phaseStates':'milestoneStates', completed=new Set(p.data?.[state]||[]);if(done)completed.add(label);else completed.delete(label);
-  await patch(p,{data:{[k]:[...new Set([...(p.data?.[k]||[]),label])],[state]:[...completed],stageDetails:{...p.data?.stageDetails,[k]:{...p.data?.stageDetails?.[k],[label]:detail}}}});closeModal();rerender();
+  if(!f.dataset.name&&(p.data?.phases||[]).includes(label)){toast('Essa fase já existe.');return;}
+  const completed=new Set(p.data?.phaseStates||[]);if(done)completed.add(label);else completed.delete(label);
+  await patch(p,{data:{phases:[...new Set([...(p.data?.phases||[]),label])],phaseStates:[...completed],stageDetails:{...p.data?.stageDetails,phases:{...p.data?.stageDetails?.phases,[label]:detail}}}});closeModal();rerender();
 };
 const safeLink=v=>/^(https?:\/\/|#\/)/i.test(v||'');
 export function stream(p,kind,look={}){
@@ -165,9 +193,9 @@ export function stream(p,kind,look={}){
   let body=list.map(r=>`<div class="pj-record" ${kind==='projectLink'?`draggable="true" data-pj-link="${esc(r.id)}" data-project="${esc(p.id)}"`:''}><strong>${kind==='projectLink'&&safeLink(r.data?.href)?`<a title="${esc(r.title)}" href="${esc(r.data.href)}" style="--link-color:${/^#[0-9a-f]{6}$/i.test(r.data.color)?r.data.color:'#F6C8DC'}">${esc(r.data.symbol||'↗')} ${esc(r.title)}</a>`:esc(r.title)}</strong>
     ${r.day?`<small>${esc(fmtShort(r.day))}</small>`:''}${r.body?`<p>${esc(r.body)}</p>`:''}
     ${kind==='projectWait'?`<small>${r.status==='done'?'Resolvida':'Em espera'}${r.data?.start?' · '+Math.max(0,daysBetween(r.data.start,today()))+' dias':''} ${esc(r.data?.owner||byId(r.data?.contact)?.title||'')}</small>`:''}
-    ${kind==='projectJournal'?`<small>${[r.cat,r.data?.phase,r.data?.milestone,byId(r.data?.task)?.title,byId(r.data?.document)?.title].filter(Boolean).map(esc).join(' · ')}</small>`:''}
+    ${kind==='projectJournal'?`<small>${[r.cat,r.data?.phase,byId(r.data?.task)?.title,byId(r.data?.document)?.title].filter(Boolean).map(esc).join(' · ')}</small>`:''}
     <details><summary>Opções</summary>${edit(p,r)}${up(p,r)}
-    ${kind==='projectIdea'||kind==='projectWait'?`<form data-form="pj-convert" ${idAttr(r)}><select name="target" aria-label="Converter em">${(kind==='projectWait'?[['task','Tarefa']]:[['task','Tarefa'],['projectJournal','Nota'],['milestone','Marco'],['project','Subprojeto'],['clip','Referência'],['zettel','Knowledge']]).map(([k,title])=>opt(k,title)).join('')}</select><button class="btn sm">Converter</button></form>`:''}
+    ${kind==='projectIdea'||kind==='projectWait'?`<form data-form="pj-convert" ${idAttr(r)}><select name="target" aria-label="Converter em">${(kind==='projectWait'?[['task','Tarefa']]:[['task','Tarefa'],['projectJournal','Nota'],['project','Subprojeto'],['clip','Referência'],['zettel','Knowledge']]).map(([k,title])=>opt(k,title)).join('')}</select><button class="btn sm">Converter</button></form>`:''}
     ${kind==='projectWait'?btn('pj-record','Adicionar lembrete',idAttr(p)+` data-kind="block" data-wait="${esc(r.id)}"`):''}${kind==='projectIdea'?btn('pj-dismiss','Excluir ideia',idAttr(r)):''}</details></div>`).join('');
   if(legacy[kind])body+=`<p class="pj-journal">${esc(legacy[kind])}</p>`;
   if(kind==='projectLink')body+=(p.data?.quickLinks||[]).filter(safeLink).map(v=>`<a href="${esc(v)}">${esc(v)}</a>`).join('<br>');
@@ -180,10 +208,7 @@ ACTIONS['pj-dismiss']=async b=>{await patch(byId(b.dataset.id),{data:{archived:t
 FORMS['pj-convert']=async f=>{
   const r=byId(f.dataset.id),p=byId(r.data?.project||r.parent_id),kind=f.elements.target.value;
   if(!p||!['projectIdea','projectWait'].includes(r.kind))return;
-  if(kind==='milestone'){
-    await patch(p,{data:{milestones:[...new Set([...(p.data?.milestones||[]),r.title])]}});
-    await patch(r,{data:{archived:true}});
-  } else if(['task','projectJournal','project','clip','zettel'].includes(kind)){
+  if(['task','projectJournal','project','clip','zettel'].includes(kind)){
     await patch(r,{kind,parent_id:['clip','zettel'].includes(kind)?null:p.id,status:kind==='task'?'todo':kind==='project'?'backlog':null,cat:kind==='task'?'med':null,data:{project:p.id}});
   }
   rerender();
@@ -202,8 +227,8 @@ ACTIONS['pj-gantt-nav']=b=>{
 BINDS['pj-scale']=(el,type)=>{if(type==='change'){const p=byId(el.dataset.id);ganttPeriods.set(p.id,{...ganttState(p),span:Number(el.value)});rerender();}};
 function activities(p){
   const rows=projectTasks(p).filter(t=>!t.data?.hideTimeline).map(t=>({id:t.id,k:'task',title:t.title,start:t.data?.start||t.day,end:t.day||t.data?.start,done:isDone(t),deps:deps(p,t).map(x=>x.title).join(', ')}));
-  for(const k of ['phases','milestones'])for(const name of p.data?.[k]||[]){
-    const d=detail(p,k,name);rows.push({id:name,k,title:name,start:d.start||d.end,end:d.end||d.start,done:(p.data?.[k==='phases'?'phaseStates':'milestoneStates']||[]).includes(name)});
+  for(const name of p.data?.phases||[]){
+    const d=detail(p,'phases',name);rows.push({id:name,k:'phases',title:name,start:d.start||d.end,end:d.end||d.start,done:(p.data?.phaseStates||[]).includes(name)});
   }
   return rows.filter(r=>r.start&&r.end);
 }

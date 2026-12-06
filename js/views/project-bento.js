@@ -5,14 +5,14 @@ import { photosOf, img } from '../photos.js';
 import { widgetHandle } from './home.js?v=home-widget-direct-drag-v25';
 
 const defaultGeometry = {
-  progress:[1,1,3,2], phase:[4,1,3,2], milestone:[7,1,3,2], focus:[10,1,3,2],
-  tasks:[1,3,6,4], roadmap:[7,3,3,4], waiting:[10,3,3,2], ideas:[10,5,3,2],
+  progress:[1,1,3,2], phase:[4,1,3,2], focus:[7,1,6,2],
+  tasks:[1,3,7,4], roadmap:[8,3,3,4], waiting:[11,3,2,2], ideas:[11,5,2,2],
   timeline:[1,7,6,3], links:[7,7,3,3], journal:[10,7,3,3],
 };
 export const templateTypes = {
   Universal:Object.keys(defaultGeometry),
   Estudos:['progress','countdown','time','calendar','reviews','performance','errors','flash','materials'],
-  Desenvolvimento:['progress','phase','version','kanban','roadmap','bugs','changelog','links','release'],
+  Desenvolvimento:['progress','phase','version','kanban','roadmap','bugs','changelog','links'],
   Eventos:['countdown','budget','checklist','vendors','expenses','calendar','moodboard','contacts','files'],
   Criativo:['moodboard','gallery','progress','palette','ideas','tasks','refs','typography','files'],
   Viagens:['countdown','budget','map','itinerary','reservations','checklist','files','expenses','gallery'],
@@ -42,11 +42,14 @@ function makeCells(keys, geometric = false) {
     return {id:'block-'+index, type,x:geometric?x:1,y:geometric?y:1,w,h};
   }));
 }
+const withoutMilestoneBlocks = cells => Array.isArray(cells)
+  ? cells.filter(cell => !['milestone','release'].includes(typeof cell === 'string' ? cell : cell.type))
+  : [];
 export function readLayout(p, keys) {
-  if (Array.isArray(p.data?.bento?.cells)) return p.data.bento;
+  if (Array.isArray(p.data?.bento?.cells)) return {...p.data.bento,cells:withoutMilestoneBlocks(p.data.bento.cells)};
   const name = p.data?.dashboardTemplate;
   const custom=(D().projectDashboardTemplates||[]).find(t=>t.name===name);
-  if(custom)return {template:name,cells:structuredClone(custom.cells)};
+  if(custom)return {template:name,cells:structuredClone(withoutMilestoneBlocks(custom.cells))};
   return {template:name || 'Universal',cells:makeCells(name && templateTypes[name] ? templateTypes[name] : keys,!Array.isArray(p.data?.blockOrder))};
 }
 export function reconcileBlocks(layout, keys) {
@@ -90,7 +93,7 @@ for(const [action,other] of [['undo','redo'],['redo','undo']]) ACTIONS['bento-'+
   const s=state();if(!s[action].length)return;
   s[other].push(s.layout);s.layout=s[action].pop();rerender();
 };
-const templateOptions=()=>({...templateTypes,...Object.fromEntries((D().projectDashboardTemplates||[]).map(t=>[t.name,t.cells]))});
+const templateOptions=()=>({...templateTypes,...Object.fromEntries((D().projectDashboardTemplates||[]).map(t=>[t.name,withoutMilestoneBlocks(t.cells)]))});
 ACTIONS['bento-template']=b=>{
   const name=b.closest('.bento-tools').querySelector('select').value;
   const spec=templateOptions()[name];
@@ -163,7 +166,7 @@ export function handleBentoCellClick(event) {
   if(!cell||!event.currentTarget.contains(cell)||event.target.closest?.('button,a,input,select,textarea,label,form,summary,[data-action],[data-bind],[contenteditable="true"]'))return;
   ACTIONS['bento-style']({dataset:{cell:cell.dataset.cell}});
 }
-const tones={progress:'#D8C9E8',phase:'#C9EEDB',milestone:'#F6C8DC',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#EEF3FC'};
+const tones={progress:'#D8C9E8',phase:'#C9EEDB',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#EEF3FC'};
 function style(c) {
   const l=c.look||{}, bg=validColor(l.bg)||tones[c.type]||'#FFFCF7';
   const fill=l.transparent?'transparent':validColor(l.gradient)?`linear-gradient(145deg,${bg},${validColor(l.gradient)})`:bg;

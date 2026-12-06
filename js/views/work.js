@@ -12,7 +12,7 @@ import { taskRow } from './home.js?v=home-widget-direct-drag-v25';
 import * as C from '../hub.js';
 
 import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js';
-import { focusPanel, taskPanel, stagePanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js';
+import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js';
 
 // =====================================================================
 // 3 · Finance
@@ -168,8 +168,6 @@ const PROJECT_GRADIENT_FIELDS = [
 const projectEditorFields = (project) => [...DEFS.project.fields.map(f=>f.k==='d.progressMethod'?{...f,options:[...f.options,['weighted','Por tarefas ponderadas']]}:f), ...PROJECT_GRADIENT_FIELDS,
   {k:'d.symbol',label:'Ícone do projeto',type:'text',max:8},
   {k:'d.coverId',label:'Capa',type:'select',options:[['','Sem capa'],...photosOf(project?.id).map((p,i)=>[p.id,p.caption||'Imagem '+(i+1)])]},
-  {k:'d.milestoneMode',label:'Destaque do próximo marco',type:'select',options:[['auto','Próximo marco'],['manual','Marco escolhido'],['deadline','Próximo prazo de tarefa']]},
-  {k:'d.pinnedMilestone',label:'Marco escolhido',type:'select',options:(project?.data?.milestones||[]).map(m=>[m,m])},
   ...(!project?.id?[{k:'d.dashboardTemplate',label:'Modelo do dashboard',type:'select',options:[...Object.keys(templateTypes),...(D().projectDashboardTemplates||[]).map(t=>t.name)].map(v=>[v,v])}]:[]),
 ];
 const projectStage = (project) => STAGES.includes(project.status) ? project.status : STAGES[0];
@@ -319,7 +317,7 @@ function projectTemplates() {
       <button class="btn sm" data-action="project-template" data-template="${template.id}">Usar template</button>
     </article>`).join('')}</div>`;
 }
-const PROJECT_TABS = [['overview', 'Visão geral'], ['tasks', 'Tarefas'], ['roadmap', 'Fases e marcos'], ['timeline', 'Timeline'], ['calendar','Calendário'], ['notes', 'Notas'], ['files', 'Arquivos'], ['refs','Referências'], ['finance','Finanças'], ['knowledge','Knowledge'], ['library', 'Biblioteca de blocos'], ['settings','Configurações']];
+const PROJECT_TABS = [['overview', 'Visão geral'], ['tasks', 'Tarefas'], ['roadmap', 'Fases'], ['timeline', 'Timeline'], ['calendar','Calendário'], ['notes', 'Notas'], ['files', 'Arquivos'], ['refs','Referências'], ['finance','Finanças'], ['knowledge','Knowledge'], ['library', 'Biblioteca de blocos'], ['settings','Configurações']];
 ACTIONS['project-template-open'] = () => { location.hash = '#/career?tab=projects&view=templates'; };
 ACTIONS['project-template'] = button => {
     const template = PROJECT_TEMPLATES.find(item => item.id === button.dataset.template);
@@ -344,30 +342,16 @@ ACTIONS['project-phase-toggle'] = async button => {
       rerender();
     } catch (error) { fail(error); }
 };
-ACTIONS['project-milestone-toggle'] = async button => {
-    const project = byId(button.dataset.id);
-    const milestone = button.dataset.milestone;
-    const milestones = dget(project, 'milestones') || [];
-    if (!project || !milestone || !milestones.includes(milestone)) return;
-    const states = [...(dget(project, 'milestoneStates') || [])];
-    const index = states.indexOf(milestone);
-    if (index >= 0) states.splice(index, 1);
-    else states.push(milestone);
-    try {
-      await patch(project, { data: { ...project.data, milestoneStates: states } });
-      rerender();
-    } catch (error) { fail(error); }
-};
 const blockLibrary = {
   'Execução': { tasks: 'Tarefas', action: 'Próximas ações', kanban: 'Mini Kanban', checklist: 'Checklist', subprojects: 'Subprojetos', waiting: 'Pendências', bugs: 'Bugs', dependencies: 'Dependências' },
-  'Planejamento': { roadmap: 'Roadmap', timeline: 'Timeline', phase: 'Fase atual', milestone: 'Próximo marco', countdown: 'Countdown', calendar: 'Calendário', focus: 'Foco do projeto', goals: 'Metas' },
+  'Planejamento': { roadmap: 'Roadmap', timeline: 'Timeline', phase: 'Fase atual', countdown: 'Countdown', calendar: 'Calendário', focus: 'Foco do projeto', goals: 'Metas' },
   'Indicadores': { progress: 'Progresso circular', linear: 'Progresso linear', health: 'Project Health', time: 'Tempo investido', budget: 'Orçamento', performance: 'Desempenho', productivity: 'Produtividade', expenses:'Despesas', charts:'Gráficos personalizados' },
   'Documentação': { journal: 'Diário do projeto', changelog: 'Changelog', decisions: 'Registro de decisões', notes: 'Notas rápidas', files: 'Arquivos', links: 'Links rápidos', contacts: 'Contatos', refs:'Referências', recent:'Documentos recentes' },
   'Criatividade': { ideas: 'Brain dump', moodboard: 'Moodboard', vision: 'Vision board', palette: 'Paleta de cores', gallery: 'Galeria', sticky: 'Sticky note', free:'Texto livre', decoration:'Imagens decorativas' },
 };
-const specialtyBlocks={reviews:'Revisões espaçadas',errors:'Caderno de erros',flash:'Flashcards',materials:'Materiais de estudo',version:'Versão atual',release:'Próxima publicação',vendors:'Fornecedores',typography:'Tipografia',map:'Mapa',itinerary:'Itinerário',reservations:'Reservas',habits:'Hábitos',achievements:'Conquistas',reflections:'Reflexões'};
+const specialtyBlocks={reviews:'Revisões espaçadas',errors:'Caderno de erros',flash:'Flashcards',materials:'Materiais de estudo',version:'Versão atual',vendors:'Fornecedores',typography:'Tipografia',map:'Mapa',itinerary:'Itinerário',reservations:'Reservas',habits:'Hábitos',achievements:'Conquistas',reflections:'Reflexões'};
 const blockLabels = Object.assign({}, ...Object.values(blockLibrary),specialtyBlocks);
-const defaultBlocks = ['progress', 'phase', 'milestone', 'focus', 'tasks', 'roadmap', 'waiting', 'ideas', 'timeline', 'links', 'journal'];
+const defaultBlocks = ['progress', 'phase', 'focus', 'tasks', 'roadmap', 'waiting', 'ideas', 'timeline', 'links', 'journal'];
 function projectBlockOrder(project) {
   const saved = dget(project, 'blockOrder');
   const selection = dget(project, 'visibleBlocks');
@@ -439,10 +423,6 @@ function projectWorkspace(project, requestedTab, previewType) {
     const progress = C.projectProgress(project);
     const phases = dget(project, 'phases') || [];
     const phaseStates = dget(project, 'phaseStates') || [];
-    const milestones = dget(project, 'milestones') || [];
-    const milestoneStates = dget(project, 'milestoneStates') || [];
-
-    const nextMilestone = milestones.find(milestone => !milestoneStates.includes(milestone));
     const waitingFor = dget(project, 'waitingFor') || [];
     const links = (dget(project, 'quickLinks') || []).filter(value => {
       try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
@@ -467,9 +447,8 @@ function projectWorkspace(project, requestedTab, previewType) {
         tasks:l=>taskPanel(project,{...l,bentoCard:true}),
         action:()=>cardBlock('Próximas ações',taskPanel(project,{variant:'Próximas ações'})),
         focus:()=>cardBlock('Foco do projeto',focusPanel(project)),
-        phase:()=>cardBlock('Fase atual',stagePanel(project,'phases','phase')),
-        milestone:()=>cardBlock('Próximo marco',stagePanel(project,'milestones','milestone')),
-        roadmap:l=>cardBlock('Roadmap',`<div class="${l.variant==='Horizontal'?'pj-horizontal-roadmap':''}">${stagePanel(project,'phases','roadmap')}</div>`),
+        phase:()=>cardBlock('Fase atual',stagePanel(project,'phase')),
+        roadmap:l=>cardBlock('Roadmap',l.variant==='Horizontal'?`<div class="pj-horizontal-roadmap">${stagePanel(project,'roadmap')}</div>`:roadmapPanel(project)),
         waiting:()=>cardBlock('Pendências e bloqueios',stream(project,'projectWait')),
         ideas:()=>cardBlock('Brain dump',stream(project,'projectIdea')),
         journal:()=>cardBlock('Diário do projeto',stream(project,'projectJournal')),
@@ -491,7 +470,6 @@ function projectWorkspace(project, requestedTab, previewType) {
           }
           case 'goals':body=moduleList(project,'goal');break;
           case 'vendors':body=moduleList(project,'contact');break;
-          case 'release':body=stagePanel(project,'milestones','milestone');break;
           case 'time': body = esc(String(linked(project,'study').reduce((n,r)=>n+(Number(r.num)||0),0)))+' min de estudo'+moduleList(project,'study');break;
           case 'expenses': body=moduleList(project,'txn');break;
           case 'dependencies':body=taskPanel(project,{filter:'Bloqueadas'});break;
@@ -552,7 +530,7 @@ function projectWorkspace(project, requestedTab, previewType) {
     } else if (tab === 'tasks') {
       content = taskPanel(project,{variant:'Lista detalhada',limit:Infinity});
     } else if (tab === 'roadmap') {
-      content = `<section class="pj-workspace-card pj-roadmap"><h3>Fases do projeto</h3>${phases.length ? `<ol class="pj-phase-list">${phases.map((phase, index) => `<li class="${phaseStates.includes(phase) ? 'is-done' : ''}"><button data-action="project-phase-toggle" data-id="${esc(project.id)}" data-phase="${esc(phase)}" aria-pressed="${phaseStates.includes(phase)}">${phaseStates.includes(phase) ? icon('check') : `<span>${index + 1}</span>`}</button><span>${esc(phase)}</span>${index < phases.length - 1 ? '<i aria-hidden="true"></i>' : ''}</li>`).join('')}</ol>` : '<p class="small muted">Nenhuma fase cadastrada. Edite o projeto para montar seu roadmap.</p>'}<h3>Marcos</h3>${milestones.length ? `<ul class="pj-milestones">${milestones.map(milestone => `<li class="${milestoneStates.includes(milestone) ? 'is-done' : ''}"><button data-action="project-milestone-toggle" data-id="${esc(project.id)}" data-milestone="${esc(milestone)}" aria-pressed="${milestoneStates.includes(milestone)}">${milestoneStates.includes(milestone) ? icon('check') : icon('checkCircle')}</button> ${esc(milestone)}</li>`).join('')}</ul>` : '<p class="small muted">Nenhum marco cadastrado.</p>'}<button class="btn sm ghost" data-action="proj-edit" data-id="${esc(project.id)}">${icon('edit')} Editar fases e marcos</button></section>`;
+      content = `<section class="pj-workspace-card pj-roadmap"><h3>Fases do projeto</h3>${phases.length ? `<ol class="pj-phase-list">${phases.map((phase, index) => `<li class="${phaseStates.includes(phase) ? 'is-done' : ''}"><button data-action="project-phase-toggle" data-id="${esc(project.id)}" data-phase="${esc(phase)}" aria-pressed="${phaseStates.includes(phase)}">${phaseStates.includes(phase) ? icon('check') : `<span>${index + 1}</span>`}</button><span>${esc(phase)}</span>${index < phases.length - 1 ? '<i aria-hidden="true"></i>' : ''}</li>`).join('')}</ol>` : '<p class="small muted">Nenhuma fase cadastrada. Edite o projeto para montar seu roadmap.</p>'}<button class="btn sm ghost" data-action="proj-edit" data-id="${esc(project.id)}">${icon('edit')} Editar fases</button></section>`;
     } else if (tab === 'timeline') {
       content = `<div class="pj-timeline-scroll">${gantt(project,true)}</div>`;
     } else if (tab === 'notes') {
@@ -635,7 +613,7 @@ function projectCalendar(projects, internal=false) {
     entries.get(day).push(`<button class="chip" data-action="${action}" data-id="${esc(id)}">${esc(title)}</button>`);
   }
   for (const project of projects) {
-    if(internal){for(const kind of ['event','block'])for(const r of linked(project,kind))add(r.day,r.title,'edit',r.id);for(const k of ['phases','milestones'])for(const title of project.data?.[k]||[])add(project.data?.stageDetails?.[k]?.[title]?.end,title,'proj-open',project.id);}
+    if(internal){for(const kind of ['event','block'])for(const r of linked(project,kind))add(r.day,r.title,'edit',r.id);for(const title of project.data?.phases||[])add(project.data?.stageDetails?.phases?.[title]?.end,title,'proj-open',project.id);}
     add(dget(project, 'start'), 'Início · ' + project.title, 'proj-open', project.id);
     add(project.day, 'Prazo · ' + project.title, 'proj-open', project.id);
     for (const task of C.projectTasks(project)) add(task.day, task.title, 'edit', task.id);

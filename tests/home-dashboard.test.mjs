@@ -5,6 +5,7 @@ import test from 'node:test';
 globalThis.location = { hash: '#/home', pathname: '/', search: '?demo=1' };
 const { ACTIONS, BINDS, FORMS, S, today, addDays, parseDay, monthEnd, daysBetween, MONTHS_LONG } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
+const { DEFS } = await import('../js/kinds.js');
 const C = await import('../js/hub.js');
 const appCss = await readFile(new URL('../css/app.css', import.meta.url), 'utf8');
 const importDocument = globalThis.document;
@@ -135,6 +136,12 @@ test('all small buttons have a black shadow', () => {
   assert.match(appCss, /button\.btn\.sm,\s*button\.btn\.sm:hover\s*\{\s*box-shadow: 2px 2px 0 #000;\s*\}/);
 });
 
+test('Bento task priority tags have priority-coded backgrounds', () => {
+  assert.match(appCss, /\.pj-task-priority\.is-high \{ background:#f6c8dc; \}/);
+  assert.match(appCss, /\.pj-task-priority\.is-med \{ background:#ffeba3; \}/);
+  assert.match(appCss, /\.pj-task-priority\.is-low \{ background:#c9eedb; \}/);
+});
+
 test('projects include search, indicators, filters, and archive actions', async () => {
   const originalDocument = globalThis.document;
   globalThis.document = {
@@ -162,7 +169,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-tools \.chips a\.chip \{ background: #FFBDE8; \}/);
     assert.match(appCss, /\.pj-gallery \{[^}]*gap: 1rem; margin-top: 2\.5rem; \}/);
     assert.match(appCss, /\.pj-gallery-card \.pj-progress > \.meter\.t-c1 \{ height: 11px; border-color: #000; \}/);
-    assert.match(appCss, /\.pj-dashboard \.pj-stage-step > span\.meter\.t-c1 \{ border-color:#000; \}/);
+    assert.match(appCss, /\.pj-dashboard \.pj-stage-step-progress > span\.meter\.t-c1 \{ border-color:#000; \}/);
     assert.match(appCss, /\.bento-cell \{[^}]*display:flex; flex-direction:column;/);
     assert.match(appCss, /\.bento-cell input\[data-bind="bento-select"\] \{ position:absolute; top:8px; right:8px; z-index:6; margin:0; \}/);
     assert.match(appCss, /\.bento-cell > \.pj-bento-task-card \{ height:100%; \}/);
@@ -170,8 +177,12 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.bento-cell \.pj-bento-task-heading h3 \{ margin:0; font:400 23px\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.pj-bento-task-heading > div > span \{ flex:none; color:#000; font-size:\.9rem; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.task-t \{ display:block; font-size:\.9rem; \}/);
+    assert.match(appCss, /\.pj-bento-task-list \.task-t > \.link-plain \{ font:inherit; font-size:15px; color:#000; text-align:left; \}/);
+    assert.match(appCss, /\.pj-bento-task-list \.task-t > small \{ display:block; margin-top:\.15rem; color:#000; font-size:13px; \}/);
+    assert.match(appCss, /\.pj-bento-task-list \.task\.done \.task-t > \.link-plain \{ color:#000; text-decoration:line-through; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status \{[^}]*color:#000; font-size:\.8rem; white-space:nowrap; \}/);
     assert.match(appCss, /\.pj-bento-task-list > \.pj-bento-task-row \{[^}]*border-top:1px solid #000; border-radius:0; \}/);
+    assert.match(appCss, /\.pj-bento-task-list \.task\.done \.tick \{ border-color:#538169; background:#c9eedb; color:#000; \}/);
     assert.doesNotMatch(appCss.slice(appCss.indexOf('.bento-cell {'), appCss.indexOf('.bento-cell input,')), /\bcqi\b/);
     assert.match(appCss, /\.bento-photo \{position:absolute; inset:0; width:100%;height:100%;object-fit:cover;/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-done \{ background:#c9eedb; \}/);
@@ -260,20 +271,47 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /class="pj-stage-tag pj-workspace-stage">/);
     assert.match(workspace, /class="pj-workspace-title"[\s\S]*<h2>Plano do site<\/h2>/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
+    assert.match(workspace, /class="pj-roadmap-bento"/);
+    assert.match(workspace, /class="pj-stage-step-heading"/);
+    assert.match(workspace, /class="pj-stage-step-progress"/);
     assert.match(workspace, /<\/header><div class="pj-workspace-toolbar"><div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back"[\s\S]*?<span class="pj-stage-tag pj-workspace-stage">[\s\S]*?<\/div><div class="pj-head-actions">[\s\S]*?<\/div><\/div><nav class="chips pj-workspace-tabs"/);
     assert.match(appCss, /\.pj-dash-header \{ min-height:160px; padding:16px; border:1px solid #000; border-left:6px solid #000; border-radius:0;/);
     assert.match(appCss, /\.pj-workspace-toolbar \{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; \}/);
     assert.match(appCss, /\.pj-workspace-meta \{ display:flex; align-items:center; gap:8px; margin-top:0; \}/);
     assert.match(appCss, /\.pj-head-actions \{ justify-content:flex-end; margin:0 0 0 auto; \}/);
     assert.match(appCss, /\.pj-head-actions button\.btn\.sm\.solid,\.pj-head-actions summary\.btn\.sm \{ box-shadow:2px 2px 0 #000; \}/);
+    assert.match(appCss, /\.pj-roadmap-bento-track::before \{[^}]*background:#c4acd7;/);
+    assert.match(appCss, /\.pj-roadmap-bento-card \{[^}]*border:1px solid #000;[^}]*box-shadow:4px 4px 0 #000;/);
+    assert.match(appCss, /\.pj-roadmap-bento-phase\.is-done \.pj-roadmap-bento-card \{ border-color:#000;/);
+    assert.match(appCss, /\.pj-roadmap-bento-phase\.is-current \.pj-roadmap-bento-card \{[^}]*background:#f1e8f7;/);
+    assert.match(appCss, /\.pj-roadmap-bento-phase\.is-current \.pj-roadmap-bento-card \{[^}]*border-color:#000;/);
+    assert.doesNotMatch(appCss, /\.pj-roadmap-bento-phase\.is-current \.pj-roadmap-bento-card \{[^}]*box-shadow:4px 4px 0 #ffd7f7;/);
+    assert.match(appCss, /\.pj-roadmap-bento-card > header > small \{ color:#000;/);
+    assert.match(appCss, /\.pj-roadmap-empty-tasks,\.pj-roadmap-progress-copy \{ color:#000;/);
+    assert.match(appCss, /\.pj-roadmap-progress \{ height:6px; overflow:hidden; border:1px solid #000;/);
+    assert.match(appCss, /\.pj-roadmap-bento-node \{[^}]*border:1px solid #000;/);
+    assert.match(appCss, /\.pj-roadmap-bento-phase\.is-current \.pj-roadmap-bento-node \{ border:2px solid #000;/);
+    assert.match(appCss, /\.pj-stage-step \{ display:grid; flex:1;[^}]*align-content:space-between;/);
+    assert.doesNotMatch(appCss, /pj-roadmap-bento-milestone|pj-roadmap-milestone-toggle|pj-milestones/);
+    assert.equal(DEFS.project.fields.some(field => /milestone/i.test(field.k)), false);
+    assert.equal(DEFS.project.fields.find(field => field.k === 'd.progressMethod').options.some(([, label]) => label === 'Por marcos'), false);
     assert.match(appCss, /\.pj-dashboard \.pj-workspace-title h2 \{ font:400 clamp\(1\.55rem,3vw,2\.2rem\)\/1\.1 "Gloock",serif; margin:0; \}/);
     assert.match(appCss, /\.bento-cell h3 \{ font:400 23px\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
-    assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
+    assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
+    assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fffcf7; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-progress-ring span \{ font-family:"Fraunces",var\(--serif\); font-size:1\.5rem; \}/);
     assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
     assert.match(appCss, /\.pj-workspace-stage \{ grid-area: stage; justify-self: start; height: 30px; font-size: 12\.8px; align-items: center; justify-content: center; text-align: center; \}/);
     assert.match(workspace, /class="pj-progress-ring" style="--progress:40%"/);
-    assert.match(workspace, /data-action="project-phase-toggle"/);
+    assert.doesNotMatch(workspace, /pj-roadmap-phase-toggle|data-action="project-phase-toggle"/);
+    assert.doesNotMatch(workspace, /Próximo marco|Marcos|Publicação|project-milestone-toggle/);
     assert.match(workspace, /https:\/\/example\.test\/plan/);
+
+    const library = VIEWS_WORK.career({
+      tab: 'projects',
+      params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=library'),
+    });
+    assert.doesNotMatch(library, /Próximo marco|Próxima publicação/);
     assert.doesNotMatch(workspace, /javascript:alert/);
 
     const timeline = VIEWS_WORK.career({
@@ -288,7 +326,8 @@ test('project views render the gallery, templates, and an individual project wor
       params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=roadmap'),
     });
     assert.match(roadmap, /Fases do projeto/);
-    assert.match(roadmap, /Publicação/);
+    assert.match(roadmap, /Editar fases/);
+    assert.doesNotMatch(roadmap, /Marcos|Publicação|project-milestone-toggle/);
   } finally {
     S.items = originalItems;
     S.ui.projectSearch = originalSearch;
@@ -340,18 +379,42 @@ test('overdue project metric counts only open, unarchived projects past their de
   }
 });
 
-test('project phase and milestone completion persist on the existing project record', async () => {
+test('phase completion persists without changing legacy milestone data', async () => {
   const originalItems = S.items;
   const originalSave = db.save;
-  S.items = [{ id: 'phase-test', kind: 'project', title: 'Projeto', status: 'doing', data: { phases: ['Planejar'], milestones: ['Publicar'] } }];
+  const legacyMilestones = ['Publicar'];
+  const legacyMilestoneStates = ['Publicar'];
+  S.items = [{ id: 'phase-test', kind: 'project', title: 'Projeto', status: 'doing', data: { phases: ['Planejar'], milestones: legacyMilestones, milestoneStates: legacyMilestoneStates } }];
   db.save = async (_table, row) => ({ ...row });
   try {
     await ACTIONS['project-phase-toggle']({ dataset: { id: 'phase-test', phase: 'Planejar' } });
     assert.deepEqual(S.items[0].data.phaseStates, ['Planejar']);
-    await ACTIONS['project-milestone-toggle']({ dataset: { id: 'phase-test', milestone: 'Publicar' } });
-    assert.deepEqual(S.items[0].data.milestoneStates, ['Publicar']);
+    assert.deepEqual(S.items[0].data.milestones, legacyMilestones);
+    assert.deepEqual(S.items[0].data.milestoneStates, legacyMilestoneStates);
+    assert.equal(ACTIONS['project-milestone-toggle'], undefined);
   } finally {
     db.save = originalSave;
+    S.items = originalItems;
+  }
+});
+
+test('legacy milestone-based progress falls back to task completion', () => {
+  const originalItems = S.items;
+  const project = {
+    id: 'legacy-progress-project',
+    kind: 'project',
+    status: 'doing',
+    data: { progressMethod: 'milestones', milestones: ['Publicar'], milestoneStates: ['Publicar'] },
+  };
+  S.items = [
+    project,
+    { id: 'legacy-done-task', kind: 'task', parent_id: project.id, status: 'done', data: {} },
+    { id: 'legacy-open-task', kind: 'task', parent_id: project.id, status: 'todo', data: {} },
+  ];
+  try {
+    assert.equal(C.projectProgress(project), 0.5);
+    assert.deepEqual(project.data.milestones, ['Publicar']);
+  } finally {
     S.items = originalItems;
   }
 });

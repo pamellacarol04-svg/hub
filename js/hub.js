@@ -55,9 +55,9 @@ export const projectProgress = (p) => {
     return total ? list.filter(isDone).reduce((sum, task) => sum + weight(task), 0) / total : 0;
   }
   if (method === 'manual') return Math.max(0, Math.min(100, Number(dget(p, 'manualProgress')) || 0)) / 100;
-  if (method === 'phases' || method === 'milestones') {
-    const list = dget(p, method) || [];
-    const completed = dget(p, `${method === 'phases' ? 'phase' : 'milestone'}States`) || [];
+  if (method === 'phases') {
+    const list = dget(p, 'phases') || [];
+    const completed = dget(p, 'phaseStates') || [];
     return list.length ? list.filter(value => completed.includes(value)).length / list.length : 0;
   }
   return projectPct(p);
