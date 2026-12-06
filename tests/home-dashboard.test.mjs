@@ -73,6 +73,7 @@ test('home controls use the requested colors and shadows', () => {
   assert.match(appCss, /\.page-learn \.deck-face \.inline > button\.btn:hover \{ background: color-mix\(in srgb, var\(--deck-color, #FF8FC6\) 40%, var\(--surface\)\); color: var\(--ink\); \}/);
   assert.match(appCss, /\.home-vb-toolbar \.home-vb-tool \{ height: 30px; min-height: 30px; padding: 0 10px; \}/);
   assert.match(appCss, /\.home-vb-widget \.vb-head button\.btn\.sm \{ height: 30px; \}/);
+  assert.match(appCss, /\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-canvas, \.day-clock\) > \.home-widget-resize,[\s\S]*?border-radius: 50%;/);
   assert.match(appCss, /\.home-vb-canvas\.home-vb-layout-scattered \{ background-color: #FFFFFF !important; \}/);
   assert.match(appCss, /\.home-vb-todo-card::before \{[^}]*background: color-mix\(in srgb, #D8D4CD 76%, transparent\)/);
   assert.match(appCss, /\.caps \.icon-btn\.sm \{ border: 1px solid #000; color: #000; \}/);

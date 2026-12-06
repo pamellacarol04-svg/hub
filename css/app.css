@@ -2836,6 +2836,15 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
     opacity: 1; pointer-events: auto; transform: none;
   }
 }
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > .home-widget-resize,
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock):is(:hover, :focus-within) > .home-widget-resize:hover {
+  inset: auto 4px 4px auto;
+  width: 17px; height: 17px;
+  border: 2px solid #fff; border-radius: 50%;
+  background: #6866E9; color: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / .35);
+}
+.is-editing-home-layout :is(.home-layout-widget, .home-vb-canvas, .day-clock) > .home-widget-resize::after { display: none; }
 
 .home-vb-canvas > .home-widget-move { inset: auto 32px 4px auto; }
 .home-vb-canvas > .home-widget-resize { inset: auto 4px 4px auto; }
