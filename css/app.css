@@ -2835,6 +2835,8 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
     opacity: 1; pointer-events: auto; transform: none;
   }
 }
+.is-editing-home-layout .home-layout-widget:is(:hover, :focus-within) > .home-widget-move { opacity: 0; pointer-events: none; }
+.is-editing-home-layout .home-layout-widget > .home-widget-move:focus-visible { opacity: 1; pointer-events: auto; }
 
 .home-vb-canvas > .home-widget-move { inset: auto 32px 4px auto; }
 .home-vb-canvas > .home-widget-resize { inset: auto 4px 4px auto; }

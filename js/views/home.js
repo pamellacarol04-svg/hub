@@ -105,14 +105,16 @@ hooks.after.push(() => {
 let guideTimer;
 let suppressedLayoutClick = null;
 let suppressedLayoutClickTimer;
-document.addEventListener('click', event => {
-  const widget = event.target.closest?.('.home-layout-widget');
-  if (widget !== suppressedLayoutClick) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  suppressedLayoutClick = null;
-  clearTimeout(suppressedLayoutClickTimer);
-}, true);
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', event => {
+    const widget = event.target.closest?.('.home-layout-widget');
+    if (!suppressedLayoutClick || widget !== suppressedLayoutClick) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    suppressedLayoutClick = null;
+    clearTimeout(suppressedLayoutClickTimer);
+  }, true);
+}
 
 function clearLayoutGuides() {
   clearTimeout(guideTimer);
@@ -182,6 +184,7 @@ function widgetHandle(handle, begin, save, canStart = () => true) {
     if (drag?.id !== event.pointerId) return;
     if (Math.abs(event.pageX - drag.x) + Math.abs(event.pageY - drag.y) > 3) drag.moved = true;
     if (!drag.moved) return;
+    event.preventDefault();
     drag.update(event.pageX - drag.x, event.pageY - drag.y);
     showLayoutGuides(block);
   });
@@ -191,7 +194,7 @@ function widgetHandle(handle, begin, save, canStart = () => true) {
       const moved = drag.moved;
       drag = null;
       clearLayoutGuides();
-      save();
+      if (moved) save();
       if (moved && handle.matches('.home-layout-widget')) {
         suppressedLayoutClick = block;
         clearTimeout(suppressedLayoutClickTimer);
