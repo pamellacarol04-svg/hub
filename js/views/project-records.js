@@ -219,7 +219,14 @@ export function moduleList(p,kind){
   return `${financial?`<p>Saldo · ${esc(money(total))}</p>`:''}${list.map(r=>`<div class="pj-record">${esc(r.title)} ${financial?esc(money(r.amount)):''} ${edit(p,r)}</div>`).join('')||'<p>Nenhum registro vinculado.</p>'}${add(p,kind,'Adicionar '+DEFS[kind].label.toLowerCase())} ${['txn','study','clip','zettel','block','flash','contact','habit'].includes(kind)?btn('pj-link-record','Vincular existente',idAttr(p)+` data-kind="${kind}"`):''}`;
 }
 const ganttPeriods=new Map();
+const collapsedGanttTasks=new Set();
 function ganttState(p){return ganttPeriods.get(p.id)||{start:addDays(today(),-3),span:14};}
+const ganttTaskKey=(projectId,taskId)=>`${projectId}\u0000${taskId}`;
+ACTIONS['pj-gantt-toggle']=b=>{
+  const key=ganttTaskKey(b.dataset.id,b.dataset.record);
+  if(collapsedGanttTasks.has(key))collapsedGanttTasks.delete(key);else collapsedGanttTasks.add(key);
+  rerender();
+};
 ACTIONS['pj-gantt-nav']=b=>{
   const p=byId(b.dataset.id),s=ganttState(p);
   ganttPeriods.set(p.id,{...s,start:addDays(s.start,Number(b.dataset.v)*s.span)});rerender();
@@ -255,8 +262,11 @@ export function gantt(p,full=false){
     const editButton=r.k==='task'
       ?`<button type="button" class="pj-gantt-edit" data-action="pj-record" ${idAttr(p)} data-kind="task" data-record="${esc(r.id)}" aria-label="Editar tarefa: ${esc(r.title)}" title="Editar tarefa">${icon('edit')}</button>`
       :`<button type="button" class="pj-gantt-edit" data-action="pj-stage" ${idAttr(p)} data-name="${esc(r.id)}" aria-label="Editar fase: ${esc(r.title)}" title="Editar fase">${icon('edit')}</button>`;
-    const row=`<div class="pj-gantt-row ${r.k==='phases'?'is-phase':'is-task'}" role="row"><div class="pj-gantt-label" role="rowheader"><div class="pj-gantt-label-heading"><strong title="${esc(r.title)}"><span aria-hidden="true">${r.k==='phases'?'▾':'□'}</span>${esc(r.title)}</strong>${editButton}</div><small>${kind} · ${esc(fmtShort(r.start))} – ${esc(fmtShort(r.end))} · ${duration}d</small>${r.deps?`<small>Depende de ${esc(r.deps)}</small>`:''}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-bar" role="group" tabindex="0" aria-label="${esc(r.title)}: ${r.progress}% concluído; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${tone}" data-kind="${r.k}" data-key="${esc(r.id)}" data-resize-start="${r.start>=s.start}" data-resize-end="${r.end<=end}"><span class="pj-gantt-bar-fill" style="width:${r.progress}%"></span><span class="pj-gantt-bar-name">${esc(r.title)}</span><span class="pj-gantt-bar-percent">${r.progress}%</span></div></div></div>`;
-    const subtasks=r.subtasks?.map(step=>`<div class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><span aria-hidden="true">${step.done?'☑':'□'}</span><span>${esc(step.title)}</span></div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i></div></div>`).join('')||'';
+    const taskKey=ganttTaskKey(p.id,r.id),collapsed=collapsedGanttTasks.has(taskKey);
+    const subtaskId=`pj-gantt-subtasks-${p.id}-${r.id}`;
+    const toggle=r.subtasks?.length?`<button type="button" class="pj-gantt-subtask-toggle" data-action="pj-gantt-toggle" ${idAttr(p)} data-record="${esc(r.id)}" aria-expanded="${!collapsed}" aria-controls="${esc(subtaskId)}" aria-label="${collapsed?'Mostrar':'Ocultar'} subtarefas de ${esc(r.title)}" title="${collapsed?'Mostrar':'Ocultar'} subtarefas">${collapsed?'▸':'▾'}</button>`:'';
+    const row=`<div class="pj-gantt-row ${r.k==='phases'?'is-phase':'is-task'}" role="row"><div class="pj-gantt-label" role="rowheader"><div class="pj-gantt-label-heading">${toggle}<strong title="${esc(r.title)}"><span aria-hidden="true">${r.k==='phases'?'▾':'□'}</span>${esc(r.title)}</strong>${editButton}</div><small>${kind} · ${esc(fmtShort(r.start))} – ${esc(fmtShort(r.end))} · ${duration}d</small>${r.deps?`<small>Depende de ${esc(r.deps)}</small>`:''}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-bar" role="group" tabindex="0" aria-label="${esc(r.title)}: ${r.progress}% concluído; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${tone}" data-kind="${r.k}" data-key="${esc(r.id)}" data-resize-start="${r.start>=s.start}" data-resize-end="${r.end<=end}"><span class="pj-gantt-bar-fill" style="width:${r.progress}%"></span><span class="pj-gantt-bar-name">${esc(r.title)}</span><span class="pj-gantt-bar-percent">${r.progress}%</span></div></div></div>`;
+    const subtasks=r.subtasks?.length?`<div id="${esc(subtaskId)}" class="pj-gantt-subtasks" role="rowgroup" ${collapsed?'hidden':''}>${r.subtasks.map(step=>`<div class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><span aria-hidden="true">${step.done?'☑':'□'}</span><span>${esc(step.title)}</span></div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i></div></div>`).join('')}</div>`:'';
     return row+subtasks;
   }).join('')||'<p>Nenhuma atividade com data neste período.</p>'}
   </div>

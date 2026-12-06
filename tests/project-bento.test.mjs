@@ -155,6 +155,7 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /class="pj-gantt-row pj-gantt-head" role="row"/);
     assert.match(html, /class="pj-gantt-tick"/);
     assert.match(html, /class="pj-gantt-label" role="rowheader"/);
+    assert.match(html, /class="pj-gantt-subtask-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="pj-gantt-subtasks-gantt-grid-project-gantt-grid-task"[^>]*>▾<\/button>/);
     assert.match(html, /class="pj-gantt-edit" data-action="pj-record" data-id="gantt-grid-project" data-kind="task" data-record="gantt-grid-task" aria-label="Editar tarefa: Revisar cronograma"/);
     assert.match(html, /class="pj-gantt-edit" data-action="pj-stage" data-id="gantt-grid-project" data-name="Fase de revisão" aria-label="Editar fase: Fase de revisão"/);
     assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><span aria-hidden="true">☑<\/span><span>Preparar pauta<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
@@ -168,6 +169,12 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.doesNotMatch(html, /class="pj-gantt-legend"/);
     assert.match(html, /Etapas e tarefas<\/strong><small>[^<]+<\/small>/);
     assert.doesNotMatch(html, /pj-gantt-project-progress|pj-gantt-tools/);
+
+    ACTIONS['pj-gantt-toggle']({ dataset: { id: project.id, record: 'gantt-grid-task' } });
+    const collapsedHtml = gantt(project);
+    assert.match(collapsedHtml, /class="pj-gantt-subtask-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="pj-gantt-subtasks-gantt-grid-project-gantt-grid-task"/);
+    assert.match(collapsedHtml, /class="pj-gantt-subtasks" role="rowgroup" hidden>/);
+    ACTIONS['pj-gantt-toggle']({ dataset: { id: project.id, record: 'gantt-grid-task' } });
   } finally {
     S.items = originalItems;
   }
