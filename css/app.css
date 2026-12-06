@@ -3090,7 +3090,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .home-layout-properties input { width: 82px; min-height: 27px; padding: 3px 6px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .home-layout-rulers, .home-layout-custom-guides { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 .layout-ruler-x, .layout-ruler-y { position: absolute; background: color-mix(in srgb, #D8C9E8 80%, var(--surface)); color: var(--ink2); font: 9px var(--sans); }
-.layout-ruler-x { top: 0; left: 0; right: 0; height: 18px; border-bottom: 1px solid #B58BD8; }
+.layout-ruler-x { position: sticky; z-index: 1; top: 54px; left: 0; right: 0; height: 18px; border-bottom: 1px solid #B58BD8; }
 .layout-ruler-y { top: 0; left: 0; bottom: 0; width: 18px; border-right: 1px solid #B58BD8; }
 .layout-ruler-x .layout-ruler-tick { position: absolute; top: auto; bottom: 0; width: 1px; height: 5px; padding: 0; border: 0; background: #B58BD8; }
 .layout-ruler-x .layout-ruler-tick.is-major { height: 10px; }

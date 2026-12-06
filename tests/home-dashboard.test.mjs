@@ -85,7 +85,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v18'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v19'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -1248,4 +1248,8 @@ test('vision board and clock load through shared layout properties and persisten
   assert.match(homeViewSource, /homeWidgetLayouts\[id\] = \{ \.\.\.homeWidgetLayouts\[id\], \.\.\.state \}/);
   assert.match(homeViewSource, /selectHomeLayoutWidget\(main, event\.target\.closest\('\.home-layout-widget, \.home-vb-widget, \.day-clock'\), event\)/);
   assert.match(appCss, /\.hub\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-widget, \.day-clock\)\.is-selected/);
+});
+
+test('horizontal layout ruler stays below the sticky topbar while scrolling', () => {
+  assert.match(appCss, /\.layout-ruler-x \{ position: sticky; z-index: 1; top: 54px;/);
 });
