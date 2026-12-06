@@ -272,14 +272,16 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /class="pj-workspace-title"[\s\S]*<h2>Plano do site<\/h2>/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
     assert.match(workspace, /class="pj-roadmap-bento"/);
-    assert.match(workspace, /class="pj-stage-step-heading"/);
-    assert.match(workspace, /class="pj-stage-step-progress"/);
+    assert.match(workspace, /class="pj-current-phase-card"/);
+    assert.match(workspace, /class="pj-current-phase-progress" role="progressbar"/);
     assert.match(workspace, /<\/header><div class="pj-workspace-toolbar"><div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back"[\s\S]*?<span class="pj-stage-tag pj-workspace-stage">[\s\S]*?<\/div><div class="pj-head-actions">[\s\S]*?<\/div><\/div><nav class="chips pj-workspace-tabs"/);
     assert.match(appCss, /\.pj-dash-header \{ min-height:160px; padding:16px; border:1px solid #000; border-left:6px solid #000; border-radius:0;/);
     assert.match(appCss, /\.pj-workspace-toolbar \{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; \}/);
     assert.match(appCss, /\.pj-workspace-meta \{ display:flex; align-items:center; gap:8px; margin-top:0; \}/);
     assert.match(appCss, /\.pj-head-actions \{ justify-content:flex-end; margin:0 0 0 auto; \}/);
     assert.match(appCss, /\.pj-head-actions button\.btn\.sm\.solid,\.pj-head-actions summary\.btn\.sm \{ box-shadow:2px 2px 0 #000; \}/);
+    assert.match(appCss, /\.pj-current-phase-title \{ grid-column:1\/-1; margin:0; color:#17141a; font:italic 400 clamp\(/);
+    assert.match(appCss, /\.pj-current-phase-progress \{ grid-column:1\/-1; height:clamp\(14px,4cqi,48px\);[^}]*border-radius:999px; background:#fffcf7; \}/);
     assert.match(appCss, /\.pj-gantt-track \{ position:relative; height:22px; background:linear-gradient\(to right,transparent calc\(var\(--today\) - 1px\),#D63384 var\(--today\),transparent calc\(var\(--today\) \+ 2px\)\),#fffcf7; border:1px solid #000; box-shadow:2px 2px 0 #000; \}/);
     assert.match(appCss, /\.pj-roadmap-bento-track::before \{[^}]*background:#c4acd7;/);
     assert.match(appCss, /\.pj-roadmap-bento-card \{[^}]*border:1px solid #000;[^}]*box-shadow:4px 4px 0 #000;/);

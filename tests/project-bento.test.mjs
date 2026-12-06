@@ -11,7 +11,7 @@ const { ACTIONS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js');
-const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js');
+const { gantt, taskPanel, roadmapPanel, stagePanel, stream } = await import('../js/views/project-records.js');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid fills its 12 by 9 rectangle with no collisions', () => {
@@ -46,6 +46,19 @@ test('project dashboard blocks default to square corners', () => {
     data: { bento: { cells: [{ id: 'square-block', type: 'progress', x: 1, y: 1, w: 3, h: 2 }] } },
   }, ['progress'], () => '', { progress: 'Progresso' });
   assert.match(html, /--radius:0px/);
+});
+
+test('phase dashboard blocks use the progress-card defaults while preserving custom styling', () => {
+  const project = {
+    id: 'phase-style-project',
+    data: { bento: { cells: [{ id: 'phase-style', type: 'phase', x: 1, y: 1, w: 3, h: 2 }] } },
+  };
+  const html = bentoGrid(project, ['phase'], () => '', { phase: 'Fase atual' });
+  assert.match(html, /--fill:linear-gradient\(145deg,#F0F7ED,#DDEEDD\);--edge:#000;--shadow:#F9C9DF;--pad:24px;--radius:24px;--thick:3px;--offset:8px/);
+
+  project.data.bento.cells[0].look = { bg: '#AABBCC', border: '#123456', radius: 8, thickness: 2, offset: 5 };
+  const customHtml = bentoGrid(project, ['phase'], () => '', { phase: 'Fase atual' });
+  assert.match(customHtml, /--fill:#AABBCC;--edge:#123456;--shadow:#F9C9DF;--pad:24px;--radius:8px;--thick:2px;--offset:5px/);
 });
 
 test('project dashboard edit mode moves blocks directly and provides a corner resize handle', async () => {
@@ -113,6 +126,23 @@ test('project Gantt progress counts completed project tasks', () => {
   } finally {
     S.items = originalItems;
   }
+});
+
+test('current phase card shows its sequence progress and next phase', () => {
+  const project = {
+    id: 'current-phase-card-project',
+    data: {
+      phases: ['Descoberta', 'Planejamento', 'Desenvolvimento', 'Testes', 'Entrega'],
+      phaseStates: ['Descoberta', 'Planejamento'],
+    },
+  };
+  const html = stagePanel(project, 'phase');
+  assert.match(html, /CURRENT PHASE/);
+  assert.match(html, /pj-current-phase-title">Desenvolvimento<\/strong>/);
+  assert.match(html, /Etapa 3 de 5/);
+  assert.match(html, /aria-valuenow="60"/);
+  assert.match(html, /Próxima etapa: Testes/);
+  assert.match(html, /aria-label="Editar fase Desenvolvimento"/);
 });
 
 test('project bento stream action buttons are marked for layout and navigation links are marked for removal', () => {
