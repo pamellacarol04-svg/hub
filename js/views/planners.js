@@ -16,7 +16,7 @@ export function keyDates(a, b) {
   for (const e of items('event')) add(e.day, e.title, 'champagne', null, 'c3');
   for (const t of items('trip')) { add(t.day, `${t.title} begins`, 'airplane', '#/travel?tab=trips', 'c1'); if (dget(t, 'back') && dget(t, 'back') !== t.day) add(dget(t, 'back'), `Back from ${t.title}`, 'airplane', '#/travel?tab=trips', 'c1'); }
   for (const p of items('person')) for (const y of yearsIn(a, b)) { if (p.day) add(`${y}${p.day.slice(4, 10)}`, `${p.title}’s birthday`, 'cake', null, 'c2'); if (dget(p, 'anniv')) add(`${y}${dget(p, 'anniv').slice(4, 10)}`, `${p.title}’s anniversary`, 'heart', null, 'c2'); }
-  for (const p of items('project').filter(p => p.status !== 'done')) add(p.day, `${p.title} due`, 'briefcase', '#/career', 'c6');
+  for (const p of items('project').filter(p => p.status !== 'done' && !dget(p, 'archived'))) add(p.day, `Prazo · ${p.title}`, 'briefcase', `#/career?tab=projects&project=${encodeURIComponent(p.id)}`, 'c6');
   for (const c of items('course')) add(c.day, `${c.title} ends`, 'graduation', '#/learn', 'c4');
   for (const w of items('warranty')) add(dget(w, 'ends'), `${w.title} warranty ends`, 'shieldCheck', '#/home', 'c5');
   for (const s of items('sub').filter(s => C.subActive(s) && s.cat === 'yearly')) add(C.nextCharge(s, a), `${s.title} renews`, 'repeat', '#/money?tab=subs', 'c5');

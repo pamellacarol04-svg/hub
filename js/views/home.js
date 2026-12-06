@@ -709,9 +709,10 @@ function snapHomeLayoutPosition(block, main, nextX, nextY, currentX, currentY, p
 }
 
 let activeLayoutCancel = null;
-function widgetHandle(handle, begin, save, canStart = () => true) {
-  const block = handle.closest('.home-layout-widget, .home-vb-widget, .day-clock-frame, .day-clock');
-  const showGuides = !handle.matches('.home-widget-rotate');
+export function widgetHandle(handle, begin, save, canStart = () => true, context = null) {
+  const enabled = () => context ? context.enabled() : S.ui.editHomeLayout;
+  const block = context?.block || handle.closest('.home-layout-widget, .home-vb-widget, .day-clock-frame, .day-clock');
+  const showGuides = !context && !handle.matches('.home-widget-rotate');
   let drag;
   let pendingMove = null;
   let moveFrame = 0;
@@ -760,7 +761,7 @@ function widgetHandle(handle, begin, save, canStart = () => true) {
     if (finished.moved && !cancelled) {
       (finished.update?.save || save)();
       if (S.ui.editHomeLayout) homeWidgetLayoutsDirty = true;
-      recordHomeLayoutHistory(finished.historyBefore);
+      if (!context) recordHomeLayoutHistory(finished.historyBefore);
     }
     if (cancelled && finished.moved) {
       pendingShiftSelectionId = null;
@@ -776,7 +777,7 @@ function widgetHandle(handle, begin, save, canStart = () => true) {
     if (cancelled) pendingShiftSelectionId = null;
   };
   handle.addEventListener('pointerdown', event => {
-    if (!S.ui.editHomeLayout || event.button !== 0 || drag || activeLayoutCancel || !canStart(event)) return;
+    if (!enabled() || event.button !== 0 || drag || activeLayoutCancel || !canStart(event)) return;
     if (block?.matches('.home-layout-widget') && homeWidgetLayouts?.[block.dataset.homeLayoutId]?.locked) return;
     if (block?.matches('.home-layout-widget, .home-vb-widget, .day-clock') && S.ui.editHomeLayout) {
       selectHomeLayoutWidget(block.closest('.is-editing-home-layout'), block, event);
@@ -793,7 +794,7 @@ function widgetHandle(handle, begin, save, canStart = () => true) {
       moved: false,
       update: begin(event),
       originalRect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-      historyBefore: captureHomeLayoutState(),
+      historyBefore: context ? null : captureHomeLayoutState(),
     };
     activeLayoutCancel = () => finishDrag({ type: 'pointercancel', pointerId: event.pointerId });
     window.addEventListener('pointerup', finishDrag);
@@ -813,18 +814,18 @@ function widgetHandle(handle, begin, save, canStart = () => true) {
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.addEventListener(type, finishDrag);
   if (handle !== block) handle.addEventListener('keydown', event => {
-    if (!S.ui.editHomeLayout || event.target !== handle || (block?.matches('.home-layout-widget') && homeWidgetLayouts?.[block.dataset.homeLayoutId]?.locked)) return;
+    if (!enabled() || event.target !== handle || (block?.matches('.home-layout-widget') && homeWidgetLayouts?.[block.dataset.homeLayoutId]?.locked)) return;
     const step = event.shiftKey ? 10 : 1;
     const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
     if (!delta) return;
     event.preventDefault();
-    const historyBefore = captureHomeLayoutState();
-    begin()(...delta);
+    const historyBefore = context ? null : captureHomeLayoutState();
+    begin()(...delta.map((n,i) => n * (context?.step?.()[i] || 1)));
     clearLayoutGuides();
-    showLayoutGuides(block);
+    if (!context) showLayoutGuides(block);
     guideTimer = setTimeout(clearLayoutGuides, 700);
     save();
-    recordHomeLayoutHistory(historyBefore);
+    if (!context) recordHomeLayoutHistory(historyBefore);
   });
 }
 

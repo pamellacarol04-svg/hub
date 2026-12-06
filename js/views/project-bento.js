@@ -1,0 +1,213 @@
+import { S, esc, ACTIONS, FORMS, BINDS, hooks, rerender, toast, openModal, modalShell, closeModal } from '../core.js';
+import { byId, patch, normalizeHexColor } from '../kinds.js';
+import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
+import { photosOf, img } from '../photos.js';
+import { widgetHandle } from './home.js?v=home-widget-direct-drag-v25';
+
+const defaultGeometry = {
+  progress:[1,1,3,2], phase:[4,1,3,2], milestone:[7,1,3,2], focus:[10,1,3,2],
+  tasks:[1,3,6,4], roadmap:[7,3,3,4], waiting:[10,3,3,2], ideas:[10,5,3,2],
+  timeline:[1,7,6,3], links:[7,7,3,3], journal:[10,7,3,3],
+};
+export const templateTypes = {
+  Universal:Object.keys(defaultGeometry),
+  Estudos:['progress','countdown','time','calendar','reviews','performance','errors','flash','materials'],
+  Desenvolvimento:['progress','phase','version','kanban','roadmap','bugs','changelog','links','release'],
+  Eventos:['countdown','budget','checklist','vendors','expenses','calendar','moodboard','contacts','files'],
+  Criativo:['moodboard','gallery','progress','palette','ideas','tasks','refs','typography','files'],
+  Viagens:['countdown','budget','map','itinerary','reservations','checklist','files','expenses','gallery'],
+  'Metas pessoais':['progress','vision','action','habits','achievements','reflections','journal','goals'],
+  'Em branco':[],
+};
+const clamp = (v,min,max) => Math.max(min,Math.min(max,Math.round(Number(v)||min)));
+const validColor = x => normalizeHexColor(x) || '';
+const overlap = (a,b) => a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h;
+export function pack(input) {
+  const placed = [];
+  for (const original of input) {
+    const look=original.look||{};
+    const w=clamp(original.w,clamp(look.minW||1,1,12),clamp(look.maxW||12,1,12));
+    const h=clamp(original.h,clamp(look.minH||1,1,12),clamp(look.maxH||12,1,12));
+    const cell = {...original,w,h,x:clamp(original.x,1,13-w),y:clamp(original.y,1,512)};
+    while (placed.some(other => overlap(cell,other))) {
+      if (++cell.x+w>13) { cell.x=1; cell.y++; }
+    }
+    placed.push(cell);
+  }
+  return placed;
+}
+function makeCells(keys, geometric = false) {
+  return pack(keys.map((type,index) => {
+    const [x,y,w,h] = defaultGeometry[type] || [1,1,3,2];
+    return {id:'block-'+index, type,x:geometric?x:1,y:geometric?y:1,w,h};
+  }));
+}
+export function readLayout(p, keys) {
+  if (Array.isArray(p.data?.bento?.cells)) return p.data.bento;
+  const name = p.data?.dashboardTemplate;
+  const custom=(D().projectDashboardTemplates||[]).find(t=>t.name===name);
+  if(custom)return {template:name,cells:structuredClone(custom.cells)};
+  return {template:name || 'Universal',cells:makeCells(name && templateTypes[name] ? templateTypes[name] : keys,!Array.isArray(p.data?.blockOrder))};
+}
+export function reconcileBlocks(layout, keys) {
+  const keep = layout.cells.filter(c => keys.includes(c.type));
+  const additions = makeCells(keys.filter(k=>!keep.some(c=>c.type===k))).map(c=>({...c,id:crypto.randomUUID()}));
+  return {...layout,cells:pack([...keep,...additions])};
+}
+const sessions = new Map();
+let current;
+function state() { return sessions.get(current); }
+function change(next) {
+  const session=state();
+  if (!session) return;
+  session.undo.push(session.layout);
+  session.redo=[];
+  session.layout=next;
+  rerender();
+}
+function setCells(cells) {change({...state().layout,cells});}
+const button = (action,label,extra='') => `<button type="button" class="btn sm" data-action="bento-${action}" ${extra}>${label}</button>`;
+const route = (id,tab) => `#/career?tab=projects&project=${encodeURIComponent(id)}&projectTab=${tab}`;
+export const bentoEditing = id => sessions.has(id);
+export function bentoEditButton(p,keys) {
+  rendered.set(p.id,readLayout(p,keys));
+  return `<button class="btn sm" data-action="bento-edit" data-id="${esc(p.id)}">${bentoEditing(p.id)?'Salvar layout':'Editar layout'}</button>`;
+}
+ACTIONS['bento-edit']=async b=>{
+  const id=b.dataset.id, session=sessions.get(id);
+  if (session) {
+    await patch(byId(id),{data:{bento:session.layout}});
+    sessions.delete(id);
+  } else {
+    if (!rendered.has(id)) return;
+    sessions.set(id,{layout:structuredClone(rendered.get(id)),undo:[],redo:[],selected:new Set()});
+  }
+  location.hash=route(id,'overview');rerender();
+};
+const rendered=new Map();
+ACTIONS['bento-cancel']=()=>{sessions.delete(current);rerender();};
+for(const [action,other] of [['undo','redo'],['redo','undo']]) ACTIONS['bento-'+action]=()=>{
+  const s=state();if(!s[action].length)return;
+  s[other].push(s.layout);s.layout=s[action].pop();rerender();
+};
+const templateOptions=()=>({...templateTypes,...Object.fromEntries((D().projectDashboardTemplates||[]).map(t=>[t.name,t.cells]))});
+ACTIONS['bento-template']=b=>{
+  const name=b.closest('.bento-tools').querySelector('select').value;
+  const spec=templateOptions()[name];
+  if(!Array.isArray(spec))return;
+  change({template:name,cells:spec.some(x=>typeof x==='object')?structuredClone(spec):makeCells(spec,name==='Universal')});
+};
+FORMS['bento-save-template']=async f=>{
+  const name=f.elements.title.value.trim();
+  if(!name || Object.hasOwn(templateOptions(),name)) {toast('Escolha um nome único.');return;}
+  const cells=state().layout.cells.map(({id,type,x,y,w,h,look={},locked})=>{
+    const {photo,...visual}=look;
+    return {id,type,x,y,w,h,look:visual,locked};
+  });
+  await saveData({projectDashboardTemplates:[...(D().projectDashboardTemplates||[]),{name,cells}]});
+  toast('Modelo salvo.');rerender();
+};
+BINDS['bento-select']=(el,type)=>{
+  if(type!=='change')return;
+  const set=state().selected;
+  if(el.checked)set.add(el.value);else set.delete(el.value);
+};
+ACTIONS['bento-op']=b=>{
+  const s=state(), selected=s.selected;
+  const targets=b.dataset.cell?new Set([b.dataset.cell]):selected;
+  if(!targets.size){toast('Selecione um bloco.');return;}
+  const op=b.dataset.v,cells=s.layout.cells;
+  if(op==='remove')setCells(cells.filter(c=>!targets.has(c.id)||c.locked));
+  if(op==='lock')setCells(cells.map(c=>targets.has(c.id)?{...c,locked:!c.locked}:c));
+  if(op==='copy')setCells(pack([...cells,...cells.filter(c=>targets.has(c.id)).map(c=>({...structuredClone(c),id:crypto.randomUUID(),locked:false,y:c.y+c.h}))]));
+};
+const option=(v,label,active)=>`<option value="${esc(v)}" ${v===active?'selected':''}>${esc(label)}</option>`;
+const variants=['Lista simples','Lista detalhada','Checklist','Mini Kanban','Tabela compacta','Próximas ações'];
+ACTIONS['bento-style']=b=>{
+  const c=state().layout.cells.find(c=>c.id===b.dataset.cell); if(!c)return;
+  const l=c.look||{};
+  const field=(k,label,type,val,attrs='')=>`<label class="field">${label}<input class="input" type="${type}" name="${k}" value="${esc(String(val??''))}" ${attrs}></label>`;
+  const select=(k,label,options)=>`<label class="field">${label}<select class="input" name="${k}">${options.map(v=>option(v,v,l[k])).join('')}</select></label>`;
+  openModal(modalShell('Configurar bloco',`<form class="form-grid" data-form="bento-style" data-cell="${esc(c.id)}">
+    ${field('title','Título','text',l.title)}${field('bg','Fundo (HEX)','text',l.bg)}${field('gradient','Fim do degradê (HEX)','text',l.gradient)}
+    ${field('border','Borda (HEX)','text',l.border)}${field('shadow','Sombra (HEX)','text',l.shadow)}${field('radius','Raio (px)','number',l.radius??5,'min="0" max="48"')}
+    ${field('padding','Padding (px)','number',l.padding??16,'min="0" max="64"')}${field('thickness','Espessura (px)','number',l.thickness??1,'min="0" max="8"')}
+    ${field('offset','Sombra (px)','number',l.offset??4,'min="0" max="16"')}${select('align','Alinhamento',['left','center','right'])}
+    ${select('borderStyle','Estilo da borda',['solid','dashed','dotted','none'])}
+    ${select('font','Tipografia',['Tema','Editorial','Sem serifa','Monoespaçada'])}${field('opacity','Opacidade (%)','number',l.opacity??100,'min="20" max="100"')}
+    <label class="field">Imagem de fundo<select name="photo">${option('','Nenhuma',l.photo)}${photosOf(current).map((p,i)=>option(p.id,p.caption||'Imagem '+(i+1),l.photo)).join('')}</select></label>
+    ${select('mobile','Largura no iPad',['Automática','Linha inteira','Meia linha'])}
+    ${c.type==='charts'?select('source','Fonte de dados',['Tarefas','Finanças']):''}
+    ${field('minW','Largura mínima','number',l.minW??1,'min="1" max="12"')}${field('maxW','Largura máxima','number',l.maxW??12,'min="1" max="12"')}
+    ${field('minH','Altura mínima','number',l.minH??1,'min="1" max="12"')}${field('maxH','Altura máxima','number',l.maxH??12,'min="1" max="12"')}
+    <label><input type="checkbox" name="pinPosition" ${l.pinPosition?'checked':''}> Fixar posição</label><label><input name="pinSize" type="checkbox" ${l.pinSize?'checked':''}> Fixar dimensões</label>
+    ${c.type==='links'?select('variant','Visualização',['Lista','Botões','Ícones','Cards']):''}
+    ${c.type==='roadmap'?select('variant','Orientação',['Vertical','Horizontal']):''}
+    ${c.type==='tasks'?select('variant','Visualização',variants)+select('filter','Filtrar',['Todas','Pendentes','Concluídas','Atrasadas','Bloqueadas'])+select('sort','Ordenação',['Personalizada','Prazo','Prioridade','Nome'])+select('period','Período',['Todo o período','Hoje','Próximos 7 dias','Próximos 30 dias'])+field('limit','Limite de tarefas','number',l.limit??8,'min="1" max="100"'):''}
+    <label><input type="checkbox" name="transparent" ${l.transparent?'checked':''}> Fundo transparente</label>
+    <label><input type="checkbox" name="hideTitle" ${l.hideTitle?'checked':''}> Ocultar título</label>
+    ${['x','y','w','h'].map((k,i)=>field(k,['Coluna','Linha','Largura','Altura'][i],'number',c[k],c.locked?'disabled':'min="1"')).join('')}
+    <button class="btn solid">Aplicar ao bloco</button></form>`));
+};
+FORMS['bento-style']=f=>{
+  const values=Object.fromEntries(new FormData(f)), key=f.dataset.cell;
+  for(const k of ['bg','gradient','border','shadow'])if(values[k]&&!validColor(values[k])){toast('Confira as cores em HEX.');return;}
+  const {x,y,w,h,...look}=values, cells=state().layout.cells;
+  if(Number(look.minW)>Number(look.maxW)||Number(look.minH)>Number(look.maxH)){toast('Confira as dimensões mínimas e máximas.');return;}
+  const candidate=cells.map(c=>c.id===key?{...c,...(c.locked||c.look?.pinPosition?{}:{x,y}),...(c.locked||c.look?.pinSize?{}:{w,h}),look}:c);
+  const next=pack([...candidate.filter(c=>c.locked),...candidate.filter(c=>!c.locked&&c.id===key),...candidate.filter(c=>!c.locked&&c.id!==key)]);
+  closeModal();setCells(next);
+};
+const tones={progress:'#D8C9E8',phase:'#C9EEDB',milestone:'#F6C8DC',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#EEF3FC'};
+function style(c) {
+  const l=c.look||{}, bg=validColor(l.bg)||tones[c.type]||'#FFFCF7';
+  const fill=l.transparent?'transparent':validColor(l.gradient)?`linear-gradient(145deg,${bg},${validColor(l.gradient)})`:bg;
+  const font=({'Editorial':'Georgia,serif','Sem serifa':'Arial,sans-serif','Monoespaçada':'monospace'})[l.font]||'inherit';
+  return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${validColor(l.shadow)||'#FFD7F7'};--pad:${clamp(l.padding??16,0,64)}px;--radius:${clamp(l.radius??5,0,48)}px;--thick:${clamp(l.thickness??1,0,8)}px;--offset:${clamp(l.offset??4,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
+}
+export function bentoGrid(p,keys,renderBlock,labels) {
+  current=p.id;
+  const s=state(), layout=s?.layout||readLayout(p,keys);
+  rendered.set(current,layout);
+  const op=(v,label,id='')=>button('op',label,`data-v="${v}" data-cell="${esc(id)}"`);
+  const tools=s?`<div class="bento-tools"><a class="btn sm" href="${route(p.id,'library')}">Adicionar blocos</a>${button('undo','Desfazer',s.undo.length?'':'disabled')}${button('redo','Refazer',s.redo.length?'':'disabled')}${op('copy','Duplicar')}${op('remove','Remover')}${op('lock','Bloquear / desbloquear')}<select aria-label="Modelo de dashboard">${Object.keys(templateOptions()).map(k=>option(k,k,layout.template)).join('')}</select>${button('template','Aplicar modelo')}${button('reset','Restaurar padrão')}${button('cancel','Cancelar')}<details><summary>Salvar como modelo</summary><form data-form="bento-save-template"><input class="input" name="title" placeholder="Nome do modelo" required><button class="btn sm">Salvar modelo</button></form></details></div>`:'';
+  return `${tools}<div class="bento-grid ${s?'editing':''}" data-project="${esc(p.id)}">${layout.cells.map(c=>{
+    const l=c.look||{};
+    const bgPhoto=photosOf(p.id).find(photo=>photo.id===l.photo);
+    const controls=s?`<div class="bento-controls"><input aria-label="Selecionar ${esc(labels[c.type]||c.type)}" type="checkbox" value="${esc(c.id)}" data-bind="bento-select" ${s.selected.has(c.id)?'checked':''}><button type="button" class="btn sm" data-gesture="move" ${c.locked||l.pinPosition?'disabled':''} aria-label="Mover bloco">✥</button><button type="button" class="btn sm" data-gesture="size" ${c.locked||l.pinSize?'disabled':''} aria-label="Redimensionar bloco">↔</button>${button('style','Ajustar',`data-cell="${esc(c.id)}"`)}<small>${c.w} × ${c.h}</small></div>`:'';
+    return `<article class="bento-cell ${l.hideTitle?'no-title':''} ${l.title?'renamed':''}" data-mobile="${esc(l.mobile||'')}" data-type="${esc(c.type)}" data-cell="${esc(c.id)}" style="${style(c)}">${bgPhoto?img(bgPhoto,{cls:'bento-photo'}):''}${controls}${l.title&&!l.hideTitle?`<h3>${esc(l.title)}</h3>`:''}${renderBlock(c.type,l)}</article>`;
+  }).join('')}</div>${layout.cells.length?'':`<a class="btn" href="${route(p.id,'library')}">Adicionar primeiro bloco</a>`}`;
+}
+ACTIONS['bento-reset']=()=>change({template:'Universal',cells:makeCells(templateTypes.Universal,true)});
+hooks.after.push(()=>{
+  const grid=document.querySelector('.bento-grid.editing');if(!grid)return;
+  for(const handle of grid.querySelectorAll('[data-gesture]:not([disabled])')){
+    const cell=handle.closest('[data-cell]'), id=cell.dataset.cell;
+    const step=()=>[(grid.clientWidth+16)/12,grid.querySelector('.bento-cell').getBoundingClientRect().height/Math.max(1,state().layout.cells[0].h)+8];
+    let next;
+    const begin=()=>{
+      const cells=state().layout.cells, origin=cells.find(c=>c.id===id);
+      return (dx,dy)=>{
+        const [sx,sy]=step(), x=Math.round(dx/sx),y=Math.round(dy/sy);
+        const candidate=handle.dataset.gesture==='size'?{...origin,w:clamp(origin.w+x,1,13-origin.x),h:clamp(origin.h+y,1,12)}:{...origin,x:clamp(origin.x+x,1,13-origin.w),y:clamp(origin.y+y,1,512)};
+        const selected=state().selected;
+        const companions=handle.dataset.gesture==='move'&&selected.has(id)?cells.filter(c=>selected.has(c.id)&&c.id!==id&&!c.locked&&!c.look?.pinPosition):[];
+        const moved=[candidate,...companions.map(c=>({...c,x:c.x+candidate.x-origin.x,y:c.y+candidate.y-origin.y}))];
+        const others=cells.filter(c=>!moved.some(m=>m.id===c.id));
+        next=pack([...others.filter(c=>c.locked||c.look?.pinPosition),...moved,...others.filter(c=>!c.locked&&!c.look?.pinPosition)]);
+        for(const item of next){
+          const node=grid.querySelector(`[data-cell="${CSS.escape(item.id)}"]`);
+          if(node)node.style.cssText=style(item);
+        }
+      };
+    };
+    widgetHandle(handle,begin,()=>{if(next)setCells(next);},()=>true,{block:cell,enabled:()=>!!state(),step});
+  }
+});
+export const currentLayout=(p,keys)=>sessions.get(p.id)?.layout||readLayout(p,keys);
+export async function updateLibrary(p,keys,selection){
+  const session=sessions.get(p.id);
+  const next=reconcileBlocks(session?.layout||readLayout(p,keys),selection);
+  if(session){session.undo.push(session.layout);session.redo=[];session.layout=next;}
+  else await patch(p,{data:{bento:next}});
+}

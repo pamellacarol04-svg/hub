@@ -2,7 +2,7 @@
 // when they charge next, a debt snowball calculator, net worth over time, and a wish list you save
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get
 // done, a networking CRM, meeting notes whose action items become tasks, a portfolio and résumé.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, MONTHS, MONTHS_LONG, fmtShort, fmtLong, fmtDay, daysBetween, plural, moneyWhole, money, round2, monthKey, fmtMonth, relDay } from '../core.js';
+import { S, esc, icon, openModal, modalShell, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, MONTHS, MONTHS_LONG, fmtShort, fmtLong, fmtDay, daysBetween, plural, moneyWhole, money, round2, monthKey, fmtMonth, relDay } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, normalizeHexColor, RECURRENCE_CYCLES, SUB_CYCLES, SUB_STATUS, ACCOUNT_KINDS, WISH_STATUS, PROJECT_STAGES, CONTACT_KINDS, FOLIO_KINDS, EXP_CATS, INC_CATS, BEFORE, AFTER, DEFS, openEditor } from '../kinds.js';
 import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
 import { donut, lineChart, groupBars, dragCards } from '../ui.js';
@@ -10,6 +10,9 @@ import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, amt, polaroid } from './common.js?v=knowledge-library-removed-v1';
 import { taskRow } from './home.js?v=home-widget-direct-drag-v25';
 import * as C from '../hub.js';
+
+import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js';
+import { focusPanel, taskPanel, stagePanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js';
 
 // =====================================================================
 // 3 · Finance
@@ -148,7 +151,7 @@ ACTIONS['proj-move'] = async (b) => { const x = byId(b.dataset.id); const i = ST
 let dragOn = false;
 function projDrag() { if (dragOn) return; dragOn = true; dragCards({ sel: '.pj-card', zones: '.pj-col', onDrop: async (id, z) => { const x = byId(id); if (!x || x.status === z.dataset.zone) return; try { await patch(x, { status: z.dataset.zone }); if (z.dataset.zone === 'done') bigWin('Projeto concluído.'); rerender(); } catch (e) { fail(e); } } }); }
 GROUPS.project = () => photosOf(S.ui.proj);
-const PROJECT_VIEWS = [['gallery', 'Galeria'], ['tasks', 'Lista'], ['board', 'Kanban'], ['timeline', 'Timeline'], ['templates', 'Templates']];
+const PROJECT_VIEWS = [['gallery', 'Galeria'], ['tasks', 'Lista'], ['table', 'Tabela'], ['board', 'Kanban'], ['calendar', 'Calendário'], ['archived', 'Arquivados'], ['timeline', 'Timeline'], ['templates', 'Templates']];
 const PROJECT_STAGE_PRESENTATION = {
   backlog: { icon: 'listChecks', hint: 'Projetos aguardando início.' },
   doing: { icon: 'lightning', hint: 'Projetos em andamento.' },
@@ -156,9 +159,19 @@ const PROJECT_STAGE_PRESENTATION = {
   done: { icon: 'checkCircle', hint: 'Projetos finalizados.' },
 };
 const PROJECT_GRADIENT_FIELDS = [
+  { k: 'd.focus', label: 'Foco atual', type: 'text' },
+  { k: 'd.brainDump', label: 'Brain dump · ideias soltas', type: 'textarea' },
+  { k: 'd.compactCard', label: 'Card compacto (ocultar capa e resumo)', type: 'check' },
+  { k: 'd.paused', label: 'Projeto em pausa', type: 'check' },
   { k: 'd.gradientStart', label: 'Cor do gradiente', type: 'color', default: '#F9C9DF' },
 ];
-const projectEditorFields = () => [...DEFS.project.fields, ...PROJECT_GRADIENT_FIELDS];
+const projectEditorFields = (project) => [...DEFS.project.fields.map(f=>f.k==='d.progressMethod'?{...f,options:[...f.options,['weighted','Por tarefas ponderadas']]}:f), ...PROJECT_GRADIENT_FIELDS,
+  {k:'d.symbol',label:'Ícone do projeto',type:'text',max:8},
+  {k:'d.coverId',label:'Capa',type:'select',options:[['','Sem capa'],...photosOf(project?.id).map((p,i)=>[p.id,p.caption||'Imagem '+(i+1)])]},
+  {k:'d.milestoneMode',label:'Destaque do próximo marco',type:'select',options:[['auto','Próximo marco'],['manual','Marco escolhido'],['deadline','Próximo prazo de tarefa']]},
+  {k:'d.pinnedMilestone',label:'Marco escolhido',type:'select',options:(project?.data?.milestones||[]).map(m=>[m,m])},
+  ...(!project?.id?[{k:'d.dashboardTemplate',label:'Modelo do dashboard',type:'select',options:[...Object.keys(templateTypes),...(D().projectDashboardTemplates||[]).map(t=>t.name)].map(v=>[v,v])}]:[]),
+];
 const projectStage = (project) => STAGES.includes(project.status) ? project.status : STAGES[0];
 
 ACTIONS['project-filter'] = button => {
@@ -168,10 +181,15 @@ ACTIONS['project-filter'] = button => {
 BINDS['project-search'] = (input, type) => {
   if (type !== 'input') return;
   S.ui.projectSearch = input.value;
+  const results = document.querySelector?.('.pj-results');
+  if (results) {
+    results.innerHTML = tabProjects({ params: new URLSearchParams({ view: results.dataset.view }) }, true);
+    return;
+  }
   const query = input.value.trim().toLowerCase();
-  document.querySelectorAll('.pj-card, .pj-gallery-card, .pj-project-row, .pj-timeline tbody tr, .pj-task-group').forEach(element => {
-    element.hidden = Boolean(query && !element.textContent.toLowerCase().includes(query));
-  });
+  for (const element of document.querySelectorAll('[data-project-search]')) {
+    element.hidden = !element.textContent.toLowerCase().includes(query);
+  }
 };
 ACTIONS['project-favorite'] = async button => {
   const project = byId(button.dataset.id);
@@ -272,7 +290,7 @@ function projectGallery(projects) {
     const progress = projectProgress(project);
     const color = normalizeHexColor(dget(project, 'gradientStart')) || '#F9C9DF';
     const archived = dget(project, 'archived');
-    return `<article class="pj-gallery-card" data-project-search>
+    return `<article class="pj-gallery-card ${dget(project, 'compactCard') ? 'pj-compact' : ''}" data-project-search>
       <div class="pj-gallery-cover" style="--c:${color}"><span>${icon('briefcase')}</span></div>
       <div class="pj-gallery-body"><div class="pj-gallery-meta"><span class="pj-stage-tag">${esc(PROJECT_STAGES[projectStage(project)])}</span>${dget(project, 'category') ? `<span>${esc(dget(project, 'category'))}</span>` : ''}</div>
         <h3><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button></h3>
@@ -301,9 +319,14 @@ function projectTemplates() {
       <button class="btn sm" data-action="project-template" data-template="${template.id}">Usar template</button>
     </article>`).join('')}</div>`;
 }
-const PROJECT_TABS = [['overview', 'Visão geral'], ['tasks', 'Tarefas'], ['roadmap', 'Roadmap'], ['timeline', 'Timeline'], ['notes', 'Notas'], ['files', 'Arquivos']];
+const PROJECT_TABS = [['overview', 'Visão geral'], ['tasks', 'Tarefas'], ['roadmap', 'Fases e marcos'], ['timeline', 'Timeline'], ['calendar','Calendário'], ['notes', 'Notas'], ['files', 'Arquivos'], ['refs','Referências'], ['finance','Finanças'], ['knowledge','Knowledge'], ['library', 'Biblioteca de blocos'], ['settings','Configurações']];
 const projectProgress = project => {
     const method = dget(project, 'progressMethod');
+    if (method === 'weighted') {
+      const tasks=C.projectTasks(project), weight=t=>Math.max(1,Number(t.data?.weight)||1);
+      const total=tasks.reduce((n,t)=>n+weight(t),0);
+      return total?tasks.filter(C.isDone).reduce((n,t)=>n+weight(t),0)/total:0;
+    }
     if (method === 'manual') return Math.max(0, Math.min(100, Number(dget(project, 'manualProgress')) || 0)) / 100;
     if (method === 'phases' || method === 'milestones') {
       const list = dget(project, method) || [];
@@ -350,8 +373,81 @@ ACTIONS['project-milestone-toggle'] = async button => {
       rerender();
     } catch (error) { fail(error); }
 };
-function projectWorkspace(project, requestedTab) {
-    const tab = pickTab(PROJECT_TABS, requestedTab);
+const blockLibrary = {
+  'Execução': { tasks: 'Tarefas', action: 'Próximas ações', kanban: 'Mini Kanban', checklist: 'Checklist', subprojects: 'Subprojetos', waiting: 'Pendências', bugs: 'Bugs', dependencies: 'Dependências' },
+  'Planejamento': { roadmap: 'Roadmap', timeline: 'Timeline', phase: 'Fase atual', milestone: 'Próximo marco', countdown: 'Countdown', calendar: 'Calendário', focus: 'Foco do projeto', goals: 'Metas' },
+  'Indicadores': { progress: 'Progresso circular', linear: 'Progresso linear', health: 'Project Health', time: 'Tempo investido', budget: 'Orçamento', performance: 'Desempenho', productivity: 'Produtividade', expenses:'Despesas', charts:'Gráficos personalizados' },
+  'Documentação': { journal: 'Diário do projeto', changelog: 'Changelog', decisions: 'Registro de decisões', notes: 'Notas rápidas', files: 'Arquivos', links: 'Links rápidos', contacts: 'Contatos', refs:'Referências', recent:'Documentos recentes' },
+  'Criatividade': { ideas: 'Brain dump', moodboard: 'Moodboard', vision: 'Vision board', palette: 'Paleta de cores', gallery: 'Galeria', sticky: 'Sticky note', free:'Texto livre', decoration:'Imagens decorativas' },
+};
+const specialtyBlocks={reviews:'Revisões espaçadas',errors:'Caderno de erros',flash:'Flashcards',materials:'Materiais de estudo',version:'Versão atual',release:'Próxima publicação',vendors:'Fornecedores',typography:'Tipografia',map:'Mapa',itinerary:'Itinerário',reservations:'Reservas',habits:'Hábitos',achievements:'Conquistas',reflections:'Reflexões'};
+const blockLabels = Object.assign({}, ...Object.values(blockLibrary),specialtyBlocks);
+const defaultBlocks = ['progress', 'phase', 'milestone', 'focus', 'tasks', 'roadmap', 'waiting', 'ideas', 'timeline', 'links', 'journal'];
+function projectBlockOrder(project) {
+  const saved = dget(project, 'blockOrder');
+  const selection = dget(project, 'visibleBlocks');
+  const visible = Array.isArray(selection) ? selection.filter(key => Object.hasOwn(blockLabels, key))
+    : Array.isArray(saved) ? [...defaultBlocks, 'action', 'facts'] : defaultBlocks;
+  return [...new Set([...(Array.isArray(saved) ? saved.filter(key => visible.includes(key)) : []), ...visible])];
+}
+function projectLibrary(project) {
+  const active = [...new Set(currentLayout(project,projectBlockOrder(project)).cells.map(c=>c.type))];
+  return `<form class="pj-library" data-form="project-library" data-id="${esc(project.id)}">
+    <header><h3>Personalize o workspace</h3><output aria-live="polite">${plural(active.length, 'bloco')}</output></header>
+    <div class="pj-lib-filters"><input class="input" type="search" data-bind="pj-lib-search" placeholder="Pesquisar blocos" aria-label="Pesquisar blocos"><select data-bind="pj-lib-search" aria-label="Categoria"><option value="">Todas as categorias</option>${[...Object.keys(blockLibrary),'Especializados'].map(k=>`<option>${k}</option>`).join('')}</select></div>
+    ${Object.entries({...blockLibrary,'Especializados':specialtyBlocks}).map(([category, choices]) => `<fieldset><legend>${category}</legend><div>${Object.entries(choices).map(([key, title]) => `<label><input type="checkbox" name="blocks" value="${key}" data-bind="project-block-count" ${active.includes(key) ? 'checked' : ''}>${title}<button type="button" class="pj-preview-block" data-action="pj-preview" data-id="${esc(project.id)}" data-v="${key}" aria-label="Ver prévia · ${title}">${icon('eye')}</button></label>`).join('')}</div></fieldset>`).join('')}
+    <details><summary>Prévia da seleção</summary><div class="pj-lib-preview" aria-live="polite">${active.map(k=>`<span>${esc(blockLabels[k]||k)}</span>`).join('')}</div></details>
+    <button class="btn solid">Criar meu dashboard personalizado</button></form>`;
+}
+BINDS['project-block-count'] = input => {
+  const form = input.form;
+  form.querySelector('.pj-lib-preview').innerHTML=[...form.querySelectorAll('[name=blocks]:checked')].map(el=>`<span>${esc(blockLabels[el.value])}</span>`).join('');
+  form.querySelector('output').textContent = plural(form.querySelectorAll(':checked').length, 'bloco');
+};
+FORMS['project-library'] = async form => {
+  const project = byId(form.dataset.id);
+  if (project?.kind !== 'project') return;
+  const visibleBlocks = new FormData(form).getAll('blocks').filter(key => Object.hasOwn(blockLabels, key));
+  await updateLibrary(project,projectBlockOrder(project),visibleBlocks);
+  location.hash = `#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=overview`;
+};
+ACTIONS['project-block-edit'] = button => {
+  const project = byId(button.dataset.id);
+  const key = button.dataset.block;
+  if (project?.kind !== 'project' || !Object.hasOwn(blockLabels, key)) return;
+  openEditor('project', project, { fields: [{ k: 'd.block_' + key, label: blockLabels[key], type: 'textarea', rows: 5 }] });
+};
+ACTIONS['pj-preview']=b=>{
+  if(!Object.hasOwn(blockLabels,b.dataset.v))return;
+  const body=projectWorkspace(byId(b.dataset.id),'overview',b.dataset.v);
+  openModal(modalShell(blockLabels[b.dataset.v],`<div class="pj-dashboard"><div class="pj-block-sample" inert>${body}</div></div>`));
+};
+BINDS['pj-lib-search']=el=>{
+ const f=el.form,q=f.querySelector('input[type=search]').value.trim().toLowerCase(),cat=f.querySelector('select').value;
+ for(const group of f.querySelectorAll('fieldset')){
+   const labels=[...group.querySelectorAll('label')];
+   labels.forEach(label=>label.hidden=!label.textContent.toLowerCase().includes(q));
+   group.hidden=(cat&&group.querySelector('legend').textContent!==cat)||labels.every(l=>l.hidden);
+ }
+};
+function tabOrder(p){
+ const ids=PROJECT_TABS.map(t=>t[0]);
+ return [...new Set([...(p.data?.tabOrder||[]).filter(k=>ids.includes(k)),...ids])];
+}
+function orderedTabs(p){return tabOrder(p).map(k=>PROJECT_TABS.find(t=>t[0]===k));}
+ACTIONS['pj-tab-up']=async b=>{
+ const p=byId(b.dataset.id),order=tabOrder(p),i=order.indexOf(b.dataset.v);
+ if(i<1)return;[order[i-1],order[i]]=[order[i],order[i-1]];await patch(p,{data:{tabOrder:order}});rerender();
+};
+BINDS['pj-tab-visible']=async(el,type)=>{
+ if(type!=='change')return;
+ const p=byId(el.dataset.id),hidden=new Set(p.data?.hiddenTabs||[]);
+ if(el.checked)hidden.delete(el.value);else hidden.add(el.value);
+ await patch(p,{data:{hiddenTabs:[...hidden]}});rerender();
+};
+function projectWorkspace(project, requestedTab, previewType) {
+    const tabs = orderedTabs(project).filter(([k])=>!(project.data?.hiddenTabs||[]).includes(k)||k==='settings'||k==='overview');
+    const tab = tabs.some(([k])=>k===requestedTab)?requestedTab:'overview';
     const tasks = C.projectTasks(project);
     const openTasks = tasks.filter(task => !C.isDone(task));
     const completed = tasks.filter(C.isDone).length;
@@ -360,55 +456,142 @@ function projectWorkspace(project, requestedTab) {
     const phaseStates = dget(project, 'phaseStates') || [];
     const milestones = dget(project, 'milestones') || [];
     const milestoneStates = dget(project, 'milestoneStates') || [];
-    const nextTask = openTasks.find(task => task.day && task.day >= today()) || openTasks[0];
+
     const nextMilestone = milestones.find(milestone => !milestoneStates.includes(milestone));
     const waitingFor = dget(project, 'waitingFor') || [];
     const links = (dget(project, 'quickLinks') || []).filter(value => {
       try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
     });
-    const tabNav = `<nav class="chips pj-workspace-tabs" aria-label="Seções do projeto">${PROJECT_TABS.map(([key, title]) => `<a class="chip" href="#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=${key}"${tab === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
-    const header = `<header class="pj-workspace-header"><a class="btn sm ghost pj-workspace-back" href="#/career?tab=projects">${icon('back')} Projetos</a><span class="pj-stage-tag pj-workspace-stage">${esc(PROJECT_STAGES[projectStage(project)])}</span><div class="pj-workspace-title"><h2>${esc(project.title)}</h2>${project.body ? `<p>${esc(project.body)}</p>` : ''}</div>
-      <button class="btn sm pj-workspace-edit" data-action="proj-edit" data-id="${esc(project.id)}">${icon('edit')} Editar projeto</button></header>`;
+    const tabNav = `<nav class="chips pj-workspace-tabs" aria-label="Seções do projeto">${tabs.map(([key, title]) => `<a class="chip" href="#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=${key}"${tab === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
+    const nav=k=>projectRoute(project,k);
+    const cover=photosOf(project.id).find(p=>p.id===project.data?.coverId);
+    const taskAdd= `<button class="btn sm solid" data-action="pj-record" data-kind="task" data-id="${esc(project.id)}">+ Adicionar tarefa</button>`;
+    const header=`<header class="pj-dash-header" style="--identity:${normalizeHexColor(project.data?.gradientStart)||'#D8C9E8'}">
+      <a class="btn sm ghost pj-workspace-back" href="#/career?tab=projects">‹ Projetos</a> <span class="pj-stage-tag pj-workspace-stage">${esc(PROJECT_STAGES[projectStage(project)])}</span>
+      <div class="pj-project-heading">${cover?img(cover,{cls:'pj-dash-cover'}):''}<span class="pj-emblem">${esc(project.data?.symbol||'')||icon('briefcase')}</span>
+      <div class="pj-workspace-title"><h2>${esc(project.title)}</h2><small>${[project.data?.category,({low:'Prioridade baixa',medium:'Prioridade média',high:'Prioridade alta'})[project.data?.priority]].filter(Boolean).map(esc).join(' · ')}</small>${project.body?`<p>${esc(project.body)}</p>`:''}</div></div>
+      <div class="pj-head-actions"><button class="icon-btn sm" aria-label="Favorito" aria-pressed="${!!project.data?.favorite}" data-action="project-favorite" data-id="${esc(project.id)}">${project.data?.favorite?'★':'☆'}</button>${bentoEditButton(project,projectBlockOrder(project))}${taskAdd}<details><summary class="btn sm" aria-label="Configurações do projeto">⚙</summary><button class="btn sm" data-action="proj-edit" data-id="${esc(project.id)}">Editar projeto</button><a href="${nav('settings')}">Organizar abas</a></details></div></header>`;
     let content = '';
-    if (tab === 'overview') {
-      content = `<div class="pj-workspace-grid">
-        <section class="pj-workspace-card pj-progress-card"><div class="pj-progress-ring" style="--progress:${Math.round(progress * 100)}%"><span>${Math.round(progress * 100)}<small>%</small></span></div><div><h3>Progresso</h3><p>${completed} de ${plural(tasks.length, 'tarefa')} concluída${tasks.length === 1 ? '' : 's'}</p><p class="small muted">${openTasks.length} ${openTasks.length === 1 ? 'tarefa pendente' : 'tarefas pendentes'}</p><a class="btn sm ghost" href="#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=tasks">Ver tarefas</a></div></section>
-        <section class="pj-workspace-card"><h3>Próxima ação</h3>${dget(project, 'nextAction') ? `<p>${esc(dget(project, 'nextAction'))}</p>` : nextTask ? `<p>${esc(nextTask.title)}</p>${nextTask.day ? `<small class="muted">${esc(relDay(nextTask.day))}</small>` : ''}` : '<p class="small muted">Adicione uma tarefa ou registre a próxima ação na edição do projeto.</p>'}</section>
-        <section class="pj-workspace-card"><h3>Próximo marco</h3>${nextMilestone ? `<p>${esc(nextMilestone)}</p>` : '<p class="small muted">Nenhum marco pendente.</p>'}<a class="small" href="#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=roadmap">Ver roadmap</a></section>
-        <section class="pj-workspace-card"><h3>Informações</h3><dl class="pj-project-facts">${[['Início', dget(project, 'start'), true], ['Prazo', project.day, true], ['Categoria', dget(project, 'category')], ['Portfólio', dget(project, 'portfolio')], ['Prioridade', dget(project, 'priority')]].filter(([, value]) => value).map(([label, value, isDate]) => `<div><dt>${label}</dt><dd>${isDate ? esc(fmtShort(value)) : esc(String(value))}</dd></div>`).join('') || '<p class="small muted">Adicione datas e categoria ao projeto.</p>'}</dl>${dget(project, 'budget') != null ? `<p class="small">Orçamento previsto: <b>${esc(money(dget(project, 'budget')))}</b></p>` : ''}</section>
-        <section class="pj-workspace-card"><h3>Fases</h3>${phases.length ? `<ol class="pj-phase-list">${phases.map((phase, index) => `<li class="${phaseStates.includes(phase) ? 'is-done' : ''}"><button data-action="project-phase-toggle" data-id="${esc(project.id)}" data-phase="${esc(phase)}" aria-pressed="${phaseStates.includes(phase)}">${phaseStates.includes(phase) ? icon('check') : `<span>${index + 1}</span>`}</button>${esc(phase)}</li>`).join('')}</ol>` : '<p class="small muted">Adicione fases para organizar o roadmap.</p>'}<a class="small" href="#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=roadmap">Abrir roadmap</a></section>
-        <section class="pj-workspace-card"><h3>Aguardando terceiros</h3>${waitingFor.length ? `<ul>${waitingFor.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '<p class="small muted">Nada aguardando.</p>'}</section>
-        <section class="pj-workspace-card"><h3>Links rápidos</h3>${links.length ? `<ul>${links.map(link => `<li><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a></li>`).join('')}</ul>` : '<p class="small muted">Adicione links úteis na edição do projeto.</p>'}</section>
-      </div>`;
+    if (tab === 'library') {
+      content = projectLibrary(project);
+    } else if (tab === 'overview') {
+      const cardBlock=(title,body)=>`<section class="pj-workspace-card"><h3>${esc(title)}</h3>${body}</section>`;
+      const blocks={
+        progress:()=>cardBlock('Progresso geral',`<div class="pj-progress-ring" style="--progress:${Math.round(progress*100)}%"><span>${Math.round(progress*100)}%</span></div><small>${completed} concluída${completed===1?'':'s'} · ${plural(openTasks.length,'pendente')} · ${tasks.length} no total</small>${openTasks.some(t=>t.day&&t.day<today())?`<small>${openTasks.filter(t=>t.day&&t.day<today()).length} em atraso</small>`:''}`),
+        tasks:l=>cardBlock('Tarefas e próximas ações',taskPanel(project,l)),
+        action:()=>cardBlock('Próximas ações',taskPanel(project,{variant:'Próximas ações'})),
+        focus:()=>cardBlock('Foco do projeto',focusPanel(project)),
+        phase:()=>cardBlock('Fase atual',stagePanel(project,'phases','phase')),
+        milestone:()=>cardBlock('Próximo marco',stagePanel(project,'milestones','milestone')),
+        roadmap:l=>cardBlock('Roadmap',`<div class="${l.variant==='Horizontal'?'pj-horizontal-roadmap':''}">${stagePanel(project,'phases','roadmap')}</div>`),
+        waiting:()=>cardBlock('Pendências e bloqueios',stream(project,'projectWait')),
+        ideas:()=>cardBlock('Brain dump',stream(project,'projectIdea')),
+        journal:()=>cardBlock('Diário do projeto',stream(project,'projectJournal')),
+        timeline:()=>cardBlock('Timeline',gantt(project)),
+        links:l=>cardBlock('Links rápidos',stream(project,'projectLink',l)),
+        facts:()=>cardBlock('Informações',esc(project.body||'Sem descrição.')),
+      };
+      function extraBlock(key,look={}) {
+        const title = blockLabels[key]||key;
+        const value = String(dget(project, 'block_' + key) || '');
+        const edit = `<button class="btn sm ghost" data-action="project-block-edit" data-block="${key}" data-id="${esc(project.id)}">Editar ${title.toLowerCase()}</button>`;
+        const taskGroup = list => `<ul class="tasks">${list.map(task => taskRow(task, { day: true })).join('') || '<li>Nenhuma tarefa.</li>'}</ul>`;
+        let body;
+        switch (key) {
+          case 'reviews': {
+            const due=linked(project,'flash').filter(c=>!c.data?.due||c.data.due<=today());
+            body=due.map(c=>`<details><summary>${esc(c.title)}</summary><p>${esc(c.body||'Sem resposta.')}</p>${[['again','De novo'],['hard','Difícil'],['good','Acertei']].map(([v,label])=>`<button class="btn sm" data-action="grade" data-id="${esc(c.id)}" data-v="${v}">${label}</button>`).join('')}</details>`).join('')||'<p>Nenhuma revisão pendente.</p>';
+            body+=`<button class="btn sm" data-action="pj-link-record" data-kind="flash" data-id="${esc(project.id)}">Vincular flashcard</button>`;break;
+          }
+          case 'goals':body=moduleList(project,'goal');break;
+          case 'vendors':body=moduleList(project,'contact');break;
+          case 'release':body=stagePanel(project,'milestones','milestone');break;
+          case 'time': body = esc(String(linked(project,'study').reduce((n,r)=>n+(Number(r.num)||0),0)))+' min de estudo'+moduleList(project,'study');break;
+          case 'expenses': body=moduleList(project,'txn');break;
+          case 'dependencies':body=taskPanel(project,{filter:'Bloqueadas'});break;
+          case 'subprojects':body=moduleList(project,'project');break;
+          case 'contacts':body=moduleList(project,'contact');break;
+          case 'flash':body=moduleList(project,'flash');break;
+          case 'habits':body=moduleList(project,'habit');break;
+          case 'materials':case 'refs':case 'recent':body=moduleList(project,'clip');break;
+          case 'notes':body=moduleList(project,'zettel');break;
+          case 'decoration':
+            body=photosOf(project.id).map(photo=>img(photo)).join('')+photoDrop({item:project.id,label:'Adicionar imagem'});break;
+          case 'charts':{
+            const finance=look.source==='Finanças';
+            const data=finance?['in','out'].map(kind=>linked(project,'txn').filter(t=>kind==='in'?t.status==='in':t.status!=='in').reduce((n,t)=>n+Number(t.amount||0),0)):[completed,openTasks.length];
+            body=groupBars(finance?['Entradas','Saídas']:['Concluídas','Pendentes'],[{name:finance?'Finanças':'Tarefas',tone:'c2',values:data}]);break;
+          }
+          case 'linear': body = meter(progress, 'c1', title) + `<p>${Math.round(progress * 100)}%</p>`; break;
+          case 'calendar': body = projectCalendar([project],true); break;
+          case 'countdown': body = esc(project.day ? relDay(project.day) : 'Sem prazo definido.'); break;
+          case 'health': body = esc(project.status === 'done' ? 'Concluído' : dget(project, 'paused') ? 'Em pausa' : project.day && project.day < today() ? 'Prazo vencido' : 'Dentro do prazo'); break;
+          case 'budget': body = dget(project, 'budget') != null ? esc(money(dget(project, 'budget'))) : 'Sem orçamento definido.'; break;
+          case 'performance': {
+            const cards=linked(project,'flash');const courses=new Map();
+            for(const c of cards){const deck=byId(c.parent_id),area=byId(deck?.parent_id)?.title||deck?.title||'Sem área';const a=courses.get(area)||[0,0];a[0]+=Number(c.data?.box||1)>=4?1:0;a[1]++;courses.set(area,a);}
+            body=courses.size?[...courses].map(([area,[known,total]])=>`<p>${esc(area)} · ${known}/${total} cartões dominados</p>${meter(known/total,'c1','Domínio na área')}`).join(''):`${completed} de ${tasks.length} tarefas concluídas`;break;
+          }
+          case 'productivity': body = `${plural(completed, 'tarefa')} concluída${completed === 1 ? '' : 's'} · ${openTasks.length} pendente(s)`; break;
+          case 'kanban': body = `<h4>Pendentes</h4>${taskGroup(openTasks)}<h4>Concluídas</h4>${taskGroup(tasks.filter(C.isDone))}`; break;
+          case 'checklist': body = taskGroup(tasks); break;
+          case 'gallery':
+          case 'files':
+          case 'moodboard':
+          case 'vision': {
+            const photos = photosOf(project.id);
+            body = photos.map(photo => img(photo)).join('') + photoDrop({ item: project.id, label: 'Adicionar imagem', multiple: true });
+            if (key === 'vision' || key === 'moodboard') body += `<p>${esc(value)}</p>${edit}`;
+            break;
+          }
+          case 'palette': {
+            const colors = value.match(/#[0-9a-f]{6}\b/gi) || [];
+            body = colors.map(color => `<span class="pj-swatch" style="--swatch:${color}">${color}</span>`).join('') || '<p>Adicione cores no formato #RRGGBB.</p>';
+            body += edit;
+            break;
+          }
+          default: body = `<p class="pj-journal">${esc(value || 'Sem registro.')}</p>${edit}`;
+        }
+        return `<section class="pj-workspace-card pj-extra"><h3>${title}</h3>${body}</section>`;
+      }
+      const renderBlock=(key,look={})=>blocks[key]?blocks[key](look):extraBlock(key,look);
+      if(previewType)return renderBlock(previewType);
+      content=bentoGrid(project,projectBlockOrder(project),renderBlock,blockLabels);
+    } else if(tab==='calendar'){
+      content=projectCalendar([project],true)+moduleList(project,'block');
+    } else if(tab==='refs'||tab==='finance'||tab==='knowledge'){
+      content=moduleList(project,({refs:'clip',finance:'txn',knowledge:'zettel'})[tab]);
+    } else if(tab==='settings'){
+      content=`<section class="pj-workspace-card"><h3>Abas deste projeto</h3>${orderedTabs(project).map(([k,label],index)=>`<div class="pj-tab-setting"><label><input type="checkbox" data-bind="pj-tab-visible" value="${k}" data-id="${esc(project.id)}" ${tabs.some(t=>t[0]===k)?'checked':''} ${['settings','overview'].includes(k)?'disabled':''}> ${label}</label><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" ${index?'':'disabled'}>Subir</button></div>`).join('')}</section>`;
     } else if (tab === 'tasks') {
-      content = `<div class="pj-workspace-section-head"><div><h3>Tarefas</h3><p class="small muted">${completed}/${tasks.length} concluídas</p></div>${addBtn('task', 'Nova tarefa', { cls: 'sm', parent: project.id, preset: { parent_id: project.id, day: today(), cat: 'med', status: 'todo' } })}</div>
-        <ul class="tasks pj-workspace-tasks">${tasks.map(task => taskRow(task, { day: true })).join('') || '<li class="small muted">Este projeto ainda não tem tarefas.</li>'}</ul>`;
+      content = taskPanel(project,{variant:'Lista detalhada',limit:Infinity});
     } else if (tab === 'roadmap') {
       content = `<section class="pj-workspace-card pj-roadmap"><h3>Fases do projeto</h3>${phases.length ? `<ol class="pj-phase-list">${phases.map((phase, index) => `<li class="${phaseStates.includes(phase) ? 'is-done' : ''}"><button data-action="project-phase-toggle" data-id="${esc(project.id)}" data-phase="${esc(phase)}" aria-pressed="${phaseStates.includes(phase)}">${phaseStates.includes(phase) ? icon('check') : `<span>${index + 1}</span>`}</button><span>${esc(phase)}</span>${index < phases.length - 1 ? '<i aria-hidden="true"></i>' : ''}</li>`).join('')}</ol>` : '<p class="small muted">Nenhuma fase cadastrada. Edite o projeto para montar seu roadmap.</p>'}<h3>Marcos</h3>${milestones.length ? `<ul class="pj-milestones">${milestones.map(milestone => `<li class="${milestoneStates.includes(milestone) ? 'is-done' : ''}"><button data-action="project-milestone-toggle" data-id="${esc(project.id)}" data-milestone="${esc(milestone)}" aria-pressed="${milestoneStates.includes(milestone)}">${milestoneStates.includes(milestone) ? icon('check') : icon('checkCircle')}</button> ${esc(milestone)}</li>`).join('')}</ul>` : '<p class="small muted">Nenhum marco cadastrado.</p>'}<button class="btn sm ghost" data-action="proj-edit" data-id="${esc(project.id)}">${icon('edit')} Editar fases e marcos</button></section>`;
     } else if (tab === 'timeline') {
-      content = projectTimeline([project]);
+      content = `<div class="pj-timeline-scroll">${gantt(project,true)}</div>`;
     } else if (tab === 'notes') {
       const meetings = sortBy(items('meeting').filter(meeting => dget(meeting, 'project') === project.id), meeting => meeting.day || '', -1);
-      content = `<div class="pj-notes-grid"><section class="pj-workspace-card"><h3>Resumo do projeto</h3>${project.body ? `<p>${esc(project.body)}</p>` : '<p class="small muted">Nenhum resumo. Edite o projeto para adicionar contexto.</p>'}<button class="btn sm ghost" data-action="proj-edit" data-id="${esc(project.id)}">${icon('edit')} Editar resumo</button></section>
+      content = stream(project,'projectJournal')+`<div class="pj-notes-grid"><section class="pj-workspace-card"><h3>Resumo do projeto</h3>${project.body ? `<p>${esc(project.body)}</p>` : '<p class="small muted">Nenhum resumo. Edite o projeto para adicionar contexto.</p>'}<button class="btn sm ghost" data-action="proj-edit" data-id="${esc(project.id)}">${icon('edit')} Editar resumo</button></section>
         <section class="pj-workspace-card"><h3>Diário do projeto</h3>${dget(project, 'journal') ? `<p class="pj-journal">${esc(dget(project, 'journal'))}</p>` : '<p class="small muted">Nenhuma entrada registrada.</p>'}<button class="btn sm ghost" data-action="proj-edit" data-id="${esc(project.id)}">${icon('edit')} Atualizar diário</button></section>
         <section class="pj-workspace-card"><h3>Notas de reuniões</h3>${meetings.length ? meetings.map(meeting => `<article class="pj-meeting-note"><h4>${esc(meeting.title)} <small>${esc(fmtShort(meeting.day))}</small></h4><p>${esc(meeting.body || 'Sem anotações.')}</p><button class="btn sm ghost" data-action="edit" data-id="${esc(meeting.id)}">${icon('edit')} Abrir nota</button></article>`).join('') : '<p class="small muted">Nenhuma reunião vinculada a este projeto.</p>'}${addBtn('meeting', 'Nova nota de reunião', { cls: 'sm', preset: { day: today(), data: { project: project.id } } })}</section></div>`;
     } else {
+      S.ui.proj=project.id;
       const photos = photosOf(project.id).map(photo => ({ p: photo }));
       content = `<section class="pj-workspace-card"><div class="pj-workspace-section-head"><div><h3>Arquivos e referências</h3><p class="small muted">Imagens vinculadas ao registro deste projeto.</p></div>${photoDrop({ item: project.id, label: 'Adicionar imagens', multiple: true, cls: 'm-add pj-reference-add' })}</div>${photos.length ? masonry(photos, 'project', '', 'small-m') : '<p class="small muted">Nenhuma imagem ou referência visual adicionada.</p>'}</section>`;
     }
-    return `${header}${tabNav}<section class="pj-workspace-content">${content}</section>`;
+    return `<div class="pj-dashboard">${header}${tabNav}<section class="pj-workspace-content">${content}</section></div>`;
 }
 ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields() });
 ACTIONS['proj-edit'] = button => {
   const project = byId(button.dataset.id);
-  if (project?.kind === 'project') openEditor('project', project, { fields: projectEditorFields() });
+  if (project?.kind === 'project') openEditor('project', project, { fields: projectEditorFields(project) });
 };
 
 function projectTimeline(projects) {
   if (!projects.length) return emptyNote('Nenhum projeto cadastrado.');
   const current = today();
   const rows = sortBy(projects.map(project => {
-    const created = project.created_at?.slice(0, 10) || project.day || current;
+    const created = dget(project, 'start') || project.created_at?.slice(0, 10) || project.day || current;
     const deadline = project.day;
     const start = deadline && deadline < created ? deadline : created;
     const end = deadline || (created > current ? created : current);
@@ -444,15 +627,46 @@ function projectTimeline(projects) {
 }
 
 function projectTaskList(projects) {
-  const groups = projects.map(project => ({ project, tasks: C.projectTasks(project).filter(task => !C.isDone(task)) })).filter(group => group.tasks.length);
-  if (!groups.length) return emptyNote('Nenhuma tarefa pendente nos projetos.');
+  const groups = projects.map(project => ({ project, tasks: C.projectTasks(project).filter(task => !C.isDone(task)) }));
+  if (!groups.length) return emptyNote('Nenhum projeto encontrado.');
   return `<div class="pj-task-list">${groups.map(({ project, tasks }) => `<section class="pj-task-group" data-project-search>${card(
     `<button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button>`,
-    `<ul class="tasks">${tasks.map(task => taskRow(task, { day: true })).join('')}</ul>`
+    `<ul class="tasks">${tasks.map(task => taskRow(task, { day: true })).join('') || '<li class="small muted">Nenhuma tarefa pendente.</li>'}</ul>`
   )}</section>`).join('')}</div>`;
 }
 
-function tabProjects(r) {
+ACTIONS['project-month'] = button => {
+  const first = S.ui.projectMonth || monthKey(today()) + '-01';
+  S.ui.projectMonth = addMonths(first, Number(button.dataset.v));
+  rerender();
+};
+function projectCalendar(projects, internal=false) {
+  const first = S.ui.projectMonth || monthKey(today()) + '-01';
+  const entries = new Map();
+  function add(day, title, action, id) {
+    if (!day || monthKey(day) !== monthKey(first)) return;
+    if (!entries.has(day)) entries.set(day, []);
+    entries.get(day).push(`<button class="chip" data-action="${action}" data-id="${esc(id)}">${esc(title)}</button>`);
+  }
+  for (const project of projects) {
+    if(internal){for(const kind of ['event','block'])for(const r of linked(project,kind))add(r.day,r.title,'edit',r.id);for(const k of ['phases','milestones'])for(const title of project.data?.[k]||[])add(project.data?.stageDetails?.[k]?.[title]?.end,title,'proj-open',project.id);}
+    add(dget(project, 'start'), 'Início · ' + project.title, 'proj-open', project.id);
+    add(project.day, 'Prazo · ' + project.title, 'proj-open', project.id);
+    for (const task of C.projectTasks(project)) add(task.day, task.title, 'edit', task.id);
+  }
+  const cells = Array(parseDay(first).getDay()).fill('<div aria-hidden="true"></div>');
+  for (let day = first; monthKey(day) === monthKey(first); day = addDays(day, 1)) {
+    cells.push(`<div><time datetime="${day}">${Number(day.slice(-2))}</time>${(entries.get(day) || []).join('')}</div>`);
+  }
+  return `<section><header class="pj-month-nav"><button class="btn sm" data-action="project-month" data-v="-1" aria-label="Mês anterior">←</button><h3>${esc(fmtMonth(first))}</h3><button class="btn sm" data-action="project-month" data-v="1" aria-label="Próximo mês">→</button></header><div class="pj-month-scroll"><div class="pj-month-grid">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(label => `<b>${label}</b>`).join('')}${cells.join('')}</div></div></section>`;
+}
+BINDS['project-portfolio'] = (input, type) => {
+  if (type !== 'change') return;
+  S.ui.projectPortfolio = input.value;
+  rerender();
+};
+
+function tabProjects(r, resultsOnly = false) {
   const projectId = r.params.get('project');
   if (projectId) {
     const project = byId(projectId);
@@ -473,7 +687,12 @@ function tabProjects(r) {
   const filter = allowedFilters.has(S.ui.projectFilter || '') ? S.ui.projectFilter || '' : '';
   S.ui.projectFilter = filter;
   const search = String(S.ui.projectSearch || '').trim().toLowerCase();
+  const view = pickTab(PROJECT_VIEWS, r.params.get('view'));
+  const portfolios = [...new Set(allProjects.map(project => dget(project, 'portfolio')).filter(Boolean))].sort();
+  const portfolio = portfolios.includes(S.ui.projectPortfolio) ? S.ui.projectPortfolio : '';
   let projects = allProjects.filter(project => {
+    if (portfolio && dget(project, 'portfolio') !== portfolio) return false;
+    if (view === 'archived') return Boolean(dget(project, 'archived'));
     if (dget(project, 'archived')) return false;
     if (filter === 'active') return project.status === 'doing';
     if (filter === 'done') return project.status === 'done';
@@ -486,13 +705,13 @@ function tabProjects(r) {
     return haystack.includes(search);
   });
   projects = sortBy(projects, project => project.day || '9999');
-  const view = pickTab(PROJECT_VIEWS, r.params.get('view'));
-  const views = { gallery: projectGallery, board: projectBoard, timeline: projectTimeline, tasks: projectList, templates: projectTemplates };
+  const views = { gallery: projectGallery, board: projectBoard, timeline: projectTimeline, tasks: projectTaskList, table: projectList, calendar: projectCalendar, archived: projectGallery, templates: projectTemplates };
   const navigation = `<nav class="chips" aria-label="Visualização de projetos">${PROJECT_VIEWS.map(([key, title]) => `<a class="chip" href="#/career?tab=projects&view=${key}"${view === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
   const metricsHtml = `<div class="pj-metrics" aria-label="Indicadores de projetos">${metrics.map(([key, label, count]) => `<button class="pj-metric ${filter === key ? 'sel' : ''}" data-action="project-filter" data-v="${key}" aria-pressed="${filter === key}"><b>${count}</b><span>${esc(label)}</span></button>`).join('')}</div>`;
-  const tools = `<div class="pj-tools"><input class="input" type="search" placeholder="Pesquisar projetos" value="${esc(S.ui.projectSearch || '')}" data-bind="project-search">${navigation}</div>`;
+  const tools = `<div class="pj-tools"><input id="project-search" aria-label="Pesquisar projetos" class="input" type="search" placeholder="Pesquisar projetos" value="${esc(S.ui.projectSearch || '')}" data-bind="project-search"><select class="input" aria-label="Filtrar por portfólio" data-bind="project-portfolio"><option value="">Todos os portfólios</option>${portfolios.map(name => `<option value="${esc(name)}" ${name === portfolio ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select>${navigation}</div>`;
   const content = view === 'templates' ? projectTemplates() : views[view](projects);
-  return `<h2 class="pj-heading">Projetos</h2><div class="pj-toolbar"><div class="pj-toolbar-actions">${tools}<button class="btn sm solid" data-action="proj-add">${icon('plus')} Novo projeto</button></div>${metricsHtml}</div>${content}`;
+  if (resultsOnly) return content;
+  return `<h2 class="pj-heading">Projetos</h2><div class="pj-toolbar"><div class="pj-toolbar-actions">${tools}<button class="btn sm solid" data-action="proj-add">${icon('plus')} Novo projeto</button></div>${['templates', 'archived'].includes(view) ? '' : metricsHtml}</div><div class="pj-results" data-view="${view}">${content}</div>`;
 }
 ACTIONS['talked'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; try { await patch(x, { day: today(), data: { next: addDays(today(), 30) } }); toast(`Registrado. Reencaminhe ${x.title} daqui a um mês.`); rerender(); } catch (e) { fail(e); } };
 ACTIONS['crm-f'] = (b) => { S.ui.crmF = b.dataset.v || null; rerender(); };
@@ -540,6 +759,7 @@ function tabPortfolio() {
 const tabNetwork = () => '';
 function viewCareer(r) {
   const tab = pickTab(CTABS, r.tab);
+  if(tab==='projects'&&r.params?.get('project'))return tabProjects(r);
   return `${hubHead(4, 'Construa Algo', 'Carreira e <em>Negócios</em>', 'Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha.')}${folderTabs('career', CTABS, tab)}<div class="tab-body">${{ projects: tabProjects, crm: tabCrm, meetings: tabMeetings, portfolio: tabPortfolio, network: tabNetwork }[tab](r)}</div>`;
 }
 export const VIEWS_WORK = { money: viewMoney, career: viewCareer };
