@@ -252,7 +252,7 @@ hooks.after.push(() => {
     const startX = x;
     const startY = y;
     return (dx, dy) => position(startX + dx, startY + dy);
-  }, save, event => !event.target.closest('[data-vb-object], button, input, select, textarea, label, form, [contenteditable="true"]'));
+  }, save, event => S.ui.editHomeLayout && !event.target.closest('[data-vb-object], button, input, select, textarea, label, form, [contenteditable="true"]'));
   widgetHandle(board.querySelector('[data-board-resize]'), () => {
     const width = board.getBoundingClientRect().width;
     const height = canvas.getBoundingClientRect().height;
@@ -485,7 +485,7 @@ hooks.after.push(() => {
     const startX = x;
     const startY = y;
     return (dx, dy) => applyPosition(startX + dx, startY + dy);
-  }, saveLayout, event => !event.target.closest('button, input, select, textarea, label, form, [contenteditable="true"]'));
+  }, saveLayout, event => S.ui.editHomeLayout && !event.target.closest('button, input, select, textarea, label, form, [contenteditable="true"]'));
   widgetHandle(handle, () => {
     const width = svg.getBoundingClientRect().width;
     return (dx, dy) => {
