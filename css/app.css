@@ -4359,7 +4359,7 @@ article.wish {
 .pj-gantt-label-title { display:flex; flex:1; align-items:center; gap:6px; min-width:0; }
 .pj-gantt-subtasks { display:contents; }
 .pj-gantt-subtasks[hidden] { display:none; }
-.pj-gantt-subtask-toggle { display:grid; flex:none; place-items:center; width:20px; height:20px; padding:0; border:0; background:transparent; box-shadow:none !important; color:#76677d; cursor:pointer; }
+.pj-gantt-subtask-toggle { display:grid; flex:none; place-items:center; width:20px; height:20px; padding:0; border:0; background:transparent; box-shadow:none !important; color:#76677d; font-size:22px; line-height:1; cursor:pointer; }
 .pj-gantt-subtask-toggle:hover,.pj-gantt-subtask-toggle:focus-visible { color:#000; }
 .pj-gantt-row.pj-gantt-subtask-row { min-height:32px; }
 .pj-gantt-row.pj-gantt-subtask-row .pj-gantt-label,
