@@ -3011,7 +3011,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .layout-line-x { inset-block: 0; border-left: 1px solid var(--layout-guide); }
 .layout-line-y { inset-inline: 0; border-top: 1px solid var(--layout-guide); }
 .layout-gap-layer { inset: 0; }
-.layout-gap { display: block; border-color: #E77BA5; color: #77394F; }
+.layout-gap { position: absolute; display: block; border-color: #E77BA5; color: #77394F; }
 .layout-gap-x { border-top: 1px solid #E77BA5; }
 .layout-gap-y { border-left: 1px solid #E77BA5; }
 .layout-gap::before, .layout-gap::after { position: absolute; content: ''; background: #E77BA5; }
@@ -3889,3 +3889,12 @@ body main.hub .knowledge-notes-layout article.zettel > p.tags { margin-top: 1rem
   white-space: nowrap;
 }
 .page-learn .knowledge-notes-layout button.tg:hover { filter: brightness(.92); transform: none; }
+
+:where(button, input[type="button"], input[type="submit"], input[type="reset"], .btn, [role="button"]) {
+  border-radius: 0 !important;
+}
+
+.caps > li,
+.cap-form > #cap-in {
+  border-radius: 0 !important;
+}

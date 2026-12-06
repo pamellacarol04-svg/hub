@@ -85,7 +85,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v24'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v25'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -116,6 +116,14 @@ test('home controls use the requested colors and shadows', () => {
   assert.match(appCss, /\.caps \.icon-btn\.sm:hover \{ background: #C9E9D7; \}/);
   assert.match(appCss, /\.caps \.icon-btn\.sm \.ic \{ color: #000; fill: #000; \}/);
   assert.match(appCss, /\.caps li \{[^}]*border: var\(--bw\) solid #000;[^}]*background: #FFF;/);
+});
+
+test('all site buttons use square corners', () => {
+  assert.match(appCss, /:where\(button, input\[type="button"\], input\[type="submit"\], input\[type="reset"\], \.btn, \[role="button"\]\)\s*\{\s*border-radius: 0 !important;\s*\}/);
+});
+
+test('capture list items and input have square corners', () => {
+  assert.match(appCss, /\.caps > li,\s*\.cap-form > #cap-in\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
 
 test('home month planner opens the current month calendar', () => {
@@ -1258,4 +1266,9 @@ test('horizontal layout ruler stays below the sticky topbar while scrolling', ()
 
 test('moved day clock has no card background, border, or shadow', () => {
   assert.match(appCss, /main\.hub \.day-clock\.card\.is-moved \{ background: transparent !important; border: 0 !important; box-shadow: none !important; \}/);
+});
+
+test('layout spacing labels are positioned over the measured gaps', () => {
+  assert.match(appCss, /\.layout-gap \{ position: absolute; display: block; border-color: #E77BA5; color: #77394F; \}/);
+  assert.match(homeViewSource, /if \(preferences\.spacing\) \{/);
 });
