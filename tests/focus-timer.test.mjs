@@ -3,12 +3,12 @@ import test from 'node:test';
 
 globalThis.location = { hash: '#/focus?tab=estimate', pathname: '/', search: '?demo' };
 const { S, ACTIONS, hooks, today } = await import('../js/core.js');
-const { HUB_TABS } = await import('../js/hubs.js');
+const { HUB_TABS } = await import('../js/hubs.js?v=focus-tabs-removed-v3');
 const { db } = await import('../js/data.js');
 const { byId } = await import('../js/kinds.js');
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
-const { VIEWS_VAULT } = await import('../js/views/mindvault.js');
+const { VIEWS_VAULT } = await import('../js/views/mindvault.js?v=focus-tabs-removed-v3');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
 const originalItems = S.items;
@@ -25,11 +25,19 @@ function renderEstimator(items = []) {
   return VIEWS_VAULT.focus({ tab: 'estimate' });
 }
 
+test('focus tabs for Pomodoro, audit, energy, time boxes, and focus log are removed', () => {
+  assert.deepEqual(HUB_TABS.focus.map(([tab]) => tab), ['estimate']);
+  for (const tab of ['timer', 'audit', 'energy', 'boxes', 'log']) {
+    const removedTab = VIEWS_VAULT.focus({ tab });
+    assert.doesNotMatch(removedTab, /Pomodoro|Perdas de tempo|Mapa de energia|Blocos de tempo|Registro de foco|Registrar perda de tempo|data-action="pomo"/);
+  }
+});
+
 test('focus estimator is available as a deep-work tab and renders an empty-state timer', () => {
   const html = renderEstimator();
 
   assert.ok(HUB_TABS.focus.some(([tab, label]) => tab === 'estimate' && label === 'Temporizador de foco'));
-  assert.deepEqual(HUB_TABS.focus[0], ['timer', 'Pomodoro']);
+  assert.deepEqual(HUB_TABS.focus[0], ['estimate', 'Temporizador de foco']);
   assert.match(html, /data-form="focus-clock-start"/);
   assert.match(html, /class="script-kicker">Adivinhe, depois confira<\/span>/);
   assert.match(html, /<em>foco<\/em> <span class="sticker"/);
@@ -71,7 +79,7 @@ test('focus estimator calculates personal accuracy from its own completed sessio
   assert.match(scoreChart, /<circle class="dot-mark c1"/);
 });
 
-test('focus timer sessions stay out of the focus log but remain in estimator history', () => {
+test('focus estimator history excludes Pomodoro sessions', () => {
   const previousItems = S.items, previousUi = S.ui;
   S.items = [
     {
@@ -95,12 +103,10 @@ test('focus timer sessions stay out of the focus log but remain in estimator his
   S.ui = {};
 
   try {
-    const log = VIEWS_VAULT.focus({ tab: 'log' });
     const estimator = VIEWS_VAULT.focus({ tab: 'estimate' });
 
-    assert.match(log, /Sessão registrada manualmente/);
-    assert.doesNotMatch(log, /Tarefa exclusiva do temporizador/);
     assert.match(estimator, /Tarefa exclusiva do temporizador/);
+    assert.doesNotMatch(estimator, /Sessão registrada manualmente/);
   } finally {
     S.items = previousItems;
     S.ui = previousUi;

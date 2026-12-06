@@ -122,10 +122,6 @@ test('all site buttons use square corners', () => {
   assert.match(appCss, /:where\(button, input\[type="button"\], input\[type="submit"\], input\[type="reset"\], \.btn, \[role="button"\]\)\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
 
-test('solid button controls remain rounded', () => {
-  assert.match(appCss, /button\.btn\.solid\s*\{\s*border-radius: 999px !important;\s*\}/);
-});
-
 test('small icon buttons remain round', () => {
   assert.match(appCss, /button\.icon-btn\.sm\s*\{\s*border-radius: 50% !important;\s*\}/);
 });
@@ -146,8 +142,8 @@ test('capture list items and input have square corners', () => {
   assert.match(appCss, /\.caps > li,\s*\.cap-form > #cap-in\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
 
-test('buttons outside cards use the requested pink background', () => {
-  assert.match(appCss, /:where\(button:not\(\.link-plain\), input\[type="button"\], input\[type="submit"\], input\[type="reset"\], \.btn, \[role="button"\]\):not\(\.card \*\)\s*\{\s*background-color: #FFBDE8 !important;\s*\}/);
+test('day note textarea has square corners', () => {
+  assert.match(appCss, /textarea#day-note\.input\.day-note\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
 
 test('home month planner opens the current month calendar', () => {
@@ -277,10 +273,10 @@ test('planner, money, and focus actions appear in their page headers', () => {
   const career = VIEWS_WORK.career({ tab: 'crm' });
   assert.doesNotMatch(career.slice(0, career.indexOf('<div class="tab-body">')), /data-kind="project"/);
 
-  const focus = VIEWS_VAULT.focus({ tab: 'log' });
+  const focus = VIEWS_VAULT.focus({ tab: 'estimate' });
   const focusActions = focus.match(/<div class="hh-actions">([\s\S]*?)<\/div>/)?.[1] || '';
-  assert.match(focusActions, /data-kind="session"/);
-  assert.equal((focus.match(/data-kind="session"/g) || []).length, 1);
+  assert.doesNotMatch(focusActions, /data-kind="session"/);
+  assert.equal((focus.match(/data-kind="session"/g) || []).length, 0);
 });
 
 test('day planner places block creation beside the date picker and removes the habits card', () => {

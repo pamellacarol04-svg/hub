@@ -1315,7 +1315,7 @@ dialog#modal:has(form[data-form="home-vb-text-form"], form[data-form="home-vb-co
 .tl-slot { all: unset; cursor: pointer; position: absolute; inset: 0; } .tl-slot:hover { background: color-mix(in srgb, var(--t1) 28%, transparent); } .tl-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tl-b { z-index: 2; } .tl-now { z-index: 3; }
 .day-task { margin-top: .8rem; } .card.lined .day-task .btn { margin-top: 0; align-self: center; } .dt-p { width: 7.2rem; flex: none; }
-.also { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; } .also a, .also li > span { display: flex; align-items: center; gap: .5rem; text-decoration: none; font-size: .9rem; } .also a .ic, .also li > span .ic { color: var(--accent); } .also a:hover { text-decoration: underline; }
+.also { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; } .also a { display: flex; align-items: center; gap: .5rem; text-decoration: none; font-size: .9rem; } .also a .ic { color: var(--accent); } .also a:hover { text-decoration: underline; }
 .day-note { min-height: 140px; background: transparent; line-height: 28px; border-color: transparent; padding-top: 0; }
 #day-note { border: 1.5px solid #000 !important; }
 .day-note:focus { background: var(--card); }
@@ -3894,10 +3894,6 @@ body main.hub .knowledge-notes-layout article.zettel > p.tags { margin-top: 1rem
   border-radius: 0 !important;
 }
 
-button.btn.solid {
-  border-radius: 999px !important;
-}
-
 button.icon-btn.sm {
   border-radius: 50% !important;
 }
@@ -3919,6 +3915,6 @@ button.sd-go {
   border-radius: 0 !important;
 }
 
-:where(button:not(.link-plain), input[type="button"], input[type="submit"], input[type="reset"], .btn, [role="button"]):not(.card *) {
-  background-color: #FFBDE8 !important;
+textarea#day-note.input.day-note {
+  border-radius: 0 !important;
 }

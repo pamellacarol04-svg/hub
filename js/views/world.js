@@ -5,7 +5,7 @@ import { items, byId, patch, dget, sortBy, addBtn, STOP_KINDS, BUCKET_STATUS } f
 import { photosOf, img } from '../photos.js';
 import { GROUPS } from './lightbox.js';
 import { MAP_W, MAP_H, SPHERE, COUNTRIES } from '../worldmap.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, label, meter, bigWin, pin, binder, tape, twoCol, amt, storyFrame, postmark } from './common.js?v=knowledge-library-removed-v1';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, label, meter, bigWin, pin, tape, twoCol, amt, storyFrame, postmark } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
 
 // =====================================================================

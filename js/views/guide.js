@@ -11,9 +11,9 @@ const PARTS = [
   ['graduation', 'learn', 'Aprendizado e Conhecimento', 'Cursos com grade curricular importável por JSON, flashcards de repetição espaçada, notas Cornell, cronômetro com heatmap de estudo, certificados, rede de etiquetas e mapa de conhecimento.'],
   ['heartbeat', 'mind', 'Bem-estar Mental', 'Registro diário de humor e sentimentos, gatilhos e notas de terapia.'],
   ['airplane', 'travel', 'Viagens e Aventuras', 'Mapa mundial, viagens com roteiro diário, orçamento e bagagem, lista de desejos e diário de viagem.'],
-  ['timer', 'focus', 'Trabalho Profundo', 'Pomodoro e cronômetro de foco com estimativas personalizadas, blocos do dia, registro de foco, análise de distrações e mapa de energia.'],
+  ['timer', 'focus', 'Trabalho Profundo', 'Cronômetro de foco com estimativas personalizadas.'],
 ];
-const LINKS = ['Tarefas pertencem a projetos e o progresso do projeto vem das tarefas concluídas.', 'Itens de ação das reuniões se tornam tarefas no projeto correspondente.', 'Baralhos de flashcards e notas Cornell pertencem aos cursos.', 'Pomodoros são registrados como trabalho profundo e ligados à tarefa escolhida.', 'Viagens e registros no diário atualizam o mapa mundial.', 'Início e revisões trimestrais reúnem dados automaticamente.'];
+const LINKS = ['Tarefas pertencem a projetos e o progresso do projeto vem das tarefas concluídas.', 'Itens de ação das reuniões se tornam tarefas no projeto correspondente.', 'Baralhos de flashcards e notas Cornell pertencem aos cursos.', 'Viagens e registros no diário atualizam o mapa mundial.', 'Início e revisões trimestrais reúnem dados automaticamente.'];
 const KEYS = [['N', 'Captura rápida: caixa de entrada, tarefa, reunião ou dinheiro'], ['D', 'Abrir a caixa de captura da barra lateral'], ['/', 'Pesquisar em tudo'], ['H', 'Início'], ['P', 'Planejamento Estratégico (esta semana)'], ['F', 'Trabalho Profundo'], ['1 – 8', 'Hubs 1 a 8'], ['0', 'Início']];
 export function viewGuide() {
   return `${hubHead(0, 'Como Tudo se Conecta', 'O <em>Guia</em>', 'Um sistema de hubs conectados. Registre algo uma vez e ele aparece onde for necessário.')}

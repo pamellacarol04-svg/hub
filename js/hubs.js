@@ -8,7 +8,7 @@ export const HUBS = [
   ['learn', 'Aprendizado e Conhecimento', 'graduation', 'cursos, notas e mapa de conhecimento', 'brown'],
   ['mind', 'Bem-estar Mental', 'heartbeat', 'humor, gatilhos e terapia', 'pink'],
   ['travel', 'Viagens e Aventuras', 'airplane', 'mapa, viagens e diário', 'blue'],
-  ['focus', 'Trabalho Profundo', 'timer', 'pomodoros e energia', 'red'],
+  ['focus', 'Trabalho Profundo', 'timer', 'estimativas e cronômetro de foco', 'red'],
 ];
 
 /** Each hub's pages, shown under it in the sidebar and as tabs on the page. */
@@ -20,5 +20,5 @@ export const HUB_TABS = {
   learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'Notas Cornell'], ['certs', 'Certificados'], ['study', 'Tempo de estudo'], ['network', 'Notas'], ['tags', 'Gestão de etiquetas'], ['map', 'Mapa do Conhecimento']],
   mind: [['mood', 'Humor'], ['triggers', 'Gatilhos'], ['therapy', 'Notas de terapia']],
   travel: [['map', 'Mapa mundial'], ['trips', 'Viagens'], ['bucket', 'Lista de desejos'], ['diary', 'Diário de viagem']],
-  focus: [['timer', 'Pomodoro'], ['estimate', 'Temporizador de foco'], ['boxes', 'Blocos de tempo'], ['log', 'Registro de foco'], ['audit', 'Perdas de tempo'], ['energy', 'Mapa de energia']],
+  focus: [['estimate', 'Temporizador de foco']],
 };

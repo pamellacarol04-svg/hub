@@ -1,15 +1,14 @@
 // 13 · The Knowledge Vault: a tag network, linked notes and a knowledge map.
-// 14 · Time-Boxing & Deep Work: a Pomodoro timer that logs itself,
-// today's time boxes, a deep work log, a time-waster audit and an energy map.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, dayOf, DAYS, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $, confirmButton } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, CLIP_KINDS, SESSION_KINDS, WASTE_KINDS, blockColor } from '../kinds.js';
+// 14 · Time-Boxing & Deep Work: a focus timer with a personal estimator.
+import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, dayOf, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $, confirmButton } from '../core.js';
+import { items, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, CLIP_KINDS } from '../kinds.js';
 import { db } from '../data.js';
 import { photosOf, img } from '../photos.js';
-import { barChart, lineChart, chime, confetti } from '../ui.js';
+import { barChart, lineChart } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
-import { HUB_TABS } from '../hubs.js?v=knowledge-tag-manager-v1';
+import { HUB_TABS } from '../hubs.js?v=focus-tabs-removed-v3';
 import { addKnowledgeSimulationNodes, createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, reheatKnowledgeSimulation, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v11';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
@@ -1381,32 +1380,7 @@ function viewKnowledge(r) {
 // =====================================================================
 // 14 · Time-Boxing & Deep Work
 // =====================================================================
-const FTABS = [['timer', 'Pomodoro'], ['estimate', 'Temporizador de foco'], ['boxes', 'Blocos de tempo'], ['log', 'Registro de foco'], ['audit', 'Perdas de tempo'], ['energy', 'Mapa de energia']];
-const P = () => (S.ui.pomo ||= { mode: 'focus', mins: Number(D().pomoMins) || 25, brk: Number(D().pomoBreak) || 5, start: null, paused: null, task: '', label: '' });
-const left = () => { const p = P(); const total = (p.mode === 'focus' ? p.mins : p.brk) * 60000; if (!p.start) return total; const used = (p.paused || Date.now()) - p.start; return Math.max(0, total - used); };
-const mmss = (ms) => `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
-let tick = null;
-async function finish() {
-  const p = P(); clearInterval(tick); tick = null;
-  if (p.mode === 'focus') { const t = p.task && byId(p.task); try { await save({ kind: 'session', title: p.label || t?.title || 'Foco', day: today(), num: p.mins, cat: 'pomodoro', parent_id: t?.id || null }); } catch (e) { fail(e); } if (S.settings.sound !== false) chime([659.25, 880, 1046.5], 0.14); if (S.settings.decor !== false) confetti(60); toast('Pomodoro concluído. Faça uma pausa.'); Object.assign(p, { mode: 'break', start: Date.now(), paused: null }); }
-  else { toast('A pausa terminou. Pronto para mais um?'); Object.assign(p, { mode: 'focus', start: null, paused: null }); }
-  rerender(); if (P().start) run();
-}
-function run() { clearInterval(tick); tick = setInterval(() => { const el = $('#pomo-left'); const ms = left(); if (el) el.textContent = mmss(ms); const r = $('#pomo-ring'); if (r) r.style.setProperty('--p', String(1 - ms / ((P().mode === 'focus' ? P().mins : P().brk) * 60000))); document.title = P().start && !P().paused ? `${mmss(ms)} · ${P().mode === 'focus' ? 'Foco' : 'Pausa'}` : document.title; if (ms <= 0) finish(); }, 500); }
-ACTIONS['pomo'] = (b) => { const p = P(); const v = b.dataset.v;
-  if (v === 'start') { p.start = Date.now(); p.paused = null; run(); } else if (v === 'pause') { p.paused = Date.now(); clearInterval(tick); } else if (v === 'resume') { p.start += Date.now() - p.paused; p.paused = null; run(); } else if (v === 'reset') { Object.assign(p, { start: null, paused: null, mode: 'focus' }); clearInterval(tick); } else if (v === 'skip') { finish(); return; }
-  rerender(); };
-BINDS['pomo-task'] = (t, type) => { if (type === 'change') P().task = t.value; };
-BINDS['pomo-label'] = (t) => { P().label = t.value; };
-BINDS['pomo-len'] = async (t, type) => { if (type !== 'change') return; const v = Math.max(5, Math.min(120, Number(t.value) || 25)); P().mins = v; await saveData({ pomoMins: v }); rerender(); };
-function tabTimer() {
-  const p = P(); const ms = left(); const running = p.start && !p.paused; const todays = items('session').filter(s => s.day === today() && s.cat === 'pomodoro'); const open = C.tasks().filter(t => t.status !== 'done' && C.taskDay(t) && C.taskDay(t) <= today());
-  if (running && !tick) run();
-  return `${twoCol(`<section class="pomo card ${p.mode}">${pin()}<span class="kick">${p.mode === 'focus' ? 'Foco' : 'Pausa'}</span><div class="pomo-ring" id="pomo-ring" style="--p:${1 - ms / ((p.mode === 'focus' ? p.mins : p.brk) * 60000)}"><b id="pomo-left" class="num" aria-live="off">${mmss(ms)}</b></div>
-    <div class="pomo-btns">${!p.start ? `<button class="btn solid" data-action="pomo" data-v="start">${icon('play')} Iniciar</button>` : p.paused ? `<button class="btn solid" data-action="pomo" data-v="resume">${icon('play')} Retomar</button>` : `<button class="btn" data-action="pomo" data-v="pause">${icon('pause')} Pausar</button>`}${p.start ? `<button class="btn ghost" data-action="pomo" data-v="reset">${icon('undo')} Reiniciar</button><button class="btn ghost" data-action="pomo" data-v="skip">${icon('fwd')} ${p.mode === 'focus' ? 'Concluir agora' : 'Pular pausa'}</button>` : ''}</div>
-    <div class="pomo-set"><label class="field"><span>Em que está trabalhando</span><select class="input" data-bind="pomo-task"><option value="">Outra atividade</option>${open.map(t => `<option value="${esc(t.id)}" ${p.task === t.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select></label><label class="field"><span>Ou dê um nome</span><input class="input" data-bind="pomo-label" value="${esc(p.label)}" placeholder="Ex.: Escrever o brief"></label><label class="field"><span>Minutos</span><input class="input num" type="number" min="5" max="120" value="${p.mins}" data-bind="pomo-len"></label></div></section>`,
-    card(`Pomodoros de <em>hoje</em>`, `<p class="tomatoes">${todays.map(() => `<span class="tomato" aria-hidden="true">${icon('timer')}</span>`).join('') || '<small class="muted">Nenhum ainda.</small>'}</p><p class="small">${plural(todays.length, 'pomodoro')} · ${C.deepMins(today())} min de foco hoje</p><ul class="rows">${todays.map(s => `<li><span class="r-t"><b>${esc(s.title)}</b><small>${s.num} min</small></span></li>`).join('')}</ul>`, { cls: 'lined' }))}`;
-}
+const FTABS = [['estimate', 'Temporizador de foco']];
 const FOCUS_GUESS_PRESETS = [5, 10, 15, 25, 45, 60, 90];
 const focusClock = () => (S.ui.focusClock ||= { title: '', guessMin: 25, elapsedMs: 0, startedAt: null, paused: false, taskId: null, savedSessionId: null, saving: false });
 const focusElapsed = (t = focusClock()) => Math.max(0, (Number(t.elapsedMs) || 0) + (t.startedAt ? Date.now() - t.startedAt : 0));
@@ -1575,42 +1549,9 @@ function tabFocusEstimator() {
     ${card(`Sessões <em>recentes</em>`, recentList, { cls: 'focus-sessions-card' })}
   </section>`;
 }
-function tabBoxes() {
-  const d = today(); const bl = sortBy(items('block').filter(b => b.day === d), b => dget(b, 'start') || ''); const H0 = 6, H1 = 22; const toM = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
-  const now = new Date(); const nowM = now.getHours() * 60 + now.getMinutes();
-  return `<div class="okr-bar"><b>${esc(fmtLong(d))}</b>${addBtn('block', 'Bloco de tempo', { cls: 'sm right', preset: { day: d, cat: 'sky', data: { start: '09:00', end: '10:00' } } })}</div>
-  <section class="timeline card">${pin()}<div class="tl" style="--rows:${H1 - H0}">${Array.from({ length: H1 - H0 }, (_, i) => `<div class="tl-h"><span>${C.hourLabel(H0 + i)}</span></div>`).join('')}
-    ${bl.map(b => { const s = Math.max(H0 * 60, toM(dget(b, 'start'))), e = Math.min(H1 * 60, Math.max(s + 15, toM(dget(b, 'end')))); const color = blockColor(b); return `<button class="tl-b tn-${esc(b.cat || 'sky')}" style="${color ? `--block-color:${color};` : ''}top:${((s - H0 * 60) / ((H1 - H0) * 60) * 100).toFixed(2)}%;height:${((e - s) / ((H1 - H0) * 60) * 100).toFixed(2)}%" data-action="edit" data-id="${esc(b.id)}"><b>${esc(b.title)}</b><small>${esc(hhmm(dget(b, 'start')))}–${esc(hhmm(dget(b, 'end')))}</small></button>`; }).join('')}
-    ${nowM >= H0 * 60 && nowM <= H1 * 60 ? `<i class="tl-now" style="top:${((nowM - H0 * 60) / ((H1 - H0) * 60) * 100).toFixed(2)}%" aria-hidden="true"></i>` : ''}</div></section>
-  ${C.energyMap().best ? `<p class="small muted evergreen">${icon('lightning')} Seu mapa de energia indica maior concentração por volta das ${C.hourLabel(C.energyMap().best.h)}. Reserve esse horário para seu trabalho mais difícil.</p>` : ''}`;
-}
-function tabLog() {
-  const days = C.lastDays(14); const wk = C.weekOf(); const wkM = C.focusMins(C.sessionsIn(wk, addDays(wk, 6)).filter(s => s.cat !== 'shallow')); const l = sortBy(items('session').filter(s => dget(s, 'focusTimer') !== true), s => s.day + s.created_at, -1);
-  const best = [...days].sort((a, b) => C.deepMins(b) - C.deepMins(a))[0];
-  return `<div class="tickets">${[['Esta semana', `${(wkM / 60).toFixed(1)} h`, 'c1'], ['Hoje', `${C.deepMins(today())} min`, 'c4'], ['Melhor dia recente', best && C.deepMins(best) ? `${DAYS[parseDay(best).getDay()]} · ${C.deepMins(best)} min` : '—', 'c3'], ['Este ano', `${C.rollup().deep} h`, 'c2']].map(([a, b, t]) => `<div class="ticket ${t}"><span class="kick">${a}</span><b class="num">${b}</b></div>`).join('')}</div>
-  ${card(`Trabalho profundo: <em>14 dias</em>`, barChart(days.map(d => ({ label: String(parseDay(d).getDate()), value: C.deepMins(d), tone: 'c1', tip: `${fmtShort(d)}: ${C.deepMins(d)} min` })), { label: 'Minutos de trabalho profundo por dia', h: 220, w: 1000 }))}
-  ${card(`O <em>registro</em>`, `<ul class="rows">${l.slice(0, 20).map(s => { const t = s.parent_id && byId(s.parent_id); return `<li><span class="r-t"><button class="link-plain" data-action="edit" data-id="${esc(s.id)}"><b>${esc(s.title)}</b></button><small>${esc(fmtShort(s.day))} · ${esc(SESSION_KINDS[s.cat] || '')}${t ? ` · ${esc(t.title)}` : ''}</small></span><span class="num">${s.num} min</span></li>`; }).join('') || '<li class="small muted">Sessões do temporizador ficam no histórico do estimador; sessões do Pomodoro aparecem aqui.</li>'}</ul>`, { cls: 'lined' })}`;
-}
-function tabAudit() {
-  const a = addDays(today(), -6); const l = sortBy(items('waste').filter(w => w.day >= a), w => w.day, -1); const by = {}; for (const w of l) by[w.cat || 'other'] = (by[w.cat || 'other'] || 0) + (Number(w.num) || 0);
-  const waste = C.wasteMins(a, today()); const deep = C.focusMins(C.sessionsIn(a, today()).filter(s => s.cat !== 'shallow'));
-  return `<div class="okr-bar">${addBtn('waste', 'Registrar perda de tempo', { cls: 'sm', preset: { day: today(), cat: 'social', num: 20 } })}<span class="small muted">Últimos 7 dias, sem julgamentos.</span></div>
-  <div class="tickets">${[['Distrações', `${(waste / 60).toFixed(1)} h`, 'c2'], ['Trabalho profundo', `${(deep / 60).toFixed(1)} h`, 'c1'], ['Proporção', deep ? `${(waste / deep).toFixed(1)} : 1` : '—', 'c3']].map(([x, y, t]) => `<div class="ticket ${t}"><span class="kick">${x}</span><b class="num">${y}</b></div>`).join('')}</div>
-  ${twoCol(card(`Onde o tempo <em>escapa</em>`, Object.keys(by).length ? barChart(Object.entries(by).sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ label: (WASTE_KINDS[k] || k).split(/[ ,]/)[0], value: v, tone: 'c2', tip: `${WASTE_KINDS[k] || k}: ${v} min` })), { label: 'Minutos por tipo', h: 180 }) : emptyNote('Nada registrado esta semana.')),
-    card(`Troque <em>isso</em>`, `<ul class="rows">${l.map(w => `<li><span class="r-t"><button class="link-plain" data-action="edit" data-id="${esc(w.id)}"><b>${esc(w.title)}</b></button><small>${esc(fmtShort(w.day))} · ${esc(WASTE_KINDS[w.cat] || '')}${dget(w, 'instead') ? ` · alternativa: ${esc(dget(w, 'instead'))}` : ''}</small></span><span class="num">${w.num} min</span></li>`).join('') || '<li class="small muted">Registre quando perceber.</li>'}</ul>`, { cls: 'lined' }))}`;
-}
-ACTIONS['energy'] = async (b) => { const h = b.dataset.h; const d = today(); const all = { ...(D().energy || {}) }; const day = { ...(all[d] || {}) }; const v = ((Number(day[h]) || 0) % 5) + 1; day[h] = v; all[d] = day; await saveData({ energy: all }); rerender(); };
-function tabEnergy() {
-  const map = C.energyMap(28); const t = C.energyOn(today()); const days = C.lastDays(7);
-  return `${card(`Como está sua <em>energia</em> agora?`, `<p class="small muted">Toque em um horário para avaliá-lo de 1 a 5. Toque novamente para alterar. Depois de alguns dias, o padrão aparecerá.</p><div class="en-row">${C.ENERGY_HOURS.map(h => `<button class="en e${Number(t[h]) || 0}" data-action="energy" data-h="${h}" aria-label="${C.hourLabel(h)}: ${t[h] ? `${t[h]} de 5` : 'não avaliado'}"><b>${t[h] || ''}</b><small>${C.hourLabel(h)}</small></button>`).join('')}</div>`, { pin: true })}
-  ${card(`Seu mapa de <em>energia</em>`, `<div class="en-grid" role="img" aria-label="Energia por horário, últimos 7 dias"><span></span>${C.ENERGY_HOURS.map(h => `<b>${h % 3 === 0 ? C.hourLabel(h) : ''}</b>`).join('')}${days.map(d => `<b>${DAYS[parseDay(d).getDay()]}</b>${C.ENERGY_HOURS.map(h => `<i class="e${Number(C.energyOn(d)[h]) || 0}" data-tip="${esc(`${fmtShort(d)} ${C.hourLabel(h)}: ${C.energyOn(d)[h] || '—'}`)}"></i>`).join('')}`).join('')}</div>
-    <div class="en-avg">${map.hours.map(x => `<span style="--v:${(x.avg || 0) / 5}" data-tip="${esc(`${C.hourLabel(x.h)}: ${x.avg ? x.avg.toFixed(1) : '—'} em média`)}"><i></i><small>${x.h % 3 === 0 ? C.hourLabel(x.h) : ''}</small></span>`).join('')}</div>
-    ${map.best ? `<p class="callout">${icon('lightning')}<span>Seu pico ocorre por volta das <b>${C.hourLabel(map.best.h)}</b>. Reserve esse período para trabalho profundo e use os momentos de queda para tarefas administrativas.</span></p>` : ''}`)}`;
-}
 function viewFocus(r) {
   const tab = pickTab(FTABS, r.tab);
-  const actions = tab === 'log' ? addBtn('session', 'Registrar sessão', { cls: 'sm ghost', preset: { day: today(), cat: 'deep', num: 60 } }) : '';
-  return `${hubHead(14, 'Proteja Suas Horas', 'Trabalho Profundo e <em>Blocos de Tempo</em>', 'Concentre-se em Pomodoros, organize o dia em blocos, veja para onde o tempo realmente vai e descubra quando você trabalha melhor.', actions)}${folderTabs('focus', FTABS, tab)}<div class="tab-body">${{ timer: tabTimer, estimate: tabFocusEstimator, boxes: tabBoxes, log: tabLog, audit: tabAudit, energy: tabEnergy }[tab]()}</div>`;
+  return `${hubHead(14, 'Proteja Suas Horas', 'Foco e <em>Estimativas</em>', 'Estime a duração das tarefas e acompanhe o tempo usando o temporizador de foco.')}${folderTabs('focus', FTABS, tab)}<div class="tab-body">${{ estimate: tabFocusEstimator }[tab]()}</div>`;
 }
 
 export const VIEWS_VAULT = { knowledge: viewKnowledge, focus: viewFocus };
