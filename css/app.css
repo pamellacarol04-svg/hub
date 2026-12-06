@@ -4355,6 +4355,10 @@ article.wish {
 .pj-gantt-head { min-height:36px; background:#e9dff1; font-size:.75rem; }
 .pj-gantt-head .pj-gantt-label { background:#e9dff1; font-weight:600; }
 .pj-gantt-label { display:grid; align-content:center; gap:3px; min-width:0; padding:8px; background:#fffcf7; }
+.pj-gantt-label-heading { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }
+.pj-gantt-edit { display:grid; flex:none; place-items:center; width:20px; height:20px; padding:2px; border:0; background:transparent; color:#76677d; opacity:.55; cursor:pointer; }
+.pj-gantt-edit:hover,.pj-gantt-edit:focus-visible { color:#000; opacity:1; }
+.pj-gantt-edit svg { width:13px; height:13px; }
 .pj-gantt-label strong { display:flex; gap:6px; min-width:0; overflow:hidden; font-size:.78rem; text-overflow:ellipsis; white-space:nowrap; }
 .pj-gantt-label strong > span { flex:none; }
 .pj-gantt-label small { margin:0; color:#76677d; font-size:.64rem; line-height:1.25; letter-spacing:0; overflow-wrap:anywhere; }
