@@ -1,7 +1,7 @@
 import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
 import { byId, patch, save, items, DEFS, openEditor, addBtn, dget } from '../kinds.js';
 import { widgetHandle } from './home.js?v=home-widget-direct-drag-v25';
-import { projectTasks, isDone, taskDay } from '../hub.js';
+import { projectTasks, isDone, stepPct, taskDay } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
 
 const opt=(v,label,choice)=>`<option value="${esc(v)}" ${choice===v?'selected':''}>${esc(label)}</option>`;
@@ -226,9 +226,10 @@ ACTIONS['pj-gantt-nav']=b=>{
 };
 BINDS['pj-scale']=(el,type)=>{if(type==='change'){const p=byId(el.dataset.id);ganttPeriods.set(p.id,{...ganttState(p),span:Number(el.value)});rerender();}};
 function activities(p){
-  const rows=projectTasks(p).filter(t=>!t.data?.hideTimeline).map(t=>({id:t.id,k:'task',title:t.title,start:t.data?.start||t.day,end:t.day||t.data?.start,done:isDone(t),deps:deps(p,t).map(x=>x.title).join(', ')}));
+  const rows=projectTasks(p).filter(t=>!t.data?.hideTimeline).map(t=>({id:t.id,k:'task',title:t.title,start:t.data?.start||t.day,end:t.day||t.data?.start,done:isDone(t),status:t.status,progress:isDone(t)?100:Math.round(stepPct(t)*100),deps:deps(p,t).map(x=>x.title).join(', ')}));
   for(const name of p.data?.phases||[]){
-    const d=detail(p,'phases',name);rows.push({id:name,k:'phases',title:name,start:d.start||d.end,end:d.end||d.start,done:(p.data?.phaseStates||[]).includes(name)});
+    const d=detail(p,'phases',name),phaseTasks=stageTasks(p,name),done=(p.data?.phaseStates||[]).includes(name);
+    rows.push({id:name,k:'phases',title:name,start:d.start||d.end,end:d.end||d.start,done,progress:done?100:phaseTasks.length?Math.round(phaseTasks.filter(isDone).length/phaseTasks.length*100):0});
   }
   return rows.filter(r=>r.start&&r.end);
 }
@@ -237,12 +238,23 @@ export function gantt(p,full=false){
   const projectTaskList=projectTasks(p),completedTasks=projectTaskList.filter(isDone).length;
   const progress=projectTaskList.length?Math.round(completedTasks/projectTaskList.length*100):0;
   const rows=activities(p).filter(r=>r.end>=s.start&&r.start<=end);
+  const tickCount=s.span<=14?s.span:Math.ceil(s.span/7);
+  const ticks=Array.from({length:tickCount},(_,index)=>{
+    const offset=Math.floor(index*s.span/tickCount),day=addDays(s.start,offset);
+    const label=s.span<=14?String(Number(day.slice(8,10))):fmtShort(day);
+    return `<span class="pj-gantt-tick">${esc(label)}</span>`;
+  }).join('');
   return `<div class="pj-gantt" ${idAttr(p)}><div class="pj-gantt-tools">${btn('pj-gantt-nav','‹',idAttr(p)+' data-v="-1" aria-label="Período anterior"')}<small>${esc(fmtShort(s.start))} – ${esc(fmtShort(end))}</small>${btn('pj-gantt-nav','›',idAttr(p)+' data-v="1" aria-label="Próximo período"')}<select data-bind="pj-scale" ${idAttr(p)} aria-label="Escala">${[7,14,30,90].map(n=>opt(String(n),n+' dias',String(s.span))).join('')}</select></div>
   <div class="pj-gantt-project-progress"><small>Progresso do projeto</small><div class="pj-gantt-track pj-gantt-progress-track" role="progressbar" aria-label="Progresso do projeto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-valuetext="${progress}% concluído"><span class="pj-gantt-progress-fill" style="width:${progress}%"></span></div><b>${progress}%</b></div>
+  <div class="pj-gantt-sheet" role="table" aria-label="Cronograma do projeto"><div class="pj-gantt-row pj-gantt-head" role="row"><div class="pj-gantt-label" role="columnheader">Etapas e tarefas</div><div class="pj-gantt-track pj-gantt-ticks" style="--cell:${100/s.span}%" role="columnheader">${ticks}</div></div>
   ${rows.map(r=>{
     const left=Math.max(0,daysBetween(s.start,r.start)),right=Math.min(s.span,daysBetween(s.start,r.end)+1);
-    return `<div class="pj-gantt-row"><small>${esc(r.title)} · ${daysBetween(r.start,r.end)+1}d${r.deps?' · depende de '+esc(r.deps):''}</small><div class="pj-gantt-track" style="--today:${now}%"><div class="pj-gantt-bar" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${r.done?'#C9EEDB':'#D8C9E8'}" data-kind="${r.k}" data-key="${esc(r.id)}"><button data-gantt="move" aria-label="Mover ${esc(r.title)}">${r.done?'✓':'↔'}</button><button data-gantt="resize" aria-label="Alterar duração de ${esc(r.title)}">↦</button></div></div></div>`;
+    const tone=r.done?'#C9EEDB':r.deps?'#FFF1AD':['doing','in_progress'].includes(r.status)?'#D8C9E8':'#FFD6BC';
+    const kind=r.k==='phases'?'Fase':'Tarefa',duration=daysBetween(r.start,r.end)+1;
+    return `<div class="pj-gantt-row ${r.k==='phases'?'is-phase':'is-task'}" role="row"><div class="pj-gantt-label" role="rowheader"><strong title="${esc(r.title)}"><span aria-hidden="true">${r.k==='phases'?'▾':'□'}</span>${esc(r.title)}</strong><small>${kind} · ${esc(fmtShort(r.start))} – ${esc(fmtShort(r.end))} · ${duration}d</small>${r.deps?`<small>Depende de ${esc(r.deps)}</small>`:''}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-bar" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${tone}" data-kind="${r.k}" data-key="${esc(r.id)}"><span class="pj-gantt-bar-fill" style="width:${r.progress}%"></span><span class="pj-gantt-bar-name">${esc(r.title)}</span><button data-gantt="move" aria-label="Mover ${esc(r.title)}">${r.done?'✓':'↔'}</button><button data-gantt="resize" aria-label="Alterar duração de ${esc(r.title)}">↦</button></div></div></div>`;
   }).join('')||'<p>Nenhuma atividade com data neste período.</p>'}
+  </div>
+  <div class="pj-gantt-legend"><span><i class="pj-gantt-legend-today"></i>Hoje</span><span><i style="background:#C9EEDB"></i>Concluído</span><span><i style="background:#D8C9E8"></i>Em andamento</span><span><i style="background:#FFD6BC"></i>Planejado</span><span><i style="background:#FFF1AD"></i>Aguardando</span></div>
   ${full?add(p,'task','Agendar tarefa'):`<a class="pj-workspace-more" href="${projUrl(p,'timeline')}">Abrir timeline</a>`}</div>`;
 }
 hooks.after.push(()=>{

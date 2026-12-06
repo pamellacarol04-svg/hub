@@ -48,6 +48,14 @@ test('project dashboard blocks default to square corners', () => {
   assert.match(html, /--radius:0px/);
 });
 
+test('timeline dashboard block follows the reference card styling', () => {
+  const html = bentoGrid({
+    id: 'timeline-style-project',
+    data: { bento: { cells: [{ id: 'timeline-style', type: 'timeline', x: 1, y: 1, w: 6, h: 4 }] } },
+  }, ['timeline'], () => '', { timeline: 'Timeline' });
+  assert.match(html, /data-type="timeline"[^>]*--fill:#fffcf7;[^"]*--pad:24px;--radius:12px;--thick:1\.5px;--offset:6px/);
+});
+
 test('project dashboard edit mode moves blocks directly and provides a corner resize handle', async () => {
   const project = {
     id: 'bento-gestures-project',
@@ -110,6 +118,36 @@ test('project Gantt progress counts completed project tasks', () => {
     const emptyHtml = gantt(project);
     assert.match(emptyHtml, /aria-valuenow="0"/);
     assert.match(emptyHtml, /style="width:0%"/);
+  } finally {
+    S.items = originalItems;
+  }
+});
+
+test('project Gantt follows the reference timeline grid and shows activity progress', () => {
+  const originalItems = S.items;
+  const day = today();
+  const project = { id: 'gantt-grid-project', kind: 'project', data: {} };
+  S.items = [
+    project,
+    {
+      id: 'gantt-grid-task',
+      kind: 'task',
+      parent_id: project.id,
+      title: 'Revisar cronograma',
+      status: 'doing',
+      day: addDays(day, 1),
+      data: { start: day, steps: [{ done: true }, { done: false }] },
+    },
+  ];
+  try {
+    const html = gantt(project);
+    assert.match(html, /class="pj-gantt-sheet" role="table" aria-label="Cronograma do projeto"/);
+    assert.match(html, /class="pj-gantt-row pj-gantt-head" role="row"/);
+    assert.match(html, /class="pj-gantt-tick"/);
+    assert.match(html, /class="pj-gantt-label" role="rowheader"/);
+    assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
+    assert.match(html, /class="pj-gantt-today" style="left:/);
+    assert.match(html, /class="pj-gantt-legend"/);
   } finally {
     S.items = originalItems;
   }

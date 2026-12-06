@@ -17,6 +17,10 @@ as tarefas, acompanhar status, prioridade, prazo e dependências e realizar
 ações de tarefa disponíveis no workspace. Próximas ações exclui tarefas
 concluídas ou bloqueadas e considera prioridade, prazo e dependências.
 
+O bloco Bento de Timeline apresenta tarefas e fases em uma grade de datas,
+com progresso, marcador do dia atual e cores por estado, usando os registros
+já vinculados ao projeto.
+
 Os blocos do dashboard podem ser posicionados, redimensionados e estilizados.
 As preferências de layout do projeto são persistidas.
 

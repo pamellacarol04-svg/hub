@@ -4344,14 +4344,32 @@ article.wish {
 .pj-stage-step-next { grid-column:1; align-self:end; color:var(--muted); }
 .pj-stage-step-actions { grid-column:2; justify-self:end; align-self:end; }
 .pj-dashboard .pj-stage-step-progress > span.meter.t-c1 { border-color:#000; }
-.pj-gantt-track { position:relative; height:22px; background:linear-gradient(to right,transparent calc(var(--today) - 1px),#D63384 var(--today),transparent calc(var(--today) + 2px)),#fffcf7; border:1px solid #000; box-shadow:2px 2px 0 #000; }
+.bento-cell[data-type="timeline"] .pj-workspace-card > h3 { margin:6px 0 14px; font:italic 1.75rem/1.1 Georgia,serif; }
+.pj-gantt-track { position:relative; height:22px; background:#fffcf7; }
 .pj-gantt-project-progress { display:grid; grid-template-columns:minmax(0,9rem) minmax(0,1fr) 3rem; align-items:center; gap:.6rem; margin:.4rem 0 1rem; }
-.pj-gantt-progress-track { height:12px; background:#fff9; overflow:hidden; }
-.pj-gantt-progress-fill { display:block; height:100%; background:#C9EEDB; transition:width .2s ease; }
+.pj-gantt-progress-track { height:12px; overflow:hidden; border:1px solid #b8a9bf; border-radius:7px; background:#fffaf7; }
+.pj-gantt-progress-fill { display:block; height:100%; border-radius:inherit; background:#C9EEDB; transition:width .2s ease; }
 .pj-gantt-project-progress > b { text-align:right; }
-.pj-gantt-bar { position:absolute; height:100%; display:flex; justify-content:space-between; background:var(--bar); min-width:8px; }
-.pj-gantt-bar button { padding:0; border:0; min-width:0; background:transparent; font:inherit; flex:1; }
-.pj-gantt-row { margin:6px 0; }
+.pj-gantt-sheet { overflow:auto; border:1px solid #e3d8e4; border-radius:8px; background:#fffcf7; }
+.pj-gantt-row { display:grid; grid-template-columns:minmax(8rem,38%) minmax(0,1fr); min-height:48px; margin:0; border-bottom:1px solid #e9e0e7; }
+.pj-gantt-head { min-height:36px; background:#e9dff1; font-size:.75rem; }
+.pj-gantt-head .pj-gantt-label { background:#e9dff1; font-weight:600; }
+.pj-gantt-label { display:grid; align-content:center; gap:3px; min-width:0; padding:8px; border-right:1px solid #e3d8e4; background:#fffcf7; }
+.pj-gantt-label strong { display:flex; gap:6px; min-width:0; overflow:hidden; font-size:.78rem; text-overflow:ellipsis; white-space:nowrap; }
+.pj-gantt-label strong > span { flex:none; }
+.pj-gantt-label small { margin:0; color:#76677d; font-size:.64rem; line-height:1.25; letter-spacing:0; overflow-wrap:anywhere; }
+.pj-gantt-row .pj-gantt-track { height:auto; min-width:0; min-height:48px; overflow:hidden; border:0; border-radius:0; box-shadow:none; background-color:#fffcf7; background-image:linear-gradient(90deg,#e5dce6 1px,transparent 1px); background-size:var(--cell) 100%; }
+.pj-gantt-ticks { display:flex; align-items:center; min-height:36px; background-color:#e9dff1; }
+.pj-gantt-tick { flex:1; min-width:0; overflow:hidden; color:#76677d; font-size:.62rem; text-align:center; white-space:nowrap; }
+.pj-gantt-today { position:absolute; z-index:2; top:0; bottom:0; border-left:2px dashed #e77ba5; pointer-events:none; }
+.pj-gantt-bar { position:absolute; top:9px; display:flex; align-items:center; height:30px; min-width:5px; overflow:hidden; border:1px solid #76647e; border-radius:7px; background:var(--bar); touch-action:none; cursor:grab; user-select:none; }
+.pj-gantt-bar-fill { position:absolute; inset:0 auto 0 0; background:#0000000d; pointer-events:none; }
+.pj-gantt-bar-name { position:relative; flex:1; min-width:0; overflow:hidden; padding:0 6px; font-size:.62rem; text-overflow:ellipsis; white-space:nowrap; pointer-events:none; }
+.pj-gantt-bar button { z-index:1; flex:0 0 16px; min-width:0; padding:0; border:0; background:transparent; font:inherit; font-size:.7rem; }
+.pj-gantt-legend { display:flex; flex-wrap:wrap; gap:.35rem .85rem; margin-top:.8rem; color:#76677d; font-size:.7rem; }
+.pj-gantt-legend > span { display:inline-flex; align-items:center; gap:.3rem; }
+.pj-gantt-legend i { width:.7rem; height:.7rem; border:1px solid #76647e; border-radius:3px; background:#fffcf7; }
+.pj-gantt-legend .pj-gantt-legend-today { width:2px; border:0; border-left:2px dashed #e77ba5; border-radius:0; }
 .pj-gantt-tools select { width:auto; }
 .pj-tab-setting { display:flex; align-items:center; justify-content:space-between; padding:.4rem; border-bottom:1px solid #ccc; }
 .pj-dashboard .pj-library [hidden]{display:none}
@@ -4365,6 +4383,8 @@ article.wish {
 @container project (max-width:510px) {
  .bento-grid { grid-template-columns:minmax(0,1fr); }
  .pj-dash-header { padding:12px; }
+ .pj-gantt-row { grid-template-columns:minmax(7rem,40%) minmax(0,1fr); }
+ .pj-gantt-label { padding:6px; }
 }
 @media (max-width:720px) {
  .pj-mini-board { grid-template-columns:minmax(0,1fr); }
