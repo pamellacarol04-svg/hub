@@ -13,9 +13,9 @@ const yearsIn = (a, b) => { const out = []; for (let y = Number(a.slice(0, 4)); 
 /** Key dates between a and b (inclusive): events, trips, birthdays, deadlines, and renewals. */
 export function keyDates(a, b) {
   const out = []; const add = (day, t, ic, href, tone = 'c1') => { if (day && day >= a && day <= b) out.push({ day, t, ic, href, tone }); };
-  for (const e of items('event')) add(e.day, e.title, 'champagne', '#/social?tab=events', 'c3');
+  for (const e of items('event')) add(e.day, e.title, 'champagne', null, 'c3');
   for (const t of items('trip')) { add(t.day, `${t.title} begins`, 'airplane', '#/travel?tab=trips', 'c1'); if (dget(t, 'back') && dget(t, 'back') !== t.day) add(dget(t, 'back'), `Back from ${t.title}`, 'airplane', '#/travel?tab=trips', 'c1'); }
-  for (const p of items('person')) for (const y of yearsIn(a, b)) { if (p.day) add(`${y}${p.day.slice(4, 10)}`, `${p.title}’s birthday`, 'cake', '#/social', 'c2'); if (dget(p, 'anniv')) add(`${y}${dget(p, 'anniv').slice(4, 10)}`, `${p.title}’s anniversary`, 'heart', '#/social', 'c2'); }
+  for (const p of items('person')) for (const y of yearsIn(a, b)) { if (p.day) add(`${y}${p.day.slice(4, 10)}`, `${p.title}’s birthday`, 'cake', null, 'c2'); if (dget(p, 'anniv')) add(`${y}${dget(p, 'anniv').slice(4, 10)}`, `${p.title}’s anniversary`, 'heart', null, 'c2'); }
   for (const p of items('project').filter(p => p.status !== 'done')) add(p.day, `${p.title} due`, 'briefcase', '#/career', 'c6');
   for (const c of items('course')) add(c.day, `${c.title} ends`, 'graduation', '#/learn', 'c4');
   for (const w of items('warranty')) add(dget(w, 'ends'), `${w.title} warranty ends`, 'shieldCheck', '#/home', 'c5');
@@ -101,7 +101,7 @@ export function tabDay() {
         ${rest.length ? `<h4>Outras tarefas</h4><ul class="tasks">${rest.map(t => taskRow(t)).join('')}</ul>` : ''}
         <form class="cap-form day-task" data-form="day-task" data-day="${d}" autocomplete="off"><label class="sr-only" for="dt-in">Adicionar tarefa</label><input class="input" id="dt-in" name="t" maxlength="300" placeholder="Adicionar tarefa para este dia"><label class="sr-only" for="dt-p">Prioridade</label><select class="input dt-p" id="dt-p" name="p"><option value="high">Alta</option><option value="med" selected>Média</option><option value="low">Baixa</option></select><button class="btn solid" aria-label="Adicionar">${icon('plus')}</button></form>`, { cls: 'lined', clip: true })}
       ${card('Mais <em>hoje</em>', `<ul class="also">${[
-        ...kd.map(k => `<li><a href="${k.href}">${icon(k.ic)} ${esc(k.t)}</a></li>`),
+        ...kd.map(k => `<li>${k.href ? `<a href="${k.href}">${icon(k.ic)} ${esc(k.t)}</a>` : `<span>${icon(k.ic)} ${esc(k.t)}</span>`}</li>`),
         ...meals.map(([l, r]) => `<li><a href="#/home">${icon('chef')} ${esc(l)}: ${esc(r.title)}</a></li>`),
         ...chores.map(c => `<li><a href="#/home">${icon('broom')} ${esc(c.title)}</a></li>`),
         ...plants.map(p => `<li><a href="#/home">${icon('drop')} Water the ${esc(p.title.toLowerCase())}</a></li>`),

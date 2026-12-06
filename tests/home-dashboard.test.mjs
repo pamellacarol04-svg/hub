@@ -146,6 +146,10 @@ test('capture list items and input have square corners', () => {
   assert.match(appCss, /\.caps > li,\s*\.cap-form > #cap-in\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
 
+test('buttons outside cards use the requested pink background', () => {
+  assert.match(appCss, /:where\(button:not\(\.link-plain\), input\[type="button"\], input\[type="submit"\], input\[type="reset"\], \.btn, \[role="button"\]\):not\(\.card \*\)\s*\{\s*background-color: #FFBDE8 !important;\s*\}/);
+});
+
 test('home month planner opens the current month calendar', () => {
   const date = today();
   const year = parseDay(date).getFullYear();

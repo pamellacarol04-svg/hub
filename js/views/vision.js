@@ -9,7 +9,7 @@ import { ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, itemsFromFiles, label, meter, sparkleWin, bigWin, seg, pin, twoCol, amt } from './common.js?v=knowledge-library-removed-v1';
 import { taskRow } from './home.js?v=home-widget-direct-drag-v25';
-import { tabDay } from './planners.js?v=home-widget-direct-drag-v25';
+import { tabDay } from './planners.js?v=relationships-page-removed-v1';
 import * as C from '../hub.js';
 
 // =====================================================================

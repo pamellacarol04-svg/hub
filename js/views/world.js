@@ -1,13 +1,11 @@
 // 10 · Travel & Adventure: a world map you colour in, trips with a day-by-day itinerary builder,
-// packing lists and a budget estimator, a bucket list and a travel diary.  Relationship & Social:
-// people with birthdays, anniversaries and sizes, gift ideas, events,
-// and a conflict resolution journal.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, MONTHS, fmtShort, fmtLong, fmtDay, daysBetween, plural, round2, relDay } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, STOP_KINDS, BUCKET_STATUS, RELATIONS, GIFT_STATUS, OCCASIONS, CONFLICT_STATUS } from '../kinds.js';
+// packing lists and a budget estimator, a bucket list and a travel diary.
+import { S, esc, icon, ACTIONS, BINDS, rerender, fail, toast, today, addDays, fmtShort, fmtLong, fmtDay, daysBetween, plural, round2 } from '../core.js';
+import { items, byId, patch, dget, sortBy, addBtn, STOP_KINDS, BUCKET_STATUS } from '../kinds.js';
 import { photosOf, img } from '../photos.js';
 import { GROUPS } from './lightbox.js';
 import { MAP_W, MAP_H, SPHERE, COUNTRIES } from '../worldmap.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol, polaroid, amt, storyFrame, postmark } from './common.js?v=knowledge-library-removed-v1';
+import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, label, meter, bigWin, pin, binder, tape, twoCol, amt, storyFrame, postmark } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
 
 // =====================================================================
@@ -60,44 +58,4 @@ function viewTravel(r) {
   return `${hubHead(10, 'Viaje Bem', 'Viagens e <em>Aventuras</em>', 'Pinte o mapa, planeje cada dia da próxima viagem, acompanhe o orçamento e preserve as memórias.', addBtn('trip', 'Viagem', { cls: 'sm' }))}${folderTabs('travel', TTABS, tab)}<div class="tab-body">${{ map: tabMap, trips: tabTrips, bucket: tabBucket, diary: tabDiary }[tab]()}</div>`;
 }
 
-// =====================================================================
-// Relationship & Social
-// =====================================================================
-const STABS = [['people', 'Pessoas e datas'], ['gifts', 'Ideias de presentes'], ['events', 'Eventos'], ['repair', 'Diário de conflitos']];
-GROUPS.person = () => items('person').flatMap(b => photosOf(b.id));
-function tabPeople() {
-  const occ = C.occasions().slice(0, 6); const l = sortBy(items('person'), p => C.nextDate(p.day) || '9999');
-  return `${occ.length ? `<div class="countdowns">${occ.map(o => `<article class="cd ${o.inDays <= 14 ? 'soon' : ''}">${o.inDays <= 14 ? pin() : ''}<b class="num">${o.inDays === 0 ? '🎉' : o.inDays}</b><small>${o.inDays === 0 ? 'hoje' : o.inDays === 1 ? 'dia' : 'dias'}</small><span>${esc(o.p.title)}: ${esc(o.label.toLowerCase())}${o.age ? ` (${o.age})` : ''}</span><small class="muted">${esc(fmtShort(o.on))}</small></article>`).join('')}</div>` : ''}
-  <div class="okr-bar">${addBtn('person', 'Pessoa', { cls: 'sm' })}</div>
-  <div class="people">${l.map((p, i) => { const ph = photosOf(p.id)[0]; const gifts = items('gift').filter(g => dget(g, 'person') === p.id && g.status !== 'given').length; const nd = C.nextDate(p.day);   return `<article class="person">${polaroid(ph, '', { group: 'person', tilt: i % 2 ? 2 : -2, empty: photoDrop({ item: p.id, label: 'Adicionar foto' }) })}<div><span class="kick">${esc(RELATIONS[p.cat] || '')}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(p.id)}">${esc(p.title)}</button></h3>
-    <dl class="mini-dl">${nd ? `<div><dt>${icon('cake')}</dt><dd>${esc(fmtShort(p.day))} · em ${plural(daysBetween(today(), nd), 'dia')}</dd></div>` : ''}${dget(p, 'anniv') ? `<div><dt>${icon('heart')}</dt><dd>${esc(fmtShort(dget(p, 'anniv')))}</dd></div>` : ''}${dget(p, 'sizes') ? `<div><dt>${icon('tShirt')}</dt><dd>${esc(dget(p, 'sizes'))}</dd></div>` : ''}${dget(p, 'likes') ? `<div><dt>${icon('heartFill')}</dt><dd>${esc(dget(p, 'likes'))}</dd></div>` : ''}</dl>
-    <a class="small" href="#/social?tab=gifts">${plural(gifts, 'ideia de presente')}</a></div></article>`; }).join('') || emptyNote('As pessoas importantes e as datas que você não quer esquecer.')}</div>`;
-}
-ACTIONS['gift-next'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; const o = ['idea', 'bought', 'given']; const n = o[(o.indexOf(x.status || 'idea') + 1) % 3]; try { await patch(x, { status: n }); if (n === 'given') await sparkleWin('Presente entregue. Vai adorar.', b); rerender(); } catch (e) { fail(e); } };
-GROUPS.gift = () => items('gift').flatMap(b => photosOf(b.id));
-function tabGifts() {
-  const ps = items('person'); const groups = [...ps.map(p => [p, items('gift').filter(g => dget(g, 'person') === p.id)]), [null, items('gift').filter(g => !ps.some(p => p.id === dget(g, 'person')))]].filter(([, gs]) => gs.length);
-  return `<div class="okr-bar">${addBtn('gift', 'Ideia de presente', { cls: 'sm', preset: { status: 'idea', cat: 'birthday' } })}<span class="small muted">${amt(items('gift').filter(g => g.status !== 'given').reduce((a, g) => a + (Number(g.amount) || 0), 0))} em ideias e presentes comprados</span></div>
-  ${groups.map(([p, gs]) => { const nd = p && C.nextDate(p.day); return `<section class="gift-group"><h2>${esc(p ? p.title : 'Qualquer pessoa')} ${nd ? `<small class="muted">aniversário em ${plural(daysBetween(today(), nd), 'dia')}</small>` : ''}</h2><div class="gift-row">${gs.map(g => { const ph = photosOf(g.id)[0]; return `<article class="gift ${esc(g.status || 'idea')}">${ph ? `<button class="gift-ph" data-action="photo-view" data-id="${esc(ph.id)}" data-group="gift">${img(ph, { ratio: false, alt: '' })}</button>` : `<span class="gift-ph none">${icon('gift')}</span>`}<div><h3><button class="link-plain" data-action="edit" data-id="${esc(g.id)}">${esc(g.title)}</button></h3><small class="muted">${[OCCASIONS[g.cat], g.amount ? amt(g.amount) : '', dget(g, 'size') ? `tamanho ${esc(dget(g, 'size'))}` : ''].filter(Boolean).join(' · ')}</small>
-    <div class="inline"><button class="pill-btn ${g.status === 'given' ? 'on' : ''}" data-action="gift-next" data-id="${esc(g.id)}">${esc(GIFT_STATUS[g.status || 'idea'])}</button>${g.url ? `<a class="small" href="${esc(g.url)}" target="_blank" rel="noopener">${icon('external')} Link</a>` : ''}</div></div></article>`; }).join('')}</div></section>`; }).join('') || emptyNote('Anote ideias de presentes assim que elas surgirem.')}`;
-}
-ACTIONS['ev-step'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; const st = C.stepsOf(x); const i = Number(b.dataset.i); st[i] = { ...st[i], done: !st[i].done }; try { await patch(x, { data: { steps: st } }); rerender(); } catch (e) { fail(e); } };
-GROUPS.event = () => items('event').flatMap(b => photosOf(b.id));
-function tabEvents() {
-  const l = sortBy(items('event'), e => (e.day < today() ? '9' : '0') + e.day);
-  return `<div class="okr-bar">${addBtn('event', 'Evento', { cls: 'sm', preset: { day: addDays(today(), 14) } })}</div><div class="event-list">${l.map(e => { const st = C.stepsOf(e); const until = daysBetween(today(), e.day); return `<article class="event card ${until < 0 ? 'past' : ''}">${binder()}<header><div><span class="kick">${esc(fmtLong(e.day))}${dget(e, 'time') ? ` · ${esc(dget(e, 'time'))}` : ''}${dget(e, 'place') ? ` · ${esc(dget(e, 'place'))}` : ''}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(e.id)}">${esc(e.title)}</button></h3></div><span class="ev-count"><b class="num">${until < 0 ? '✓' : until}</b><small>${until < 0 ? 'concluído' : 'dias'}</small></span></header>
-    ${twoCol(`<div>${st.length ? `<h4>Para fazer</h4><ul class="checks">${st.map((s, i) => `<li><button class="cb ${s.done ? 'on' : ''}" data-action="ev-step" data-id="${esc(e.id)}" data-i="${i}" aria-pressed="${s.done}">${icon('check')}<span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}${(dget(e, 'guests') || []).length ? `<h4>Convidados <small class="muted">${dget(e, 'guests').length}</small></h4><p class="guests">${dget(e, 'guests').map(g => `<span>${esc(g)}</span>`).join('')}</p>` : ''}${e.amount ? `<p class="small">Orçamento ${amt(e.amount)}</p>` : ''}</div>`,
-      masonry(photosOf(e.id).map(p => ({ p })), 'event', photoDrop({ item: e.id, label: 'Adicionar inspiração', multiple: true, cls: 'm-add' }), 'small-m'))}</article>`; }).join('') || emptyNote('Jantares, aniversários, casamentos: planeje tudo aqui.')}</div>`;
-}
-function tabRepair() {
-  const l = sortBy(items('conflict'), x => (x.status === 'resolved' ? 1 : 0) * 1e9 - (parseDay(x.day || today()).getTime() / 1e5));
-  return `${card(`Antes de <em>escrever</em>`, `<ol class="guide-steps"><li>Apenas os fatos: o que aconteceu, sem interpretar.</li><li>Nomeie o que sentiu, em uma ou duas palavras.</li><li>Descreva o ponto de vista da outra pessoa com justiça.</li><li>Do que você precisa? Essa é a conversa a ter.</li></ol>`, { cls: 'repair-guide', tape: 'pink' })}
-  <div class="okr-bar">${addBtn('conflict', 'Registro', { cls: 'sm', preset: { day: today(), status: 'open' } })}</div>
-  <div class="trig-list">${l.map(x => { const p = dget(x, 'person') && byId(dget(x, 'person')); return `<article class="trig card lined ${x.status === 'resolved' ? 'resolved' : ''}"><header><span class="kick">${esc(fmtLong(x.day))}${p ? ` · com ${esc(p.title)}` : ''}</span><span class="hilite hl-${x.status === 'resolved' ? 'butter' : x.status === 'talking' ? 'blue' : 'pink'}">${esc(CONFLICT_STATUS[x.status || 'open'])}</span></header><h3><button class="link-plain" data-action="edit" data-id="${esc(x.id)}">${esc(x.title)}</button></h3>
-    <dl>${[['happened', 'O que aconteceu'], ['felt', 'Eu senti'], ['theirs', 'O ponto de vista deles'], ['need', 'Eu preciso']].filter(([k]) => dget(x, k)).map(([k, l2]) => `<div><dt>${l2}</dt><dd>${esc(dget(x, k))}</dd></div>`).join('')}${x.body ? `<div><dt>Resolvido</dt><dd>${esc(x.body)}</dd></div>` : ''}</dl></article>`; }).join('') || emptyNote('Um lugar tranquilo para refletir sobre um desacordo antes ou depois da conversa.')}</div>`;
-}
-function viewSocial(r) {
-  const tab = pickTab(STABS, r.tab);
-  return `${hubHead(12, 'Suas Pessoas', 'Relacionamentos e <em>Vida Social</em>', 'Aniversários e datas especiais em contagem regressiva, ideias de presentes com links e tamanhos, eventos planejados e uma forma mais gentil de resolver desacordos.', addBtn('person', 'Pessoa', { cls: 'sm' }))}${folderTabs('social', STABS, tab)}<div class="tab-body">${{ people: tabPeople, gifts: tabGifts, events: tabEvents, repair: tabRepair }[tab]()}</div>`;
-}
-export const VIEWS_WORLD = { travel: viewTravel, social: viewSocial };
+export const VIEWS_WORLD = { travel: viewTravel };

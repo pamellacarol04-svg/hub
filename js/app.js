@@ -6,13 +6,13 @@ import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-win
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js?v=flashcard-front-textarea-v1';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
-import { viewGuide } from './views/guide.js?v=knowledge-library-removed-v1';
+import { viewGuide } from './views/guide.js?v=relationships-page-removed-v1';
 import { VIEWS_HOME } from './views/home.js?v=home-widget-direct-drag-v25';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-direct-drag-v25';
 import { VIEWS_WORK } from './views/work.js?v=home-widget-direct-drag-v25';
 import { VIEWS_GROWTH } from './views/growth.js?v=flashcard-course-color-sync-v1';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
-import { VIEWS_WORLD } from './views/world.js?v=media-hub-removed-v1';
+import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
 import { VIEWS_VAULT } from './views/mindvault.js?v=knowledge-tag-manager-v2';
 import { openQuick, capture, badge } from './views/common.js?v=knowledge-library-removed-v1';
 import { HUBS } from './hubs.js?v=knowledge-tag-manager-v1';
