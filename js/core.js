@@ -112,9 +112,56 @@ export const THEMES = [
 ];
 export function themeId() { const t = S.settings.theme; return THEMES.some(x => x.id === t) ? t : 'powder'; }
 export const isDark = () => Boolean(THEMES.find(x => x.id === themeId())?.dark);
+const THEME_COLOR_VARIABLES = [
+  '--paper', '--surface', '--surface2', '--ink', '--ink2', '--muted', '--edge', '--hair', '--grid',
+  '--accent', '--accent2', '--good', '--warn', '--bad', '--on',
+  '--t1', '--t2', '--t3', '--t4', '--t5', '--t6',
+  '--c1', '--c2', '--c3', '--c4', '--c5', '--stripe-a', '--stripe-b',
+  '--reference-pink', '--reference-lilac', '--reference-mint', '--reference-yellow', '--reference-blue', '--reference-grid',
+];
+function displayP3Color(value) {
+  let channels, alpha = 1;
+  const hex = value.match(/^#([0-9a-f]{6})$/i);
+  if (hex) {
+    channels = [0, 2, 4].map(index => parseInt(hex[1].slice(index, index + 2), 16) / 255);
+  } else {
+    const rgb = value.match(/^rgba?\((.+)\)$/i);
+    if (!rgb) return null;
+    const parts = rgb[1].split('/');
+    const values = parts[0].trim().split(/[,\s]+/).filter(Boolean);
+    if (values.length === 4 && parts.length === 1) alpha = Number(values.pop());
+    if (values.length !== 3) return null;
+    channels = values.map(channel => channel.endsWith('%') ? Number.parseFloat(channel) / 100 : Number(channel) / 255);
+    if (parts[1]) alpha = parts[1].trim().endsWith('%') ? Number.parseFloat(parts[1]) / 100 : Number(parts[1]);
+  }
+  if (channels.some(channel => !Number.isFinite(channel)) || !Number.isFinite(alpha)) return null;
+  const [red, green, blue] = channels.map(channel => Math.max(0, Math.min(1, channel)));
+  const max = Math.max(red, green, blue), min = Math.min(red, green, blue), delta = max - min;
+  const lightness = (max + min) / 2;
+  let hue = 0;
+  if (delta) {
+    if (max === red) hue = 60 * (((green - blue) / delta) % 6);
+    else if (max === green) hue = 60 * ((blue - red) / delta + 2);
+    else hue = 60 * ((red - green) / delta + 4);
+    if (hue < 0) hue += 360;
+  }
+  const saturation = Math.min(1, (delta ? delta / (1 - Math.abs(2 * lightness - 1)) : 0) * 1.15);
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const x = chroma * (1 - Math.abs((hue / 60) % 2 - 1));
+  const offset = lightness - chroma / 2;
+  const rgb = hue < 60 ? [chroma, x, 0]
+    : hue < 120 ? [x, chroma, 0]
+      : hue < 180 ? [0, chroma, x]
+        : hue < 240 ? [0, x, chroma]
+          : hue < 300 ? [x, 0, chroma]
+            : [chroma, 0, x];
+  const p3 = rgb.map(channel => Math.max(0, Math.min(1, channel + offset)).toFixed(4));
+  return `color(display-p3 ${p3.join(' ')}${alpha < 1 ? ` / ${alpha}` : ''})`;
+}
 export function applyTheme() {
   const root = document.documentElement; const id = themeId(); const dark = isDark();
   root.dataset.theme = id; root.style.colorScheme = dark ? 'dark' : 'light';
+  THEME_COLOR_VARIABLES.forEach(key => root.style.removeProperty(key));
   const D = S.settings.data || {};
   if (id === 'custom') {
     const c = D.customTheme || {};
@@ -133,6 +180,13 @@ export function applyTheme() {
     }).forEach(([key, value]) => root.style.setProperty(key, value));
   } else {
     ['--paper','--surface','--surface2','--ink','--ink2','--muted','--edge','--hair','--accent','--accent2','--t1','--t2','--t3','--t4','--t5','--on'].forEach(key => root.style.removeProperty(key));
+  }
+  if (typeof CSS !== 'undefined' && CSS.supports('color', 'color(display-p3 1 0 0)')) {
+    const colors = globalThis.getComputedStyle(root);
+    THEME_COLOR_VARIABLES.forEach(key => {
+      const color = displayP3Color(colors.getPropertyValue(key).trim());
+      if (color) root.style.setProperty(key, color);
+    });
   }
   root.classList.toggle('calm', Boolean(S.settings.calm));
   root.classList.toggle('plain', S.settings.decor === false);
