@@ -355,7 +355,7 @@ test('flashcard edit buttons use square lighter course colors', () => {
 });
 
 test('flashcard prompts use DM Serif Display', () => {
-  assert.match(appCss, /\.box-card b \{ font: 600 1\.05rem\/1\.25 "DM Serif Display", serif; \}/);
+  assert.match(appCss, /\.box-card b \{ font: 400 1\.05rem\/1\.25 "DM Serif Display", serif; \}/);
 });
 
 test('flashcard JSON import appends new cards to the selected deck and offers its template', async () => {
