@@ -1543,8 +1543,9 @@ main.hub > * { min-width: 0; }
 .vb-pick { margin-left: 12px; }
 .vb-head .btn { font-family: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
 .home-vb-widget .vb-head button.btn.sm { height: 30px; }
+.home-vb-widget .vb-head .vb-right > button.btn.sm { border-radius: 0; }
 .vb-pick .kick { margin: 0; color: #B0185E; font: 400 30px/37px "Ms Madi", cursive; letter-spacing: 0; text-transform: none; }
-.home-vb-board-select { width: 170px; min-width: 170px; height: 36px; padding-block: .4rem; align-self: center; margin-left: 12px; }
+.home-vb-board-select { width: 170px; min-width: 170px; height: 30px; padding-block: 0; align-self: center; margin-left: 12px; }
 .input.home-vb-board-select { border: var(--bw) solid var(--edge); }
 .home-vb-board-delete:disabled { opacity: .45; }
 .home-vb-preview.is-locked .home-vb-toolbar,
@@ -1698,7 +1699,7 @@ label.home-vb-tool { margin: 0; }
 .home-vb-tools { flex: 0 0 auto; gap: 6px; }
 .home-vb-tool { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; min-height: 32px; padding: 0 10px; border: 1px solid #1C1A1F; border-radius: 999px; background: #FFFEFC; color: #1C1A1F; box-shadow: none; font-size: .76rem; font-weight: 700; }
 .home-vb-tool:hover, .home-vb-tool:focus-visible { border-color: #1C1A1F; background: #F7F1F4; color: #1C1A1F; outline: 2px solid rgb(104 102 233 / .35); outline-offset: 2px; }
-.home-vb-toolbar .home-vb-tool { height: 30px; min-height: 30px; padding: 0 10px; }
+.home-vb-toolbar .home-vb-tool { height: 30px; min-height: 30px; padding: 0 10px; border-radius: 0; }
 .home-vb-tool:disabled { opacity: .38; cursor: default; }
 .home-vb-tool .ic { width: 15px; height: 15px; }
 .home-vb-history-btn { width: 32px; padding: 0; border-color: transparent; background: transparent; font-size: 21px; font-weight: 400; }

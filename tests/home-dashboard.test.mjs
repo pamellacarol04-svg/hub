@@ -85,7 +85,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v19'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v22'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -102,7 +102,9 @@ test('home controls use the requested colors and shadows', () => {
   assert.match(appCss, /\.home-widget-rotate \{[\s\S]*top: -34px;[\s\S]*border-radius: 50%;/);
   assert.match(appCss, /\.planners-blk \.sec-head \{ margin-top: 0; \}/);
   assert.match(appCss, /\.page-learn \.deck-face \.inline > button\.btn:hover \{ background: color-mix\(in srgb, var\(--deck-color, #FF8FC6\) 40%, var\(--surface\)\); color: var\(--ink\); \}/);
-  assert.match(appCss, /\.home-vb-toolbar \.home-vb-tool \{ height: 30px; min-height: 30px; padding: 0 10px; \}/);
+  assert.match(appCss, /\.home-vb-toolbar \.home-vb-tool \{ height: 30px; min-height: 30px; padding: 0 10px; border-radius: 0; \}/);
+  assert.match(appCss, /\.home-vb-board-select \{ width: 170px; min-width: 170px; height: 30px; padding-block: 0;/);
+  assert.match(appCss, /\.home-vb-widget \.vb-head \.vb-right > button\.btn\.sm \{ border-radius: 0; \}/);
   assert.match(appCss, /\.home-vb-widget \.vb-head button\.btn\.sm \{ height: 30px; \}/);
   assert.match(appCss, /\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-canvas-wrap, \.home-vb-canvas, \.day-clock\) > \.home-widget-resize,[\s\S]*?border-radius: 50%;/);
   assert.match(appCss, /\.hub\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-canvas-wrap, \.day-clock\) > \.home-widget-resize,[\s\S]*?inset: auto -9px -9px auto;/);
