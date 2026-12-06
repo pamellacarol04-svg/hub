@@ -3918,3 +3918,10 @@ button.sd-go {
 textarea#day-note.input.day-note {
   border-radius: 0 !important;
 }
+
+button.btn.sm.solid,
+button.btn.sm.solid:hover,
+button.btn.sm.ghost,
+button.btn.sm.ghost:hover {
+  background-color: #FFBDE8;
+}

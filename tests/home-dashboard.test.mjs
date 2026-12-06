@@ -122,6 +122,10 @@ test('all site buttons use square corners', () => {
   assert.match(appCss, /:where\(button, input\[type="button"\], input\[type="submit"\], input\[type="reset"\], \.btn, \[role="button"\]\)\s*\{\s*border-radius: 0 !important;\s*\}/);
 });
 
+test('small solid and ghost buttons use the requested pink background', () => {
+  assert.match(appCss, /button\.btn\.sm\.solid,\s*button\.btn\.sm\.solid:hover,\s*button\.btn\.sm\.ghost,\s*button\.btn\.sm\.ghost:hover\s*\{\s*background-color: #FFBDE8;\s*\}/);
+});
+
 test('small icon buttons remain round', () => {
   assert.match(appCss, /button\.icon-btn\.sm\s*\{\s*border-radius: 50% !important;\s*\}/);
 });
