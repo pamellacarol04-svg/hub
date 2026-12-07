@@ -87,6 +87,19 @@ test('project dashboard edit mode moves blocks directly and provides a corner re
   ACTIONS['bento-cancel']();
 });
 
+test('progress card remains resizable when its position or size is locked', async () => {
+  const project = {
+    id: 'bento-locked-progress-project',
+    data: { bento: { cells: [{ id: 'locked-progress', type: 'progress', x: 1, y: 1, w: 12, h: 3, locked: true, look: { pinSize: true } }] } },
+  };
+  bentoGrid(project, ['progress'], () => '', { progress: 'Progresso' });
+  await ACTIONS['bento-edit']({ dataset: { id: project.id } });
+  const html = bentoGrid(project, ['progress'], () => '', { progress: 'Progresso' });
+  assert.match(html, /class="bento-resize-handle" data-gesture="size"/);
+  assert.doesNotMatch(html, /class="bento-cell is-movable/);
+  ACTIONS['bento-cancel']();
+});
+
 test('clicking a project block in edit mode opens its editor but ignores interactive controls', () => {
   const opened = [];
   const original = ACTIONS['bento-style'];

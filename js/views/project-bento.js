@@ -193,7 +193,7 @@ export function bentoGrid(p,keys,renderBlock,labels) {
     const l=c.look||{};
     const bgPhoto=photosOf(p.id).find(photo=>photo.id===l.photo);
     const movable=s&&!c.locked&&!l.pinPosition;
-    const resizeHandle=s&&!c.locked&&!l.pinSize?`<button type="button" class="bento-resize-handle" data-gesture="size" aria-label="Redimensionar bloco" title="Arraste ou use as setas para redimensionar"></button>`:'';
+    const resizeHandle=s&&(!c.locked&&!l.pinSize||c.type==='progress')?`<button type="button" class="bento-resize-handle" data-gesture="size" aria-label="Redimensionar bloco" title="Arraste ou use as setas para redimensionar"></button>`:'';
     const selector=s?`<input aria-label="Selecionar ${esc(labels[c.type]||c.type)}" type="checkbox" value="${esc(c.id)}" data-bind="bento-select" ${s.selected.has(c.id)?'checked':''}>`:'';
     return `<article class="bento-cell ${movable?'is-movable':''} ${l.hideTitle?'no-title':''} ${l.title?'renamed':''}" data-mobile="${esc(l.mobile||'')}" data-type="${esc(c.type)}" data-cell="${esc(c.id)}" style="${style(c)}">${bgPhoto?img(bgPhoto,{cls:'bento-photo'}):''}${l.title&&!l.hideTitle?`<h3>${esc(l.title)}</h3>`:''}${renderBlock(c.type,l)}${selector}${resizeHandle}</article>`;
   }).join('')}</div>${layout.cells.length?'':`<a class="btn" href="${route(p.id,'library')}">Adicionar primeiro bloco</a>`}`;
