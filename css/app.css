@@ -4235,7 +4235,7 @@ article.wish {
 .pj-bento-task-content { min-width:0; overflow:auto; padding-bottom:2.5rem; }
 .pj-bento-task-list { gap:0; padding-bottom:0; }
 .pj-bento-task-list > .pj-bento-task-row { display:grid; grid-template-columns:26px minmax(0,1fr) auto auto; align-items:center; gap:.8rem; padding:.8rem 0; border-radius:0; }
-.pj-bento-task-list .tick { width:26px; height:26px; margin:0; border:2px solid #d0d1d8; background:#fff; }
+.pj-bento-task-list .tick { box-sizing:border-box; width:25px; height:25px; margin:0; border:2px solid #d0d1d8; background:#fff; }
 .pj-bento-task-list .task.done .tick { border-color:#538169; background:#c9eedb; color:#000; }
 .pj-bento-task-list .task-t { display:block; width:300px; max-width:100%; height:47px; font-size:.9rem; }
 .pj-bento-task-list .task-t > .link-plain { font:inherit; font-size:15px; color:#000; text-align:left; }
@@ -4248,7 +4248,7 @@ article.wish {
 .pj-task-status { display:inline-block; padding:.35em .65em; border-radius:0; color:#000; font-size:.8rem; white-space:nowrap; }
 .pj-task-status.is-done { background:#c9eedb; }
 .pj-task-status.is-active { background:#c8d9ff; }
-.pj-task-status.is-pending { background:#ffeba3; }
+.pj-task-status.is-pending { border:1px solid #000; background:#ffeba3; }
 .pj-task-priority { display:inline-block; padding:.2em .55em; border-radius:0; background:#ffeba3; color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-priority.is-high { background:#f6c8dc; }
 .pj-task-priority.is-med { display:inline-flex; align-items:center; height:29px; background:#ffeba3; }
