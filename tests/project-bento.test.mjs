@@ -10,7 +10,7 @@ globalThis.localStorage = { removeItem() {} };
 const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
-const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-individual-model-style-v1');
+const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-block-model-save-v1');
 const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v1');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
@@ -110,9 +110,9 @@ test('project dashboard edit mode moves blocks directly and provides a corner re
   ACTIONS['bento-cancel']();
 });
 
-test('block style can be copied from a matching saved model without changing content settings or other blocks', () => {
+test('block style copies from matching and cross-type models without changing content settings or other blocks', () => {
   const cells = [
-    { id: 'target', type: 'tasks', x: 1, y: 1, w: 4, h: 2, look: { bg: '#ffffff', radius: 8, title: 'Keep this title', filter: 'Pendentes' } },
+    { id: 'target', type: 'tasks', x: 1, y: 1, w: 4, h: 2, look: { bg: '#ffffff', radius: 8, title: 'Keep this title', filter: 'Pendentes', variant: 'Lista simples' } },
     { id: 'other', type: 'phase', x: 5, y: 1, w: 3, h: 2, look: { bg: '#eeeeee' } },
   ];
   const model = { name: 'Modelo rosa', cells: [
@@ -127,11 +127,14 @@ test('block style can be copied from a matching saved model without changing con
     look: { title: 'Keep this title', filter: 'Pendentes', bg: '#ffbde8', shadow: '#000000', radius: 0, variant: 'Checklist' },
   });
   assert.deepEqual(next[1], cells[1]);
-  assert.deepEqual(cells[0].look, { bg: '#ffffff', radius: 8, title: 'Keep this title', filter: 'Pendentes' });
+  assert.deepEqual(cells[0].look, { bg: '#ffffff', radius: 8, title: 'Keep this title', filter: 'Pendentes', variant: 'Lista simples' });
+  const crossType = applyTemplateStyle(cells, 'target', { type: 'phase', look: { shadow: '#c9eedb', variant: 'Horizontal' } });
+  assert.deepEqual(crossType[0].look, { title: 'Keep this title', filter: 'Pendentes', variant: 'Lista simples', shadow: '#c9eedb' });
   assert.equal(applyTemplateStyle(cells, 'target', { cells: [{ type: 'phase' }] }), null);
+  assert.equal(applyTemplateStyle(cells, 'target', { cells: [{ type: 'tasks', look: {} }] }), null);
 });
 
-test('block style dialog lists saved models containing the same block type', async () => {
+test('block style dialog lists saved models across block types', async () => {
   const previousData = S.settings.data;
   const previousQuery = document.querySelector;
   const previousCreate = document.createElement;
@@ -139,8 +142,12 @@ test('block style dialog lists saved models containing the same block type', asy
   const dialog = { innerHTML: '', className: '', open: false, showModal() { this.open = true; }, close() { this.open = false; }, querySelector() { return null; } };
   document.querySelector = selector => selector === '#modal' ? dialog : selector === '#toasts' ? toastContainer : null;
   document.createElement = () => ({ className: '', innerHTML: '', remove() {} });
-  S.settings.data = { ...previousData, projectDashboardTemplates: [
+  S.settings.data = { ...previousData, projectBlockTemplates: [
+    { id: 'saved-task-style', name: 'Bloco rosa', type: 'tasks', look: { bg: '#ffc0dc' } },
+    { id: 'saved-phase-style', name: 'Bloco verde', type: 'phase', look: { shadow: '#c9eedb' } },
+  ], projectDashboardTemplates: [
     { name: 'Tarefas rosa', cells: [{ id: 'model-tasks', type: 'tasks', look: { bg: '#ffbde8' } }] },
+    { name: 'Modelo sem estilo', cells: [{ id: 'plain-tasks', type: 'tasks', look: {} }] },
     { name: 'Fases verdes', cells: [{ id: 'model-phase', type: 'phase', look: { bg: '#c9eedb' } }] },
   ] };
   const project = { id: 'style-dialog-project', data: { bento: { cells: [{ id: 'style-task', type: 'tasks', x: 1, y: 1, w: 4, h: 2 }] } } };
@@ -149,15 +156,39 @@ test('block style dialog lists saved models containing the same block type', asy
     await ACTIONS['bento-edit']({ dataset: { id: project.id } });
     ACTIONS['bento-style']({ dataset: { cell: 'style-task' } });
     assert.match(dialog.innerHTML, /name="styleTemplate"/);
+    assert.match(dialog.innerHTML, /name="blockTemplateName"/);
+    assert.match(dialog.innerHTML, /data-action="bento-save-block-template"/);
+    assert.match(dialog.innerHTML, /Bloco · Bloco rosa/);
+    assert.match(dialog.innerHTML, /Bloco · Bloco verde/);
+    assert.match(dialog.innerHTML, /Dashboard · Tarefas rosa/);
     assert.match(dialog.innerHTML, /Tarefas rosa/);
-    assert.doesNotMatch(dialog.innerHTML, /Fases verdes/);
+    assert.doesNotMatch(dialog.innerHTML, /Modelo sem estilo/);
+    assert.match(dialog.innerHTML, /Dashboard · Fases verdes/);
     assert.match(dialog.innerHTML, /Aplicar estilo ao bloco/);
     ACTIONS['bento-apply-style-template']({
       dataset: { cell: 'style-task' },
-      closest: () => ({ elements: { styleTemplate: { value: 'Tarefas rosa' } } }),
+      closest: () => ({ elements: { styleTemplate: { value: 'dashboard:Tarefas rosa' } } }),
     });
     assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#ffbde8');
     assert.equal(dialog.open, false);
+    ACTIONS['bento-style']({ dataset: { cell: 'style-task' } });
+    ACTIONS['bento-apply-style-template']({
+      dataset: { cell: 'style-task' },
+      closest: () => ({ elements: { styleTemplate: { value: 'block:saved-phase-style' } } }),
+    });
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.shadow, '#c9eedb');
+    ACTIONS['bento-style']({ dataset: { cell: 'style-task' } });
+    ACTIONS['bento-apply-style-template']({
+      dataset: { cell: 'style-task' },
+      closest: () => ({ elements: { styleTemplate: { value: 'dashboard:Fases verdes' } } }),
+    });
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#c9eedb');
+    S.settings.data = { ...S.settings.data, projectBlockTemplates: [], projectDashboardTemplates: [
+      { name: 'Modelo sem estilo', cells: [{ id: 'plain-tasks', type: 'tasks', look: {} }] },
+    ] };
+    ACTIONS['bento-style']({ dataset: { cell: 'style-task' } });
+    assert.match(dialog.innerHTML, /name="styleTemplate" disabled/);
+    assert.match(dialog.innerHTML, /Salve um bloco como modelo para disponibilizar estilos/);
   } finally {
     ACTIONS['bento-cancel']();
     S.settings.data = previousData;
@@ -165,6 +196,55 @@ test('block style dialog lists saved models containing the same block type', asy
     else delete document.querySelector;
     if (previousCreate) document.createElement = previousCreate;
     else delete document.createElement;
+  }
+});
+
+test('saving a block as a model persists its type and configuration without project-specific fields', async () => {
+  const previousSettings = S.settings;
+  const previousQuery = document.querySelector;
+  const previousCreate = document.createElement;
+  const previousFormData = globalThis.FormData;
+  const toastContainer = { appendChild() {} };
+  const dialog = { open: false, showModal() { this.open = true; }, close() { this.open = false; }, querySelector() { return null; } };
+  const entries = new Map([
+    ['title', 'Tarefas importantes'], ['bg', '#ffbde8'], ['radius', '0'], ['filter', 'Pendentes'],
+    ['x', '5'], ['y', '3'], ['w', '4'], ['h', '3'], ['photo', 'project-photo'],
+    ['styleTemplate', ''], ['blockTemplateName', 'Tarefas rosa'],
+  ]);
+  document.querySelector = selector => selector === '#modal' ? dialog : selector === '#toasts' ? toastContainer : null;
+  document.createElement = () => ({ className: '', innerHTML: '', remove() {} });
+  globalThis.FormData = class { constructor() { return entries; } };
+  const project = { id: 'block-model-save-project', data: { bento: { cells: [{ id: 'source-task', type: 'tasks', x: 1, y: 1, w: 4, h: 2 }] } } };
+  try {
+    await db.init();
+    bentoGrid(project, ['tasks'], () => '', { tasks: 'Tarefas' });
+    await ACTIONS['bento-edit']({ dataset: { id: project.id } });
+    await ACTIONS['bento-save-block-template']({
+      dataset: { cell: 'source-task' },
+      closest: () => ({ elements: { blockTemplateName: { value: 'Tarefas rosa' } } }),
+    });
+
+    const [saved] = S.settings.data.projectBlockTemplates;
+    assert.equal(saved.name, 'Tarefas rosa');
+    assert.equal(saved.type, 'tasks');
+    assert.deepEqual(saved.look, { title: 'Tarefas importantes', bg: '#ffbde8', radius: '0', filter: 'Pendentes' });
+    assert.equal((await db.loadSettings()).data.projectBlockTemplates[0].id, saved.id);
+    ACTIONS['bento-style']({ dataset: { cell: 'source-task' } });
+    assert.match(dialog.innerHTML, /Bloco · Tarefas rosa/);
+    ACTIONS['bento-apply-style-template']({
+      dataset: { cell: 'source-task' },
+      closest: () => ({ elements: { styleTemplate: { value: `block:${saved.id}` } } }),
+    });
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#ffbde8');
+  } finally {
+    ACTIONS['bento-cancel']();
+    await db.saveSettings({ data: previousSettings.data });
+    S.settings = previousSettings;
+    if (previousQuery) document.querySelector = previousQuery;
+    else delete document.querySelector;
+    if (previousCreate) document.createElement = previousCreate;
+    else delete document.createElement;
+    globalThis.FormData = previousFormData;
   }
 });
 

@@ -102,14 +102,31 @@ for(const [action,other] of [['undo','redo'],['redo','undo']]) ACTIONS['bento-'+
 };
 const templateOptions=()=>({...templateTypes,...Object.fromEntries((D().projectDashboardTemplates||[]).map(t=>[t.name,withoutMilestoneBlocks(t.cells)]))});
 const styleKeys=['bg','gradient','border','shadow','radius','padding','thickness','offset','align','borderStyle','font','opacity','transparent','hideTitle','mobile','variant'];
+const portableStyleKeys=styleKeys.filter(key=>key!=='variant');
+const hasPortableStyle=cell=>portableStyleKeys.some(key=>Object.hasOwn(cell.look||{},key));
+const hasStyleFor=(cell,type)=>hasPortableStyle(cell)||(cell.type===type&&Object.hasOwn(cell.look||{},'variant'));
+const styleModelsFor=type=>[
+  ...(Array.isArray(D().projectBlockTemplates)?D().projectBlockTemplates:[])
+    .filter(model=>hasStyleFor(model,type))
+    .map(model=>({value:`block:${model.id}`,label:`Bloco · ${model.name}`})),
+  ...(Array.isArray(D().projectDashboardTemplates)?D().projectDashboardTemplates:[])
+    .filter(model=>Array.isArray(model.cells)&&model.cells.some(cell=>typeof cell==='object'&&hasStyleFor(cell,type)))
+    .map(model=>({value:`dashboard:${model.name}`,label:`Dashboard · ${model.name}`})),
+];
 export function applyTemplateStyle(cells,cellId,template) {
   const target=cells.find(cell=>cell.id===cellId);
-  const source=Array.isArray(template?.cells)?template.cells.find(cell=>typeof cell==='object'&&cell.type===target?.type):null;
-  if(!target||!source)return null;
+  const sources=template?.type?[template]:Array.isArray(template?.cells)?template.cells.filter(cell=>typeof cell==='object'):[];
+  const source=target&&(sources.find(cell=>cell.type===target.type&&hasStyleFor(cell,target.type))||sources.find(hasPortableStyle));
+  if(!target||!source||!hasStyleFor(source,target.type))return null;
   const look={...(target.look||{})},sourceLook=source.look||{};
-  for(const key of styleKeys)delete look[key];
-  for(const key of styleKeys)if(Object.hasOwn(sourceLook,key))look[key]=sourceLook[key];
+  for(const key of styleKeys)if(key!=='variant'||source.type===target.type)delete look[key];
+  for(const key of styleKeys)if((key!=='variant'||source.type===target.type)&&Object.hasOwn(sourceLook,key))look[key]=sourceLook[key];
   return cells.map(cell=>cell.id===cellId?{...cell,look}:cell);
+}
+function validateStyleLook(look) {
+  for(const key of ['bg','gradient','border','shadow'])if(look[key]&&!validColor(look[key])){toast('Confira as cores em HEX.');return false;}
+  if(Number(look.minW)>Number(look.maxW)||Number(look.minH)>Number(look.maxH)){toast('Confira as dimensões mínimas e máximas.');return false;}
+  return true;
 }
 ACTIONS['bento-template']=b=>{
   const name=b.closest('.bento-tools').querySelector('select').value;
@@ -118,14 +135,32 @@ ACTIONS['bento-template']=b=>{
   change({template:name,cells:spec.some(x=>typeof x==='object')?structuredClone(spec):makeCells(spec,name==='Universal')});
 };
 ACTIONS['bento-apply-style-template']=b=>{
-  const form=b.closest('form[data-form="bento-style"]'),name=form?.elements.styleTemplate.value;
-  const template=(D().projectDashboardTemplates||[]).find(item=>item.name===name);
+  const form=b.closest('form[data-form="bento-style"]'),selection=form?.elements.styleTemplate.value||'';
+  const [scope,...parts]=selection.split(':'),key=parts.join(':');
+  const template=scope==='block'
+    ?(D().projectBlockTemplates||[]).find(item=>item.id===key)
+    :scope==='dashboard'?(D().projectDashboardTemplates||[]).find(item=>item.name===key):null;
   if(!template){toast('Selecione um modelo salvo.');return;}
   const cells=applyTemplateStyle(state().layout.cells,b.dataset.cell,template);
-  if(!cells){toast('O modelo não contém este tipo de bloco.');return;}
+  if(!cells){toast('O modelo não tem estilo personalizado salvo para este bloco.');return;}
   change({...state().layout,cells});
   closeModal();
   toast('Estilo aplicado ao bloco.');
+};
+ACTIONS['bento-save-block-template']=async b=>{
+  const form=b.closest('form[data-form="bento-style"]'),cell=state().layout.cells.find(item=>item.id===b.dataset.cell);
+  if(!form||!cell)return;
+  const name=form.elements.blockTemplateName.value.trim();
+  if(!name){toast('Dê um nome ao modelo do bloco.');return;}
+  const templates=Array.isArray(D().projectBlockTemplates)?D().projectBlockTemplates:[];
+  if(templates.some(model=>String(model.name).trim().toLowerCase()===name.toLowerCase())){toast('Já existe um modelo de bloco com esse nome.');return;}
+  const values=Object.fromEntries(new FormData(form));
+  const {x,y,w,h,styleTemplate,blockTemplateName,photo,...look}=values;
+  if(!validateStyleLook(look))return;
+  await saveData({projectBlockTemplates:[...templates,{id:crypto.randomUUID(),name,type:cell.type,look}]});
+  closeModal();
+  toast('Modelo de bloco salvo.');
+  rerender();
 };
 FORMS['bento-save-template']=async f=>{
   const name=f.elements.title.value.trim();
@@ -156,12 +191,14 @@ const variants=['Lista simples','Lista detalhada','Checklist','Mini Kanban','Tab
 ACTIONS['bento-style']=b=>{
   const c=state().layout.cells.find(c=>c.id===b.dataset.cell); if(!c)return;
   const l=c.look||{};
-  const styleModels=(D().projectDashboardTemplates||[]).filter(model=>Array.isArray(model.cells)&&model.cells.some(cell=>typeof cell==='object'&&cell.type===c.type));
-  const styleTemplateControl=`<label class="field">Modelo de estilo<select class="input" name="styleTemplate" ${styleModels.length?'':'disabled'}>${option('','Escolha um modelo','')}${styleModels.map(model=>option(model.name,model.name,'')).join('')}</select></label><button type="button" class="btn" data-action="bento-apply-style-template" data-cell="${esc(c.id)}" ${styleModels.length?'':'disabled'}>Aplicar estilo ao bloco</button>${styleModels.length?'':'<small class="muted">Salve um modelo com este tipo de bloco para disponibilizar estilos.</small>'}`;
+  const styleModels=styleModelsFor(c.type);
+  const styleTemplateControl=`<label class="field">Modelo de estilo<select class="input" name="styleTemplate" ${styleModels.length?'':'disabled'}>${option('','Escolha um modelo','')}${styleModels.map(model=>option(model.value,model.label,'')).join('')}</select></label><button type="button" class="btn" data-action="bento-apply-style-template" data-cell="${esc(c.id)}" ${styleModels.length?'':'disabled'}>Aplicar estilo ao bloco</button>${styleModels.length?'':'<small class="muted">Salve um bloco como modelo para disponibilizar estilos.</small>'}`;
+  const saveBlockTemplateControl=`<label class="field">Nome do modelo do bloco<input class="input" type="text" name="blockTemplateName" maxlength="60" placeholder="Ex.: tarefas rosa"></label><button type="button" class="btn" data-action="bento-save-block-template" data-cell="${esc(c.id)}">Salvar bloco como modelo</button>`;
   const field=(k,label,type,val,attrs='')=>`<label class="field">${label}<input class="input" type="${type}" name="${k}" value="${esc(String(val??''))}" ${attrs}></label>`;
   const select=(k,label,options)=>`<label class="field">${label}<select class="input" name="${k}">${options.map(v=>option(v,v,l[k])).join('')}</select></label>`;
   openModal(modalShell('Configurar bloco',`<form class="form-grid" data-form="bento-style" data-cell="${esc(c.id)}">
     ${styleTemplateControl}
+    ${saveBlockTemplateControl}
     ${field('title','Título','text',l.title)}${field('bg','Fundo (HEX)','text',l.bg)}${field('gradient','Fim do degradê (HEX)','text',l.gradient)}
     ${field('border','Borda (HEX)','text',l.border)}${field('shadow','Sombra (HEX)','text',l.shadow)}${field('radius','Raio (px)','number',l.radius??0,'min="0" max="48"')}
     ${field('padding','Padding (px)','number',l.padding??16,'min="0" max="64"')}${field('thickness','Espessura (px)','number',l.thickness??1,'min="0" max="8"')}
@@ -184,9 +221,8 @@ ACTIONS['bento-style']=b=>{
 };
 FORMS['bento-style']=f=>{
   const values=Object.fromEntries(new FormData(f)), key=f.dataset.cell;
-  for(const k of ['bg','gradient','border','shadow'])if(values[k]&&!validColor(values[k])){toast('Confira as cores em HEX.');return;}
-  const {x,y,w,h,styleTemplate,...look}=values, cells=state().layout.cells;
-  if(Number(look.minW)>Number(look.maxW)||Number(look.minH)>Number(look.maxH)){toast('Confira as dimensões mínimas e máximas.');return;}
+  const {x,y,w,h,styleTemplate,blockTemplateName,...look}=values, cells=state().layout.cells;
+  if(!validateStyleLook(look))return;
   const candidate=cells.map(c=>c.id===key?{...c,...(c.locked||c.look?.pinPosition?{}:{x,y}),...(c.locked||c.look?.pinSize?{}:{w,h}),look}:c);
   const next=pack([...candidate.filter(c=>c.locked),...candidate.filter(c=>!c.locked&&c.id===key),...candidate.filter(c=>!c.locked&&c.id!==key)]);
   closeModal();setCells(next);
