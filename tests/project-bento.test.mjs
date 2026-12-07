@@ -10,7 +10,7 @@ globalThis.localStorage = { removeItem() {} };
 const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
-const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-block-typography-v1');
+const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-selected-reset-v1');
 const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v1');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
@@ -108,6 +108,64 @@ test('project dashboard edit mode moves blocks directly and provides a corner re
   assert.doesNotMatch(html, /bento-controls|Ajustar|3 × 2/);
   assert.doesNotMatch(html, /data-gesture="move"/);
   ACTIONS['bento-cancel']();
+});
+
+test('Bento reset restores only selected blocks and preserves the rest of the layout', async () => {
+  const previousQuery = document.querySelector;
+  const previousCreate = document.createElement;
+  const previousTimeout = globalThis.setTimeout;
+  const notices = [];
+  document.querySelector = selector => selector === '#toasts' ? { appendChild: element => notices.push(element.innerHTML) } : null;
+  document.createElement = () => ({ className: '', innerHTML: '', remove() {} });
+  globalThis.setTimeout = () => 0;
+  const project = {
+    id: 'bento-selected-reset-project',
+    data: { bento: { template: 'Personalizado', cells: [
+      { id: 'reset-task', type: 'tasks', x: 7, y: 8, w: 3, h: 2, look: { bg: '#ffbde8', title: 'Tarefas customizadas' }, locked: true },
+      { id: 'untouched-phase', type: 'phase', x: 2, y: 3, w: 1, h: 1, look: { bg: '#c9eedb', title: 'Fase mantida' } },
+      { id: 'reset-focus', type: 'focus', x: 1, y: 8, w: 3, h: 2, look: { bg: '#fff1ad', title: 'Foco customizado' } },
+    ] } },
+  };
+  try {
+    bentoGrid(project, ['tasks', 'phase', 'focus'], () => '', { tasks: 'Tarefas', phase: 'Fase', focus: 'Foco' });
+    await ACTIONS['bento-edit']({ dataset: { id: project.id } });
+    const before = structuredClone(currentLayout(project, ['tasks', 'phase', 'focus']));
+    ACTIONS['bento-reset']();
+    assert.deepEqual(currentLayout(project, ['tasks', 'phase', 'focus']), before);
+    assert.match(notices[0], /Selecione os blocos/);
+
+    BINDS['bento-select']({ checked: true, value: 'reset-task' }, 'change');
+    BINDS['bento-select']({ checked: true, value: 'reset-focus' }, 'change');
+    ACTIONS['bento-reset']();
+    const layout = currentLayout(project, ['tasks', 'phase', 'focus']);
+    const task = layout.cells.find(cell => cell.id === 'reset-task');
+    const phase = layout.cells.find(cell => cell.id === 'untouched-phase');
+    const focus = layout.cells.find(cell => cell.id === 'reset-focus');
+    assert.equal(layout.template, 'Personalizado');
+    assert.deepEqual(phase, before.cells[1]);
+    assert.deepEqual([task.w, task.h], [7, 4]);
+    assert.deepEqual([focus.x, focus.y, focus.w, focus.h], [7, 1, 6, 2]);
+    assert.equal(task.look, undefined);
+    assert.equal(task.locked, undefined);
+    assert.equal(focus.look, undefined);
+    for (let i = 0; i < layout.cells.length; i++) {
+      for (let j = i + 1; j < layout.cells.length; j++) {
+        const a = layout.cells[i], b = layout.cells[j];
+        assert.ok(a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h);
+      }
+    }
+    assert.match(notices[1], /blocos selecionados/);
+    const html = bentoGrid(project, ['tasks', 'phase', 'focus'], () => '', { tasks: 'Tarefas', phase: 'Fase', focus: 'Foco' });
+    assert.match(html, /value="reset-task"[^>]*checked/);
+    assert.match(html, /value="reset-focus"[^>]*checked/);
+  } finally {
+    ACTIONS['bento-cancel']();
+    if (previousQuery) document.querySelector = previousQuery;
+    else delete document.querySelector;
+    if (previousCreate) document.createElement = previousCreate;
+    else delete document.createElement;
+    globalThis.setTimeout = previousTimeout;
+  }
 });
 
 test('block style copies from matching and cross-type models without changing content settings or other blocks', () => {

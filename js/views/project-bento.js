@@ -45,6 +45,19 @@ function makeCells(keys, geometric = false) {
     return {id:'block-'+index, type,x:geometric?x:1,y:geometric?y:1,w,h};
   }));
 }
+function resetCell(cell, occupied) {
+  const [defaultX,defaultY,w,h] = defaultGeometry[cell.type] || [1,1,3,2];
+  const free = (x,y) => !occupied.some(other => overlap({x,y,w,h},other));
+  if (free(defaultX,defaultY)) return {id:cell.id,type:cell.type,x:defaultX,y:defaultY,w,h};
+  const maxY = Math.max(defaultY,...occupied.map(other => other.y+other.h));
+  for (let y=defaultY;y<=maxY;y++) {
+    for (let x=1;x<=13-w;x++) if (free(x,y)) return {id:cell.id,type:cell.type,x,y,w,h};
+  }
+  for (let y=1;y<defaultY;y++) {
+    for (let x=1;x<=13-w;x++) if (free(x,y)) return {id:cell.id,type:cell.type,x,y,w,h};
+  }
+  return {id:cell.id,type:cell.type,x:1,y:maxY,w,h};
+}
 const withoutMilestoneBlocks = cells => Array.isArray(cells)
   ? cells.filter(cell => !['milestone','release'].includes(typeof cell === 'string' ? cell : cell.type))
   : [];
@@ -304,7 +317,21 @@ export function bentoGrid(p,keys,renderBlock,labels) {
     return `<article class="bento-cell ${movable?'is-movable':''} ${l.hideTitle?'no-title':''} ${l.title?'renamed':''}" data-mobile="${esc(l.mobile||'')}" data-type="${esc(c.type)}" data-cell="${esc(c.id)}" style="${style(c)}">${bgPhoto?img(bgPhoto,{cls:'bento-photo'}):''}${l.title&&!l.hideTitle?`<h3>${esc(l.title)}</h3>`:''}${renderBlock(c.type,l)}${selector}${resizeHandle}</article>`;
   }).join('')}</div>${layout.cells.length?'':`<a class="btn" href="${route(p.id,'library')}">Adicionar primeiro bloco</a>`}`;
 }
-ACTIONS['bento-reset']=()=>change({template:'Universal',cells:makeCells(templateTypes.Universal,true)});
+ACTIONS['bento-reset']=()=>{
+  const s=state();
+  if(!s)return;
+  const selected=s.layout.cells.filter(cell=>s.selected.has(cell.id));
+  if(!selected.length){toast('Selecione os blocos para restaurar o padrão.');return;}
+  const occupied=s.layout.cells.filter(cell=>!s.selected.has(cell.id));
+  const restored=new Map();
+  for(const cell of selected){
+    const reset=resetCell(cell,occupied);
+    occupied.push(reset);
+    restored.set(cell.id,reset);
+  }
+  change({...s.layout,cells:s.layout.cells.map(cell=>restored.get(cell.id)||cell)});
+  toast('Padrão restaurado nos blocos selecionados.');
+};
 hooks.after.push(()=>{
   const grid=document.querySelector('.bento-grid.editing');if(!grid)return;
   grid.addEventListener('click',handleBentoCellClick);
