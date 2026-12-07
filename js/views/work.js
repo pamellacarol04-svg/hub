@@ -12,7 +12,7 @@ import { taskRow } from './home.js?v=home-widget-direct-drag-v26';
 import * as C from '../hub.js';
 
 import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=bento-selected-reset-v1';
-import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js?v=phase-card-reference-v3';
+import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=brain-dump-widget-v3';
 
 // =====================================================================
 // 3 · Finance
@@ -463,17 +463,43 @@ function projectWorkspace(project, requestedTab, previewType) {
         phase:()=>`<section class="pj-workspace-card pj-phase-card"><header class="pj-phase-card-heading"><h3>Fase atual</h3></header>${stagePanel(project,'phase')}</section>`,
         roadmap:l=>cardBlock('Roadmap',l.variant==='Horizontal'?`<div class="pj-horizontal-roadmap">${stagePanel(project,'roadmap')}</div>`:roadmapPanel(project)),
         waiting:()=>cardBlock('Pendências e bloqueios',stream(project,'projectWait')),
-        ideas:()=>`<section class="pj-workspace-card pj-ideas-card">
-          <header class="pj-ideas-heading">
-            <div class="pj-ideas-kicker"><span>BRAIN DUMP</span><i aria-hidden="true"></i></div>
-            <h3>Ideias &amp; melhorias</h3>
-            <p>CAPTURA RÁPIDA · IDEIAS · MELHORIAS · POSSÍVEIS PROJETOS</p>
-          </header>
-          <div class="pj-ideas-recent">
-            <div class="pj-ideas-section-title"><span>IDEIAS RECENTES</span><i aria-hidden="true"></i></div>
-            ${stream(project,'projectIdea')}
-          </div>
-        </section>`,
+        ideas:()=>{
+          const ideaItems=linked(project,'projectIdea');
+          const knownCategories=new Set(PROJECT_IDEA_CATEGORIES.map(category=>category.value));
+          const categoriesToRender=[
+            ...PROJECT_IDEA_CATEGORIES,
+            ...[...new Set(ideaItems.map(idea=>idea.cat).filter(category=>category&&!knownCategories.has(category)))].map(value=>({value,label:value,tone:'note'})),
+          ];
+          const categories=categoriesToRender.map(category=>{
+            const count=ideaItems.filter(idea=>idea.cat===category.value).length;
+            return `<button type="button" class="pj-ideas-category is-${category.tone}" data-action="pj-ideas-filter" data-category="${esc(category.value)}" aria-pressed="false"><span class="pj-ideas-category-mark" aria-hidden="true"></span><span>${esc(category.label)}</span><strong>${count}</strong></button>`;
+          }).join('');
+          const uncategorizedCount=ideaItems.filter(idea=>!idea.cat).length;
+          const uncategorized=uncategorizedCount?`<button type="button" class="pj-ideas-category is-note" data-action="pj-ideas-filter" data-category="" data-uncategorized="true" aria-pressed="false"><span class="pj-ideas-category-mark" aria-hidden="true"></span><span>Sem categoria</span><strong>${uncategorizedCount}</strong></button>`:'';
+          return `<section class="pj-workspace-card pj-ideas-card">
+            <header class="pj-ideas-heading">
+              <span class="pj-ideas-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M10 22h12M12 26h8M11 18c-1.6-1.4-2.5-3.4-2.5-5.6a7.5 7.5 0 1 1 15 0c0 2.2-.9 4.2-2.5 5.6-.8.7-1 1.4-1 2.2h-8c0-.8-.2-1.5-1-2.2Z"/><path d="M16 3V1M5.5 7 4 5.5M26.5 7 28 5.5"/></svg></span>
+              <div class="pj-ideas-heading-copy"><h3>Dump Brain</h3><p>CAPTURAR · ORGANIZAR · TRANSFORMAR EM AÇÃO</p></div>
+              <div class="pj-ideas-toolbar" role="group" aria-label="Controles do Dump Brain">
+                <button type="button" class="pj-ideas-tool" data-action="pj-ideas-sidebar" aria-label="Mostrar ou ocultar categorias" aria-expanded="true" title="Categorias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 3v-8L3 5Z"/></svg></button>
+                <button type="button" class="pj-ideas-tool" data-action="pj-ideas-tags" aria-label="Mostrar ou ocultar categorias das ideias" aria-pressed="false" title="Etiquetas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13 13 20 3 10V4h6l11 9Z"/><circle cx="7.5" cy="8" r="1"/></svg></button>
+                <button type="button" class="pj-ideas-tool" data-action="pj-ideas-view" aria-label="Alternar visualização em grade" aria-pressed="false" title="Alternar visualização"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+                <button type="button" class="pj-ideas-capture" data-action="pj-record" data-id="${esc(project.id)}" data-kind="projectIdea">+ Capturar</button>
+              </div>
+            </header>
+            <div class="pj-ideas-layout">
+              <aside class="pj-ideas-sidebar">
+                <nav class="pj-ideas-categories" aria-label="Filtrar ideias">
+                  <button type="button" class="pj-ideas-category is-all" data-action="pj-ideas-filter" data-category="" aria-pressed="true"><span class="pj-ideas-category-mark" aria-hidden="true"></span><span>Todas</span><strong>${ideaItems.length}</strong></button>
+                  ${categories}
+                  ${uncategorized}
+                </nav>
+                <div class="pj-ideas-count"><strong>${ideaItems.length}</strong><span>${ideaItems.length===1?'item capturado':'itens capturados'}</span></div>
+              </aside>
+              <div class="pj-ideas-main">${stream(project,'projectIdea',{hideAdd:true})}</div>
+            </div>
+          </section>`;
+        },
         journal:()=>cardBlock('Diário do projeto',stream(project,'projectJournal')),
         timeline:()=>cardBlock('Timeline',gantt(project)),
         links:l=>cardBlock('Links rápidos',stream(project,'projectLink',l)),

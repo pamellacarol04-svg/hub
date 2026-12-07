@@ -542,7 +542,7 @@ test('project bento stream action buttons are marked for layout and navigation l
   assert.match(gantt(project), /<a class="pj-workspace-more"[^>]*>Abrir timeline<\/a>/);
 });
 
-test('idea block follows the pastel dashboard layout while preserving existing idea actions', () => {
+test('idea block uses the categorized Dump Brain layout while preserving idea actions', async () => {
   const originalItems = S.items;
   const project = {
     id: 'pastel-ideas-project',
@@ -552,17 +552,29 @@ test('idea block follows the pastel dashboard layout while preserving existing i
   };
   S.items = [
     project,
-    { id: 'pastel-idea-record', kind: 'projectIdea', title: 'Novos widgets', cat: 'Funcionalidades', parent_id: project.id, data: { project: project.id } },
+    { id: 'pastel-idea-record', kind: 'projectIdea', title: 'Novos widgets', cat: 'Funcionalidades', parent_id: project.id, data: { project: project.id, done: false } },
   ];
+  const originalDbSave = db.save;
   try {
+    db.save = async (_kind, row) => ({ ...row });
     const html = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams({ project: project.id }) });
     assert.match(html, /class="pj-workspace-card pj-ideas-card"/);
-    assert.match(html, /<h3>Ideias &amp; melhorias<\/h3>/);
-    assert.match(html, /IDEIAS RECENTES/);
+    assert.match(html, /<h3>Dump Brain<\/h3>/);
+    assert.match(html, /aria-label="Filtrar ideias"/);
+    assert.match(html, /data-category="Funcionalidades" aria-pressed="false"><span class="pj-ideas-category-mark" aria-hidden="true"><\/span><span>Funcionalidades<\/span><strong>1<\/strong>/);
     assert.match(html, /class="pj-idea-category">Funcionalidades<\/small>/);
-    assert.match(html, /data-kind="projectIdea">\+ Adicionar uma ideia<\/button>/);
+    assert.match(html, /data-kind="projectIdea">\+ Capturar<\/button>/);
+    assert.match(html, /class="pj-idea-check" data-action="pj-idea-toggle"/);
+    assert.match(html, /data-action="pj-ideas-view"/);
+    assert.match(html, /data-action="pj-ideas-tags"/);
+    assert.match(html, /data-form="pj-convert"/);
+    await ACTIONS['pj-idea-toggle']({ dataset: { id: 'pastel-idea-record' } });
+    assert.equal(S.items.find(item => item.id === 'pastel-idea-record').data.done, true);
+    await ACTIONS['pj-idea-toggle']({ dataset: { id: 'pastel-idea-record' } });
+    assert.equal(S.items.find(item => item.id === 'pastel-idea-record').data.done, false);
   } finally {
     S.items = originalItems;
+    db.save = originalDbSave;
   }
 });
 

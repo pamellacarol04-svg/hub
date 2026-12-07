@@ -9,8 +9,16 @@ const sel=(k,label,options)=>({k,label,type:'select',options});
 const field=(k,label,type='text')=>({k,label,type});
 const titleField=label=>({k:'title',label,req:true});
 const textEditor=(title,fields)=>({label:title,fields});
+export const PROJECT_IDEA_CATEGORIES=[
+  {value:'Ideia',label:'Ideias',tone:'idea'},
+  {value:'Melhoria',label:'Melhorias',tone:'improvement'},
+  {value:'Sugestão',label:'Sugestões',tone:'suggestion'},
+  {value:'Inspiração',label:'Inspirações',tone:'inspiration'},
+  {value:'Problema',label:'Problemas',tone:'problem'},
+  {value:'Anotação',label:'Anotações',tone:'note'},
+];
 const kinds={
-  projectIdea:textEditor('Ideia',[titleField('Ideia'),field('body','Detalhes','textarea'),sel('cat','Categoria',['Ideia','Melhoria','Sugestão','Inspiração','Problema','Anotação'].map(x=>[x,x]))]),
+  projectIdea:textEditor('Ideia',[titleField('Ideia'),field('body','Detalhes','textarea'),sel('cat','Categoria',PROJECT_IDEA_CATEGORIES.map(({value})=>[value,value]))]),
   projectWait:textEditor('Pendência',[titleField('Pendência'),field('body','Motivo','textarea'),field('d.start','Aguardando desde','date'),field('day','Prazo','date'),field('d.owner','Pessoa ou recurso'),sel('status','Status',[['open','Em espera'],['done','Resolvida']])]),
   projectJournal:textEditor('Registro do diário',[titleField('Título'),field('day','Data','date'),field('body','Conteúdo','textarea'),field('cat','Categoria')]),
   projectLink:textEditor('Atalho',[titleField('Nome'),field('d.href','URL ou rota interna (#/...)'),field('d.symbol','Ícone'),field('d.color','Cor','color'),field('body','Descrição','textarea')]),
@@ -213,12 +221,15 @@ export function stream(p,kind,look={}){
   const titles={projectIdea:'+ Adicionar uma ideia',projectWait:'Registrar pendência',projectLink:'Adicionar atalho',projectJournal:'Nova entrada'};
   let list=ordered(p,kind);const legacy={projectIdea:p.data?.brainDump,projectWait:(p.data?.waitingFor||[]).join('\n'),projectJournal:p.data?.journal};
   if(kind==='projectJournal')list.sort((a,b)=>String(b.day||'').localeCompare(a.day||''));
-  let body=list.map(r=>`<div class="pj-record ${kind==='projectIdea'?'pj-idea-row':''}" ${kind==='projectLink'?`draggable="true" data-pj-link="${esc(r.id)}" data-project="${esc(p.id)}"`:''}><strong>${kind==='projectLink'&&safeLink(r.data?.href)?`<a title="${esc(r.title)}" href="${esc(r.data.href)}" style="--link-color:${/^#[0-9a-f]{6}$/i.test(r.data.color)?r.data.color:'#F6C8DC'}">${esc(r.data.symbol||'↗')} ${esc(r.title)}</a>`:esc(r.title)}</strong>
+  let body=list.map(r=>`<div class="pj-record ${kind==='projectIdea'?`pj-idea-row${r.data?.done?' is-done':''}`:''}" ${kind==='projectIdea'?`data-category="${esc(r.cat||'')}"`:''} ${kind==='projectLink'?`draggable="true" data-pj-link="${esc(r.id)}" data-project="${esc(p.id)}"`:''}>
+    ${kind==='projectIdea'?`<button type="button" class="pj-idea-check" data-action="pj-idea-toggle" data-id="${esc(r.id)}" aria-pressed="${!!r.data?.done}" aria-label="${r.data?.done?'Reabrir':'Concluir'} ideia: ${esc(r.title)}">${r.data?.done?'✓':''}</button>`:''}
+    <strong>${kind==='projectIdea'?`<span class="pj-idea-title">${esc(r.title)}</span>`:kind==='projectLink'&&safeLink(r.data?.href)?`<a title="${esc(r.title)}" href="${esc(r.data.href)}" style="--link-color:${/^#[0-9a-f]{6}$/i.test(r.data.color)?r.data.color:'#F6C8DC'}">${esc(r.data.symbol||'↗')} ${esc(r.title)}</a>`:esc(r.title)}</strong>
     ${kind==='projectIdea'&&r.cat?`<small class="pj-idea-category">${esc(r.cat)}</small>`:''}
-    ${r.day?`<small>${esc(fmtShort(r.day))}</small>`:''}${r.body?`<p>${esc(r.body)}</p>`:''}
+    ${r.day?`<small class="${kind==='projectIdea'?'pj-idea-date':''}">${kind==='projectIdea'?'<span aria-hidden="true">◷</span> ':''}${esc(fmtShort(r.day))}</small>`:''}${r.body?`<p>${esc(r.body)}</p>`:''}
     ${kind==='projectWait'?`<small>${r.status==='done'?'Resolvida':'Em espera'}${r.data?.start?' · '+Math.max(0,daysBetween(r.data.start,today()))+' dias':''} ${esc(r.data?.owner||byId(r.data?.contact)?.title||'')}</small>`:''}
     ${kind==='projectJournal'?`<small>${[r.cat,r.data?.phase,byId(r.data?.task)?.title,byId(r.data?.document)?.title].filter(Boolean).map(esc).join(' · ')}</small>`:''}
-    <details><summary>Opções</summary>${edit(p,r)}${up(p,r)}
+    ${kind==='projectIdea'?`<button type="button" class="pj-idea-open" data-action="pj-record" data-id="${esc(p.id)}" data-kind="projectIdea" data-record="${esc(r.id)}" aria-label="Abrir ideia: ${esc(r.title)}">↗</button>`:''}
+    <details class="${kind==='projectIdea'?'pj-idea-options':''}"><summary${kind==='projectIdea'?' aria-label="Mais opções da ideia"':''}>${kind==='projectIdea'?'•••':'Opções'}</summary>${edit(p,r)}${up(p,r)}
     ${kind==='projectIdea'||kind==='projectWait'?`<form data-form="pj-convert" ${idAttr(r)}><select name="target" aria-label="Converter em">${(kind==='projectWait'?[['task','Tarefa']]:[['task','Tarefa'],['projectJournal','Nota'],['project','Subprojeto'],['clip','Referência'],['zettel','Knowledge']]).map(([k,title])=>opt(k,title)).join('')}</select><button class="btn sm">Converter</button></form>`:''}
     ${kind==='projectWait'?btn('pj-record','Adicionar lembrete',idAttr(p)+` data-kind="block" data-wait="${esc(r.id)}"`):''}${kind==='projectIdea'?btn('pj-dismiss','Excluir ideia',idAttr(r)):''}</details></div>`).join('');
   if(legacy[kind])body+=`<p class="pj-journal">${esc(legacy[kind])}</p>`;
@@ -226,9 +237,41 @@ export function stream(p,kind,look={}){
   if(kind==='projectWait')body+=projectTasks(p).filter(t=>!isDone(t)&&deps(p,t).length).map(t=>`<p>${esc(t.title)} · aguarda ${deps(p,t).map(r=>esc(r.title)).join(', ')}</p>`).join('');
   if(kind==='projectJournal')body+=projectTasks(p).filter(t=>isDone(t)&&t.data?.doneOn).sort((a,b)=>b.data.doneOn.localeCompare(a.data.doneOn)).map(t=>`<small>Automático · ${esc(fmtShort(t.data.doneOn))} · ${esc(t.title)} concluída</small>`).join('');
   const empty=kind==='projectIdea'?'<p class="pj-ideas-empty">Sua próxima ideia pode começar aqui.</p>':'<p>Nenhum registro.</p>';
-  return `<div class="pj-stream" data-view="${esc(look.variant||'Lista')}">${body||empty}</div>`+add(p,kind,titles[kind]);
+  return `<div class="pj-stream" data-view="${esc(look.variant||'Lista')}">${body||empty}</div>${look.hideAdd?'':add(p,kind,titles[kind])}`;
 
 }
+ACTIONS['pj-idea-toggle']=async b=>{
+  const idea=byId(b.dataset.id);
+  if(!idea||idea.kind!=='projectIdea'){toast('Não foi possível atualizar essa ideia.',{error:true});return;}
+  await patch(idea,{data:{done:!idea.data?.done}});
+  rerender();
+};
+ACTIONS['pj-ideas-filter']=b=>{
+  const card=b.closest('.pj-ideas-card');
+  if(!card)return;
+  const category=b.dataset.category||'';
+  const uncategorized=b.dataset.uncategorized==='true';
+  card.querySelectorAll('.pj-idea-row').forEach(row=>{row.hidden=uncategorized?!!row.dataset.category:!!category&&row.dataset.category!==category;});
+  card.querySelectorAll('[data-action="pj-ideas-filter"]').forEach(filter=>filter.setAttribute('aria-pressed',String(filter===b)));
+};
+ACTIONS['pj-ideas-sidebar']=b=>{
+  const card=b.closest('.pj-ideas-card');
+  if(!card)return;
+  const hidden=card.classList.toggle('is-categories-hidden');
+  b.setAttribute('aria-expanded',String(!hidden));
+};
+ACTIONS['pj-ideas-view']=b=>{
+  const card=b.closest('.pj-ideas-card');
+  if(!card)return;
+  const grid=card.classList.toggle('is-grid-view');
+  b.setAttribute('aria-pressed',String(grid));
+};
+ACTIONS['pj-ideas-tags']=b=>{
+  const card=b.closest('.pj-ideas-card');
+  if(!card)return;
+  const hidden=card.classList.toggle('is-tags-hidden');
+  b.setAttribute('aria-pressed',String(hidden));
+};
 ACTIONS['pj-dismiss']=async b=>{await patch(byId(b.dataset.id),{data:{archived:true}});rerender();};
 FORMS['pj-convert']=async f=>{
   const r=byId(f.dataset.id),p=byId(r.data?.project||r.parent_id),kind=f.elements.target.value;
