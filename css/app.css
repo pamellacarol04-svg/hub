@@ -4303,7 +4303,6 @@ article.wish {
 .pj-roadmap-bento-card > strong { overflow-wrap:anywhere; }
 .pj-roadmap-bento-card > p { margin:0; }
 .pj-roadmap-phase-dates { color:#796284; font-size:.75rem; }
-.pj-roadmap-empty-tasks,.pj-roadmap-progress-copy { color:#000; font-size:.75rem; }
 .pj-roadmap-progress { height:6px; overflow:hidden; border:1px solid #000; background:#e1d5eb; }
 .pj-roadmap-progress > span { display:block; height:100%; background:#ab8cc8; }
 .pj-roadmap-checklist { margin-top:2px; }

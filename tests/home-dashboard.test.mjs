@@ -303,7 +303,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-roadmap-bento-phase\.is-current \.pj-roadmap-bento-card \{[^}]*border-color:#000;/);
     assert.doesNotMatch(appCss, /\.pj-roadmap-bento-phase\.is-current \.pj-roadmap-bento-card \{[^}]*box-shadow:4px 4px 0 #ffd7f7;/);
     assert.match(appCss, /\.pj-roadmap-bento-card > header > small \{ color:#000;/);
-    assert.match(appCss, /\.pj-roadmap-empty-tasks,\.pj-roadmap-progress-copy \{ color:#000;/);
+    assert.doesNotMatch(appCss, /\.pj-roadmap-empty-tasks|\.pj-roadmap-progress-copy/);
     assert.match(appCss, /\.pj-roadmap-progress \{ height:6px; overflow:hidden; border:1px solid #000;/);
     assert.match(appCss, /\.pj-roadmap-bento-node \{[^}]*border:1px solid #000;/);
     assert.match(appCss, /\.pj-roadmap-bento-phase\.is-current \.pj-roadmap-bento-node \{ border:2px solid #000;/);

@@ -11,7 +11,7 @@ const { ACTIONS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js');
-const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v4');
+const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v5');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid fills its 12 by 9 rectangle with no collisions', () => {
@@ -349,6 +349,8 @@ test('Bento roadmap shows phases and task checklists while ignoring legacy miles
     assert.match(html, /data-action="edit"[^>]*data-id="roadmap-open-task"/);
     assert.match(html, /<strong>Testes<\/strong>/);
     assert.match(html, /data-name="">Adicionar fase/);
+    const emptyHtml = roadmapPanel({ id: 'empty-roadmap-project', kind: 'project', data: { phases: ['Sem tarefas'] } });
+    assert.doesNotMatch(emptyHtml, /pj-roadmap-empty-tasks|pj-roadmap-progress-copy|Nenhuma tarefa vinculada/);
   } finally {
     S.items = originalItems;
   }
