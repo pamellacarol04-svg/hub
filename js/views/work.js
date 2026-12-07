@@ -11,7 +11,7 @@ import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, 
 import { taskRow } from './home.js?v=home-widget-direct-drag-v26';
 import * as C from '../hub.js';
 
-import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js';
+import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=bento-padding-12-v1';
 import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js?v=project-gantt-interactive-subtasks-v12';
 
 // =====================================================================

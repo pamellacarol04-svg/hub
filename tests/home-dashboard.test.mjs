@@ -288,7 +288,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-head-actions \{ justify-content:flex-end; margin:0 0 0 auto; \}/);
     assert.match(appCss, /\.pj-head-actions button\.btn\.sm\.solid,\.pj-head-actions summary\.btn\.sm \{ box-shadow:2px 2px 0 #000; \}/);
     assert.doesNotMatch(appCss, /\.bento-cell\[data-type="timeline"\] \.pj-workspace-card > h3/);
-    assert.match(appCss, /\.bento-cell\[data-type="timeline"\] \{ padding-top:16px; \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="timeline"\] \{ padding-top:12px; \}/);
     assert.match(appCss, /\.pj-gantt \{ background:#FFFDF9; \}/);
     assert.match(appCss, /\.pj-gantt-progress-fill \{ display:block; height:100%; border-radius:inherit; background:#8FD4A4;/);
     assert.match(appCss, /\.pj-gantt-sheet \{ overflow:auto; border:1px solid #000; border-radius:0; background:#fff; box-shadow:none; \}/);
@@ -335,6 +335,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{ flex:0 0 150px; width:150px; height:150px;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \.pj-project-progress-stats \{ gap:clamp\(\.25rem,\.8cqi,\.5rem\); \}/);
     assert.match(appCss, /@container \(max-width:620px\) \{\s+\.bento-cell \.pj-project-progress-content \{ grid-template-columns:150px 2px minmax\(0,1fr\);/);
+    assert.match(appCss, /\.bento-cell\[data-type="progress"\] \{ padding-top:12px; padding-left:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading \{ display:flex; align-items:flex-start;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ margin:0; color:#171522; font:400 23px\/1\.14 "Gloock",serif; \}/);
     assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);

@@ -10,7 +10,7 @@ globalThis.localStorage = { removeItem() {} };
 const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
-const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js');
+const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js?v=bento-padding-12-v1');
 const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v12');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
@@ -62,19 +62,19 @@ test('project dashboard blocks default to square corners', () => {
   assert.match(html, /--radius:0px/);
 });
 
-test('project dashboard blocks use reduced default padding while timeline spacing stays intact', () => {
-  for (const type of ['progress', 'phase', 'focus', 'ideas']) {
+test('project dashboard blocks reduce default and custom padding by 25 percent', () => {
+  for (const [type, padding] of Object.entries({ progress: 24, phase: 12, focus: 12, ideas: 12, timeline: 12 })) {
     const html = bentoGrid({
       id: `spacing-${type}`,
       data: { bento: { cells: [{ id: 'spacing', type, x: 1, y: 1, w: 3, h: 2 }] } },
     }, [type], () => '', { [type]: type });
-    assert.match(html, /--pad:12px/);
+    assert.match(html, new RegExp(`--pad:${padding}px`));
   }
-  const timeline = bentoGrid({
-    id: 'spacing-timeline',
-    data: { bento: { cells: [{ id: 'spacing', type: 'timeline', x: 1, y: 1, w: 3, h: 2 }] } },
-  }, ['timeline'], () => '', { timeline: 'Timeline' });
-  assert.match(timeline, /--pad:16px/);
+  const custom = bentoGrid({
+    id: 'spacing-custom',
+    data: { bento: { cells: [{ id: 'spacing', type: 'phase', x: 1, y: 1, w: 3, h: 2, look: { padding: 20 } }] } },
+  }, ['phase'], () => '', { phase: 'Fase' });
+  assert.match(custom, /--pad:15px/);
 });
 
 test('timeline dashboard block follows the reference style with square corners', () => {
@@ -82,7 +82,7 @@ test('timeline dashboard block follows the reference style with square corners',
     id: 'timeline-style-project',
     data: { bento: { cells: [{ id: 'timeline-style', type: 'timeline', x: 1, y: 1, w: 6, h: 4 }] } },
   }, ['timeline'], () => '', { timeline: 'Timeline' });
-  assert.match(html, /data-type="timeline"[^>]*--fill:#fffcf7;[^"]*--pad:16px;--radius:0px;--thick:1\.5px;--offset:6px/);
+  assert.match(html, /data-type="timeline"[^>]*--fill:#fffcf7;[^"]*--pad:12px;--radius:0px;--thick:1\.5px;--offset:6px/);
 });
 
 test('project dashboard edit mode moves blocks directly and provides a corner resize handle', async () => {

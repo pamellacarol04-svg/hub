@@ -9,7 +9,7 @@ import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
 import { VIEWS_HOME } from './views/home.js?v=home-widget-direct-drag-v26';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-direct-drag-v26';
-import { VIEWS_WORK } from './views/work.js?v=bento-padding-12-v34';
+import { VIEWS_WORK } from './views/work.js?v=bento-padding-12-v35';
 import { VIEWS_GROWTH } from './views/growth.js?v=flashcard-course-color-sync-v1';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
