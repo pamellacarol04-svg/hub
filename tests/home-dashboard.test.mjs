@@ -278,6 +278,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /class="pj-stage-tag pj-workspace-stage">/);
     assert.match(workspace, /class="pj-workspace-title"[\s\S]*<h2>Plano do site<\/h2>/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
+    assert.doesNotMatch(workspace, /pj-emblem/);
+    assert.doesNotMatch(appCss, /\.pj-emblem\s*\{/);
     assert.match(workspace, /class="pj-roadmap-bento"/);
     assert.match(workspace, /class="pj-stage-step-heading"/);
     assert.match(workspace, /class="pj-stage-step-progress"/);
@@ -333,6 +335,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{ display:grid; grid-template-columns:minmax\(0,\.9fr\) 2px minmax\(0,1\.1fr\);/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{[^}]*width:100%; height:100%; min-width:0; min-height:0;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{ flex:0 1 auto; width:min\(100%,clamp\(64px,30cqi,150px\)\); height:auto; aspect-ratio:1;/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-ring::before \{ width:70%; border:0; background:#fffcf7; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-divider \{ width:2px; height:82%; min-height:0;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-stats \{ display:grid; grid-template-rows:repeat\(3,minmax\(0,1fr\)\);/);
     assert.match(appCss, /@container \(max-width:620px\) \{\s+\.bento-cell \.pj-project-progress-content \{ grid-template-columns:minmax\(0,\.9fr\) 2px minmax\(0,1\.1fr\);/);

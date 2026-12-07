@@ -433,7 +433,7 @@ function projectWorkspace(project, requestedTab, previewType) {
     const taskAdd= `<button class="btn sm solid" data-action="pj-record" data-kind="task" data-id="${esc(project.id)}">+ Adicionar tarefa</button>`;
     const identity=normalizeHexColor(project.data?.gradientStart)||'#D8C9E8';
     const header=`<header class="pj-dash-header">
-      <div class="pj-project-heading">${cover?img(cover,{cls:'pj-dash-cover'}):''}<span class="pj-emblem">${esc(project.data?.symbol||'')||icon('briefcase')}</span>
+      <div class="pj-project-heading">${cover?img(cover,{cls:'pj-dash-cover'}):''}
       <div class="pj-workspace-title"><h2>${esc(project.title)}</h2><small>${[project.data?.category,({low:'Prioridade baixa',medium:'Prioridade média',high:'Prioridade alta'})[project.data?.priority]].filter(Boolean).map(esc).join(' · ')}</small>${project.body?`<p>${esc(project.body)}</p>`:''}</div></div></header>`;
     const workspaceMeta=`<div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back" href="#/career?tab=projects">‹ Projetos</a><span class="pj-stage-tag pj-workspace-stage">${esc(PROJECT_STAGES[projectStage(project)])}</span></div>`;
     const headActions=`<div class="pj-head-actions"><button class="icon-btn sm" aria-label="Favorito" aria-pressed="${!!project.data?.favorite}" data-action="project-favorite" data-id="${esc(project.id)}">${project.data?.favorite?'★':'☆'}</button>${bentoEditButton(project,projectBlockOrder(project))}${taskAdd}<details><summary class="btn sm" aria-label="Configurações do projeto">⚙</summary><button class="btn sm" data-action="proj-edit" data-id="${esc(project.id)}">Editar projeto</button><a href="${nav('settings')}">Organizar abas</a></details></div>`;
