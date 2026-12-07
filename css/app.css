@@ -4283,27 +4283,27 @@ article.wish {
 .bento-cell .pj-project-progress-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:clamp(.5rem,2cqi,1rem); width:100%; min-width:0; }
 .bento-cell .pj-project-progress-heading h3 { min-width:0; }
 .bento-cell .pj-project-progress-heading h3 { margin:0; color:#171522; font:400 27px/1.14 "Gloock",serif; }
-.bento-cell .pj-project-progress-heading > svg { flex:none; width:clamp(24px,6cqi,74px); height:auto; fill:none; stroke:#765b8f; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-.bento-cell .pj-project-progress-caption { display:flex; align-items:center; gap:clamp(.4rem,2cqi,1.5rem); min-width:0; color:#776b7b; font-size:clamp(.55rem,2.4cqi,1.65rem); letter-spacing:.11em; line-height:1.2; }
+.bento-cell .pj-project-progress-heading > svg { flex:none; width:24px; height:24px; fill:none; stroke:#765b8f; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.bento-cell .pj-project-progress-caption { display:flex; align-items:center; gap:.4rem; min-width:0; color:#776b7b; font-size:12px; letter-spacing:.11em; line-height:1.2; }
 .bento-cell .pj-project-progress-caption span { flex:0 1 auto; min-width:0; font-size:12px; }
 .bento-cell .pj-project-progress-caption i { flex:1; min-width:0; height:2px; background:#d5b6d0; }
-.bento-cell .pj-project-progress-content { display:grid; grid-template-columns:minmax(150px,.9fr) 2px minmax(0,1.1fr); align-items:center; gap:clamp(.25rem,2cqi,.75rem); width:100%; height:100%; min-width:0; min-height:0; }
-.bento-cell .pj-project-progress-ring { flex:0 0 auto; width:clamp(150px,30cqi,200px); min-width:150px; height:auto; min-height:150px; aspect-ratio:1; margin:0 auto; border:1px solid #000; background:conic-gradient(#785693 var(--progress),#eee4ef 0); }
+.bento-cell .pj-project-progress-content { display:grid; grid-template-columns:minmax(150px,.9fr) 2px minmax(0,1.1fr); align-items:center; gap:.25rem; width:100%; height:100%; min-width:0; min-height:0; }
+.bento-cell .pj-project-progress-ring { flex:0 0 150px; width:150px; min-width:150px; height:150px; aspect-ratio:1; margin:0 auto; border:1px solid #000; background:conic-gradient(#785693 var(--progress),#eee4ef 0); }
 .bento-cell .pj-project-progress-ring::before { width:70%; border:1px solid #000; background:#fffcf7; }
 .bento-cell .pj-project-progress-ring > span { display:grid; justify-items:center; gap:.12em; font:400 20px/.95 "Fraunces",var(--serif); }
-.bento-cell .pj-project-progress-ring > span small { color:#776b7b; font:400 clamp(.58rem,2.1cqi,1.35rem)/1.2 var(--sans); letter-spacing:.08em; }
+.bento-cell .pj-project-progress-ring > span small { color:#776b7b; font:400 10px/1.2 var(--sans); letter-spacing:.08em; }
 .bento-cell .pj-project-progress-divider { width:2px; height:82%; min-height:0; background:#d5b6d0; }
-.bento-cell .pj-project-progress-stats { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); align-items:center; gap:clamp(.25rem,.8cqi,.5rem); min-width:0; min-height:0; }
-.bento-cell .pj-project-progress-stat,.bento-cell .pj-project-progress-total { display:flex; align-items:center; gap:clamp(.25rem,1.4cqi,.75rem); min-width:0; min-height:0; }
-.bento-cell .pj-project-progress-stat-icon { display:grid; flex:none; place-items:center; width:clamp(22px,8cqi,42px); aspect-ratio:1; border:2px solid; border-radius:clamp(5px,1.2cqi,14px); }
+.bento-cell .pj-project-progress-stats { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); align-items:center; gap:.25rem; min-width:0; min-height:0; }
+.bento-cell .pj-project-progress-stat,.bento-cell .pj-project-progress-total { display:flex; align-items:center; gap:.25rem; min-width:0; min-height:0; }
+.bento-cell .pj-project-progress-stat-icon { display:grid; flex:none; place-items:center; width:22px; height:22px; border:2px solid; border-radius:5px; }
 .bento-cell .pj-project-progress-stat-icon svg { width:64%; height:64%; fill:none; stroke:#171522; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .bento-cell .pj-project-progress-stat.is-done .pj-project-progress-stat-icon { border-color:#b7d29f; background:#e4efd9; }
 .bento-cell .pj-project-progress-stat.is-pending .pj-project-progress-stat-icon { border-color:#dfc0c8; background:#f8eaed; }
 .bento-cell .pj-project-progress-stat p,.bento-cell .pj-project-progress-total p { display:flex; align-items:baseline; flex-wrap:wrap; gap:.15em .35em; min-width:0; min-height:0; margin:0; line-height:1.05; }
 .bento-cell .pj-project-progress-stat strong,.bento-cell .pj-project-progress-total strong { font:400 20px/1 "Fraunces",var(--serif); }
 .bento-cell .pj-project-progress-stat p > span,.bento-cell .pj-project-progress-total p > span { font-size:18px; }
-.bento-cell .pj-project-progress-total { padding-top:clamp(.3rem,.8cqi,.5rem); border-top:2px solid #e6d9e5; }
-.bento-cell .pj-project-progress-total > svg { display:block; flex:none; width:clamp(22px,8cqi,42px); height:auto; aspect-ratio:1; padding:clamp(2px,.8cqi,5px); border:2px solid #d5b6d0; border-radius:clamp(5px,1.2cqi,14px); background:#f0e9f4; fill:none; stroke:#765b8f; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.bento-cell .pj-project-progress-total { padding-top:.3rem; border-top:2px solid #e6d9e5; }
+.bento-cell .pj-project-progress-total > svg { display:block; flex:none; width:22px; height:22px; padding:2px; border:2px solid #d5b6d0; border-radius:5px; background:#f0e9f4; fill:none; stroke:#765b8f; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .bento-cell .pj-project-progress-overdue { margin:0; color:#8b4558; font-size:.85rem; }
 .bento-cell input,.bento-cell textarea,.bento-cell select,.bento-tools select { max-width:100%; }
 .bento-cell .tasks li { min-width:0; }
@@ -4453,11 +4453,9 @@ article.wish {
  .bento-cell .pj-project-progress-divider { display:none; }
  .bento-cell .pj-project-progress-stats { width:100%; }
  .bento-cell .pj-project-progress-stats { gap:0; }
- .bento-cell .pj-project-progress-stat,.bento-cell .pj-project-progress-total { gap:clamp(.15rem,1cqi,.25rem); }
- .bento-cell .pj-project-progress-stat-icon { width:clamp(18px,7cqi,22px); border-radius:4px; }
+ .bento-cell .pj-project-progress-stat,.bento-cell .pj-project-progress-total { gap:.15rem; }
  .bento-cell .pj-project-progress-stat p,.bento-cell .pj-project-progress-total p { display:block; line-height:1.05; overflow-wrap:anywhere; }
  .bento-cell .pj-project-progress-total { padding-top:2px; border-top-width:1px; }
- .bento-cell .pj-project-progress-total > svg { width:clamp(18px,7cqi,22px); padding:2px; border-width:1px; border-radius:4px; }
 }
 @container project (max-width:510px) {
  .bento-grid { grid-template-columns:minmax(0,1fr); }
