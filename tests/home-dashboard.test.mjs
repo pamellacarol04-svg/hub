@@ -363,6 +363,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-ideas-main \.pj-stream \{[^}]*border:1px solid #000; border-radius:0; background:#fff; \}/);
     assert.match(appCss, /\.pj-ideas-category \{[^}]*border:1px solid #000;/);
     assert.match(appCss, /\.pj-ideas-category\.is-all \{ box-shadow:none; \}/);
+    assert.match(appCss, /\.pj-ideas-category > span:nth-child\(2\) \{[^}]*font-size:15px;/);
     assert.match(appCss, /\.pj-ideas-category-mark \{[^}]*border:0; border-width:0 !important;/);
     assert.match(appCss, /\.pj-ideas-main \.pj-idea-category \{[^}]*border:1px solid #000;/);
     assert.match(appCss, /\.pj-idea-check \{[^}]*box-shadow:none;/);
