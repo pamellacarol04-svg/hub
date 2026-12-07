@@ -293,7 +293,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-gantt-track \{ position:relative; height:22px; background:#fffcf7; \}/);
     assert.match(appCss, /\.pj-gantt-tick \{[^}]*color:#000;/);
     assert.match(appCss, /\.pj-gantt-bar \{[^}]*top:calc\(50% - 15px\);[^}]*border:1px solid #000; border-radius:0;/);
-    assert.match(appCss, /\.pj-gantt-bar-percent \{[^}]*font-weight:700;/);
+    assert.match(appCss, /\.pj-gantt-bar-percent \{[^}]*min-width:30px;[^}]*background:#000; color:#fff;[^}]*font-size:\.72rem; font-weight:800;/);
     assert.match(appCss, /\.pj-gantt-edit \{[^}]*box-shadow:none !important;[^}]*opacity:\.55; cursor:pointer;/);
     assert.match(appCss, /\.pj-gantt-bar::before,\.pj-gantt-bar::after \{[^}]*cursor:ew-resize;/);
     assert.match(appCss, /\.pj-roadmap-bento-track::before \{[^}]*background:#c4acd7;/);
