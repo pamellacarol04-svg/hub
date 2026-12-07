@@ -12,7 +12,7 @@ import { taskRow } from './home.js?v=home-widget-direct-drag-v26';
 import * as C from '../hub.js';
 
 import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=bento-progress-model-v1';
-import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js?v=project-gantt-interactive-subtasks-v12';
+import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js?v=phase-card-reference-v1';
 
 // =====================================================================
 // 3 · Finance
@@ -459,7 +459,7 @@ function projectWorkspace(project, requestedTab, previewType) {
         tasks:l=>taskPanel(project,{...l,bentoCard:true}),
         action:()=>cardBlock('Próximas ações',taskPanel(project,{variant:'Próximas ações'})),
         focus:()=>cardBlock('Foco do projeto',focusPanel(project)),
-        phase:()=>cardBlock('Fase atual',stagePanel(project,'phase')),
+        phase:()=>`<section class="pj-workspace-card pj-phase-card"><header class="pj-phase-card-heading"><h3>Fase atual</h3><span class="pj-phase-card-mark" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="m21 5 17 9-17 9L4 14l17-9ZM4 21l17 9 17-9M4 28l17 9 17-9"/></svg></span></header>${stagePanel(project,'phase')}</section>`,
         roadmap:l=>cardBlock('Roadmap',l.variant==='Horizontal'?`<div class="pj-horizontal-roadmap">${stagePanel(project,'roadmap')}</div>`:roadmapPanel(project)),
         waiting:()=>cardBlock('Pendências e bloqueios',stream(project,'projectWait')),
         ideas:()=>cardBlock('Brain dump',stream(project,'projectIdea')),

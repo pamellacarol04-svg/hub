@@ -4273,7 +4273,11 @@ article.wish {
 .bento-cell h3 { font:400 23px/1.14 "Gloock",serif; margin:0 0 .65rem; }
 .bento-cell .pj-workspace-card > small,.pj-stage-step small,.pj-stage-step strong,.pj-record small { display:block; }
 .bento-cell p { margin:.5rem 0; }
-.bento-cell[data-type="phase"] .pj-workspace-card > h3 { margin:0; color:#171522; font:400 27px/1.14 "Gloock",serif; }
+.bento-cell[data-type="phase"] { padding:24px; border:2px solid #000; border-width:2px !important; border-radius:0; background:#fff; box-shadow:8px 8px 0 #FFDEF3; }
+.bento-cell[data-type="phase"] .pj-phase-card-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.bento-cell[data-type="phase"] .pj-phase-card-heading h3 { margin:0; color:#171522; font:400 27px/1.14 "Gloock",serif; letter-spacing:.16em; text-transform:uppercase; }
+.bento-cell[data-type="phase"] .pj-phase-card-mark { display:grid; flex:none; place-items:center; width:48px; height:48px; border:2px solid #000; }
+.bento-cell[data-type="phase"] .pj-phase-card-mark svg { width:32px; height:32px; fill:none; stroke:#000; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .bento-cell .btn,.pj-stage-step .btn { max-width:100%; white-space:normal; }
 .bento-cell .btn.sm { padding:.3rem .48rem; min-height:26px; font-size:.8rem; }
 .bento-cell.no-title>.pj-workspace-card>h3,.bento-cell.renamed>.pj-workspace-card>h3 { display:none; }
@@ -4311,7 +4315,6 @@ article.wish {
 .bento-cell details,.pj-record details { margin-top:.3rem; }
 .pj-dashboard summary { cursor:pointer; }
 .bento-cell input[data-bind="bento-select"] { position:absolute; top:8px; right:8px; z-index:6; margin:0; }
-.bento-cell .pj-stage-step button[data-action="pj-stage"][data-name]:not([data-name=""]) { display:none; }
 .bento-cell button[data-action="pj-stage"][data-name=""] { position:absolute; right:8px; bottom:8px; z-index:4; }
 .pj-roadmap-bento { position:relative; min-width:0; padding-bottom:2.5rem; }
 .pj-roadmap-bento-track { position:relative; display:grid; gap:10px; margin:0; padding:0; list-style:none; }
@@ -4361,16 +4364,24 @@ article.wish {
 .pj-record:last-of-type { margin-bottom:.5rem; }
 .bento-cell > .pj-workspace-card:has(.pj-stage-step) { display:flex; flex:1; flex-direction:column; min-height:0; }
 .pj-stage-step { display:grid; flex:1; grid-template-columns:minmax(0,1fr) auto; align-content:space-between; align-items:center; gap:.45rem .7rem; min-height:0; padding:.55rem .5rem .7rem .75rem; border-left:2px solid #8a8294; margin:.5rem 0 0 .15rem; }
+.pj-stage-step-featured { display:flex; flex-direction:column; align-items:stretch; justify-content:space-between; gap:12px; padding:0; border:0; margin:12px 0 0; }
 .pj-stage-step-heading { display:flex; grid-column:1/-1; align-items:center; justify-content:space-between; gap:.6rem; }
 .pj-stage-step-heading > small { color:var(--muted); font-size:.78rem; }
 .pj-stage-step-title,.pj-stage-step-description,.pj-stage-step-dates,.pj-stage-step-progress { grid-column:1/-1; min-width:0; }
 .pj-stage-step-title { margin:0 !important; font:400 20px/1.2 "Fraunces",var(--serif); overflow-wrap:anywhere; }
+.pj-stage-step-featured .pj-stage-step-title { font:italic 400 36px/1.05 "Instrument Serif",serif; }
+.pj-stage-step-count { font:400 18px/1.2 "Fraunces",var(--serif); }
 .pj-stage-step-heading > small,.pj-stage-step-progress > small,.pj-stage-step-next { font-size:12px; }
 .pj-stage-step-description,.pj-stage-step-dates { margin:0; }
 .pj-stage-step-progress { display:grid; gap:.3rem; align-self:end; }
 .pj-stage-step-progress .meter { margin:0; }
 .pj-stage-step-progress > small { margin:0; }
 .pj-stage-step-next { grid-column:1; align-self:end; color:var(--muted); }
+.pj-stage-step-featured .pj-stage-step-progress { width:100%; gap:0; align-self:stretch; }
+.pj-stage-step-featured .pj-stage-step-progress .meter { width:100%; height:12px; min-width:0; border:1px solid #000; border-radius:0; background:#fff; }
+.pj-stage-step-featured .pj-stage-step-progress .meter > i { border-radius:0; background:#538169; }
+.pj-stage-step-featured .pj-stage-step-next { display:flex; align-items:center; gap:12px; color:#171522; font-size:18px; }
+.pj-stage-step-featured .pj-stage-step-next .pj-target-icon { flex:none; width:28px; height:28px; fill:none; stroke:#000; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .pj-stage-step-actions { grid-column:2; justify-self:end; align-self:end; }
 .pj-dashboard .pj-stage-step-progress > span.meter.t-c1 { border-color:#000; }
 .pj-gantt { background:#FFFDF9; }

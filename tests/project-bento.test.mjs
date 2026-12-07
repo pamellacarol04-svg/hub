@@ -11,7 +11,7 @@ const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js?v=bento-progress-model-v1');
-const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v12');
+const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v1');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid packs the full-width progress panel without collisions', () => {
@@ -418,7 +418,12 @@ test('Bento roadmap shows phases and task checklists while ignoring legacy miles
     assert.match(html, /data-action="edit"[^>]*data-id="roadmap-open-task"/);
     assert.match(html, /<strong>Testes<\/strong>/);
     assert.match(html, /data-name="">Adicionar fase/);
-    assert.doesNotMatch(stagePanel(project, 'phase'), /data-name="">Adicionar fase/);
+    const phaseHtml = stagePanel(project, 'phase');
+    assert.doesNotMatch(phaseHtml, /data-name="">Adicionar fase|Detalhes/);
+    assert.match(phaseHtml, /class="pj-stage-step pj-stage-step-featured"/);
+    assert.match(phaseHtml, /<strong class="pj-stage-step-title">Desenvolvimento<\/strong><small class="pj-stage-step-count">Etapa 2 de 3<\/small>/);
+    assert.match(phaseHtml, /aria-valuenow="67"[^>]*><i style="width:66\.7%"/);
+    assert.match(phaseHtml, /class="pj-stage-step-next"><svg class="pj-target-icon"[^]*<span>Próxima etapa: Testes<\/span>/);
     assert.match(stagePanel(project, 'roadmap'), /data-name="">Adicionar fase/);
     const emptyHtml = roadmapPanel({ id: 'empty-roadmap-project', kind: 'project', data: { phases: ['Sem tarefas'] } });
     assert.doesNotMatch(emptyHtml, /pj-roadmap-empty-tasks|pj-roadmap-progress-copy|Nenhuma tarefa vinculada/);

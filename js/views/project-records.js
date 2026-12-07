@@ -161,11 +161,16 @@ export function stagePanel(p,mode){
   const list=mode==='roadmap'?values:selected?[selected]:[];
   const body=list.map((name,index)=>{
     const d=detail(p,'phases',name),tasks=stageTasks(p,name),n=tasks.filter(isDone).length;
+    const phaseIndex=values.indexOf(name),phaseNumber=phaseIndex+1;
     const status=done.includes(name)?'Concluída':d.blocked?'Bloqueada':d.end&&d.end<today()?'Atrasada':name===selected?'Atual':'Futura';
     const dates=d.start||d.end?`<small class="pj-stage-step-dates">${[d.start,d.end].filter(Boolean).map(day=>esc(fmtShort(day))).join(' → ')}</small>`:'';
-    const next=mode==='phase'&&values[index+1]?`<small class="pj-stage-step-next">Próxima · ${esc(values[index+1])}</small>`:'';
+    const next=mode==='phase'&&values[phaseIndex+1]?`<small class="pj-stage-step-next"><svg class="pj-target-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="18" r="11"/><circle cx="14" cy="18" r="6"/><circle cx="14" cy="18" r="1.5"/><path d="m14 18 12-12m-5 0h5v5"/></svg><span>Próxima etapa: ${esc(values[phaseIndex+1])}</span></small>`:'';
+    const heading=mode==='phase'?'':`<div class="pj-stage-step-heading"><small>${index+1} de ${values.length} · ${status}</small>${stageBtn(p,name,'Detalhes')}</div>`;
+    const count=mode==='phase'?`<small class="pj-stage-step-count">Etapa ${phaseNumber} de ${values.length}</small>`:'';
+    const progress=mode==='phase'?phaseNumber/values.length:done.includes(name)?1:tasks.length?n/tasks.length:0;
+    const taskCount=mode==='phase'?'':`<small>${n}/${tasks.length} tarefas · ${tasks.length-n} restantes</small>`;
     const actions=mode==='roadmap'?`<div class="pj-stage-step-actions">${btn('project-phase-toggle',done.includes(name)?'Reabrir':'Concluir',idAttr(p)+` data-phase="${esc(name)}"`)}</div>`:'';
-    return `<div class="pj-stage-step"><div class="pj-stage-step-heading"><small>${index+1} de ${values.length} · ${status}</small>${stageBtn(p,name,'Detalhes')}</div><strong class="pj-stage-step-title">${esc(name)}</strong>${d.body?`<p class="pj-stage-step-description">${esc(d.body)}</p>`:''}${dates}<div class="pj-stage-step-progress">${meter(done.includes(name)?1:tasks.length?n/tasks.length:0,'c1','Progresso')}<small>${n}/${tasks.length} tarefas · ${tasks.length-n} restantes</small></div>${next}${actions}</div>`;
+    return `<div class="pj-stage-step ${mode==='phase'?'pj-stage-step-featured':''}">${heading}<strong class="pj-stage-step-title">${esc(name)}</strong>${count}${d.body?`<p class="pj-stage-step-description">${esc(d.body)}</p>`:''}${dates}<div class="pj-stage-step-progress">${meter(progress,'c1',mode==='phase'?'Progresso da fase':'Progresso')}${taskCount}</div>${next}${actions}</div>`;
   }).join('');
   return (body||`<p>${values.length?'Etapas concluídas.':'Nenhuma fase definida.'}</p>`)+(mode==='phase'?'':stageBtn(p,'','Adicionar fase'));
 }

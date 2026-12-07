@@ -196,7 +196,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
     assert.match(appCss, /\.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
     assert.match(appCss, /\.bento-cell:has\(\.pj-task-detail\),\.bento-cell:has\(\.pj-bento-task-card\),\.bento-cell:has\(\.pj-gantt\)\{grid-column:1\/-1;\}/);
-    assert.match(appCss, /\.bento-cell \.pj-stage-step button\[data-action="pj-stage"\]\[data-name\]:not\(\[data-name=""\]\) \{ display:none; \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \{ padding:24px; border:2px solid #000; border-width:2px !important; border-radius:0; background:#fff; box-shadow:8px 8px 0 #FFDEF3; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-stage"\]\[data-name=""\] \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-record"\]\[data-kind="projectLink"\]:not\(\[data-record\]\),[\s\S]*\[data-kind="task"\]:not\(\[data-record\]\) \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);
     assert.match(appCss, /\.bento-cell \.pj-workspace-more \{ display:none; \}/);
@@ -281,7 +281,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.doesNotMatch(workspace, /pj-emblem/);
     assert.doesNotMatch(appCss, /\.pj-emblem\s*\{/);
     assert.match(workspace, /class="pj-roadmap-bento"/);
-    assert.match(workspace, /class="pj-stage-step-heading"/);
+    assert.match(workspace, /class="pj-phase-card-heading"><h3>Fase atual<\/h3><span class="pj-phase-card-mark" aria-hidden="true"><svg viewBox="0 0 42 42">/);
+    assert.match(workspace, /class="pj-stage-step-count">Etapa \d+ de \d+<\/small>/);
     assert.match(workspace, /class="pj-stage-step-progress"/);
     assert.match(workspace, /<\/header><div class="pj-workspace-toolbar"><div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back"[\s\S]*?<span class="pj-stage-tag pj-workspace-stage">[\s\S]*?<\/div><div class="pj-head-actions">[\s\S]*?<\/div><\/div><nav class="chips pj-workspace-tabs"/);
     assert.match(appCss, /\.pj-dash-header \{ min-height:160px; padding:16px; border:1px solid #000; border-left:6px solid #000; border-radius:0;/);
@@ -329,8 +330,12 @@ test('project views render the gallery, templates, and an individual project wor
     assert.equal(DEFS.project.fields.find(field => field.k === 'd.progressMethod').options.some(([, label]) => label === 'Por marcos'), false);
     assert.match(appCss, /\.pj-dashboard \.pj-workspace-title h2 \{ font:400 clamp\(1\.55rem,3vw,2\.2rem\)\/1\.1 "Gloock",serif; margin:0; \}/);
     assert.match(appCss, /\.bento-cell h3 \{ font:400 23px\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
-    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-workspace-card > h3 \{ margin:0; color:#171522; font:400 27px\/1\.14 "Gloock",serif; \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card-heading h3 \{ margin:0; color:#171522; font:400 27px\/1\.14 "Gloock",serif; letter-spacing:\.16em; text-transform:uppercase; \}/);
     assert.match(appCss, /\.pj-stage-step-title \{ margin:0 !important; font:400 20px\/1\.2 "Fraunces",var\(--serif\); overflow-wrap:anywhere; \}/);
+    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-title \{ font:italic 400 36px\/1\.05 "Instrument Serif",serif; \}/);
+    assert.match(appCss, /\.pj-stage-step-count \{ font:400 18px\/1\.2 "Fraunces",var\(--serif\); \}/);
+    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-progress \.meter \{ width:100%; height:12px; min-width:0; border:1px solid #000; border-radius:0; background:#fff; \}/);
+    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-next \{ display:flex; align-items:center; gap:12px; color:#171522; font-size:18px; \}/);
     assert.match(appCss, /\.pj-stage-step-heading > small,.pj-stage-step-progress > small,.pj-stage-step-next \{ font-size:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fff; \}/);
