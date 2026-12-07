@@ -302,6 +302,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-gantt-row\.pj-gantt-head \{ border-bottom:2px solid #000; \}/);
     assert.match(appCss, /\.pj-gantt-label \{[^}]*border-bottom:1px solid #000 !important;/);
     assert.match(appCss, /\.pj-gantt-head \.pj-gantt-track \{ height:100%; min-height:0; \}/);
+    assert.match(appCss, /\.pj-gantt-head \.pj-gantt-ticks \{ border-bottom:1px solid #000 !important; \}/);
     assert.match(appCss, /\.pj-gantt-row\.is-task \{ height:41px; min-height:41px; background:#fff; \}/);
     assert.match(appCss, /\.pj-gantt-row\.is-task \.pj-gantt-label \{ min-height:40px; height:40px; background:#fff; \}/);
     assert.match(appCss, /\.pj-gantt-row\.pj-gantt-subtask-row \.pj-gantt-label \{ min-height:40px; height:40px; background:#fff; \}/);
