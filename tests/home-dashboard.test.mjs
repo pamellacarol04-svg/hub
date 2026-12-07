@@ -198,6 +198,8 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.bento-cell:has\(\.pj-task-detail\),\.bento-cell:has\(\.pj-bento-task-card\),\.bento-cell:has\(\.pj-gantt\)\{grid-column:1\/-1;\}/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] \{ padding:24px; border:2px solid #000; border-width:2px !important; border-radius:0; background:#fff; box-shadow:8px 8px 0 #FFDEF3; \}/);
     assert.match(appCss, /\.bento-tools select \{ height:31px; box-shadow:2px 2px 0 #000; \}/);
+    assert.match(appCss, /\.bento-tools > a\.btn\.sm \{ box-shadow:2px 2px 0 #000; \}/);
+    assert.match(appCss, /\.bento-tools form\[data-form="bento-save-template"\] \{ display:grid; gap:6px; \}/);
     assert.match(appCss, /\.with-side \.bento-tools input\.input \{ height:31px; border-radius:0; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-stage"\]\[data-name=""\] \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-record"\]\[data-kind="projectLink"\]:not\(\[data-record\]\),[\s\S]*\[data-kind="task"\]:not\(\[data-record\]\) \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);

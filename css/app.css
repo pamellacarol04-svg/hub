@@ -4349,6 +4349,8 @@ article.wish {
 .bento-cell button[data-action="pj-record"][data-kind="task"]:not([data-record]) { position:absolute; right:8px; bottom:8px; z-index:4; }
 .bento-cell .pj-workspace-more { display:none; }
 .bento-tools { padding:12px; margin-bottom:16px; background:#faf6ef; border:1px dashed; }
+.bento-tools > a.btn.sm { box-shadow:2px 2px 0 #000; }
+.bento-tools form[data-form="bento-save-template"] { display:grid; gap:6px; }
 .bento-tools select { height:31px; box-shadow:2px 2px 0 #000; }
 .with-side .bento-tools input.input { height:31px; border-radius:0; }
 .bento-grid.editing { background:repeating-linear-gradient(to right,transparent 0 calc(8.333% - 1px),#d9bfd6 calc(8.333% - 1px) 8.333%); }
