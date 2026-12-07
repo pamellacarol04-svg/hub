@@ -343,6 +343,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-stage-step \{ display:grid; flex:1;[^}]*align-content:space-between;/);
     assert.match(appCss, /\.pj-month-scroll \{ width:100%; min-width:0; padding:\.45rem; border:1px solid #000; background:#FFFDF9; box-shadow:8px 8px 0 #FFBDE8; \}/);
     assert.match(appCss, /@container \(min-width:600px\) \{\s*\.bento-cell \.pj-month-scroll \{ width:50%; zoom:\.5; \}\s*\}/);
+    assert.match(appCss, /\.bento-grid \.bento-cell\[data-type="calendar"\] \{ transform:scale\(\.5\); transform-origin:top left; \}/);
     assert.match(appCss, /\.pj-month-grid \{ display:grid; grid-template-columns:repeat\(7,minmax\(0,1fr\)\); min-width:0; gap:4px; \}/);
     assert.match(appCss, /\.pj-month-grid \.pj-month-event \{[^}]*text-overflow:ellipsis; white-space:nowrap; cursor:pointer; \}/);
     assert.match(appCss, /dialog#modal:has\(\.pj-block-sample-calendar\) \{ width:min\(1080px,96vw\); \}/);
