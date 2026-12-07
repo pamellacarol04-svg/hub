@@ -138,7 +138,7 @@ test('all small buttons have a black shadow', () => {
 
 test('Bento task priority tags have priority-coded backgrounds', () => {
   assert.match(appCss, /\.pj-task-priority\.is-high \{ background:#f6c8dc; \}/);
-  assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:29px; background:#ffeba3; \}/);
+  assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#ffeba3; \}/);
   assert.match(appCss, /\.pj-task-priority\.is-low \{ background:#c9eedb; \}/);
 });
 
@@ -284,6 +284,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /class="pj-stage-tag pj-workspace-stage">/);
     assert.match(workspace, /class="pj-workspace-title"[\s\S]*<h2>Plano do site<\/h2>/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
+    assert.match(appCss, /\.pj-notes-grid \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 1rem; margin-top: 1rem; \}/);
     assert.doesNotMatch(workspace, /pj-emblem/);
     assert.doesNotMatch(appCss, /\.pj-emblem\s*\{/);
     assert.match(workspace, /class="pj-roadmap-bento"/);
@@ -353,11 +354,15 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-dashboard \.pj-workspace-title h2 \{ font:400 clamp\(1\.55rem,3vw,2\.2rem\)\/1\.1 "Gloock",serif; margin:0; \}/);
     assert.match(appCss, /\.bento-cell h3 \{ font:400 var\(--bento-title-size,23px\)\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] > \.pj-phase-card \{ padding:1rem; border:1\.5px solid #000; border-radius:0; background:var\(--surface\); box-shadow:8px 8px 0 var\(--t2\); \}/);
-    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card h3 \{ margin:0; font:400 1\.25rem\/1\.2 "DM Serif Display",var\(--serif\); \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card h3 \{ margin:0; font:400 12px\/1\.2 monospace; \}/);
+    assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#ffeba3; \}/);
     assert.match(appCss, /\.pj-stage-step-title \{ margin:0 !important; font:400 20px\/1\.2 "Fraunces",var\(--serif\); overflow-wrap:anywhere; \}/);
-    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-title \{ font:italic 400 36px\/1\.05 "Instrument Serif",serif; \}/);
-    assert.match(appCss, /\.pj-stage-step-count \{ font:400 18px\/1\.2 "Fraunces",var\(--serif\); \}/);
-    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-progress \.meter \{ width:100%; height:12px; min-width:0; border:1px solid #000; border-radius:0; background:#fff; \}/);
+    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-title \{ font:400 27px\/1\.14 "Gloock",serif; \}/);
+    assert.match(appCss, /\.pj-stage-step-count \{ font:400 11px\/1\.2 "Fraunces",var\(--serif\); \}/);
+    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-progress \.meter \{ width:100%; height:18px; min-width:0; border:1px solid #000; border-radius:0; background:#fff; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-stream a \{ display:inline-block; padding:4px 8px; border:1px solid #000; border-radius:0; background:#fff; \}/);
+    assert.match(appCss, /\.pj-stream\[data-view="Lista"\] \{ display:grid; gap:\.5rem; \}/);
+    assert.match(appCss, /\.pj-stream\[data-view="Lista"\] > br \{ display:none; \}/);
     assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-next \{ display:flex; align-items:center; gap:12px; color:#171522; font-size:18px; \}/);
     assert.match(appCss, /\.pj-stage-step-heading > small,.pj-stage-step-progress > small,.pj-stage-step-next \{ font-size:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
