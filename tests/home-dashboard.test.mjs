@@ -291,7 +291,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-gantt-today \{ position:absolute; z-index:2; top:0; bottom:0; border-left:2px dashed #e77ba5; pointer-events:none; \}/);
     assert.match(appCss, /\.pj-gantt-track \{ position:relative; height:22px; background:#fffcf7; \}/);
     assert.match(appCss, /\.pj-gantt-tick \{[^}]*color:#000;/);
-    assert.match(appCss, /\.pj-gantt-bar \{[^}]*border:1px solid #000; border-radius:0;/);
+    assert.match(appCss, /\.pj-gantt-bar \{[^}]*top:50%; transform:translateY\(-50%\);[^}]*border:1px solid #000; border-radius:0;/);
     assert.match(appCss, /\.pj-gantt-bar-percent \{[^}]*font-weight:700;/);
     assert.match(appCss, /\.pj-gantt-edit \{[^}]*box-shadow:none !important;[^}]*opacity:\.55; cursor:pointer;/);
     assert.match(appCss, /\.pj-gantt-bar::before,\.pj-gantt-bar::after \{[^}]*cursor:ew-resize;/);

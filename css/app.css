@@ -4382,7 +4382,7 @@ article.wish {
 .pj-gantt-ticks { display:flex; align-items:center; min-height:36px; background-color:#e9dff1; }
 .pj-gantt-tick { flex:1; min-width:0; overflow:hidden; color:#000; font-size:.62rem; text-align:center; white-space:nowrap; }
 .pj-gantt-today { position:absolute; z-index:2; top:0; bottom:0; border-left:2px dashed #e77ba5; pointer-events:none; }
-.pj-gantt-bar { position:absolute; top:9px; display:flex; align-items:center; height:30px; min-width:5px; overflow:hidden; border:1px solid #000; border-radius:0; background:var(--bar); touch-action:none; cursor:grab; user-select:none; }
+.pj-gantt-bar { position:absolute; top:50%; transform:translateY(-50%); display:flex; align-items:center; height:30px; min-width:5px; overflow:hidden; border:1px solid #000; border-radius:0; background:var(--bar); touch-action:none; cursor:grab; user-select:none; }
 .pj-gantt-bar::before,.pj-gantt-bar::after { position:absolute; z-index:2; top:0; bottom:0; width:8px; content:""; cursor:ew-resize; }
 .pj-gantt-bar::before { left:0; }
 .pj-gantt-bar::after { right:0; }
