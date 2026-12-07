@@ -4426,7 +4426,7 @@ article.wish {
  .pj-mini-board { grid-template-columns:minmax(0,1fr); }
  .pj-task-table { min-width:520px; }
 }
-@container (max-width:560px) {
+@container (max-width:420px) {
  .pj-bento-task-list > .pj-bento-task-row { grid-template-columns:26px minmax(0,1fr); }
  .pj-bento-task-list .pj-task-status,.pj-bento-task-list .pj-task-priority,.pj-bento-task-list .pj-task-blocked-tag { grid-column:2; justify-self:start; }
 }
