@@ -146,6 +146,14 @@ test('Bento task priority tags have priority-coded backgrounds', () => {
   assert.match(appCss, /\.pj-gantt-subtask-check \{[^}]*width:20px; height:20px;[^}]*font-size:18px; line-height:1;/);
 });
 
+test('project task view uses compact cards and stacks status on narrow screens', () => {
+  assert.match(appCss, /\.pj-dashboard \.pj-dash-header \{ min-height:120px; \}/);
+  assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \{[^}]*border:1px solid #000; background:#fffdfa; \}/);
+  assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) > \.tasks > \.task \{ display:grid; grid-template-columns:24px minmax\(0,1fr\) auto auto;/);
+  assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-steps \{ list-style:none; padding:0; \}/);
+  assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-status,.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-priority,.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-blocked-tag \{ grid-column:2; justify-self:start; \}/);
+});
+
 test('projects include search, indicators, filters, and archive actions', async () => {
   const originalDocument = globalThis.document;
   globalThis.document = {

@@ -4244,6 +4244,7 @@ article.wish {
 /* Workspace interno do projeto. A largura disponível inclui a barra lateral do HUB. */
 .pj-dashboard { container: project / inline-size; min-width:0; color:#252231; margin:0 auto; padding:0 clamp(0px,1.7vw,24px) 24px; }
 .pj-dash-header { min-height:160px; padding:16px; border:0; border-width:0 !important; border-radius:0; background:linear-gradient(110deg,color-mix(in srgb,var(--identity) 55%,#FFFCF7),#FFFCF7 80%); display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.pj-dashboard .pj-dash-header { min-height:120px; }
 .pj-workspace-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .pj-workspace-meta { display:flex; align-items:center; gap:8px; margin-top:0; }
 .pj-project-heading { display:flex; width:100%; gap:12px; align-items:center; }
@@ -4301,6 +4302,15 @@ article.bento-cell.is-movable { color:#000; }
 .pj-task-table { min-width:560px; }
 .pj-task-table .tick { display:inline-grid; vertical-align:middle; }
 .pj-task-table .pj-task-blocked { display:block; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) { margin:0 0 .75rem; padding:.75rem 1rem; border:1px solid #000; background:#fffdfa; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) > .tasks > .task { display:grid; grid-template-columns:24px minmax(0,1fr) auto auto; align-items:center; gap:.55rem .8rem; padding:0 0 .7rem; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .task-t { gap:.15rem; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .task-t > .link-plain { font-weight:600; text-align:left; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .task-t > small { font-size:.8rem; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .tick { width:22px; height:22px; margin:0; border-radius:3px; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-expand { margin:.55rem 0 0; padding-top:.5rem; border-top:1px solid #eee6ed; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-steps { list-style:none; padding:0; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-actions { padding-top:.5rem; border-top:1px solid #eee6ed; }
 .pj-bento-task-more { display:inline-block; margin:.25rem 0 .75rem; font-size:.85rem; }
 .pj-mini-board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .pj-mini-board-column { min-width:0; }
@@ -4518,6 +4528,8 @@ article.bento-cell.is-movable { color:#000; }
 @media (max-width:720px) {
  .pj-mini-board { grid-template-columns:minmax(0,1fr); }
  .pj-task-table { min-width:520px; }
+ .pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) > .tasks > .task { grid-template-columns:24px minmax(0,1fr); }
+ .pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-status,.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-priority,.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-blocked-tag { grid-column:2; justify-self:start; }
 }
 @container (max-width:420px) {
  .pj-bento-task-list > .pj-bento-task-row { grid-template-columns:26px minmax(0,1fr); }
