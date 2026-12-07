@@ -289,7 +289,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /class="pj-stage-step-count">Etapa \d+ de \d+<\/small>/);
     assert.match(workspace, /class="pj-stage-step-progress"/);
     assert.match(workspace, /<\/header><div class="pj-workspace-toolbar"><div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back"[\s\S]*?<span class="pj-stage-tag pj-workspace-stage">[\s\S]*?<\/div><div class="pj-head-actions">[\s\S]*?<\/div><\/div><nav class="chips pj-workspace-tabs"/);
-    assert.match(appCss, /\.pj-dash-header \{ min-height:160px; padding:16px; border:1px solid #000; border-left:6px solid #000; border-radius:0;/);
+    assert.match(appCss, /\.pj-dash-header \{ min-height:160px; padding:16px; border:0; border-width:0 !important; border-radius:0;/);
     assert.match(appCss, /\.pj-workspace-toolbar \{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; \}/);
     assert.match(appCss, /\.pj-workspace-meta \{ display:flex; align-items:center; gap:8px; margin-top:0; \}/);
     assert.match(appCss, /\.pj-head-actions \{ justify-content:flex-end; margin:0 0 0 auto; \}/);

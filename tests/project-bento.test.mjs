@@ -10,7 +10,7 @@ globalThis.localStorage = { removeItem() {} };
 const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
-const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js?v=bento-progress-model-v1');
+const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-individual-model-style-v1');
 const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v1');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
@@ -108,6 +108,64 @@ test('project dashboard edit mode moves blocks directly and provides a corner re
   assert.doesNotMatch(html, /bento-controls|Ajustar|3 × 2/);
   assert.doesNotMatch(html, /data-gesture="move"/);
   ACTIONS['bento-cancel']();
+});
+
+test('block style can be copied from a matching saved model without changing content settings or other blocks', () => {
+  const cells = [
+    { id: 'target', type: 'tasks', x: 1, y: 1, w: 4, h: 2, look: { bg: '#ffffff', radius: 8, title: 'Keep this title', filter: 'Pendentes' } },
+    { id: 'other', type: 'phase', x: 5, y: 1, w: 3, h: 2, look: { bg: '#eeeeee' } },
+  ];
+  const model = { name: 'Modelo rosa', cells: [
+    { id: 'model-tasks', type: 'tasks', x: 1, y: 1, w: 6, h: 3, look: { bg: '#ffbde8', shadow: '#000000', radius: 0, variant: 'Checklist', filter: 'Todas', title: 'Não copiar' } },
+    { id: 'model-phase', type: 'phase', x: 7, y: 1, w: 3, h: 2, look: { bg: '#c9eedb' } },
+  ] };
+
+  const next = applyTemplateStyle(cells, 'target', model);
+
+  assert.deepEqual(next[0], {
+    ...cells[0],
+    look: { title: 'Keep this title', filter: 'Pendentes', bg: '#ffbde8', shadow: '#000000', radius: 0, variant: 'Checklist' },
+  });
+  assert.deepEqual(next[1], cells[1]);
+  assert.deepEqual(cells[0].look, { bg: '#ffffff', radius: 8, title: 'Keep this title', filter: 'Pendentes' });
+  assert.equal(applyTemplateStyle(cells, 'target', { cells: [{ type: 'phase' }] }), null);
+});
+
+test('block style dialog lists saved models containing the same block type', async () => {
+  const previousData = S.settings.data;
+  const previousQuery = document.querySelector;
+  const previousCreate = document.createElement;
+  const toastContainer = { appendChild() {} };
+  const dialog = { innerHTML: '', className: '', open: false, showModal() { this.open = true; }, close() { this.open = false; }, querySelector() { return null; } };
+  document.querySelector = selector => selector === '#modal' ? dialog : selector === '#toasts' ? toastContainer : null;
+  document.createElement = () => ({ className: '', innerHTML: '', remove() {} });
+  S.settings.data = { ...previousData, projectDashboardTemplates: [
+    { name: 'Tarefas rosa', cells: [{ id: 'model-tasks', type: 'tasks', look: { bg: '#ffbde8' } }] },
+    { name: 'Fases verdes', cells: [{ id: 'model-phase', type: 'phase', look: { bg: '#c9eedb' } }] },
+  ] };
+  const project = { id: 'style-dialog-project', data: { bento: { cells: [{ id: 'style-task', type: 'tasks', x: 1, y: 1, w: 4, h: 2 }] } } };
+  try {
+    bentoGrid(project, ['tasks'], () => '', { tasks: 'Tarefas' });
+    await ACTIONS['bento-edit']({ dataset: { id: project.id } });
+    ACTIONS['bento-style']({ dataset: { cell: 'style-task' } });
+    assert.match(dialog.innerHTML, /name="styleTemplate"/);
+    assert.match(dialog.innerHTML, /Tarefas rosa/);
+    assert.doesNotMatch(dialog.innerHTML, /Fases verdes/);
+    assert.match(dialog.innerHTML, /Aplicar estilo ao bloco/);
+    ACTIONS['bento-apply-style-template']({
+      dataset: { cell: 'style-task' },
+      closest: () => ({ elements: { styleTemplate: { value: 'Tarefas rosa' } } }),
+    });
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#ffbde8');
+    assert.equal(dialog.open, false);
+  } finally {
+    ACTIONS['bento-cancel']();
+    S.settings.data = previousData;
+    if (previousQuery) document.querySelector = previousQuery;
+    else delete document.querySelector;
+    if (previousCreate) document.createElement = previousCreate;
+    else delete document.createElement;
+  }
 });
 
 test('progress card remains resizable when its position or size is locked', async () => {

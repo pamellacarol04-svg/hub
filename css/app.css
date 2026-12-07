@@ -4208,7 +4208,7 @@ article.wish {
 
 /* Workspace interno do projeto. A largura disponível inclui a barra lateral do HUB. */
 .pj-dashboard { container: project / inline-size; min-width:0; color:#252231; margin:0 auto; padding:0 clamp(0px,1.7vw,24px) 24px; }
-.pj-dash-header { min-height:160px; padding:16px; border:1px solid #000; border-left:6px solid #000; border-radius:0; background:linear-gradient(110deg,color-mix(in srgb,var(--identity) 55%,#FFFCF7),#FFFCF7 80%); display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.pj-dash-header { min-height:160px; padding:16px; border:0; border-width:0 !important; border-radius:0; background:linear-gradient(110deg,color-mix(in srgb,var(--identity) 55%,#FFFCF7),#FFFCF7 80%); display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .pj-workspace-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .pj-workspace-meta { display:flex; align-items:center; gap:8px; margin-top:0; }
 .pj-project-heading { display:flex; width:100%; gap:12px; align-items:center; }
