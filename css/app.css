@@ -4376,7 +4376,7 @@ article.wish {
 .pj-gantt-subtask-check { all:unset; box-sizing:border-box; display:grid; flex:none; place-items:center; width:14px; height:14px; color:#252231; cursor:pointer; }
 .pj-gantt-subtask-check:hover { color:#76677d; }
 .pj-gantt-subtask-check:focus-visible { outline:2px solid #252231; outline-offset:2px; }
-.pj-gantt-subtask-color { flex:none; width:20px; height:20px; padding:2px; border:1px solid #76677d; border-radius:0; background:#fff; cursor:pointer; }
+.pj-gantt-subtask-color-source { position:absolute; top:0; left:0; width:1px; height:1px; padding:0; border:0; opacity:0; pointer-events:none; }
 .pj-gantt-subtask-color-reset { display:grid; flex:none; place-items:center; width:18px; height:18px; padding:0; border:0; background:transparent; box-shadow:none !important; color:#76677d; line-height:1; cursor:pointer; }
 .pj-gantt-subtask-color-reset:hover,.pj-gantt-subtask-color-reset:focus-visible { color:#000; }
 .pj-gantt-edit { display:grid; flex:none; place-items:center; width:20px; height:20px; padding:2px; border:0; background:transparent; box-shadow:none !important; color:#76677d; opacity:.55; cursor:pointer; }

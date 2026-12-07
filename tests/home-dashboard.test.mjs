@@ -297,6 +297,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-gantt-today \{ position:absolute; z-index:2; top:0; bottom:0; border-left:2px dashed #e77ba5; pointer-events:none; \}/);
     assert.match(appCss, /\.pj-gantt-track \{ position:relative; height:22px; background:#fff; \}/);
     assert.match(appCss, /\.pj-gantt-row \.pj-gantt-track \{[^}]*background-color:#fff; background-image:linear-gradient\(90deg,#000 1px,transparent 1px\);/);
+    assert.match(appCss, /\.pj-gantt-subtask-color-source \{ position:absolute; top:0; left:0; width:1px; height:1px; padding:0; border:0; opacity:0; pointer-events:none; \}/);
     assert.match(appCss, /\.pj-gantt-tick \{[^}]*color:#000;/);
     assert.match(appCss, /\.pj-gantt-bar \{[^}]*top:calc\(50% - 15px\);[^}]*border:1px solid #000; border-radius:0;/);
     assert.match(appCss, /\.pj-gantt-bar-percent \{[^}]*font-weight:700;/);
