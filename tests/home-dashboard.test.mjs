@@ -339,6 +339,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-project-progress-caption i \{ flex:1; min-width:0; height:2px; background:#000; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{ flex:0 0 150px; width:150px; min-width:150px; height:150px; aspect-ratio:1;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{[^}]*border:1px solid #000;/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{[^}]*background:conic-gradient\(#FF7DD2 var\(--progress\),#FFDEF3 0\);/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring::before \{ width:70%; border:1px solid #000; background:#fffcf7; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring > span \{ display:grid; justify-items:center; gap:\.12em; font:400 20px\/\.95 "Fraunces",var\(--serif\); \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-stat p > span,.bento-cell \.pj-project-progress-total p > span \{ font-size:18px; \}/);
