@@ -4330,6 +4330,7 @@ article.wish {
 .bento-grid .bento-cell.is-layout-dragging { z-index:6; filter:drop-shadow(0 8px 15px rgb(255 215 247 / .45)); }
 .pj-record,.pj-task-detail { border-bottom:1px solid #25223122; padding:6px 0; }
 .pj-task-detail { border-bottom-color:#000; }
+.pj-task-detail.pj-bento-task-detail { border-bottom:0; }
 .pj-record:last-of-type { margin-bottom:.5rem; }
 .bento-cell > .pj-workspace-card:has(.pj-stage-step) { display:flex; flex:1; flex-direction:column; min-height:0; }
 .pj-stage-step { display:grid; flex:1; grid-template-columns:minmax(0,1fr) auto; align-content:space-between; align-items:center; gap:.45rem .7rem; min-height:0; padding:.55rem .5rem .7rem .75rem; border-left:2px solid #8a8294; margin:.5rem 0 0 .15rem; }

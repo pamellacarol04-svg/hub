@@ -184,6 +184,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-bento-task-list > \.pj-bento-task-row \{[^}]*border-radius:0; \}/);
     assert.doesNotMatch(appCss, /\.pj-bento-task-list > \.pj-bento-task-row \{[^}]*border-top:/);
     assert.match(appCss, /\.pj-task-detail \{ border-bottom-color:#000; \}/);
+    assert.match(appCss, /\.pj-task-detail\.pj-bento-task-detail \{ border-bottom:0; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.task\.done \.tick \{ border-color:#538169; background:#c9eedb; color:#000; \}/);
     assert.doesNotMatch(appCss.slice(appCss.indexOf('.bento-cell {'), appCss.indexOf('.bento-cell input,')), /\bcqi\b/);
     assert.match(appCss, /\.bento-photo \{position:absolute; inset:0; width:100%;height:100%;object-fit:cover;/);
