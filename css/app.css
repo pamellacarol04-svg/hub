@@ -4228,13 +4228,12 @@ article.wish {
 .bento-cell[data-type="timeline"] { padding-top:16px; }
 .bento-cell > .pj-workspace-card { border:0; padding:0; background:transparent; box-shadow:none; }
 .bento-cell > .pj-bento-task-card { height:100%; }
-.pj-bento-task-card { display:flex; flex-direction:column; min-height:0; }
 .pj-bento-task-heading { margin-bottom:1rem; }
 .pj-bento-task-heading > small { display:block; margin-bottom:.55rem; color:#8d8fa1; font-size:.8rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
 .pj-bento-task-heading > div { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; }
 .bento-cell .pj-bento-task-heading h3 { margin:0; font:400 23px/1.14 "Gloock",serif; }
 .pj-bento-task-heading > div > span { flex:none; color:#000; font-size:.9rem; }
-.pj-bento-task-content { flex:1; min-width:0; min-height:0; overflow:auto; padding-bottom:2.5rem; }
+.pj-bento-task-content { min-width:0; overflow:auto; padding-bottom:2.5rem; }
 .pj-bento-task-list { gap:0; padding-bottom:0; }
 .pj-bento-task-list > .pj-bento-task-row { display:grid; grid-template-columns:26px minmax(0,1fr) auto auto; align-items:center; gap:.8rem; padding:.8rem 0; border-top:1px solid #000; border-radius:0; }
 .pj-bento-task-list .tick { width:26px; height:26px; margin:0; border:2px solid #d0d1d8; background:#fff; }
@@ -4393,7 +4392,7 @@ article.wish {
 .pj-gantt-bar[data-resize-start="false"]::before,.pj-gantt-bar[data-resize-end="false"]::after { cursor:grab; }
 .pj-gantt-bar-fill { position:absolute; inset:0 auto 0 0; background:#0000000d; pointer-events:none; }
 .pj-gantt-bar-name { position:relative; flex:1; min-width:0; overflow:hidden; padding:0 6px; font-size:.62rem; text-overflow:ellipsis; white-space:nowrap; pointer-events:none; }
-.pj-gantt-bar-percent { position:relative; flex:none; min-width:30px; margin-right:3px; padding:3px 5px; border:1px solid #000; background:#000; color:#fff; font-size:.72rem; font-weight:800; line-height:1; text-align:center; white-space:nowrap; pointer-events:none; }
+.pj-gantt-bar-percent { position:relative; flex:none; padding:0 5px 0 2px; font-size:.58rem; font-weight:700; white-space:nowrap; pointer-events:none; }
 .pj-gantt-subtask-bar { position:absolute; top:calc(50% - 15px); display:flex; align-items:center; height:30px; min-width:5px; overflow:hidden; border:1px solid #000; border-radius:0; background:var(--bar); touch-action:none; cursor:grab; user-select:none; }
 .pj-gantt-subtask-bar::before,.pj-gantt-subtask-bar::after { position:absolute; z-index:2; top:0; bottom:0; width:8px; content:""; cursor:ew-resize; }
 .pj-gantt-subtask-bar::before { left:0; }

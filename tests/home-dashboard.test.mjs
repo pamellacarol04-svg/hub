@@ -173,8 +173,6 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.bento-cell \{[^}]*display:flex; flex-direction:column;/);
     assert.match(appCss, /\.bento-cell input\[data-bind="bento-select"\] \{ position:absolute; top:8px; right:8px; z-index:6; margin:0; \}/);
     assert.match(appCss, /\.bento-cell > \.pj-bento-task-card \{ height:100%; \}/);
-    assert.match(appCss, /\.pj-bento-task-card \{ display:flex; flex-direction:column; min-height:0; \}/);
-    assert.match(appCss, /\.pj-bento-task-content \{ flex:1; min-width:0; min-height:0; overflow:auto; padding-bottom:2\.5rem; \}/);
     assert.match(appCss, /\.pj-bento-task-heading > small \{[^}]*font-size:\.8rem;/);
     assert.match(appCss, /\.bento-cell \.pj-bento-task-heading h3 \{ margin:0; font:400 23px\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.pj-bento-task-heading > div > span \{ flex:none; color:#000; font-size:\.9rem; \}/);
@@ -295,7 +293,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-gantt-track \{ position:relative; height:22px; background:#fffcf7; \}/);
     assert.match(appCss, /\.pj-gantt-tick \{[^}]*color:#000;/);
     assert.match(appCss, /\.pj-gantt-bar \{[^}]*top:calc\(50% - 15px\);[^}]*border:1px solid #000; border-radius:0;/);
-    assert.match(appCss, /\.pj-gantt-bar-percent \{[^}]*min-width:30px;[^}]*background:#000; color:#fff;[^}]*font-size:\.72rem; font-weight:800;/);
+    assert.match(appCss, /\.pj-gantt-bar-percent \{[^}]*font-weight:700;/);
     assert.match(appCss, /\.pj-gantt-edit \{[^}]*box-shadow:none !important;[^}]*opacity:\.55; cursor:pointer;/);
     assert.match(appCss, /\.pj-gantt-bar::before,\.pj-gantt-bar::after \{[^}]*cursor:ew-resize;/);
     assert.match(appCss, /\.pj-roadmap-bento-track::before \{[^}]*background:#c4acd7;/);
