@@ -4230,7 +4230,7 @@ article.wish {
 .bento-cell > .pj-bento-task-card { height:100%; }
 .pj-bento-task-heading { margin-bottom:1rem; }
 .pj-bento-task-heading > div { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; }
-.bento-cell .pj-bento-task-heading h3 { margin:0; font:400 23px/1.14 "Gloock",serif; }
+.bento-cell .pj-bento-task-heading h3 { margin:0; font:400 27px/1.14 "Gloock",serif; }
 .pj-bento-task-heading > div > span { flex:none; color:#000; font-size:.9rem; }
 .pj-bento-task-content { min-width:0; overflow:auto; padding-bottom:2.5rem; }
 .pj-bento-task-list { gap:0; padding-bottom:0; }

@@ -174,7 +174,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.bento-cell input\[data-bind="bento-select"\] \{ position:absolute; top:8px; right:8px; z-index:6; margin:0; \}/);
     assert.match(appCss, /\.bento-cell > \.pj-bento-task-card \{ height:100%; \}/);
     assert.doesNotMatch(appCss, /\.pj-bento-task-heading > small/);
-    assert.match(appCss, /\.bento-cell \.pj-bento-task-heading h3 \{ margin:0; font:400 23px\/1\.14 "Gloock",serif; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-bento-task-heading h3 \{ margin:0; font:400 27px\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.pj-bento-task-heading > div > span \{ flex:none; color:#000; font-size:\.9rem; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.task-t \{ display:block; width:300px; max-width:100%; height:47px; font-size:\.9rem; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.task-t > \.link-plain \{ font:inherit; font-size:15px; color:#000; text-align:left; \}/);
