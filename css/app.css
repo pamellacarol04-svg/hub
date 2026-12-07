@@ -4506,7 +4506,7 @@ article.wish {
 .pj-lib-preview span,.pj-stream[data-view="Cards"] .pj-record {padding:8px;background:#f6eff9;border:1px solid;border-radius:4px;}
 .pj-stream[data-view="Lista"] { display:grid; gap:.5rem; }
 .pj-stream[data-view="Lista"] > br { display:none; }
-.bento-cell .pj-stream a { display:inline-block; padding:4px 8px; border:1px solid #000; border-radius:0; background:#fff; }
+.bento-cell .pj-stream a { display:inline-block; padding:4px 8px; border:1px solid #000; border-radius:0; background:#EDF3AE; }
 .pj-stream[data-view="Botões"] .pj-record a,.pj-stream[data-view="Ícones"] .pj-record a {display:inline-block;background:var(--link-color);padding:6px;border:1px solid;border-radius:5px;}
 .pj-stream[data-view="Ícones"] .pj-record a {max-width:2.2rem;white-space:nowrap;overflow:hidden;vertical-align:middle;}
 @container project (min-width:511px) and (max-width:820px) {

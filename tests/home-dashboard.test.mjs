@@ -360,7 +360,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-title \{ font:400 27px\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.pj-stage-step-count \{ font:400 11px\/1\.2 "Fraunces",var\(--serif\); \}/);
     assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-progress \.meter \{ width:100%; height:18px; min-width:0; border:1px solid #000; border-radius:0; background:#fff; \}/);
-    assert.match(appCss, /\.bento-cell \.pj-stream a \{ display:inline-block; padding:4px 8px; border:1px solid #000; border-radius:0; background:#fff; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-stream a \{ display:inline-block; padding:4px 8px; border:1px solid #000; border-radius:0; background:#EDF3AE; \}/);
     assert.match(appCss, /\.pj-stream\[data-view="Lista"\] \{ display:grid; gap:\.5rem; \}/);
     assert.match(appCss, /\.pj-stream\[data-view="Lista"\] > br \{ display:none; \}/);
     assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-next \{ display:flex; align-items:center; gap:12px; color:#171522; font-size:15px; \}/);
