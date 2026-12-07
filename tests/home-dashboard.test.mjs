@@ -196,7 +196,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
     assert.match(appCss, /\.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
     assert.match(appCss, /\.bento-cell:has\(\.pj-task-detail\),\.bento-cell:has\(\.pj-bento-task-card\),\.bento-cell:has\(\.pj-gantt\)\{grid-column:1\/-1;\}/);
-    assert.match(appCss, /\.bento-cell \.pj-stage-step > button\[data-action="pj-stage"\]\[data-name\]:not\(\[data-name=""\]\) \{ display:none; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-stage-step button\[data-action="pj-stage"\]\[data-name\]:not\(\[data-name=""\]\) \{ display:none; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-stage"\]\[data-name=""\] \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-record"\]\[data-kind="projectLink"\]:not\(\[data-record\]\),[\s\S]*\[data-kind="task"\]:not\(\[data-record\]\) \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);
     assert.match(appCss, /\.bento-cell \.pj-workspace-more \{ display:none; \}/);

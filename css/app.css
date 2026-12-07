@@ -4311,7 +4311,7 @@ article.wish {
 .bento-cell details,.pj-record details { margin-top:.3rem; }
 .pj-dashboard summary { cursor:pointer; }
 .bento-cell input[data-bind="bento-select"] { position:absolute; top:8px; right:8px; z-index:6; margin:0; }
-.bento-cell .pj-stage-step > button[data-action="pj-stage"][data-name]:not([data-name=""]) { display:none; }
+.bento-cell .pj-stage-step button[data-action="pj-stage"][data-name]:not([data-name=""]) { display:none; }
 .bento-cell button[data-action="pj-stage"][data-name=""] { position:absolute; right:8px; bottom:8px; z-index:4; }
 .pj-roadmap-bento { position:relative; min-width:0; padding-bottom:2.5rem; }
 .pj-roadmap-bento-track { position:relative; display:grid; gap:10px; margin:0; padding:0; list-style:none; }
