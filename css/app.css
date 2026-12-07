@@ -4370,7 +4370,7 @@ article.wish {
 .pj-gantt-row.pj-gantt-subtask-row { min-height:32px; }
 .pj-gantt-row.pj-gantt-subtask-row .pj-gantt-label { min-height:40px; height:40px; }
 .pj-gantt-row.pj-gantt-subtask-row .pj-gantt-track { min-height:32px; }
-.pj-gantt-subtask-label { display:flex; align-items:center; gap:6px; padding-left:22px; color:#76677d; font-size:.68rem; line-height:1.25; overflow-wrap:anywhere; }
+.pj-gantt-subtask-label { display:flex; align-items:center; gap:6px; padding-left:32px; color:#76677d; font-size:.68rem; line-height:1.25; overflow-wrap:anywhere; }
 .pj-gantt-subtask-label > span:first-child { flex:none; color:#252231; }
 .pj-gantt-edit { display:grid; flex:none; place-items:center; width:20px; height:20px; padding:2px; border:0; background:transparent; box-shadow:none !important; color:#76677d; opacity:.55; cursor:pointer; }
 .pj-gantt-edit:hover,.pj-gantt-edit:focus-visible { color:#000; opacity:1; }
