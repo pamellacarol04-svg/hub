@@ -22,6 +22,8 @@ export const templateTypes = {
 };
 const clamp = (v,min,max) => Math.max(min,Math.min(max,Math.round(Number(v)||min)));
 const validColor = x => normalizeHexColor(x) || '';
+const tones={progress:'#FFFCF7',phase:'#C9EEDB',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#fffcf7'};
+const defaultHeadingSize=type=>['progress','phase','tasks'].includes(type)?27:23;
 const overlap = (a,b) => a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h;
 export function pack(input) {
   const placed = [];
@@ -101,16 +103,29 @@ for(const [action,other] of [['undo','redo'],['redo','undo']]) ACTIONS['bento-'+
   s[other].push(s.layout);s.layout=s[action].pop();rerender();
 };
 const templateOptions=()=>({...templateTypes,...Object.fromEntries((D().projectDashboardTemplates||[]).map(t=>[t.name,withoutMilestoneBlocks(t.cells)]))});
-const styleKeys=['bg','gradient','border','shadow','radius','padding','thickness','offset','align','borderStyle','font','opacity','transparent','hideTitle','mobile','variant'];
+const styleKeys=['bg','gradient','border','shadow','radius','padding','thickness','offset','align','borderStyle','font','fontSize','opacity','transparent','hideTitle','mobile','variant'];
 const portableStyleKeys=styleKeys.filter(key=>key!=='variant');
-const hasPortableStyle=cell=>portableStyleKeys.some(key=>Object.hasOwn(cell.look||{},key));
-const hasStyleFor=(cell,type)=>hasPortableStyle(cell)||(cell.type===type&&Object.hasOwn(cell.look||{},'variant'));
+const legacyStyleDefaults={radius:'0',padding:'16',thickness:'1',offset:'4',align:'left',borderStyle:'solid',font:'Tema',opacity:'100',mobile:'Automática'};
+const legacyStyleKeys=Object.keys(legacyStyleDefaults);
+const variantDefaults={tasks:'Lista simples',roadmap:'Vertical',links:'Lista'};
+const isLegacyStyleSnapshot=cell=>legacyStyleKeys.every(key=>Object.hasOwn(cell.look||{},key));
+const hasPortableStyle=cell=>{
+  if(cell.styleVersion>=1||isLegacyStyleSnapshot(cell))return true;
+  return portableStyleKeys.some(key=>{
+    const look=cell.look||{},value=look[key];
+    if(!Object.hasOwn(look,key))return false;
+    if(['bg','gradient','border','shadow'].includes(key))return Boolean(validColor(value));
+    if(key==='transparent'||key==='hideTitle')return value===true||value==='true'||value==='on';
+    return Object.hasOwn(legacyStyleDefaults,key)?String(value)!==legacyStyleDefaults[key]:Boolean(value);
+  });
+};
+const hasStyleFor=(cell,type)=>hasPortableStyle(cell)||(cell.type===type&&Object.hasOwn(cell.look||{},'variant')&&cell.look.variant!==variantDefaults[cell.type]);
 const styleModelsFor=type=>[
   ...(Array.isArray(D().projectBlockTemplates)?D().projectBlockTemplates:[])
     .filter(model=>hasStyleFor(model,type))
     .map(model=>({value:`block:${model.id}`,label:`Bloco · ${model.name}`})),
   ...(Array.isArray(D().projectDashboardTemplates)?D().projectDashboardTemplates:[])
-    .filter(model=>Array.isArray(model.cells)&&model.cells.some(cell=>typeof cell==='object'&&hasStyleFor(cell,type)))
+    .filter(model=>Array.isArray(model.cells)&&model.cells.some(cell=>cell&&typeof cell==='object'&&hasStyleFor(cell,type)))
     .map(model=>({value:`dashboard:${model.name}`,label:`Dashboard · ${model.name}`})),
 ];
 export function applyTemplateStyle(cells,cellId,template) {
@@ -118,15 +133,47 @@ export function applyTemplateStyle(cells,cellId,template) {
   const sources=template?.type?[template]:Array.isArray(template?.cells)?template.cells.filter(cell=>typeof cell==='object'):[];
   const source=target&&(sources.find(cell=>cell.type===target.type&&hasStyleFor(cell,target.type))||sources.find(hasPortableStyle));
   if(!target||!source||!hasStyleFor(source,target.type))return null;
-  const look={...(target.look||{})},sourceLook=source.look||{};
+  const look={...(target.look||{})},sourceLook=styleLookFromTemplate(source);
   for(const key of styleKeys)if(key!=='variant'||source.type===target.type)delete look[key];
   for(const key of styleKeys)if((key!=='variant'||source.type===target.type)&&Object.hasOwn(sourceLook,key))look[key]=sourceLook[key];
   return cells.map(cell=>cell.id===cellId?{...cell,look}:cell);
 }
 function validateStyleLook(look) {
   for(const key of ['bg','gradient','border','shadow'])if(look[key]&&!validColor(look[key])){toast('Confira as cores em HEX.');return false;}
+  if(look.fontSize!==undefined&&(!Number.isFinite(Number(look.fontSize))||Number(look.fontSize)<10||Number(look.fontSize)>48)){toast('O tamanho do título deve estar entre 10 e 48 px.');return false;}
   if(Number(look.minW)>Number(look.maxW)||Number(look.minH)>Number(look.maxH)){toast('Confira as dimensões mínimas e máximas.');return false;}
   return true;
+}
+function styleLookFromCell(cell) {
+  const l=cell.look||{},timeline=cell.type==='timeline',progressModel=cell.type==='progress'||cell.type==='phase';
+  const look={
+    bg:validColor(l.bg)||tones[cell.type]||'#FFFCF7',
+    border:validColor(l.border)||'#252231',
+    shadow:validColor(l.shadow)||(progressModel?'#F5C6E5':'#FFD7F7'),
+    radius:Number(l.radius??0),
+    padding:Number(l.padding??(progressModel?32:16)),
+    thickness:Number(l.thickness??(timeline?1.5:progressModel?2:1)),
+    offset:Number(l.offset??(timeline?6:progressModel?8:4)),
+    align:['left','center','right'].includes(l.align)?l.align:'left',
+    borderStyle:['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid',
+    font:['Editorial','Sem serifa','Monoespaçada'].includes(l.font)?l.font:'Tema',
+    fontSize:clamp(l.fontSize??defaultHeadingSize(cell.type),10,48),
+    opacity:clamp(l.opacity??100,20,100),
+    mobile:['Automática','Linha inteira','Meia linha'].includes(l.mobile)?l.mobile:'Automática',
+  };
+  if(validColor(l.gradient))look.gradient=validColor(l.gradient);
+  if(l.transparent===true||l.transparent==='true'||l.transparent==='on')look.transparent=true;
+  if(l.hideTitle===true||l.hideTitle==='true'||l.hideTitle==='on')look.hideTitle=true;
+  if(l.variant)look.variant=l.variant;
+  return look;
+}
+function styleLookFromTemplate(cell) {
+  const look={...(cell.look||{})};
+  if(!cell.styleVersion&&isLegacyStyleSnapshot(cell)){
+    for(const [key,value] of Object.entries(legacyStyleDefaults))if(String(look[key])===value)delete look[key];
+    if(look.variant===variantDefaults[cell.type])delete look.variant;
+  }
+  return styleLookFromCell({...cell,look});
 }
 ACTIONS['bento-template']=b=>{
   const name=b.closest('.bento-tools').querySelector('select').value;
@@ -155,9 +202,9 @@ ACTIONS['bento-save-block-template']=async b=>{
   const templates=Array.isArray(D().projectBlockTemplates)?D().projectBlockTemplates:[];
   if(templates.some(model=>String(model.name).trim().toLowerCase()===name.toLowerCase())){toast('Já existe um modelo de bloco com esse nome.');return;}
   const values=Object.fromEntries(new FormData(form));
-  const {x,y,w,h,styleTemplate,blockTemplateName,photo,...look}=values;
-  if(!validateStyleLook(look))return;
-  await saveData({projectBlockTemplates:[...templates,{id:crypto.randomUUID(),name,type:cell.type,look}]});
+  if(!validateStyleLook(values))return;
+  const look=styleLookFromCell({type:cell.type,look:values});
+  await saveData({projectBlockTemplates:[...templates,{id:crypto.randomUUID(),name,type:cell.type,styleVersion:2,look}]});
   closeModal();
   toast('Modelo de bloco salvo.');
   rerender();
@@ -201,10 +248,11 @@ ACTIONS['bento-style']=b=>{
     ${saveBlockTemplateControl}
     ${field('title','Título','text',l.title)}${field('bg','Fundo (HEX)','text',l.bg)}${field('gradient','Fim do degradê (HEX)','text',l.gradient)}
     ${field('border','Borda (HEX)','text',l.border)}${field('shadow','Sombra (HEX)','text',l.shadow)}${field('radius','Raio (px)','number',l.radius??0,'min="0" max="48"')}
-    ${field('padding','Padding (px)','number',l.padding??16,'min="0" max="64"')}${field('thickness','Espessura (px)','number',l.thickness??1,'min="0" max="8"')}
-    ${field('offset','Sombra (px)','number',l.offset??4,'min="0" max="16"')}${select('align','Alinhamento',['left','center','right'])}
+    ${field('padding','Padding (px)','number',l.padding??(c.type==='progress'||c.type==='phase'?32:16),'min="0" max="64"')}${field('thickness','Espessura (px)','number',l.thickness??(c.type==='timeline'?1.5:c.type==='progress'||c.type==='phase'?2:1),'min="0" max="8" step="0.5"')}
+    ${field('offset','Sombra (px)','number',l.offset??(c.type==='timeline'?6:c.type==='progress'||c.type==='phase'?8:4),'min="0" max="16"')}${select('align','Alinhamento',['left','center','right'])}
     ${select('borderStyle','Estilo da borda',['solid','dashed','dotted','none'])}
-    ${select('font','Tipografia',['Tema','Editorial','Sem serifa','Monoespaçada'])}${field('opacity','Opacidade (%)','number',l.opacity??100,'min="20" max="100"')}
+    ${select('font','Tipografia',['Tema','Editorial','Sem serifa','Monoespaçada'])}${field('fontSize','Tamanho do título (px)','number',l.fontSize??defaultHeadingSize(c.type),'min="10" max="48"')}
+    ${field('opacity','Opacidade (%)','number',l.opacity??100,'min="20" max="100"')}
     <label class="field">Imagem de fundo<select name="photo">${option('','Nenhuma',l.photo)}${photosOf(current).map((p,i)=>option(p.id,p.caption||'Imagem '+(i+1),l.photo)).join('')}</select></label>
     ${select('mobile','Largura no iPad',['Automática','Linha inteira','Meia linha'])}
     ${c.type==='charts'?select('source','Fonte de dados',['Tarefas','Finanças']):''}
@@ -232,7 +280,6 @@ export function handleBentoCellClick(event) {
   if(!cell||!event.currentTarget.contains(cell)||event.target.closest?.('button,a,input,select,textarea,label,form,summary,[data-action],[data-bind],[contenteditable="true"],.pj-gantt-bar'))return;
   ACTIONS['bento-style']({dataset:{cell:cell.dataset.cell}});
 }
-const tones={progress:'#FFFCF7',phase:'#C9EEDB',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#fffcf7'};
 function style(c) {
   const l=c.look||{}, timeline=c.type==='timeline', progressModel=c.type==='progress'||c.type==='phase';
   const bg=validColor(l.bg)||tones[c.type]||'#FFFCF7';
@@ -240,7 +287,7 @@ function style(c) {
   const font=({'Editorial':'Georgia,serif','Sem serifa':'Arial,sans-serif','Monoespaçada':'monospace'})[l.font]||'inherit';
   const padding=Math.round((l.padding??(progressModel?32:16))*.75),radius=l.radius??0,thickness=l.thickness??(timeline?1.5:progressModel?2:1),offset=l.offset??(timeline?6:progressModel?8:4);
   const shadow=validColor(l.shadow)||(progressModel?'#F5C6E5':'#FFD7F7');
-  return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${shadow};--pad:${clamp(padding,0,64)}px;--radius:${clamp(radius,0,48)}px;--thick:${l.thickness==null&&timeline?1.5:clamp(thickness,0,8)}px;--offset:${clamp(offset,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
+  return `--font:${font};--bento-title-size:${clamp(l.fontSize??defaultHeadingSize(c.type),10,48)}px;--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${shadow};--pad:${clamp(padding,0,64)}px;--radius:${clamp(radius,0,48)}px;--thick:${l.thickness==null&&timeline?1.5:clamp(thickness,0,8)}px;--offset:${clamp(offset,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
 }
 export function bentoGrid(p,keys,renderBlock,labels) {
   current=p.id;

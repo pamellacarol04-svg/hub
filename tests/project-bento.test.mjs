@@ -10,7 +10,7 @@ globalThis.localStorage = { removeItem() {} };
 const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
-const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-block-model-save-v1');
+const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-block-typography-v1');
 const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v1');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
@@ -124,12 +124,36 @@ test('block style copies from matching and cross-type models without changing co
 
   assert.deepEqual(next[0], {
     ...cells[0],
-    look: { title: 'Keep this title', filter: 'Pendentes', bg: '#ffbde8', shadow: '#000000', radius: 0, variant: 'Checklist' },
+    look: {
+      title: 'Keep this title', filter: 'Pendentes', bg: '#FFBDE8', border: '#252231', shadow: '#000000',
+      radius: 0, padding: 16, thickness: 1, offset: 4, align: 'left', borderStyle: 'solid', font: 'Tema',
+      fontSize: 27, opacity: 100, mobile: 'Automática', variant: 'Checklist',
+    },
   });
   assert.deepEqual(next[1], cells[1]);
   assert.deepEqual(cells[0].look, { bg: '#ffffff', radius: 8, title: 'Keep this title', filter: 'Pendentes', variant: 'Lista simples' });
   const crossType = applyTemplateStyle(cells, 'target', { type: 'phase', look: { shadow: '#c9eedb', variant: 'Horizontal' } });
-  assert.deepEqual(crossType[0].look, { title: 'Keep this title', filter: 'Pendentes', variant: 'Lista simples', shadow: '#c9eedb' });
+  assert.deepEqual(crossType[0].look, {
+    title: 'Keep this title', filter: 'Pendentes', variant: 'Lista simples', bg: '#C9EEDB', border: '#252231',
+    shadow: '#C9EEDB', radius: 0, padding: 32, thickness: 2, offset: 8, align: 'left', borderStyle: 'solid',
+    font: 'Tema', fontSize: 27, opacity: 100, mobile: 'Automática',
+  });
+  const taskStyleOnPhase = applyTemplateStyle(cells, 'other', { type: 'tasks', styleVersion: 2, look: { bg: '#ffbde8', fontSize: 31 } });
+  assert.equal(taskStyleOnPhase[1].look.fontSize, 31);
+  const titleSizeMarkup = bentoGrid({
+    id: 'title-size-project',
+    data: { bento: { cells: taskStyleOnPhase } },
+  }, ['tasks', 'phase'], () => '', { tasks: 'Tarefas', phase: 'Fase' });
+  assert.match(titleSizeMarkup, /--bento-title-size:31px/);
+  const legacyProgress = applyTemplateStyle(cells, 'target', { type: 'progress', look: {
+    bg: '', gradient: '', border: '', shadow: '', radius: '0', padding: '16', thickness: '1', offset: '4',
+    align: 'left', borderStyle: 'solid', font: 'Tema', opacity: '100', mobile: 'Automática',
+  } });
+  assert.equal(legacyProgress[0].look.shadow, '#F5C6E5');
+  assert.equal(legacyProgress[0].look.padding, 32);
+  assert.equal(legacyProgress[0].look.thickness, 2);
+  assert.equal(legacyProgress[0].look.offset, 8);
+  assert.equal(legacyProgress[0].look.fontSize, 27);
   assert.equal(applyTemplateStyle(cells, 'target', { cells: [{ type: 'phase' }] }), null);
   assert.equal(applyTemplateStyle(cells, 'target', { cells: [{ type: 'tasks', look: {} }] }), null);
 });
@@ -145,6 +169,10 @@ test('block style dialog lists saved models across block types', async () => {
   S.settings.data = { ...previousData, projectBlockTemplates: [
     { id: 'saved-task-style', name: 'Bloco rosa', type: 'tasks', look: { bg: '#ffc0dc' } },
     { id: 'saved-phase-style', name: 'Bloco verde', type: 'phase', look: { shadow: '#c9eedb' } },
+    { id: 'legacy-progress-style', name: 'Modelo antigo', type: 'progress', look: {
+      bg: '', gradient: '', border: '', shadow: '', radius: '0', padding: '16', thickness: '1', offset: '4',
+      align: 'left', borderStyle: 'solid', font: 'Tema', opacity: '100', mobile: 'Automática',
+    } },
   ], projectDashboardTemplates: [
     { name: 'Tarefas rosa', cells: [{ id: 'model-tasks', type: 'tasks', look: { bg: '#ffbde8' } }] },
     { name: 'Modelo sem estilo', cells: [{ id: 'plain-tasks', type: 'tasks', look: {} }] },
@@ -156,10 +184,13 @@ test('block style dialog lists saved models across block types', async () => {
     await ACTIONS['bento-edit']({ dataset: { id: project.id } });
     ACTIONS['bento-style']({ dataset: { cell: 'style-task' } });
     assert.match(dialog.innerHTML, /name="styleTemplate"/);
+    assert.match(dialog.innerHTML, /name="fontSize"/);
+    assert.match(dialog.innerHTML, /Tamanho do título \(px\)/);
     assert.match(dialog.innerHTML, /name="blockTemplateName"/);
     assert.match(dialog.innerHTML, /data-action="bento-save-block-template"/);
     assert.match(dialog.innerHTML, /Bloco · Bloco rosa/);
     assert.match(dialog.innerHTML, /Bloco · Bloco verde/);
+    assert.match(dialog.innerHTML, /Bloco · Modelo antigo/);
     assert.match(dialog.innerHTML, /Dashboard · Tarefas rosa/);
     assert.match(dialog.innerHTML, /Tarefas rosa/);
     assert.doesNotMatch(dialog.innerHTML, /Modelo sem estilo/);
@@ -169,20 +200,27 @@ test('block style dialog lists saved models across block types', async () => {
       dataset: { cell: 'style-task' },
       closest: () => ({ elements: { styleTemplate: { value: 'dashboard:Tarefas rosa' } } }),
     });
-    assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#ffbde8');
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#FFBDE8');
     assert.equal(dialog.open, false);
     ACTIONS['bento-style']({ dataset: { cell: 'style-task' } });
     ACTIONS['bento-apply-style-template']({
       dataset: { cell: 'style-task' },
       closest: () => ({ elements: { styleTemplate: { value: 'block:saved-phase-style' } } }),
     });
-    assert.equal(currentLayout(project, ['tasks']).cells[0].look.shadow, '#c9eedb');
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.shadow, '#C9EEDB');
+    ACTIONS['bento-style']({ dataset: { cell: 'style-task' } });
+    ACTIONS['bento-apply-style-template']({
+      dataset: { cell: 'style-task' },
+      closest: () => ({ elements: { styleTemplate: { value: 'block:legacy-progress-style' } } }),
+    });
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.padding, 32);
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.shadow, '#F5C6E5');
     ACTIONS['bento-style']({ dataset: { cell: 'style-task' } });
     ACTIONS['bento-apply-style-template']({
       dataset: { cell: 'style-task' },
       closest: () => ({ elements: { styleTemplate: { value: 'dashboard:Fases verdes' } } }),
     });
-    assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#c9eedb');
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#C9EEDB');
     S.settings.data = { ...S.settings.data, projectBlockTemplates: [], projectDashboardTemplates: [
       { name: 'Modelo sem estilo', cells: [{ id: 'plain-tasks', type: 'tasks', look: {} }] },
     ] };
@@ -199,7 +237,7 @@ test('block style dialog lists saved models across block types', async () => {
   }
 });
 
-test('saving a block as a model persists its type and configuration without project-specific fields', async () => {
+test('saving a block as a model persists its effective style without project-specific fields', async () => {
   const previousSettings = S.settings;
   const previousQuery = document.querySelector;
   const previousCreate = document.createElement;
@@ -208,7 +246,7 @@ test('saving a block as a model persists its type and configuration without proj
   const dialog = { open: false, showModal() { this.open = true; }, close() { this.open = false; }, querySelector() { return null; } };
   const entries = new Map([
     ['title', 'Tarefas importantes'], ['bg', '#ffbde8'], ['radius', '0'], ['filter', 'Pendentes'],
-    ['x', '5'], ['y', '3'], ['w', '4'], ['h', '3'], ['photo', 'project-photo'],
+    ['fontSize', '31'], ['x', '5'], ['y', '3'], ['w', '4'], ['h', '3'], ['photo', 'project-photo'],
     ['styleTemplate', ''], ['blockTemplateName', 'Tarefas rosa'],
   ]);
   document.querySelector = selector => selector === '#modal' ? dialog : selector === '#toasts' ? toastContainer : null;
@@ -227,7 +265,12 @@ test('saving a block as a model persists its type and configuration without proj
     const [saved] = S.settings.data.projectBlockTemplates;
     assert.equal(saved.name, 'Tarefas rosa');
     assert.equal(saved.type, 'tasks');
-    assert.deepEqual(saved.look, { title: 'Tarefas importantes', bg: '#ffbde8', radius: '0', filter: 'Pendentes' });
+    assert.equal(saved.styleVersion, 2);
+    assert.deepEqual(saved.look, {
+      bg: '#FFBDE8', border: '#252231', shadow: '#FFD7F7', radius: 0, padding: 16,
+      thickness: 1, offset: 4, align: 'left', borderStyle: 'solid', font: 'Tema', fontSize: 31,
+      opacity: 100, mobile: 'Automática',
+    });
     assert.equal((await db.loadSettings()).data.projectBlockTemplates[0].id, saved.id);
     ACTIONS['bento-style']({ dataset: { cell: 'source-task' } });
     assert.match(dialog.innerHTML, /Bloco · Tarefas rosa/);
@@ -235,7 +278,8 @@ test('saving a block as a model persists its type and configuration without proj
       dataset: { cell: 'source-task' },
       closest: () => ({ elements: { styleTemplate: { value: `block:${saved.id}` } } }),
     });
-    assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#ffbde8');
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.bg, '#FFBDE8');
+    assert.equal(currentLayout(project, ['tasks']).cells[0].look.fontSize, 31);
   } finally {
     ACTIONS['bento-cancel']();
     await db.saveSettings({ data: previousSettings.data });

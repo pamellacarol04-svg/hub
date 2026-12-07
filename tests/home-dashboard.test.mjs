@@ -174,7 +174,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.bento-cell input\[data-bind="bento-select"\] \{ position:absolute; top:8px; right:8px; z-index:6; margin:0; \}/);
     assert.match(appCss, /\.bento-cell > \.pj-bento-task-card \{ height:100%; \}/);
     assert.doesNotMatch(appCss, /\.pj-bento-task-heading > small/);
-    assert.match(appCss, /\.bento-cell \.pj-bento-task-heading h3 \{ margin:0; font:400 27px\/1\.14 "Gloock",serif; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-bento-task-heading h3 \{ margin:0; font:400 var\(--bento-title-size,27px\)\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.pj-bento-task-heading > div > span \{ flex:none; color:#000; font-size:\.9rem; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.task-t \{ display:block; width:300px; max-width:100%; height:47px; font-size:\.9rem; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.task-t > \.link-plain \{ font:inherit; font-size:15px; color:#000; text-align:left; \}/);
@@ -335,8 +335,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.equal(DEFS.project.fields.some(field => /milestone/i.test(field.k)), false);
     assert.equal(DEFS.project.fields.find(field => field.k === 'd.progressMethod').options.some(([, label]) => label === 'Por marcos'), false);
     assert.match(appCss, /\.pj-dashboard \.pj-workspace-title h2 \{ font:400 clamp\(1\.55rem,3vw,2\.2rem\)\/1\.1 "Gloock",serif; margin:0; \}/);
-    assert.match(appCss, /\.bento-cell h3 \{ font:400 23px\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
-    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card-heading h3 \{ margin:0; color:#171522; font:400 27px\/1\.14 "Gloock",serif; letter-spacing:\.16em; text-transform:uppercase; \}/);
+    assert.match(appCss, /\.bento-cell h3 \{ font:400 var\(--bento-title-size,23px\)\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card-heading h3 \{ margin:0; color:#171522; font:400 var\(--bento-title-size,27px\)\/1\.14 "Gloock",serif; letter-spacing:\.16em; text-transform:uppercase; \}/);
     assert.match(appCss, /\.pj-stage-step-title \{ margin:0 !important; font:400 20px\/1\.2 "Fraunces",var\(--serif\); overflow-wrap:anywhere; \}/);
     assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-title \{ font:italic 400 36px\/1\.05 "Instrument Serif",serif; \}/);
     assert.match(appCss, /\.pj-stage-step-count \{ font:400 18px\/1\.2 "Fraunces",var\(--serif\); \}/);
@@ -370,7 +370,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell\[data-type="progress"\] \{ padding-top:12px; padding-left:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading \{ display:flex; align-items:flex-start; justify-content:space-between; gap:clamp\(\.5rem,2cqi,1rem\); width:100%; min-width:0; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ min-width:0; \}/);
-    assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ margin:0; color:#171522; font:400 27px\/1\.14 "Gloock",serif; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ margin:0; color:#171522; font:400 var\(--bento-title-size,27px\)\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading > svg \{[^}]*stroke:#FF5EC7;/);
     assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);
     assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
