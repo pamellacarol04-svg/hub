@@ -538,8 +538,8 @@ test('project bento stream action buttons are marked for layout and navigation l
   for (const kind of ['projectLink', 'projectJournal', 'projectIdea', 'projectWait']) {
     assert.match(stream(project, kind), new RegExp(`data-action="pj-record"[^>]*data-kind="${kind}"`));
   }
-  assert.match(taskPanel(project), /<a class="pj-workspace-more"[^>]*>Ver todas<\/a>/);
-  assert.match(gantt(project), /<a class="pj-workspace-more"[^>]*>Abrir timeline<\/a>/);
+  assert.doesNotMatch(taskPanel(project), /pj-workspace-more/);
+  assert.doesNotMatch(gantt(project), /pj-workspace-more/);
 });
 
 test('idea block uses the categorized Dump Brain layout while preserving idea actions', async () => {

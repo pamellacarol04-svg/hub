@@ -153,7 +153,7 @@ export function taskPanel(p,l={}){
     const content=rows.length?body:`<p class="small muted">${empty}</p>`;
     return `<section class="pj-workspace-card pj-bento-task-card"><div class="pj-bento-task-heading"><div><h3>Tarefas do projeto</h3><span>${count} ${count===1?'tarefa':'tarefas'}</span></div></div><div class="pj-bento-task-content" data-variant="${esc(variant)}">${content}</div>${filteredCount>rows.length?`<a class="pj-bento-task-more" href="${projUrl(p,'tasks')}">Ver todas as tarefas (${filteredCount})</a>`:''}${add(p,'task','Adicionar tarefa')}</section>`;
   }
-  return `${p.data?.nextAction?`<p><b>Próxima ação</b> ${esc(p.data.nextAction)}</p>`:''}${rows.length?body:'<p>Nenhuma tarefa nesta seleção.</p>'}${add(p,'task','Adicionar tarefa')} <a class="pj-workspace-more" href="${projUrl(p,'tasks')}">Ver todas</a>`;
+  return `${p.data?.nextAction?`<p><b>Próxima ação</b> ${esc(p.data.nextAction)}</p>`:''}${rows.length?body:'<p>Nenhuma tarefa nesta seleção.</p>'}${add(p,'task','Adicionar tarefa')}`;
 }
 export function focusPanel(p){
   const d=p.data||{};
@@ -355,7 +355,7 @@ export function gantt(p,full=false){
   }).join('')||'<p>Nenhuma atividade com data neste período.</p>'}
   </div>
   ${full?'<div class="pj-gantt-legend"><span><i class="pj-gantt-legend-today"></i>Hoje</span><span><i style="background:#8FD4A4"></i>Concluído</span><span><i style="background:#D8C9E8"></i>Em andamento</span><span><i style="background:#FFD6BC"></i>Planejado</span><span><i style="background:#FFF1AD"></i>Aguardando</span></div>':''}
-  ${full?add(p,'task','Agendar tarefa'):`<a class="pj-workspace-more" href="${projUrl(p,'timeline')}">Abrir timeline</a>`}</div>`;
+  ${full?add(p,'task','Agendar tarefa'):''}</div>`;
 }
 hooks.after.push(()=>{
  for(const bar of document.querySelectorAll('.pj-gantt .pj-gantt-bar, .pj-gantt .pj-gantt-subtask-bar')){

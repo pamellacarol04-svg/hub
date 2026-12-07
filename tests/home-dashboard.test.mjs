@@ -141,6 +141,8 @@ test('Bento task priority tags have priority-coded backgrounds', () => {
   assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#FFC39E; font-weight:700; \}/);
   assert.match(appCss, /\.pj-task-priority\.is-low \{ background:#c9eedb; \}/);
   assert.match(appCss, /\.pj-task-status\.is-pending \{ background:#ffeba3; font-weight:700; \}/);
+  assert.match(appCss, /\.pj-task-status\.is-done \{ background:#c9eedb; font-weight:700; \}/);
+  assert.match(appCss, /\.pj-workspace-content > button\.btn\.sm \{ margin-top:1rem; \}/);
   assert.match(appCss, /\.pj-gantt-subtask-check \{[^}]*width:20px; height:20px;[^}]*font-size:18px; line-height:1;/);
 });
 
@@ -205,7 +207,6 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.with-side \.bento-tools input\.input \{ height:31px; border-radius:0; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-stage"\]\[data-name=""\] \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-record"\]\[data-kind="projectLink"\]:not\(\[data-record\]\),[\s\S]*\[data-kind="task"\]:not\(\[data-record\]\) \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);
-    assert.match(appCss, /\.bento-cell \.pj-workspace-more \{ display:none; \}/);
     assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; box-shadow: 8px 8px 0 var\(--t2\); \}/);
     assert.match(appCss, /\.pj-workspace-card \{ box-shadow: 8px 8px 0 var\(--t2\); \}/);
     assert.match(appCss, /\.pj-workspace-title h2 \{[^}]*text-align: left; \}/);

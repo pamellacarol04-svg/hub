@@ -4281,9 +4281,10 @@ article.bento-cell.is-movable { color:#000; }
 .pj-bento-task-list .pj-task-status.is-active { background:#c8d9ff; }
 .pj-bento-task-list .pj-task-status.is-pending { background:#ffeba3; }
 .pj-task-status { display:inline-block; padding:.35em .65em; border:1px solid #000; border-radius:0; color:#000; font-size:.8rem; white-space:nowrap; }
-.pj-task-status.is-done { background:#c9eedb; }
+.pj-task-status.is-done { background:#c9eedb; font-weight:700; }
 .pj-task-status.is-active { background:#c8d9ff; }
 .pj-task-status.is-pending { background:#ffeba3; font-weight:700; }
+.pj-workspace-content > button.btn.sm { margin-top:1rem; }
 .pj-task-priority { display:inline-block; padding:.2em .55em; border:1px solid #000; border-radius:0; background:#ffeba3; color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-priority.is-high { background:#f6c8dc; }
 .pj-task-priority.is-med { display:inline-flex; align-items:center; height:31px; background:#FFC39E; font-weight:700; }
@@ -4382,7 +4383,6 @@ article.bento-cell.is-movable { color:#000; }
 .bento-cell button[data-action="pj-record"][data-kind="projectIdea"]:not([data-record]),
 .bento-cell button[data-action="pj-record"][data-kind="projectWait"]:not([data-record]),
 .bento-cell button[data-action="pj-record"][data-kind="task"]:not([data-record]) { position:absolute; right:8px; bottom:8px; z-index:4; }
-.bento-cell .pj-workspace-more { display:none; }
 .bento-tools { padding:12px; margin-bottom:16px; background:#faf6ef; border:1px dashed; }
 .bento-tools > a.btn.sm { box-shadow:2px 2px 0 #000; }
 .bento-tools form[data-form="bento-save-template"] { display:grid; gap:6px; }
