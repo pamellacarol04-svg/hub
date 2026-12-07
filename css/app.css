@@ -4390,7 +4390,7 @@ article.wish {
 .pj-gantt-bar::before { left:0; }
 .pj-gantt-bar::after { right:0; }
 .pj-gantt-bar[data-resize-start="false"]::before,.pj-gantt-bar[data-resize-end="false"]::after { cursor:grab; }
-.pj-gantt-bar-fill { position:absolute; inset:0 auto 0 0; background:var(--bar); filter:saturate(1.8); pointer-events:none; }
+.pj-gantt-bar-fill { position:absolute; inset:0 auto 0 0; background:#0000000d; pointer-events:none; }
 .pj-gantt-bar-name { position:relative; flex:1; min-width:0; overflow:hidden; padding:0 6px; font-size:.62rem; text-overflow:ellipsis; white-space:nowrap; pointer-events:none; }
 .pj-gantt-bar-percent { position:relative; flex:none; padding:0 5px 0 2px; font-size:.58rem; font-weight:700; white-space:nowrap; pointer-events:none; }
 .pj-gantt-subtask-bar { position:absolute; top:calc(50% - 15px); display:flex; align-items:center; height:30px; min-width:5px; overflow:hidden; border:1px solid #000; border-radius:0; background:var(--bar); touch-action:none; cursor:grab; user-select:none; }
