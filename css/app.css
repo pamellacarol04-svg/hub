@@ -4245,11 +4245,11 @@ article.wish {
 .pj-bento-task-list .pj-task-status.is-done { background:#c9eedb; }
 .pj-bento-task-list .pj-task-status.is-active { background:#c8d9ff; }
 .pj-bento-task-list .pj-task-status.is-pending { background:#ffeba3; }
-.pj-task-status { display:inline-block; padding:.35em .65em; border-radius:0; color:#000; font-size:.8rem; white-space:nowrap; }
+.pj-task-status { display:inline-block; padding:.35em .65em; border:1px solid #000; border-radius:0; color:#000; font-size:.8rem; white-space:nowrap; }
 .pj-task-status.is-done { background:#c9eedb; }
 .pj-task-status.is-active { background:#c8d9ff; }
-.pj-task-status.is-pending { border:1px solid #000; background:#ffeba3; }
-.pj-task-priority { display:inline-block; padding:.2em .55em; border-radius:0; background:#ffeba3; color:#171717; font-size:.78rem; white-space:nowrap; }
+.pj-task-status.is-pending { background:#ffeba3; }
+.pj-task-priority { display:inline-block; padding:.2em .55em; border:1px solid #000; border-radius:0; background:#ffeba3; color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-priority.is-high { background:#f6c8dc; }
 .pj-task-priority.is-med { display:inline-flex; align-items:center; height:29px; background:#ffeba3; }
 .pj-task-priority.is-low { background:#c9eedb; }

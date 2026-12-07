@@ -182,8 +182,8 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-bento-task-list \.task\.done \.task-t > \.link-plain \{ color:#000; text-decoration:line-through; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.tick \{ box-sizing:border-box; width:25px; height:25px;/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status \{[^}]*border-radius:0; color:#000; font-size:\.8rem; white-space:nowrap; \}/);
-    assert.match(appCss, /\.pj-task-status \{[^}]*border-radius:0; color:#000; font-size:\.8rem; white-space:nowrap; \}/);
-    assert.match(appCss, /\.pj-task-priority \{[^}]*border-radius:0; background:#ffeba3;/);
+    assert.match(appCss, /\.pj-task-status \{[^}]*border:1px solid #000; border-radius:0; color:#000; font-size:\.8rem; white-space:nowrap; \}/);
+    assert.match(appCss, /\.pj-task-priority \{[^}]*border:1px solid #000; border-radius:0; background:#ffeba3;/);
     assert.match(appCss, /\.pj-bento-task-list > \.pj-bento-task-row \{[^}]*border-radius:0; \}/);
     assert.doesNotMatch(appCss, /\.pj-bento-task-list > \.pj-bento-task-row \{[^}]*border-top:/);
     assert.match(appCss, /\.pj-task-detail \{ border-bottom-color:#000; \}/);
@@ -194,7 +194,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-done \{ background:#c9eedb; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-active \{ background:#c8d9ff; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
-    assert.match(appCss, /\.pj-task-status\.is-pending \{ border:1px solid #000; background:#ffeba3; \}/);
+    assert.match(appCss, /\.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
     assert.match(appCss, /\.bento-cell:has\(\.pj-task-detail\),\.bento-cell:has\(\.pj-bento-task-card\),\.bento-cell:has\(\.pj-gantt\)\{grid-column:1\/-1;\}/);
     assert.match(appCss, /\.bento-cell \.pj-stage-step > button\[data-action="pj-stage"\]\[data-name\]:not\(\[data-name=""\]\) \{ display:none; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-stage"\]\[data-name=""\] \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);
