@@ -333,7 +333,9 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{ display:grid; grid-template-columns:minmax\(0,1fr\) 2px minmax\(0,1\.05fr\);/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{[^}]*width:450px; max-width:100%; height:200px;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{ flex:0 0 150px; width:150px; height:150px;/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-content \.pj-project-progress-stats \{ gap:clamp\(\.25rem,\.8cqi,\.5rem\); \}/);
     assert.match(appCss, /@container \(max-width:620px\) \{\s+\.bento-cell \.pj-project-progress-content \{ grid-template-columns:150px 2px minmax\(0,1fr\);/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ margin:0; color:#171522; font:400 23px\/1\.14 "Gloock",serif; \}/);
     assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);
     assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
     assert.match(appCss, /\.pj-workspace-stage \{ grid-area: stage; justify-self: start; height: 30px; font-size: 12\.8px; align-items: center; justify-content: center; text-align: center; \}/);
