@@ -4535,7 +4535,7 @@ article.bento-cell.is-movable { color:#000; }
 .pj-ideas-category.is-problem,
 .pj-ideas-category.is-note { box-shadow:none; }
 .pj-ideas-category > span:nth-child(2) { overflow:hidden; font-size:15px; text-overflow:ellipsis; white-space:nowrap; }
-.pj-ideas-category strong { min-width:20px; color:#827887; font-size:clamp(9px,1.15cqi,11px); text-align:right; }
+.pj-ideas-category strong { min-width:20px; color:#827887; font-size:15px; text-align:right; }
 .pj-ideas-category-mark { width:12px; height:12px; border:0; border-width:0 !important; border-radius:50%; background:#d8c6e4; }
 .pj-ideas-category.is-all .pj-ideas-category-mark { background:#bea6cd; }
 .pj-ideas-category.is-improvement .pj-ideas-category-mark { background:#f3c2a8; }
