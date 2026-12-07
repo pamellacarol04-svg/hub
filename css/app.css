@@ -4300,7 +4300,7 @@ article.wish {
 .bento-cell .pj-project-progress-stat.is-done .pj-project-progress-stat-icon { border-color:#b7d29f; background:#e4efd9; }
 .bento-cell .pj-project-progress-stat.is-pending .pj-project-progress-stat-icon { border-color:#dfc0c8; background:#f8eaed; }
 .bento-cell .pj-project-progress-stat p,.bento-cell .pj-project-progress-total p { display:flex; align-items:baseline; flex-wrap:wrap; gap:.15em .35em; min-width:0; min-height:0; margin:0; line-height:1.05; }
-.bento-cell .pj-project-progress-stat strong,.bento-cell .pj-project-progress-total strong { font:400 clamp(.9rem,3cqi,1.5rem)/1 "Fraunces",var(--serif); }
+.bento-cell .pj-project-progress-stat strong,.bento-cell .pj-project-progress-total strong { font:400 15px/1 "Fraunces",var(--serif); }
 .bento-cell .pj-project-progress-stat p > span,.bento-cell .pj-project-progress-total p > span { font-size:15px; }
 .bento-cell .pj-project-progress-total { padding-top:clamp(.3rem,.8cqi,.5rem); border-top:2px solid #e6d9e5; }
 .bento-cell .pj-project-progress-total > svg { display:block; flex:none; width:clamp(22px,8cqi,42px); height:auto; aspect-ratio:1; padding:clamp(2px,.8cqi,5px); border:2px solid #d5b6d0; border-radius:clamp(5px,1.2cqi,14px); background:#f0e9f4; fill:none; stroke:#765b8f; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
@@ -4456,7 +4456,6 @@ article.wish {
  .bento-cell .pj-project-progress-stat,.bento-cell .pj-project-progress-total { gap:clamp(.15rem,1cqi,.25rem); }
  .bento-cell .pj-project-progress-stat-icon { width:clamp(18px,7cqi,22px); border-radius:4px; }
  .bento-cell .pj-project-progress-stat p,.bento-cell .pj-project-progress-total p { display:block; line-height:1.05; overflow-wrap:anywhere; }
- .bento-cell .pj-project-progress-stat strong,.bento-cell .pj-project-progress-total strong { font-size:clamp(.72rem,2.4cqi,.8rem); }
  .bento-cell .pj-project-progress-total { padding-top:2px; border-top-width:1px; }
  .bento-cell .pj-project-progress-total > svg { width:clamp(18px,7cqi,22px); padding:2px; border-width:1px; border-radius:4px; }
 }

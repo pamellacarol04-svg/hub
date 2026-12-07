@@ -341,6 +341,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-project-progress-divider \{ width:2px; height:82%; min-height:0;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-stats \{ display:grid; grid-template-rows:repeat\(3,minmax\(0,1fr\)\);/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-total > svg \{ display:block; flex:none; width:clamp\(22px,8cqi,42px\); height:auto; aspect-ratio:1; padding:clamp\(2px,\.8cqi,5px\); border:2px solid #d5b6d0; border-radius:clamp\(5px,1\.2cqi,14px\); background:#f0e9f4;/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-stat strong,.bento-cell \.pj-project-progress-total strong \{ font:400 15px\/1 "Fraunces",var\(--serif\); \}/);
     assert.match(appCss, /@container \(max-width:620px\) \{\s+\.bento-cell \.pj-project-progress-content \{ grid-template-columns:minmax\(150px,\.9fr\) 2px minmax\(0,1\.1fr\);/);
     assert.match(appCss, /@container \(max-width:280px\) \{[\s\S]*?\.bento-cell \.pj-project-progress-total > svg \{ width:clamp\(18px,7cqi,22px\); padding:2px; border-width:1px; border-radius:4px; \}/);
     assert.match(appCss, /@container \(max-width:280px\) \{[\s\S]*?\.bento-cell \.pj-project-progress-divider \{ display:none; \}/);
@@ -355,7 +356,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /PROGRESSO GERAL DO PROJETO/);
     assert.match(workspace, /class="pj-progress-ring pj-project-progress-ring" role="img" aria-label="Progresso do projeto: 40% concluído" style="--progress:40%"/);
     assert.match(workspace, /pj-project-progress-stat is-done[^]*<strong>0<\/strong><span>concluídas<\/span>/);
-    assert.match(workspace, /pj-project-progress-stat is-pending[^]*<strong>01<\/strong><span>pendente<\/span>/);
+    assert.match(workspace, /pj-project-progress-stat is-pending[^]*<strong>1<\/strong><span>pendente<\/span>/);
     assert.match(workspace, /pj-project-progress-total[^]*<strong>1<\/strong><span>tarefa total<\/span>/);
     assert.doesNotMatch(workspace, /pj-roadmap-phase-toggle|data-action="project-phase-toggle"/);
     assert.doesNotMatch(workspace, /Próximo marco|Marcos|Publicação|project-milestone-toggle/);

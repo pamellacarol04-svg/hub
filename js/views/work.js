@@ -451,7 +451,7 @@ function projectWorkspace(project, requestedTab, previewType) {
             <div class="pj-project-progress-divider" aria-hidden="true"></div>
             <div class="pj-project-progress-stats">
               <div class="pj-project-progress-stat is-done"><span class="pj-project-progress-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m7 16 6 6L25 9"/></svg></span><p><strong>${completed}</strong><span>${completed===1?'concluída':'concluídas'}</span></p></div>
-              <div class="pj-project-progress-stat is-pending"><span class="pj-project-progress-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="6" y="6" width="20" height="20" rx="3"/></svg></span><p><strong>${String(openTasks.length).padStart(2,'0')}</strong><span>${openTasks.length===1?'pendente':'pendentes'}</span></p></div>
+              <div class="pj-project-progress-stat is-pending"><span class="pj-project-progress-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="6" y="6" width="20" height="20" rx="3"/></svg></span><p><strong>${openTasks.length}</strong><span>${openTasks.length===1?'pendente':'pendentes'}</span></p></div>
               <div class="pj-project-progress-total"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="18" cy="22" r="13"/><circle cx="18" cy="22" r="7"/><path d="m18 22 15-15M27 7h6v6"/></svg><p><strong>${tasks.length}</strong><span>${tasks.length===1?'tarefa total':'tarefas totais'}</span></p></div>
             </div>
           </div>${overdue?`<small class="pj-project-progress-overdue">${overdue} em atraso</small>`:''}
