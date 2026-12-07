@@ -43,6 +43,17 @@ test('legacy milestone blocks are hidden without mutating saved project data', (
   assert.equal(project.data.bento.cells.length, 3);
 });
 
+test('saved default Bento layouts expand the progress block without mutating saved data', () => {
+  const project = { data: { bento: { cells: [
+    { id: 'progress', type: 'progress', x: 1, y: 1, w: 3, h: 2 },
+    { id: 'phase', type: 'phase', x: 4, y: 1, w: 3, h: 2 },
+    { id: 'focus', type: 'focus', x: 7, y: 1, w: 6, h: 2 },
+  ] } } };
+  const layout = readLayout(project, ['progress', 'phase', 'focus']);
+  assert.deepEqual([layout.cells[0].x,layout.cells[0].y,layout.cells[0].w,layout.cells[0].h],[1,1,12,3]);
+  assert.deepEqual([project.data.bento.cells[0].x,project.data.bento.cells[0].y,project.data.bento.cells[0].w,project.data.bento.cells[0].h],[1,1,3,2]);
+});
+
 test('project dashboard blocks default to square corners', () => {
   const html = bentoGrid({
     id: 'square-block-project',

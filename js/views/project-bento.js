@@ -9,6 +9,7 @@ const defaultGeometry = {
   tasks:[1,3,7,4], roadmap:[8,3,3,4], waiting:[11,3,2,2], ideas:[11,5,2,2],
   timeline:[1,7,6,3], links:[7,7,3,3], journal:[10,7,3,3],
 };
+const legacyProgressGeometry = [1,1,3,2];
 export const templateTypes = {
   Universal:Object.keys(defaultGeometry),
   Estudos:['progress','countdown','time','calendar','reviews','performance','errors','flash','materials'],
@@ -46,7 +47,13 @@ const withoutMilestoneBlocks = cells => Array.isArray(cells)
   ? cells.filter(cell => !['milestone','release'].includes(typeof cell === 'string' ? cell : cell.type))
   : [];
 export function readLayout(p, keys) {
-  if (Array.isArray(p.data?.bento?.cells)) return {...p.data.bento,cells:withoutMilestoneBlocks(p.data.bento.cells)};
+  if (Array.isArray(p.data?.bento?.cells)) {
+    const cells=withoutMilestoneBlocks(p.data.bento.cells);
+    const progress=cells.find(c=>c.type==='progress');
+    const isLegacyDefault=progress&&progress.x===legacyProgressGeometry[0]&&progress.y===legacyProgressGeometry[1]&&progress.w===legacyProgressGeometry[2]&&progress.h===legacyProgressGeometry[3];
+    const migrated=isLegacyDefault?pack(cells.map(c=>c.type==='progress'?{...c,x:1,y:1,w:12,h:3}:c)):cells;
+    return {...p.data.bento,cells:migrated};
+  }
   const name = p.data?.dashboardTemplate;
   const custom=(D().projectDashboardTemplates||[]).find(t=>t.name===name);
   if(custom)return {template:name,cells:structuredClone(withoutMilestoneBlocks(custom.cells))};

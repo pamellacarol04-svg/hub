@@ -294,6 +294,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-gantt-sheet \{ overflow:auto; border:1px solid #000; border-radius:0; background:#fff; box-shadow:none; \}/);
     assert.match(appCss, /\.pj-gantt-row \{ display:grid; grid-template-columns:minmax\(8rem,38%\) minmax\(0,1fr\); min-height:48px; margin:0; border-bottom:1px solid #000; \}/);
     assert.match(appCss, /\.pj-gantt-head \{ height:45px; min-height:45px; background:#e9dff1; font-size:\.75rem; \}/);
+    assert.match(appCss, /\.pj-gantt-row\.pj-gantt-head \{ border-bottom:2px solid #000; \}/);
     assert.match(appCss, /\.pj-gantt-head \.pj-gantt-track \{ height:100%; min-height:0; \}/);
     assert.match(appCss, /\.pj-gantt-row\.is-task \{ height:41px; min-height:41px; background:#fff; \}/);
     assert.match(appCss, /\.pj-gantt-row\.is-task \.pj-gantt-label \{ min-height:40px; height:40px; background:#fff; \}/);
@@ -337,8 +338,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /PROGRESSO GERAL DO PROJETO/);
     assert.match(workspace, /class="pj-progress-ring pj-project-progress-ring" role="img" aria-label="Progresso do projeto: 40% concluído" style="--progress:40%"/);
     assert.match(workspace, /pj-project-progress-stat is-done[^]*<strong>0<\/strong><span>concluídas<\/span>/);
-    assert.match(workspace, /pj-project-progress-stat is-pending[^]*<strong>01<\/strong><span>pendentes<\/span>/);
-    assert.match(workspace, /pj-project-progress-total[^]*<strong>1<\/strong><span>tarefas totais<\/span>/);
+    assert.match(workspace, /pj-project-progress-stat is-pending[^]*<strong>01<\/strong><span>pendente<\/span>/);
+    assert.match(workspace, /pj-project-progress-total[^]*<strong>1<\/strong><span>tarefa total<\/span>/);
     assert.doesNotMatch(workspace, /pj-roadmap-phase-toggle|data-action="project-phase-toggle"/);
     assert.doesNotMatch(workspace, /Próximo marco|Marcos|Publicação|project-milestone-toggle/);
     assert.match(workspace, /https:\/\/example\.test\/plan/);
