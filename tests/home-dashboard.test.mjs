@@ -344,6 +344,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-month-scroll \{ width:100%; min-width:0; padding:\.45rem; border:1px solid #000; background:#FFFDF9; box-shadow:8px 8px 0 #FFBDE8; \}/);
     assert.match(appCss, /\.pj-month-grid \{ display:grid; grid-template-columns:repeat\(7,minmax\(0,1fr\)\); min-width:0; gap:4px; \}/);
     assert.match(appCss, /\.pj-month-grid \.pj-month-event \{[^}]*text-overflow:ellipsis; white-space:nowrap; cursor:pointer; \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="calendar"\] \.pj-month-grid > div \{ min-height:clamp\(64px,13\.7cqi,99px\); padding:clamp\(\.3rem,1cqi,\.45rem\); \}/);
     assert.match(appCss, /dialog#modal:has\(\.pj-block-sample-calendar\) \{ width:min\(1080px,96vw\); \}/);
     assert.doesNotMatch(appCss, /pj-roadmap-bento-milestone|pj-roadmap-milestone-toggle|pj-milestones/);
     assert.equal(DEFS.project.fields.some(field => /milestone/i.test(field.k)), false);

@@ -4194,6 +4194,14 @@ article.wish {
 .pj-month-grid .pj-month-event { display:block; width:100%; max-width:100%; margin-top:.25rem; padding:1px 4px; overflow:hidden; border:0 !important; border-inline-start:2px solid var(--mc-color) !important; border-radius:4px; background:color-mix(in srgb,var(--mc-color) 42%,#fff); box-shadow:none; color:#1F1C2C; font:400 .72rem/1.3 var(--sans); text-align:left; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
 .pj-month-grid .pj-month-event:focus-visible { outline:2px solid #000; outline-offset:1px; }
 .pj-month-grid .pj-month-more { position:absolute; top:.45rem; right:.45rem; line-height:1; }
+.bento-cell[data-type="calendar"] .pj-month-scroll { padding:clamp(.3rem,1cqi,.45rem); box-shadow:clamp(4px,1.1cqi,8px) clamp(4px,1.1cqi,8px) 0 #FFBDE8; }
+.bento-cell[data-type="calendar"] .pj-month-grid { gap:clamp(2px,.55cqi,4px); }
+.bento-cell[data-type="calendar"] .pj-month-grid > b { height:clamp(22px,4.7cqi,34px); padding-inline:clamp(.25rem,.62cqi,.45rem); font-size:clamp(.65rem,1.68cqi,.76rem); }
+.bento-cell[data-type="calendar"] .pj-month-grid > div { min-height:clamp(64px,13.7cqi,99px); padding:clamp(.3rem,1cqi,.45rem); }
+.bento-cell[data-type="calendar"] .pj-month-grid time { width:clamp(16px,3.2cqi,23px); min-width:clamp(16px,3.2cqi,23px); height:clamp(16px,3.2cqi,23px); font-size:clamp(.66rem,1.82cqi,.82rem); }
+.bento-cell[data-type="calendar"] .pj-month-grid .pj-month-event { padding-inline:clamp(2px,.55cqi,4px); font-size:clamp(.6rem,1.6cqi,.72rem); }
+.bento-cell[data-type="calendar"] .pj-month-nav h3 { font-size:clamp(.85rem,2.22cqi,1rem); }
+.bento-cell[data-type="calendar"] .pj-month-nav > .btn { min-height:0; padding:clamp(.22rem,.58cqi,.42rem) clamp(.4rem,1cqi,.75rem); font-size:clamp(.6rem,.97cqi,.7rem); }
 .pj-library { padding: clamp(1rem, 3vw, 2rem); background: var(--card,#fffcfb); border: 1px solid #dedce2; border-radius: 1rem; }
 .pj-library header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
 .pj-library h3 { margin: 0; font-size: clamp(1.4rem,3vw,2rem); }
