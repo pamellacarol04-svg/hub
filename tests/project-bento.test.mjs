@@ -542,6 +542,24 @@ test('project bento stream action buttons are marked for layout and navigation l
   assert.doesNotMatch(gantt(project), /pj-workspace-more/);
 });
 
+test('empty task details omit annotation, subtask, and dependency placeholders but preserve actions', () => {
+  const originalItems = S.items;
+  const project = { id: 'empty-task-details-project', kind: 'project', data: {} };
+  S.items = [
+    project,
+    { id: 'empty-task-details-task', kind: 'task', title: 'Tarefa', parent_id: project.id, status: 'todo', data: {} },
+  ];
+  try {
+    const html = taskPanel(project, { limit: 20 });
+    assert.match(html, /<details class="pj-task-expand"/);
+    assert.doesNotMatch(html, /Sem anotação|Nenhuma subtarefa|Sem dependências configuradas/);
+    assert.match(html, /data-action="pj-record"[^>]*data-record="empty-task-details-task"/);
+    assert.match(html, /data-action="pj-deps"/);
+  } finally {
+    S.items = originalItems;
+  }
+});
+
 test('idea block uses the categorized Dump Brain layout while preserving idea actions', async () => {
   const originalItems = S.items;
   const project = {
@@ -657,6 +675,7 @@ test('Bento task variants use project records without expandable summaries', () 
     assert.match(projectTaskView, /pj-task-expand/);
     assert.match(projectTaskView, /Dependências/);
     assert.match(projectTaskView, /Rascunho/);
+    assert.doesNotMatch(projectTaskView, /Sem anotação|Nenhuma subtarefa|Sem dependências configuradas/);
     assert.match(projectTaskView, /data-direction="-1"/);
     assert.match(projectTaskView, /data-direction="1"/);
     const blocked = taskPanel(project, { bentoCard: true, filter: 'Bloqueadas', limit: 20 });

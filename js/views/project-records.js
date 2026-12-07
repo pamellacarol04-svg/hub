@@ -133,7 +133,12 @@ export function taskPanel(p,l={}){
   }
   function taskDetails(t){
     const blockers=deps(p,t),prerequisites=requiredTasks(t),steps=t.data?.steps||[];
-    return `<p>${esc(t.body||'Sem anotação.')}</p>${steps.length?`<ul class="pj-task-steps">${steps.map((s,i)=>`<li>${btn('pj-step',`${s.done?'☑':'☐'} ${esc(s.t||s)}`,`${idAttr(t)} data-index="${i}" aria-pressed="${!!s.done}"`)}</li>`).join('')}</ul>`:'<p class="small muted">Nenhuma subtarefa.</p>'}<p class="pj-task-dependencies">${prerequisites.length?`Dependências: ${prerequisites.map(r=>esc(r.title)).join(', ')}`:'Sem dependências configuradas.'}${blockers.length?` · Bloqueada por ${blockers.map(r=>esc(r.title)).join(', ')}`:''}</p><div class="pj-task-actions">${edit(p,t)}${btn('pj-deps','Dependências',idAttr(t))}${up(p,t,-1)}${up(p,t,1)}</div>`;
+    const annotation=String(t.body||'').trim();
+    const dependencyInfo=[
+      prerequisites.length?`Dependências: ${prerequisites.map(r=>esc(r.title)).join(', ')}`:'',
+      blockers.length?`Bloqueada por ${blockers.map(r=>esc(r.title)).join(', ')}`:'',
+    ].filter(Boolean);
+    return `${annotation?`<p>${esc(annotation)}</p>`:''}${steps.length?`<ul class="pj-task-steps">${steps.map((s,i)=>`<li>${btn('pj-step',`${s.done?'☑':'☐'} ${esc(s.t||s)}`,`${idAttr(t)} data-index="${i}" aria-pressed="${!!s.done}"`)}</li>`).join('')}</ul>`:''}${dependencyInfo.length?`<p class="pj-task-dependencies">${dependencyInfo.join(' · ')}</p>`:''}<div class="pj-task-actions">${edit(p,t)}${btn('pj-deps','Dependências',idAttr(t))}${up(p,t,-1)}${up(p,t,1)}</div>`;
   }
   function row(t,{open=false,bento=false}={}){
     const blockers=deps(p,t);
