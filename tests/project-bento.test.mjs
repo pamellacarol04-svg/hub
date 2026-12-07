@@ -10,7 +10,7 @@ globalThis.localStorage = { removeItem() {} };
 const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
-const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js?v=bento-padding-12-v1');
+const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js?v=bento-progress-model-v1');
 const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v12');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
@@ -63,7 +63,7 @@ test('project dashboard blocks default to square corners', () => {
 });
 
 test('project dashboard blocks reduce default and custom padding by 25 percent', () => {
-  for (const [type, padding] of Object.entries({ progress: 24, phase: 12, focus: 12, ideas: 12, timeline: 12 })) {
+  for (const [type, padding] of Object.entries({ progress: 24, phase: 24, focus: 12, ideas: 12, timeline: 12 })) {
     const html = bentoGrid({
       id: `spacing-${type}`,
       data: { bento: { cells: [{ id: 'spacing', type, x: 1, y: 1, w: 3, h: 2 }] } },
@@ -75,6 +75,14 @@ test('project dashboard blocks reduce default and custom padding by 25 percent',
     data: { bento: { cells: [{ id: 'spacing', type: 'phase', x: 1, y: 1, w: 3, h: 2, look: { padding: 20 } }] } },
   }, ['phase'], () => '', { phase: 'Fase' });
   assert.match(custom, /--pad:15px/);
+});
+
+test('phase block uses the Project Progress frame by default', () => {
+  const html = bentoGrid({
+    id: 'phase-progress-model',
+    data: { bento: { cells: [{ id: 'phase-model', type: 'phase', x: 1, y: 1, w: 3, h: 2 }] } },
+  }, ['phase'], () => '', { phase: 'Fase' });
+  assert.match(html, /data-type="phase"[^>]*--fill:#C9EEDB;--edge:#252231;--shadow:#F5C6E5;--pad:24px;--radius:0px;--thick:2px;--offset:8px/);
 });
 
 test('timeline dashboard block follows the reference style with square corners', () => {

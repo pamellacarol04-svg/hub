@@ -175,12 +175,12 @@ export function handleBentoCellClick(event) {
 }
 const tones={progress:'#FFFCF7',phase:'#C9EEDB',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#fffcf7'};
 function style(c) {
-  const l=c.look||{}, timeline=c.type==='timeline';
+  const l=c.look||{}, timeline=c.type==='timeline', progressModel=c.type==='progress'||c.type==='phase';
   const bg=validColor(l.bg)||tones[c.type]||'#FFFCF7';
   const fill=l.transparent?'transparent':validColor(l.gradient)?`linear-gradient(145deg,${bg},${validColor(l.gradient)})`:bg;
   const font=({'Editorial':'Georgia,serif','Sem serifa':'Arial,sans-serif','Monoespaçada':'monospace'})[l.font]||'inherit';
-  const padding=Math.round((l.padding??(c.type==='progress'?32:16))*.75),radius=l.radius??0,thickness=l.thickness??(timeline?1.5:c.type==='progress'?2:1),offset=l.offset??(timeline?6:c.type==='progress'?8:4);
-  const shadow=validColor(l.shadow)||(c.type==='progress'?'#F5C6E5':'#FFD7F7');
+  const padding=Math.round((l.padding??(progressModel?32:16))*.75),radius=l.radius??0,thickness=l.thickness??(timeline?1.5:progressModel?2:1),offset=l.offset??(timeline?6:progressModel?8:4);
+  const shadow=validColor(l.shadow)||(progressModel?'#F5C6E5':'#FFD7F7');
   return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${shadow};--pad:${clamp(padding,0,64)}px;--radius:${clamp(radius,0,48)}px;--thick:${l.thickness==null&&timeline?1.5:clamp(thickness,0,8)}px;--offset:${clamp(offset,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
 }
 export function bentoGrid(p,keys,renderBlock,labels) {

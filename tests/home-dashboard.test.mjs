@@ -329,6 +329,9 @@ test('project views render the gallery, templates, and an individual project wor
     assert.equal(DEFS.project.fields.find(field => field.k === 'd.progressMethod').options.some(([, label]) => label === 'Por marcos'), false);
     assert.match(appCss, /\.pj-dashboard \.pj-workspace-title h2 \{ font:400 clamp\(1\.55rem,3vw,2\.2rem\)\/1\.1 "Gloock",serif; margin:0; \}/);
     assert.match(appCss, /\.bento-cell h3 \{ font:400 23px\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-workspace-card > h3 \{ margin:0; color:#171522; font:400 27px\/1\.14 "Gloock",serif; \}/);
+    assert.match(appCss, /\.pj-stage-step-title \{ margin:0 !important; font:400 20px\/1\.2 "Fraunces",var\(--serif\); overflow-wrap:anywhere; \}/);
+    assert.match(appCss, /\.pj-stage-step-heading > small,.pj-stage-step-progress > small,.pj-stage-step-next \{ font-size:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fff; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring span \{ font-family:"Fraunces",var\(--serif\); font-size:20px; \}/);

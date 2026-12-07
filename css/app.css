@@ -4273,6 +4273,7 @@ article.wish {
 .bento-cell h3 { font:400 23px/1.14 "Gloock",serif; margin:0 0 .65rem; }
 .bento-cell .pj-workspace-card > small,.pj-stage-step small,.pj-stage-step strong,.pj-record small { display:block; }
 .bento-cell p { margin:.5rem 0; }
+.bento-cell[data-type="phase"] .pj-workspace-card > h3 { margin:0; color:#171522; font:400 27px/1.14 "Gloock",serif; }
 .bento-cell .btn,.pj-stage-step .btn { max-width:100%; white-space:normal; }
 .bento-cell .btn.sm { padding:.3rem .48rem; min-height:26px; font-size:.8rem; }
 .bento-cell.no-title>.pj-workspace-card>h3,.bento-cell.renamed>.pj-workspace-card>h3 { display:none; }
@@ -4363,7 +4364,8 @@ article.wish {
 .pj-stage-step-heading { display:flex; grid-column:1/-1; align-items:center; justify-content:space-between; gap:.6rem; }
 .pj-stage-step-heading > small { color:var(--muted); font-size:.78rem; }
 .pj-stage-step-title,.pj-stage-step-description,.pj-stage-step-dates,.pj-stage-step-progress { grid-column:1/-1; min-width:0; }
-.pj-stage-step-title { margin:0 !important; font-size:1.05rem; line-height:1.2; overflow-wrap:anywhere; }
+.pj-stage-step-title { margin:0 !important; font:400 20px/1.2 "Fraunces",var(--serif); overflow-wrap:anywhere; }
+.pj-stage-step-heading > small,.pj-stage-step-progress > small,.pj-stage-step-next { font-size:12px; }
 .pj-stage-step-description,.pj-stage-step-dates { margin:0; }
 .pj-stage-step-progress { display:grid; gap:.3rem; align-self:end; }
 .pj-stage-step-progress .meter { margin:0; }
