@@ -625,9 +625,9 @@ test('project timeline headers have a black bottom line', () => {
   assert.match(appCss, /\.pj-timeline thead th\s*\{\s*border-bottom: 1px solid #000;\s*\}/);
 });
 
-test('project timeline headers and container use the requested orange colors', () => {
+test('project timeline keeps its orange header without a shadow block', () => {
   assert.match(appCss, /\.pj-timeline thead th:first-child, \.pj-months\s*\{[^}]*background: #FF9E62;/);
-  assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*box-shadow: 8px 8px 0 #FFC39E;/);
+  assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*box-shadow: none;/);
 });
 
 test('completed project timeline spans are square and 20px high', () => {
