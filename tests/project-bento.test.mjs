@@ -11,7 +11,7 @@ const { ACTIONS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js');
-const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v1');
+const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v2');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid fills its 12 by 9 rectangle with no collisions', () => {
@@ -175,6 +175,9 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.doesNotMatch(html, /class="pj-gantt-subtask-toggle"[^>]*data-record="gantt-grid-no-steps"/);
     assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" data-id="gantt-grid-task" data-index="0" aria-pressed="true" aria-label="Reabrir subtarefa: Preparar pauta">☑<\/button><span>Preparar pauta<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
     assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" data-id="gantt-grid-task" data-index="1" aria-pressed="false" aria-label="Concluir subtarefa: Enviar revisão">□<\/button><span>Enviar revisão<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
+    assert.equal((html.match(/class="pj-gantt-subtask-bar"/g) || []).length, 2);
+    assert.match(html, /class="pj-gantt-subtask-bar" role="img" aria-label="Subtarefa Preparar pauta: concluída" style="left:[^"]*;width:[^"]*;--bar:#C9EEDB"><span class="pj-gantt-subtask-bar-fill" style="width:100%"/);
+    assert.match(html, /class="pj-gantt-subtask-bar" role="img" aria-label="Subtarefa Enviar revisão: pendente" style="left:[^"]*;width:[^"]*;--bar:#FFD6BC"><span class="pj-gantt-subtask-bar-fill" style="width:0%"/);
     assert.match(html, /class="pj-gantt-bar" role="group" tabindex="0" aria-label="[^"]*"[^>]*data-resize-start="true" data-resize-end="true"/);
     assert.doesNotMatch(html, /data-gantt=|<button[^>]*>↔/);
     assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
