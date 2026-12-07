@@ -4295,7 +4295,7 @@ article.wish {
 .pj-roadmap-bento-phase.is-done .pj-roadmap-bento-node { background:#c9eedb; color:#538169; }
 .pj-roadmap-bento-phase.is-current .pj-roadmap-bento-node { border:2px solid #000; background:#d8c9e8; color:#252231; }
 .pj-roadmap-bento-phase.is-blocked .pj-roadmap-bento-node { border-color:#000; background:#f6c8dc; }
-.pj-roadmap-bento-card { display:grid; gap:6px; min-width:0; padding:10px; border:1px solid #000; background:#f6f1f6; box-shadow:4px 4px 0 #000; }
+.pj-roadmap-bento-card { display:grid; gap:6px; min-width:0; padding:10px; border:1px solid #000; background:#f6f1f6; box-shadow:none; }
 .pj-roadmap-bento-phase.is-done .pj-roadmap-bento-card { border-color:#000; background:#e4f2e8; }
 .pj-roadmap-bento-phase.is-current .pj-roadmap-bento-card { border-color:#000; background:#f1e8f7; }
 .pj-roadmap-bento-card > header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }

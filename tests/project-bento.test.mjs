@@ -158,6 +158,15 @@ test('project Gantt follows the reference timeline grid and shows activity progr
       day: day,
       data: { start: day, timelineColor: '#123ABC', steps: [] },
     },
+    {
+      id: 'gantt-grid-completed',
+      kind: 'task',
+      parent_id: project.id,
+      title: 'Tarefa concluída',
+      status: 'done',
+      day: addDays(day, 2),
+      data: { start: day, timelineColor: '#654321', timelineColorEnabled: true },
+    },
   ];
   try {
     db.save = async (_kind, row) => ({ ...row });
@@ -189,6 +198,8 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /aria-label="Revisar cronograma: 50% concluído;/);
     assert.match(html, /--bar:#123ABC/);
     assert.match(html, /--bar:#FFD6BC/);
+    assert.match(html, /data-record="gantt-grid-completed" aria-label="Editar tarefa: Tarefa concluída"/);
+    assert.match(html, /aria-label="Tarefa concluída: 100% concluído;[^"]*" style="left:[^"]*;width:[^"]*;--bar:#654321"/);
     assert.match(html, /class="pj-gantt-today" style="left:/);
     assert.doesNotMatch(html, /class="pj-gantt-legend"/);
     assert.match(html, /Etapas e tarefas<\/strong><small>[^<]+<\/small>/);
