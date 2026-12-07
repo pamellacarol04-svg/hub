@@ -478,7 +478,6 @@ function projectWorkspace(project, requestedTab, previewType) {
           const uncategorized=uncategorizedCount?`<button type="button" class="pj-ideas-category is-note" data-action="pj-ideas-filter" data-category="" data-uncategorized="true" aria-pressed="false"><span class="pj-ideas-category-mark" aria-hidden="true"></span><span>Sem categoria</span><strong>${uncategorizedCount}</strong></button>`:'';
           return `<section class="pj-workspace-card pj-ideas-card">
             <header class="pj-ideas-heading">
-              <span class="pj-ideas-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M10 22h12M12 26h8M11 18c-1.6-1.4-2.5-3.4-2.5-5.6a7.5 7.5 0 1 1 15 0c0 2.2-.9 4.2-2.5 5.6-.8.7-1 1.4-1 2.2h-8c0-.8-.2-1.5-1-2.2Z"/><path d="M16 3V1M5.5 7 4 5.5M26.5 7 28 5.5"/></svg></span>
               <div class="pj-ideas-heading-copy"><h3>Dump Brain</h3><p>CAPTURAR · ORGANIZAR · TRANSFORMAR EM AÇÃO</p></div>
               <div class="pj-ideas-toolbar" role="group" aria-label="Controles do Dump Brain">
                 <button type="button" class="pj-ideas-tool" data-action="pj-ideas-sidebar" aria-label="Mostrar ou ocultar categorias" aria-expanded="true" title="Categorias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 3v-8L3 5Z"/></svg></button>

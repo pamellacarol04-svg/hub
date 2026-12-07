@@ -560,6 +560,7 @@ test('idea block uses the categorized Dump Brain layout while preserving idea ac
     const html = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams({ project: project.id }) });
     assert.match(html, /class="pj-workspace-card pj-ideas-card"/);
     assert.match(html, /<h3>Dump Brain<\/h3>/);
+    assert.doesNotMatch(html, /pj-ideas-icon/);
     assert.match(html, /aria-label="Filtrar ideias"/);
     assert.match(html, /data-category="Funcionalidades" aria-pressed="false"><span class="pj-ideas-category-mark" aria-hidden="true"><\/span><span>Funcionalidades<\/span><strong>1<\/strong>/);
     assert.match(html, /class="pj-idea-category">Funcionalidades<\/small>/);
