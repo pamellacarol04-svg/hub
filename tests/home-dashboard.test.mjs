@@ -619,6 +619,7 @@ test('Brain Dump zone icons use pink', () => {
 
 test('project timeline container has square corners', () => {
   assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*border-radius: 0;/);
+  assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*border: 0;/);
 });
 
 test('project timeline headers have a black bottom line', () => {
