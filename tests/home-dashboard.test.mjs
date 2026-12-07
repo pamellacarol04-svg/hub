@@ -331,6 +331,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fff; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring span \{ font-family:"Fraunces",var\(--serif\); font-size:1\.5rem; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{ display:grid; grid-template-columns:minmax\(0,1fr\) 2px minmax\(0,1\.05fr\);/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{ flex:0 0 150px; width:150px; height:150px;/);
     assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);
     assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
     assert.match(appCss, /\.pj-workspace-stage \{ grid-area: stage; justify-self: start; height: 30px; font-size: 12\.8px; align-items: center; justify-content: center; text-align: center; \}/);
