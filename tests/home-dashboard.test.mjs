@@ -362,13 +362,16 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-ideas-layout \{ display:grid; flex:1 1 auto; grid-template-columns:minmax\(135px, \.34fr\) minmax\(0,1fr\);/);
     assert.match(appCss, /\.pj-ideas-main \.pj-stream \{[^}]*border:1px solid #000; border-radius:0; background:#fff; \}/);
     assert.match(appCss, /\.pj-ideas-category \{[^}]*border:1px solid #000;/);
-    assert.match(appCss, /\.pj-ideas-category-mark \{[^}]*border:1px solid #000;/);
+    assert.match(appCss, /\.pj-ideas-category\.is-all \{ box-shadow:none; \}/);
+    assert.match(appCss, /\.pj-ideas-category-mark \{[^}]*border:0; border-width:0 !important;/);
     assert.match(appCss, /\.pj-ideas-main \.pj-idea-category \{[^}]*border:1px solid #000;/);
     assert.match(appCss, /\.pj-idea-check \{[^}]*box-shadow:none;/);
     assert.match(appCss, /\.pj-ideas-main \.pj-idea-row \{[^}]*border:1px solid #000; box-shadow:none;/);
+    assert.match(appCss, /\.pj-ideas-card \.pj-ideas-main \.pj-idea-row\.is-done \{ border:0; \}/);
     assert.match(appCss, /\.pj-ideas-card\.is-grid-view \.pj-ideas-main \.pj-stream \{ display:grid;/);
     assert.match(appCss, /@container ideas \(max-width:500px\) \{/);
     assert.match(appCss, /\.bento-cell\[data-type="ideas"\] button\.pj-ideas-capture\[data-action="pj-record"\]\[data-kind="projectIdea"\] \{ position:static;/);
+    assert.match(appCss, /\.pj-ideas-capture \{[^}]*box-shadow:none;/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] > \.pj-phase-card \{ padding:1rem; border:1\.5px solid #000; border-radius:0; background:var\(--surface\); box-shadow:8px 8px 0 var\(--t2\); \}/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card h3 \{ margin:0; font:400 12px\/1\.2 monospace; \}/);
     assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#FFC39E; font-weight:700; \}/);
