@@ -9,9 +9,9 @@ globalThis.sessionStorage = { getItem: k => memory.get(k), setItem: (k,v) => mem
 globalThis.localStorage = { removeItem() {} };
 const { ACTIONS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
-const { byId, save, DEFS } = await import('../js/kinds.js');
+const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js');
-const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v2');
+const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v3');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid fills its 12 by 9 rectangle with no collisions', () => {
@@ -147,7 +147,7 @@ test('project Gantt follows the reference timeline grid and shows activity progr
       title: 'Revisar cronograma',
       status: 'doing',
       day: addDays(day, 1),
-      data: { start: day, steps: [{ t: 'Preparar pauta', done: true }, { t: 'Enviar revisão', done: false }] },
+      data: { start: day, steps: [{ t: 'Preparar pauta', done: true, start: addDays(day, 1), end: addDays(day, 1) }, { t: 'Enviar revisão', done: false }] },
     },
     {
       id: 'gantt-grid-no-steps',
@@ -176,8 +176,12 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" data-id="gantt-grid-task" data-index="0" aria-pressed="true" aria-label="Reabrir subtarefa: Preparar pauta">☑<\/button><span>Preparar pauta<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
     assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" data-id="gantt-grid-task" data-index="1" aria-pressed="false" aria-label="Concluir subtarefa: Enviar revisão">□<\/button><span>Enviar revisão<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
     assert.equal((html.match(/class="pj-gantt-subtask-bar"/g) || []).length, 2);
-    assert.match(html, /class="pj-gantt-subtask-bar" role="img" aria-label="Subtarefa Preparar pauta: concluída" style="left:[^"]*;width:[^"]*;--bar:#C9EEDB"><span class="pj-gantt-subtask-bar-fill" style="width:100%"/);
-    assert.match(html, /class="pj-gantt-subtask-bar" role="img" aria-label="Subtarefa Enviar revisão: pendente" style="left:[^"]*;width:[^"]*;--bar:#FFD6BC"><span class="pj-gantt-subtask-bar-fill" style="width:0%"/);
+    assert.match(html, /class="pj-gantt-subtask-bar" role="group" tabindex="0" aria-label="Subtarefa Preparar pauta: concluída; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:[^"]*;width:[^"]*;--bar:#C9EEDB" data-kind="subtask" data-key="gantt-grid-task" data-index="0" data-resize-start="true" data-resize-end="true"/);
+    assert.match(html, /class="pj-gantt-subtask-bar" role="group" tabindex="0" aria-label="Subtarefa Enviar revisão: pendente; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:[^"]*;width:[^"]*;--bar:#FFD6BC" data-kind="subtask" data-key="gantt-grid-task" data-index="1"/);
+    const subtaskBarPositions = [...html.matchAll(/class="pj-gantt-subtask-bar"[^>]*style="left:([^%]+)%;width:([^%]+)%/g)].map(([, left, width]) => [left, width]);
+    assert.equal(subtaskBarPositions.length, 2);
+    assert.notDeepEqual(subtaskBarPositions[0], subtaskBarPositions[1]);
+    assert.doesNotMatch(html, /pj-gantt-subtask-bar-(?:fill|percent)|aria-label="Subtarefa [^"]*%/);
     assert.match(html, /class="pj-gantt-bar" role="group" tabindex="0" aria-label="[^"]*"[^>]*data-resize-start="true" data-resize-end="true"/);
     assert.doesNotMatch(html, /data-gantt=|<button[^>]*>↔/);
     assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
@@ -198,10 +202,24 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.equal(S.items.find(item => item.id === 'gantt-grid-task').data.steps[1].done, true);
     await ACTIONS['pj-step']({ dataset: { id: 'gantt-grid-task', index: '1' } });
     assert.equal(S.items.find(item => item.id === 'gantt-grid-task').data.steps[1].done, false);
+    await ACTIONS['pj-step']({ dataset: { id: 'gantt-grid-task', index: '0' } });
+    assert.equal(S.items.find(item => item.id === 'gantt-grid-task').data.steps[0].start, addDays(day, 1));
+    assert.equal(S.items.find(item => item.id === 'gantt-grid-task').data.steps[0].end, addDays(day, 1));
   } finally {
     db.save = originalDbSave;
     S.items = originalItems;
   }
+});
+
+test('editing task subtasks preserves their independent timeline dates', () => {
+  const field = DEFS.task.fields.find(item => item.k === 'd.steps');
+  const dates = { start: '2026-12-08', end: '2026-12-10' };
+  const { row } = readForm(
+    { elements: { d__steps: { value: 'Preparar pauta' } } },
+    [field],
+    { kind: 'task', data: { steps: [{ t: 'Preparar pauta', done: true, ...dates }] } },
+  );
+  assert.deepEqual(row.data.steps, [{ t: 'Preparar pauta', done: true, ...dates }]);
 });
 
 test('project bento stream action buttons are marked for layout and navigation links are marked for removal', () => {

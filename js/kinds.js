@@ -300,7 +300,7 @@ export function readForm(f, fields, base = {}) {
     switch (fd.type) {
       case 'check': v = Boolean(f.elements[name]?.checked); break;
       case 'rating': case 'scale': v = toNum(f.querySelector(`input[name="${name}"]:checked`)?.value); break;
-      case 'steps': { const old = (base.data?.steps || []).map(st => (typeof st === 'string' ? { t: st, done: false } : st)); v = String(f.elements[name]?.value || '').split(/\r?\n/).map(t => t.trim()).filter(Boolean).slice(0, 60).map(t => ({ t, done: Boolean(old.find(o => o.t === t)?.done) })); break; }
+      case 'steps': { const old = (base.data?.steps || []).map(st => (typeof st === 'string' ? { t: st, done: false } : st)); v = String(f.elements[name]?.value || '').split(/\r?\n/).map(t => t.trim()).filter(Boolean).slice(0, 60).map(t => { const previous = old.find(o => o.t === t); return { ...previous, t, done: Boolean(previous?.done) }; }); break; }
       case 'hobby': case 'ref': v = String(f.elements[name]?.value || '') || null; break;
       case 'time': case 'month': v = String(f.elements[name]?.value || '') || null; break;
       case 'tags': case 'members': v = [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value); break;
