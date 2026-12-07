@@ -236,11 +236,14 @@ async function saveSelectedWidget(form, id) {
 }
 
 ACTIONS['home-studio-open'] = () => {
+  if (!S.ui.homeStudioSelectedWidgetId && !S.ui.homeLayoutSelectedId) S.ui.homeStudioSelectedWidgetId = 'greeting';
   S.ui.homeStudioOpen = true;
   rerender();
 };
 ACTIONS['home-studio-toggle'] = () => {
-  S.ui.homeStudioOpen = !S.ui.homeStudioOpen;
+  const opening = !S.ui.homeStudioOpen;
+  if (opening && !S.ui.homeStudioSelectedWidgetId && !S.ui.homeLayoutSelectedId) S.ui.homeStudioSelectedWidgetId = 'greeting';
+  S.ui.homeStudioOpen = opening;
   rerender();
 };
 ACTIONS['home-studio-close'] = () => {

@@ -817,6 +817,91 @@ test('home dashboard omits the lower metrics and summary section', () => {
   assert.doesNotMatch(html, /class="home-grid low"|class="metrics"|Os <em>Números<\/em>|Resumo de <em>Hoje<\/em>/);
 });
 
+test('home exposes saved layouts and the integrated Widget Studio', async () => {
+  const previousData = S.settings.data;
+  const previousStudioState = S.ui.homeStudioOpen;
+  try {
+    S.settings.data = {
+      ...(previousData || {}),
+      homeStudioAppearance: { preset: 'ocean' },
+      homeStudioWidgets: [{ id: 'my-note', type: 'note', title: 'Minha nota', body: 'Conteúdo' }],
+    };
+    S.ui.homeStudioOpen = true;
+    const html = VIEWS_HOME.home({}, HUBS);
+    const appJs = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+    assert.match(html, /data-home-layout-profile/);
+    assert.match(html, /data-home-studio-widget="my-note"/);
+    assert.match(html, /class="home-studio-panel"/);
+    assert.match(appJs, /data-action="home-studio-toggle"/);
+    assert.match(homeViewSource, /homeLayoutProfileSwitcher/);
+    assert.match(homeViewSource, /homeLayoutWidgetEntries/);
+    assert.match(appCss, /\.is-editing-home-layout \.is-home-widget-hidden \{ display: block !important;/);
+    assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="ocean"\]/);
+  } finally {
+    S.settings.data = previousData;
+    S.ui.homeStudioOpen = previousStudioState;
+  }
+});
+
+test('home layout profiles can be duplicated, renamed, marked as default, and deleted', async () => {
+  const previousData = S.settings.data;
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  let promptValue = 'Meu layout';
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { prompt: () => promptValue, confirm: () => true },
+  });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: () => null, setItem() {} },
+  });
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: {
+      createElement: () => ({ className: '', innerHTML: '', remove() {} }),
+      querySelector: selector => selector === '#toasts' ? { appendChild() {} } : null,
+    },
+  });
+  try {
+    await db.init();
+    S.settings.data = {};
+    S.ui.editHomeLayout = false;
+    await ACTIONS['home-layout-profile-create']();
+    let profiles = S.settings.data.homeLayoutProfiles;
+    const created = profiles.find(profile => profile.name === 'Meu layout');
+    assert.ok(created);
+    assert.equal(S.settings.data.homeActiveLayoutProfile, created.id);
+
+    await ACTIONS['home-layout-profile-duplicate']();
+    profiles = S.settings.data.homeLayoutProfiles;
+    const duplicate = profiles.find(profile => profile.name === 'Meu layout (cópia)');
+    assert.ok(duplicate);
+
+    promptValue = 'Renomeado';
+    await ACTIONS['home-layout-profile-rename']();
+    profiles = S.settings.data.homeLayoutProfiles;
+    const renamed = profiles.find(profile => profile.id === duplicate.id);
+    assert.equal(renamed.name, 'Renomeado');
+
+    await ACTIONS['home-layout-profile-default']();
+    assert.equal(S.settings.data.homeDefaultLayoutProfile, duplicate.id);
+
+    await ACTIONS['home-layout-profile-delete']();
+    assert.ok(!S.settings.data.homeLayoutProfiles.some(profile => profile.id === duplicate.id));
+    assert.equal(S.settings.data.homeDefaultLayoutProfile, S.settings.data.homeActiveLayoutProfile);
+  } finally {
+    S.settings.data = previousData;
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else delete globalThis.window;
+    if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage);
+    else delete globalThis.localStorage;
+    if (previousDocument) Object.defineProperty(globalThis, 'document', previousDocument);
+    else delete globalThis.document;
+  }
+});
+
 test('home dashboard omits the hub tiles section', () => {
   const html = VIEWS_HOME.home({});
   assert.doesNotMatch(html, /class="hubs-sec"|class="folders"/);
