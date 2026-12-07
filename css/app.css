@@ -4260,10 +4260,10 @@ article.wish {
 .pj-task-status { display:inline-block; padding:.35em .65em; border:1px solid #000; border-radius:0; color:#000; font-size:.8rem; white-space:nowrap; }
 .pj-task-status.is-done { background:#c9eedb; }
 .pj-task-status.is-active { background:#c8d9ff; }
-.pj-task-status.is-pending { background:#ffeba3; }
+.pj-task-status.is-pending { background:#ffeba3; font-weight:700; }
 .pj-task-priority { display:inline-block; padding:.2em .55em; border:1px solid #000; border-radius:0; background:#ffeba3; color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-priority.is-high { background:#f6c8dc; }
-.pj-task-priority.is-med { display:inline-flex; align-items:center; height:31px; background:#FFC39E; }
+.pj-task-priority.is-med { display:inline-flex; align-items:center; height:31px; background:#FFC39E; font-weight:700; }
 .pj-task-priority.is-low { background:#c9eedb; }
 .pj-task-blocked-tag { color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-blocked,.pj-task-blocked-tag { color:#9c1b1b; }
@@ -4428,7 +4428,7 @@ article.wish {
 .pj-gantt-row.pj-gantt-subtask-row .pj-gantt-track { min-height:32px; }
 .pj-gantt-subtask-label { display:flex; align-items:center; gap:6px; padding-left:32px; color:#76677d; font-size:.68rem; line-height:1.25; overflow-wrap:anywhere; }
 .pj-gantt-subtask-label > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.pj-gantt-subtask-check { all:unset; box-sizing:border-box; display:grid; flex:none; place-items:center; width:14px; height:14px; color:#252231; cursor:pointer; }
+.pj-gantt-subtask-check { all:unset; box-sizing:border-box; display:grid; flex:none; place-items:center; width:20px; height:20px; color:#252231; font-size:18px; line-height:1; cursor:pointer; }
 .pj-gantt-subtask-check:hover { color:#76677d; }
 .pj-gantt-subtask-check:focus-visible { outline:2px solid #252231; outline-offset:2px; }
 .pj-gantt-subtask-color-reset { display:grid; flex:none; place-items:center; width:18px; height:18px; padding:0; border:0; background:transparent; box-shadow:none !important; color:#76677d; line-height:1; cursor:pointer; }
