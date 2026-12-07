@@ -210,10 +210,11 @@ FORMS['pj-stage']=async f=>{
 };
 const safeLink=v=>/^(https?:\/\/|#\/)/i.test(v||'');
 export function stream(p,kind,look={}){
-  const titles={projectIdea:'Capturar ideia',projectWait:'Registrar pendência',projectLink:'Adicionar atalho',projectJournal:'Nova entrada'};
+  const titles={projectIdea:'+ Adicionar uma ideia',projectWait:'Registrar pendência',projectLink:'Adicionar atalho',projectJournal:'Nova entrada'};
   let list=ordered(p,kind);const legacy={projectIdea:p.data?.brainDump,projectWait:(p.data?.waitingFor||[]).join('\n'),projectJournal:p.data?.journal};
   if(kind==='projectJournal')list.sort((a,b)=>String(b.day||'').localeCompare(a.day||''));
-  let body=list.map(r=>`<div class="pj-record" ${kind==='projectLink'?`draggable="true" data-pj-link="${esc(r.id)}" data-project="${esc(p.id)}"`:''}><strong>${kind==='projectLink'&&safeLink(r.data?.href)?`<a title="${esc(r.title)}" href="${esc(r.data.href)}" style="--link-color:${/^#[0-9a-f]{6}$/i.test(r.data.color)?r.data.color:'#F6C8DC'}">${esc(r.data.symbol||'↗')} ${esc(r.title)}</a>`:esc(r.title)}</strong>
+  let body=list.map(r=>`<div class="pj-record ${kind==='projectIdea'?'pj-idea-row':''}" ${kind==='projectLink'?`draggable="true" data-pj-link="${esc(r.id)}" data-project="${esc(p.id)}"`:''}><strong>${kind==='projectLink'&&safeLink(r.data?.href)?`<a title="${esc(r.title)}" href="${esc(r.data.href)}" style="--link-color:${/^#[0-9a-f]{6}$/i.test(r.data.color)?r.data.color:'#F6C8DC'}">${esc(r.data.symbol||'↗')} ${esc(r.title)}</a>`:esc(r.title)}</strong>
+    ${kind==='projectIdea'&&r.cat?`<small class="pj-idea-category">${esc(r.cat)}</small>`:''}
     ${r.day?`<small>${esc(fmtShort(r.day))}</small>`:''}${r.body?`<p>${esc(r.body)}</p>`:''}
     ${kind==='projectWait'?`<small>${r.status==='done'?'Resolvida':'Em espera'}${r.data?.start?' · '+Math.max(0,daysBetween(r.data.start,today()))+' dias':''} ${esc(r.data?.owner||byId(r.data?.contact)?.title||'')}</small>`:''}
     ${kind==='projectJournal'?`<small>${[r.cat,r.data?.phase,byId(r.data?.task)?.title,byId(r.data?.document)?.title].filter(Boolean).map(esc).join(' · ')}</small>`:''}
@@ -224,7 +225,8 @@ export function stream(p,kind,look={}){
   if(kind==='projectLink')body+=(p.data?.quickLinks||[]).filter(safeLink).map(v=>`<a href="${esc(v)}">Acessar link</a>`).join('<br>');
   if(kind==='projectWait')body+=projectTasks(p).filter(t=>!isDone(t)&&deps(p,t).length).map(t=>`<p>${esc(t.title)} · aguarda ${deps(p,t).map(r=>esc(r.title)).join(', ')}</p>`).join('');
   if(kind==='projectJournal')body+=projectTasks(p).filter(t=>isDone(t)&&t.data?.doneOn).sort((a,b)=>b.data.doneOn.localeCompare(a.data.doneOn)).map(t=>`<small>Automático · ${esc(fmtShort(t.data.doneOn))} · ${esc(t.title)} concluída</small>`).join('');
-  return `<div class="pj-stream" data-view="${esc(look.variant||'Lista')}">${body||'<p>Nenhum registro.</p>'}</div>`+add(p,kind,titles[kind]);
+  const empty=kind==='projectIdea'?'<p class="pj-ideas-empty">Sua próxima ideia pode começar aqui.</p>':'<p>Nenhum registro.</p>';
+  return `<div class="pj-stream" data-view="${esc(look.variant||'Lista')}">${body||empty}</div>`+add(p,kind,titles[kind]);
 
 }
 ACTIONS['pj-dismiss']=async b=>{await patch(byId(b.dataset.id),{data:{archived:true}});rerender();};

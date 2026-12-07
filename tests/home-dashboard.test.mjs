@@ -356,6 +356,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-dashboard \.pj-workspace-title h2 \{ font:400 clamp\(1\.55rem,3vw,2\.2rem\)\/1\.1 "Gloock",serif; margin:0; \}/);
     assert.match(appCss, /\.bento-cell h3 \{ font:400 var\(--bento-title-size,23px\)\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
     assert.match(appCss, /\.bento-cell \.pj-workspace-card > h3 \{ font-size:27px; \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="ideas"\] > \.pj-ideas-card \{ display:flex; flex:1 1 auto; flex-direction:column; min-height:0; gap:clamp\(6px,1\.4cqi,12px\); color:#171522; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-ideas-heading h3 \{ margin:0; color:#171522; font:italic 400 clamp\(22px,4cqi,34px\)\/1\.05 "Fraunces",var\(--serif\); \}/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] > \.pj-phase-card \{ padding:1rem; border:1\.5px solid #000; border-radius:0; background:var\(--surface\); box-shadow:8px 8px 0 var\(--t2\); \}/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card h3 \{ margin:0; font:400 12px\/1\.2 monospace; \}/);
     assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#FFC39E; font-weight:700; \}/);

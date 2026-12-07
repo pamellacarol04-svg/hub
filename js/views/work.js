@@ -12,7 +12,7 @@ import { taskRow } from './home.js?v=home-widget-direct-drag-v26';
 import * as C from '../hub.js';
 
 import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=bento-selected-reset-v1';
-import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js?v=phase-card-reference-v2';
+import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js?v=phase-card-reference-v3';
 
 // =====================================================================
 // 3 · Finance
@@ -463,7 +463,17 @@ function projectWorkspace(project, requestedTab, previewType) {
         phase:()=>`<section class="pj-workspace-card pj-phase-card"><header class="pj-phase-card-heading"><h3>Fase atual</h3></header>${stagePanel(project,'phase')}</section>`,
         roadmap:l=>cardBlock('Roadmap',l.variant==='Horizontal'?`<div class="pj-horizontal-roadmap">${stagePanel(project,'roadmap')}</div>`:roadmapPanel(project)),
         waiting:()=>cardBlock('Pendências e bloqueios',stream(project,'projectWait')),
-        ideas:()=>cardBlock('Brain dump',stream(project,'projectIdea')),
+        ideas:()=>`<section class="pj-workspace-card pj-ideas-card">
+          <header class="pj-ideas-heading">
+            <div class="pj-ideas-kicker"><span>BRAIN DUMP</span><i aria-hidden="true"></i></div>
+            <h3>Ideias &amp; melhorias</h3>
+            <p>CAPTURA RÁPIDA · IDEIAS · MELHORIAS · POSSÍVEIS PROJETOS</p>
+          </header>
+          <div class="pj-ideas-recent">
+            <div class="pj-ideas-section-title"><span>IDEIAS RECENTES</span><i aria-hidden="true"></i></div>
+            ${stream(project,'projectIdea')}
+          </div>
+        </section>`,
         journal:()=>cardBlock('Diário do projeto',stream(project,'projectJournal')),
         timeline:()=>cardBlock('Timeline',gantt(project)),
         links:l=>cardBlock('Links rápidos',stream(project,'projectLink',l)),

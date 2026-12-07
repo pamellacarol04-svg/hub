@@ -11,7 +11,7 @@ const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-selected-reset-v1');
-const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v2');
+const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v3');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid packs the full-width progress panel without collisions', () => {
@@ -540,6 +540,30 @@ test('project bento stream action buttons are marked for layout and navigation l
   }
   assert.match(taskPanel(project), /<a class="pj-workspace-more"[^>]*>Ver todas<\/a>/);
   assert.match(gantt(project), /<a class="pj-workspace-more"[^>]*>Abrir timeline<\/a>/);
+});
+
+test('idea block follows the pastel dashboard layout while preserving existing idea actions', () => {
+  const originalItems = S.items;
+  const project = {
+    id: 'pastel-ideas-project',
+    kind: 'project',
+    title: 'Ideias',
+    data: { visibleBlocks: ['ideas'], blockOrder: ['ideas'] },
+  };
+  S.items = [
+    project,
+    { id: 'pastel-idea-record', kind: 'projectIdea', title: 'Novos widgets', cat: 'Funcionalidades', parent_id: project.id, data: { project: project.id } },
+  ];
+  try {
+    const html = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams({ project: project.id }) });
+    assert.match(html, /class="pj-workspace-card pj-ideas-card"/);
+    assert.match(html, /<h3>Ideias &amp; melhorias<\/h3>/);
+    assert.match(html, /IDEIAS RECENTES/);
+    assert.match(html, /class="pj-idea-category">Funcionalidades<\/small>/);
+    assert.match(html, /data-kind="projectIdea">\+ Adicionar uma ideia<\/button>/);
+  } finally {
+    S.items = originalItems;
+  }
 });
 
 test('quick links show a short clickable label instead of exposing the URL', () => {
