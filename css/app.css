@@ -4283,6 +4283,7 @@ article.wish {
 .pj-mini-board-column .pj-task-detail { padding:.35rem; border:1px solid #25223133; }
 .bento-cell.no-title .pj-bento-task-heading,.bento-cell.renamed .pj-bento-task-heading { display:none; }
 .bento-cell h3 { font:400 var(--bento-title-size,23px)/1.14 "Gloock",serif; margin:0 0 .65rem; }
+.bento-cell .pj-extra > h3 { font-size:27px; }
 .bento-cell .pj-month-nav h3 { margin:0; font:400 1rem/1.2 "DM Serif Display",var(--serif); text-align:center; }
 .bento-cell .pj-workspace-card > small,.pj-stage-step small,.pj-stage-step strong,.pj-record small { display:block; }
 .bento-cell p { margin:.5rem 0; }
