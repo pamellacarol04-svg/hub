@@ -35,7 +35,7 @@ function taskBarTone(p,t){
 function recordFields(p,kind,record){
   const tasks=projectTasks(p), stages=(key)=>[['','Nenhum'],...(p.data?.[key]||[]).map(v=>[v,v])];
   const fields=[...DEFS[kind].fields];
-  if(kind==='task')fields.push(field('d.start','Início','date'),{k:'d.timelineColorEnabled',label:'Personalizar cor da barra da Timeline',type:'check'},{k:'d.timelineColor',label:'Cor da barra',type:'color',default:normalizeHexColor(record?.data?.timelineColor)||taskBarTone(p,record||{status:'todo'})},{k:'d.weight',label:'Peso',type:'number',min:1,default:1},sel('d.phase','Fase',stages('phases')));
+  if(kind==='task')fields.push(field('d.start','Início','date'),{k:'d.timelineColorEnabled',label:'Personalizar cor da barra da Timeline (inclusive concluída)',type:'check'},{k:'d.timelineColor',label:'Cor da barra',type:'color',default:normalizeHexColor(record?.data?.timelineColor)||taskBarTone(p,record||{status:'todo'})},{k:'d.weight',label:'Peso',type:'number',min:1,default:1},sel('d.phase','Fase',stages('phases')));
   if(kind==='projectWait')fields.push(ref('d.task','Tarefa vinculada',tasks),ref('d.contact','Contato',items('contact')));
   if(kind==='projectJournal')fields.push(ref('d.task','Tarefa',tasks),sel('d.phase','Fase',stages('phases')),ref('d.document','Referência',linked(p,'clip')));
   return fields;
