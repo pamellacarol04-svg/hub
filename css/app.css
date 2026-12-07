@@ -4287,14 +4287,14 @@ article.wish {
 .bento-cell .pj-project-progress-caption { display:flex; align-items:center; gap:.4rem; min-width:0; color:#776b7b; font-size:12px; letter-spacing:.11em; line-height:1.2; }
 .bento-cell .pj-project-progress-caption span { flex:0 1 auto; min-width:0; font-size:12px; }
 .bento-cell .pj-project-progress-caption i { flex:1; min-width:0; height:2px; background:#d5b6d0; }
-.bento-cell .pj-project-progress-content { display:grid; grid-template-columns:minmax(150px,.9fr) 2px minmax(0,1.1fr); align-items:center; gap:.25rem; width:100%; height:100%; min-width:0; min-height:0; }
+.bento-cell .pj-project-progress-content { display:grid; grid-template-columns:minmax(150px,.9fr) 2px minmax(0,1.1fr); align-items:center; gap:.5rem; width:100%; height:100%; min-width:0; min-height:0; }
 .bento-cell .pj-project-progress-ring { flex:0 0 150px; width:150px; min-width:150px; height:150px; aspect-ratio:1; margin:0 auto; border:1px solid #000; background:conic-gradient(#785693 var(--progress),#eee4ef 0); }
 .bento-cell .pj-project-progress-ring::before { width:70%; border:1px solid #000; background:#fffcf7; }
 .bento-cell .pj-project-progress-ring > span { display:grid; justify-items:center; gap:.12em; font:400 20px/.95 "Fraunces",var(--serif); }
 .bento-cell .pj-project-progress-ring > span small { color:#776b7b; font:400 10px/1.2 var(--sans); letter-spacing:.08em; }
 .bento-cell .pj-project-progress-divider { width:2px; height:82%; min-height:0; background:#d5b6d0; }
 .bento-cell .pj-project-progress-stats { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); align-items:center; gap:.25rem; min-width:0; min-height:0; }
-.bento-cell .pj-project-progress-stat,.bento-cell .pj-project-progress-total { display:flex; align-items:center; gap:.25rem; min-width:0; min-height:0; }
+.bento-cell .pj-project-progress-stat,.bento-cell .pj-project-progress-total { display:flex; align-items:center; gap:.5rem; min-width:0; min-height:0; }
 .bento-cell .pj-project-progress-stat-icon { display:grid; flex:none; place-items:center; width:28px; height:28px; border:2px solid; border-radius:5px; }
 .bento-cell .pj-project-progress-stat-icon svg { width:64%; height:64%; fill:none; stroke:#171522; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .bento-cell .pj-project-progress-stat.is-done .pj-project-progress-stat-icon { border-color:#b7d29f; background:#e4efd9; }
@@ -4453,7 +4453,7 @@ article.wish {
  .bento-cell .pj-project-progress-divider { display:none; }
  .bento-cell .pj-project-progress-stats { width:100%; }
  .bento-cell .pj-project-progress-stats { gap:0; }
- .bento-cell .pj-project-progress-stat,.bento-cell .pj-project-progress-total { gap:.15rem; }
+ .bento-cell .pj-project-progress-stat,.bento-cell .pj-project-progress-total { gap:.5rem; }
  .bento-cell .pj-project-progress-stat p,.bento-cell .pj-project-progress-total p { display:block; line-height:1.05; overflow-wrap:anywhere; }
  .bento-cell .pj-project-progress-total { padding-top:2px; border-top-width:1px; }
 }

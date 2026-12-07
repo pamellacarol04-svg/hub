@@ -334,6 +334,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-progress-ring span \{ font-family:"Fraunces",var\(--serif\); font-size:20px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{ display:grid; grid-template-columns:minmax\(150px,\.9fr\) 2px minmax\(0,1\.1fr\);/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{[^}]*width:100%; height:100%; min-width:0; min-height:0;/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{ display:grid; grid-template-columns:minmax\(150px,\.9fr\) 2px minmax\(0,1\.1fr\); align-items:center; gap:\.5rem;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-caption span \{ flex:0 1 auto; min-width:0; font-size:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{ flex:0 0 150px; width:150px; min-width:150px; height:150px; aspect-ratio:1;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{[^}]*border:1px solid #000;/);
@@ -343,11 +344,13 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-project-progress-divider \{ width:2px; height:82%; min-height:0;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-stats \{ display:grid; grid-template-rows:repeat\(3,minmax\(0,1fr\)\);/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-stat-icon \{ display:grid; flex:none; place-items:center; width:28px; height:28px; border:2px solid; border-radius:5px; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-stat,.bento-cell \.pj-project-progress-total \{ display:flex; align-items:center; gap:\.5rem;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-total > svg \{ display:block; flex:none; width:28px; height:28px; padding:2px; border:2px solid #d5b6d0; border-radius:5px; background:#f0e9f4;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-stat strong,.bento-cell \.pj-project-progress-total strong \{ font:400 20px\/1 "Fraunces",var\(--serif\); \}/);
     assert.match(appCss, /@container \(max-width:620px\) \{\s+\.bento-cell \.pj-project-progress-content \{ grid-template-columns:minmax\(150px,\.9fr\) 2px minmax\(0,1\.1fr\);/);
     assert.doesNotMatch(appCss, /\.bento-cell \.pj-project-progress-total > svg \{ width:clamp\(18px,7cqi,22px\);/);
     assert.match(appCss, /@container \(max-width:280px\) \{[\s\S]*?\.bento-cell \.pj-project-progress-divider \{ display:none; \}/);
+    assert.match(appCss, /@container \(max-width:280px\) \{[\s\S]*?\.bento-cell \.pj-project-progress-stat,.bento-cell \.pj-project-progress-total \{ gap:\.5rem; \}/);
     assert.match(appCss, /\.bento-cell\[data-type="progress"\] \{ padding-top:12px; padding-left:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading \{ display:flex; align-items:flex-start; justify-content:space-between; gap:clamp\(\.5rem,2cqi,1rem\); width:100%; min-width:0; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ min-width:0; \}/);
