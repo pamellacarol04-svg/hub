@@ -839,7 +839,7 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(homeViewSource, /homeLayoutWidgetEntries/);
     assert.match(appCss, /\.is-editing-home-layout \.is-home-widget-hidden \{ display: block !important;/);
     assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="ocean"\]/);
-    assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="my-style"\][^{]*\{[^}]*box-shadow: 8px 8px 0 #7FCDA9;/);
+    assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="my-style"\][^{]*\{[^}]*border: var\(--bw\) solid #000;[^}]*background: #FFFFFF;[^}]*box-shadow: 8px 8px 0 #FF9DDD;/);
     assert.match(appCss, /\.home-studio-appearance > button\.btn \{ margin-top: 1rem; \}/);
   } finally {
     S.settings.data = previousData;

@@ -2905,7 +2905,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .home-studio-widget[data-home-studio-preset="sunshine"] { background: #FFF4C7; }
 .home-studio-widget[data-home-studio-preset="rose"] { background: #FBEAF0; }
 .home-studio-widget[data-home-studio-preset="monochrome"] { background: #ECEDEF; box-shadow: 4px 4px 0 #73777D; }
-.home-studio-widget[data-home-studio-preset="my-style"] { position: relative; z-index: 1; display: grid; gap: .5rem; align-content: start; justify-items: start; min-height: 160px; padding: 1rem; border: var(--bw) solid var(--edge); border-radius: 0; background: var(--surface); color: var(--ink); box-shadow: 8px 8px 0 #7FCDA9; transition: transform .15s; }
+.home-studio-widget[data-home-studio-preset="my-style"] { position: relative; z-index: 1; display: grid; gap: .5rem; align-content: start; justify-items: start; min-height: 160px; padding: 1rem; border: var(--bw) solid #000; border-radius: 0; background: #FFFFFF; color: var(--ink); box-shadow: 8px 8px 0 #FF9DDD; transition: transform .15s; }
 .home-studio-appearance > button.btn { margin-top: 1rem; }
 .hub[data-home-studio-preset="minimal"] { --paper: #FAFAFA; --surface: #FFFFFF; --surface2: #F1F1F1; --hair: #D7D7D7; }
 .hub[data-home-studio-preset="pastel"] { --paper: #FBF7FF; --surface: #FFFCFF; --surface2: #F1EAF8; --hair: #DDD1E8; --accent: #7956A5; }
