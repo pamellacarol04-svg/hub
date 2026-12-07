@@ -137,8 +137,9 @@ test('all small buttons have a black shadow', () => {
 });
 
 test('Bento task priority tags have priority-coded backgrounds', () => {
-  assert.match(appCss, /\.pj-task-priority\.is-high \{ background:#f6c8dc; font-weight:700; \}/);
-  assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#FFC39E; font-weight:700; \}/);
+  assert.match(appCss, /\.pj-task-priority\.is-high,.pj-task-priority\.is-med,.pj-task-priority\.is-low \{ display:inline-flex; align-items:center; height:31px; font-weight:700; \}/);
+  assert.match(appCss, /\.pj-task-priority\.is-high \{ background:#f6c8dc; \}/);
+  assert.match(appCss, /\.pj-task-priority\.is-med \{ background:#FFC39E; \}/);
   assert.match(appCss, /\.pj-task-priority\.is-low \{ background:#c9eedb; \}/);
   assert.match(appCss, /\.pj-task-status\.is-pending \{ background:#ffeba3; font-weight:700; \}/);
   assert.match(appCss, /\.pj-task-status\.is-done \{ background:#c9eedb; font-weight:700; \}/);
@@ -395,7 +396,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-ideas-capture \{[^}]*box-shadow:none;/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] > \.pj-phase-card \{ padding:1rem; border:1\.5px solid #000; border-radius:0; background:var\(--surface\); box-shadow:8px 8px 0 var\(--t2\); \}/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card h3 \{ margin:0; font:400 12px\/1\.2 monospace; \}/);
-    assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#FFC39E; font-weight:700; \}/);
+    assert.match(appCss, /\.pj-task-priority\.is-med \{ background:#FFC39E; \}/);
     assert.match(appCss, /\.pj-stage-step-title \{ margin:0 !important; font:400 20px\/1\.2 "Fraunces",var\(--serif\); overflow-wrap:anywhere; \}/);
     assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-title \{ font:400 27px\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.pj-stage-step-count \{ font:400 11px\/1\.2 "Fraunces",var\(--serif\); \}/);

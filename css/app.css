@@ -4381,8 +4381,9 @@ article.bento-cell.is-movable { color:#000; }
 .pj-task-status.is-pending { background:#ffeba3; font-weight:700; }
 .pj-workspace-content > button.btn.sm { margin-top:1rem; }
 .pj-task-priority { display:inline-block; padding:.2em .55em; border:1px solid #000; border-radius:0; background:#ffeba3; color:#171717; font-size:.78rem; white-space:nowrap; }
-.pj-task-priority.is-high { background:#f6c8dc; font-weight:700; }
-.pj-task-priority.is-med { display:inline-flex; align-items:center; height:31px; background:#FFC39E; font-weight:700; }
+.pj-task-priority.is-high,.pj-task-priority.is-med,.pj-task-priority.is-low { display:inline-flex; align-items:center; height:31px; font-weight:700; }
+.pj-task-priority.is-high { background:#f6c8dc; }
+.pj-task-priority.is-med { background:#FFC39E; }
 .pj-task-priority.is-low { background:#c9eedb; }
 .pj-task-blocked-tag { color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-blocked,.pj-task-blocked-tag { color:#9c1b1b; }
