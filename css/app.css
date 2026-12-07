@@ -4283,7 +4283,7 @@ article.wish {
 .bento-cell .pj-project-progress-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:clamp(.5rem,2cqi,1rem); width:100%; min-width:0; }
 .bento-cell .pj-project-progress-heading h3 { min-width:0; }
 .bento-cell .pj-project-progress-heading h3 { margin:0; color:#171522; font:400 27px/1.14 "Gloock",serif; }
-.bento-cell .pj-project-progress-heading > svg { flex:none; width:24px; height:24px; fill:none; stroke:#765b8f; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.bento-cell .pj-project-progress-heading > svg { flex:none; width:24px; height:24px; fill:none; stroke:#FF5EC7; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .bento-cell .pj-project-progress-caption { display:flex; align-items:center; gap:.4rem; min-width:0; color:#776b7b; font-size:12px; letter-spacing:.11em; line-height:1.2; }
 .bento-cell .pj-project-progress-caption span { flex:0 1 auto; min-width:0; font-size:12px; font-weight:700; }
 .bento-cell .pj-project-progress-caption i { flex:1; min-width:0; height:2px; background:#000; }

@@ -357,6 +357,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading \{ display:flex; align-items:flex-start; justify-content:space-between; gap:clamp\(\.5rem,2cqi,1rem\); width:100%; min-width:0; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ min-width:0; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ margin:0; color:#171522; font:400 27px\/1\.14 "Gloock",serif; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-heading > svg \{[^}]*stroke:#FF5EC7;/);
     assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);
     assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
     assert.match(appCss, /\.pj-workspace-stage \{ grid-area: stage; justify-self: start; height: 30px; font-size: 12\.8px; align-items: center; justify-content: center; text-align: center; \}/);
