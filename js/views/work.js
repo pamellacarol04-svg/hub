@@ -578,7 +578,18 @@ function projectWorkspace(project, requestedTab, previewType) {
     } else if (tab === 'tasks') {
       content = taskPanel(project,{variant:'Lista detalhada',limit:Infinity});
     } else if (tab === 'roadmap') {
-      content = `<section class="pj-workspace-card pj-roadmap"><h3>Fases do projeto</h3>${phases.length ? `<ol class="pj-phase-list">${phases.map((phase, index) => `<li class="${phaseStates.includes(phase) ? 'is-done' : ''}"><button data-action="project-phase-toggle" data-id="${esc(project.id)}" data-phase="${esc(phase)}" aria-pressed="${phaseStates.includes(phase)}">${phaseStates.includes(phase) ? icon('check') : `<span>${index + 1}</span>`}</button><span>${esc(phase)}</span>${index < phases.length - 1 ? '<i aria-hidden="true"></i>' : ''}</li>`).join('')}</ol>` : '<p class="small muted">Nenhuma fase cadastrada. Edite o projeto para montar seu roadmap.</p>'}<button class="btn sm ghost" data-action="proj-edit" data-id="${esc(project.id)}">${icon('edit')} Editar fases</button></section>`;
+      const completedPhases=phases.filter(phase=>phaseStates.includes(phase)).length;
+      const roadmapProgress=phases.length?Math.round(completedPhases/phases.length*100):0;
+      const currentPhase=phases.findIndex(phase=>!phaseStates.includes(phase));
+      content = `<section class="pj-workspace-card pj-roadmap">
+        <header class="pj-roadmap-header"><div><span class="pj-roadmap-eyebrow">PLANEJAMENTO</span><h3>Fases do projeto</h3></div>${phases.length?`<div class="pj-roadmap-summary"><strong>${completedPhases}/${phases.length}</strong><span>fases concluídas</span></div>`:''}</header>
+        ${phases.length?`<div class="pj-phase-overall-progress" role="progressbar" aria-label="Progresso das fases do projeto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${roadmapProgress}"><span style="width:${roadmapProgress}%"></span></div><ol class="pj-phase-list">${phases.map((phase, index) => {
+          const done=phaseStates.includes(phase);
+          const current=index===currentPhase;
+          return `<li class="${done?'is-done':''} ${current?'is-current':''}"><button data-action="project-phase-toggle" data-id="${esc(project.id)}" data-phase="${esc(phase)}" aria-pressed="${done}" aria-label="${done?'Reabrir':'Concluir'} fase: ${esc(phase)}">${done?icon('check'):`<span>${index+1}</span>`}</button><span>${esc(phase)}</span>${index<phases.length-1?`<i class="${done?'is-complete':''}" aria-hidden="true"></i>`:''}</li>`;
+        }).join('')}</ol>`:'<p class="small muted pj-roadmap-empty">Nenhuma fase cadastrada. Edite o projeto para montar seu roadmap.</p>'}
+        <div class="pj-roadmap-actions"><button class="btn sm ghost" data-action="proj-edit" data-id="${esc(project.id)}">${icon('edit')} Editar fases</button></div>
+      </section>`;
     } else if (tab === 'timeline') {
       content = `<div class="pj-timeline-scroll">${gantt(project,true)}</div>`;
     } else if (tab === 'notes') {

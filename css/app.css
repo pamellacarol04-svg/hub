@@ -4143,10 +4143,27 @@ article.wish {
 .pj-phase-list li > button { display: grid; place-items: center; flex: 0 0 27px; width: 27px; height: 27px; padding: 0; border: 1.5px solid #000; border-radius: 50%; background: var(--surface); cursor: pointer; }
 .pj-phase-list li.is-done > button { background: var(--t4); }
 .pj-phase-list li.is-done { color: var(--muted); text-decoration: line-through; }
-.pj-roadmap .pj-phase-list { display: flex; align-items: center; gap: 0; overflow-x: auto; padding: 1rem .25rem; }
-.pj-roadmap .pj-phase-list li { flex: 1 0 125px; flex-direction: column; position: relative; text-align: center; }
-.pj-roadmap .pj-phase-list li > i { position: absolute; top: 13px; left: calc(50% + 15px); width: calc(100% - 30px); border-top: 2px solid var(--hair); }
-.pj-roadmap .pj-phase-list li > span { max-width: 130px; overflow-wrap: anywhere; }
+.pj-roadmap { display:flex; flex-direction:column; gap:18px; padding:clamp(18px,3vw,32px); background:linear-gradient(135deg,#fff 0%,#fff 72%,#fcf5fb 100%); }
+.pj-roadmap-header { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; padding-bottom:14px; border-bottom:1px solid #ded5e2; }
+.pj-roadmap-header h3 { margin:3px 0 0; color:#171522; font:400 clamp(23px,3vw,32px)/1.1 "Gloock",serif; }
+.pj-roadmap-eyebrow { color:#786b7e; font-size:11px; font-weight:700; letter-spacing:.14em; }
+.pj-roadmap-summary { display:grid; justify-items:end; gap:2px; color:#65566d; font-size:12px; }
+.pj-roadmap-summary strong { color:#171522; font-size:20px; line-height:1; }
+.pj-phase-overall-progress { height:7px; overflow:hidden; border:1px solid #000; background:#f0e9f2; }
+.pj-phase-overall-progress > span { display:block; height:100%; background:#dca8d1; transition:width .2s ease; }
+.pj-roadmap .pj-phase-list { display:flex; align-items:stretch; gap:0; overflow-x:auto; margin:0; padding:8px 0 12px; }
+.pj-roadmap .pj-phase-list li { flex:1 0 145px; flex-direction:column; position:relative; gap:10px; text-align:center; }
+.pj-roadmap .pj-phase-list li > button { z-index:1; width:32px; height:32px; flex-basis:32px; border:1px solid #98899f; background:#fff; color:#594765; font-size:13px; transition:background .15s,color .15s,border-color .15s,transform .15s; }
+.pj-roadmap .pj-phase-list li > button:hover { transform:scale(1.06); }
+.pj-roadmap .pj-phase-list li.is-done > button { border-color:#51836a; background:#dff0e5; color:#315d45; }
+.pj-roadmap .pj-phase-list li.is-current > button { border:2px solid #000; background:#f4dff0; color:#171522; }
+.pj-roadmap .pj-phase-list li > i { position:absolute; top:15px; left:calc(50% + 19px); width:calc(100% - 38px); border-top:2px solid #ded5e2; }
+.pj-roadmap .pj-phase-list li > i.is-complete { border-color:#8eb89b; }
+.pj-roadmap .pj-phase-list li > span { max-width:190px; min-height:42px; padding:9px 10px; border:1px solid #e4dce6; background:#fff; color:#302837; font-size:14px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
+.pj-roadmap .pj-phase-list li.is-done > span { border-color:#cfe2d5; background:#f2f8f3; color:#66766a; text-decoration:line-through; }
+.pj-roadmap .pj-phase-list li.is-current > span { border-color:#b990b3; background:#fcf1fa; color:#241829; }
+.pj-roadmap-empty { margin:0; padding:18px; border:1px dashed #cfc3d3; background:#fff; text-align:center; }
+.pj-roadmap-actions { display:flex; justify-content:flex-end; padding-top:12px; border-top:1px solid #ded5e2; }
 .pj-workspace-section-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
 .pj-workspace-section-head h3, .pj-workspace-section-head p { margin: 0; }
 .pj-workspace-tasks { display: grid; gap: .5rem; }
@@ -4169,9 +4186,14 @@ article.wish {
   .pj-progress-ring { flex-basis: 88px; width: 88px; }
   .pj-progress-ring::before { width: 68px; }
   .pj-workspace-section-head { align-items: flex-start; }
-  .pj-roadmap .pj-phase-list { align-items: stretch; flex-direction: column; }
-  .pj-roadmap .pj-phase-list li { flex: 0 0 auto; flex-direction: row; text-align: left; }
-  .pj-roadmap .pj-phase-list li > i { position: static; width: 18px; border-top: 0; border-left: 2px solid var(--hair); align-self: stretch; }
+  .pj-roadmap { gap:14px; padding:18px; }
+  .pj-roadmap .pj-phase-list { align-items:stretch; flex-direction:column; overflow:visible; padding:0 0 0 2px; }
+  .pj-roadmap .pj-phase-list li { display:grid; flex:0 0 auto; grid-template-columns:32px minmax(0,1fr); align-items:stretch; gap:0 12px; text-align:left; }
+  .pj-roadmap .pj-phase-list li > button { grid-column:1; grid-row:1; }
+  .pj-roadmap .pj-phase-list li > span { grid-column:2; grid-row:1; max-width:none; min-height:48px; }
+  .pj-roadmap .pj-phase-list li > i { position:static; grid-column:1; grid-row:2; justify-self:center; width:0; min-height:16px; border-top:0; border-left:2px solid #ded5e2; }
+  .pj-roadmap .pj-phase-list li > i.is-complete { border-color:#8eb89b; }
+  .pj-roadmap-header { align-items:flex-start; }
 }
 
 /* Central de projetos */

@@ -456,8 +456,15 @@ test('project views render the gallery, templates, and an individual project wor
       params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=roadmap'),
     });
     assert.match(roadmap, /Fases do projeto/);
+    assert.match(roadmap, /pj-roadmap-summary/);
+    assert.match(roadmap, /pj-phase-overall-progress/);
+    assert.match(roadmap, /aria-label="Concluir fase: Planejamento"/);
+    assert.match(roadmap, /aria-valuenow="0"/);
     assert.match(roadmap, /Editar fases/);
     assert.doesNotMatch(roadmap, /Marcos|Publicação|project-milestone-toggle/);
+    assert.match(appCss, /\.pj-roadmap-header \{ display:flex; align-items:flex-end; justify-content:space-between;/);
+    assert.match(appCss, /\.pj-roadmap \.pj-phase-list li\.is-current > span \{[^}]*background:#fcf1fa;/);
+    assert.match(appCss, /\.pj-roadmap \.pj-phase-list \{ align-items:stretch; flex-direction:column;/);
   } finally {
     S.items = originalItems;
     S.ui.projectSearch = originalSearch;
