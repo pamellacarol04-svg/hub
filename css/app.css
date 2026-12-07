@@ -4240,8 +4240,8 @@ article.wish {
 .pj-roadmap-eyebrow { color:#000; font-size:11px; font-weight:700; letter-spacing:.14em; }
 .pj-roadmap-summary { display:grid; justify-items:end; gap:2px; color:#65566d; font-size:12px; }
 .pj-roadmap-summary > span { color:#000; }
-.pj-roadmap-summary strong { color:#171522; font:400 23px/1 "Fraunces",var(--serif); }
-.pj-phase-overall-progress { height:10px; overflow:hidden; border:1px solid #000; background:#f0e9f2; }
+.pj-roadmap-summary strong { color:#171522; font:400 27px/1 "Fraunces",var(--serif); }
+.pj-phase-overall-progress { height:20px; overflow:hidden; border:1px solid #000; background:#f0e9f2; }
 .pj-phase-overall-progress > span { display:block; height:100%; background:#dca8d1; transition:width .2s ease; }
 .pj-roadmap .pj-phase-list { display:flex; align-items:stretch; gap:0; overflow-x:auto; margin:0; padding:8px 0 12px; }
 .pj-roadmap .pj-phase-list li { flex:1 0 145px; flex-direction:column; position:relative; gap:10px; text-align:center; }

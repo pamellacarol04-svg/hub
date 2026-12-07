@@ -474,10 +474,10 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(roadmap, /Editar fases/);
     assert.doesNotMatch(roadmap, /Marcos|Publicação|project-milestone-toggle/);
     assert.match(appCss, /\.pj-roadmap-header \{ display:flex; align-items:flex-end; justify-content:space-between;/);
-    assert.match(appCss, /\.pj-phase-overall-progress \{ height:10px;/);
+    assert.match(appCss, /\.pj-phase-overall-progress \{ height:20px;/);
     assert.match(appCss, /\.pj-roadmap-eyebrow \{ color:#000;/);
     assert.match(appCss, /\.pj-roadmap-summary > span \{ color:#000; \}/);
-    assert.match(appCss, /\.pj-roadmap-summary strong \{[^}]*font:400 23px\/1 "Fraunces",var\(--serif\); \}/);
+    assert.match(appCss, /\.pj-roadmap-summary strong \{[^}]*font:400 27px\/1 "Fraunces",var\(--serif\); \}/);
     assert.match(appCss, /\.pj-roadmap \.pj-phase-list li > span \{[^}]*color:#000;/);
     assert.match(appCss, /\.pj-roadmap \.pj-phase-list li\.is-current > span \{ border-color:#000; background:#FFD7F7; color:#000; \}/);
     assert.match(appCss, /\.pj-roadmap \.pj-phase-list \{ align-items:stretch; flex-direction:column;/);
