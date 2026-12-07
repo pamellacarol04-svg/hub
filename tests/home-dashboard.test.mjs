@@ -283,7 +283,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-head-actions button\.btn\.sm\.solid,\.pj-head-actions summary\.btn\.sm \{ box-shadow:2px 2px 0 #000; \}/);
     assert.doesNotMatch(appCss, /\.bento-cell\[data-type="timeline"\] \.pj-workspace-card > h3/);
     assert.match(appCss, /\.bento-cell\[data-type="timeline"\] \{ padding-top:16px; \}/);
-    assert.match(appCss, /\.pj-gantt-sheet \{ overflow:auto; border:0; border-radius:0; background:transparent; box-shadow:none; \}/);
+    assert.match(appCss, /\.pj-gantt-sheet \{ overflow:auto; border:1px solid #000; border-radius:0; background:#fffcf7; box-shadow:none; \}/);
     assert.match(appCss, /\.pj-gantt-row \{ display:grid; grid-template-columns:minmax\(8rem,38%\) minmax\(0,1fr\); min-height:48px; margin:0; border-bottom:1px solid #000; \}/);
     assert.match(appCss, /\.pj-gantt-row\.is-task \{ height:41px; min-height:41px; \}/);
     assert.match(appCss, /\.pj-gantt-row\.pj-gantt-subtask-row \.pj-gantt-label \{ min-height:40px; height:40px; \}/);
@@ -627,7 +627,7 @@ test('project timeline headers have a black bottom line', () => {
 
 test('project timeline keeps its orange header without a shadow block', () => {
   assert.match(appCss, /\.pj-timeline thead th:first-child, \.pj-months\s*\{[^}]*background: #FF9E62;/);
-  assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*border: 0;[^}]*background: transparent;[^}]*box-shadow: none;/);
+  assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*box-shadow: none;/);
 });
 
 test('completed project timeline spans are square and 20px high', () => {

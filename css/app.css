@@ -742,7 +742,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-move:hover { background: var(--pj-tone); }
 .pj-card .grip { flex: none; color: var(--muted); }
 .grip .ic { width: 14px; height: 14px; }
-.pj-timeline-scroll { overflow-x: hidden; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.pj-timeline-scroll { overflow-x: hidden; border: var(--bw) solid var(--edge); border-radius: 0; background: var(--surface); box-shadow: none; }
 .pj-timeline { width: 100%; min-width: 0; border-spacing: 0; table-layout: fixed; text-align: left; }
 .pj-timeline thead th { border-bottom: 1px solid #000; }
 .pj-timeline th:first-child { position: sticky; left: 0; z-index: 3; width: clamp(8rem, 23vw, 13rem); padding: .55rem .7rem; border-right: 1px solid var(--hair); background: var(--surface); overflow-wrap: anywhere; }
@@ -4350,7 +4350,7 @@ article.wish {
 .pj-gantt-progress-track { height:12px; overflow:hidden; border:1px solid #b8a9bf; border-radius:7px; background:#fffaf7; }
 .pj-gantt-progress-fill { display:block; height:100%; border-radius:inherit; background:#C9EEDB; transition:width .2s ease; }
 .pj-gantt-project-progress > b { text-align:right; }
-.pj-gantt-sheet { overflow:auto; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.pj-gantt-sheet { overflow:auto; border:1px solid #000; border-radius:0; background:#fffcf7; box-shadow:none; }
 .pj-gantt-row { display:grid; grid-template-columns:minmax(8rem,38%) minmax(0,1fr); min-height:48px; margin:0; border-bottom:1px solid #000; }
 .pj-gantt-row.is-task { height:41px; min-height:41px; }
 .pj-gantt-row.is-task .pj-gantt-label,
