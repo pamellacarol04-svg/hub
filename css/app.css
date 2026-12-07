@@ -2891,8 +2891,9 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .home-studio-checklist button { flex: 0 0 1.5rem; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
 .home-studio-checklist button[aria-pressed="true"] { background: var(--t4); }
 .home-studio-checklist button[aria-pressed="true"] + span { text-decoration: line-through; opacity: .68; }
-.home-studio-links li { padding: .3rem 0; }
-.home-studio-links a { color: var(--accent); overflow-wrap: anywhere; }
+.home-studio-links { display:flex; flex-wrap:wrap; gap:.5rem; }
+.home-studio-links li { padding:0; }
+.home-studio-links a,.home-studio-links li > span { display:inline-flex; align-items:center; max-width:100%; padding:.45rem .7rem; border:1px solid #000; border-radius:0; background:#F0F7C1; color:#000; text-decoration:none; overflow-wrap:anywhere; }
 .home-studio-empty { color: var(--muted); font-size: .85rem; }
 .home-studio-widget[data-home-studio-preset="minimal"] { box-shadow: none; border-color: var(--hair); }
 .home-studio-widget[data-home-studio-preset="pastel"] { background: #F7F1FF; }

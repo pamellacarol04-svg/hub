@@ -161,7 +161,7 @@ function renderEditor(id) {
     return `<section class="home-studio-editor" aria-labelledby="home-studio-editor-title"><h3 id="home-studio-editor-title">Editar widget</h3>
       <form data-form="home-studio-save" data-id="${esc(widget.id)}">
         <label>Título<input class="input" name="title" maxlength="${MAX_TITLE}" value="${esc(widget.title)}" required></label>
-        <label>${widget.type === 'checklist' ? 'Itens (um por linha)' : widget.type === 'links' ? 'Links (rótulo | URL, um por linha)' : 'Texto'}<textarea class="input" name="body" maxlength="${MAX_TEXT}" rows="5">${esc(body)}</textarea></label>
+        <label>${widget.type === 'checklist' ? 'Itens (um por linha)' : widget.type === 'links' ? 'Links (rótulo | URL, um por linha)' : 'Texto'}<textarea class="input" name="body" maxlength="${MAX_TEXT}" rows="5"${widget.type === 'links' ? ' placeholder="Ex.: Aula 1 | https://exemplo.com"' : ''}>${esc(body)}</textarea></label>
         ${widget.type === 'quote' ? `<label>Autoria<input class="input" name="byline" maxlength="200" value="${esc(widget.byline || '')}"></label>` : ''}
         <button type="button" class="btn solid" data-action="home-studio-save" data-id="${esc(widget.id)}">Salvar widget</button>
       </form>

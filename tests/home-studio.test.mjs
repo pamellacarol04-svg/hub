@@ -59,10 +59,34 @@ test('renders custom text as escaped text and permits only safe link protocols',
   assert.match(markup, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.match(markup, /&lt;script&gt;run\(\)&lt;\/script&gt;/);
   assert.match(markup, /href="https:\/\/example\.com\/a\?x=1&amp;y=2"/);
+  assert.match(markup, /<a href="https:\/\/example\.com\/a\?x=1&amp;y=2"[^>]*>Web<\/a>/);
   assert.match(markup, /href="#\/plan\?tab=day"/);
   assert.doesNotMatch(markup, /href="javascript:|href="\/\//);
   assert.equal(safeHomeStudioHref('data:text/html,hi'), '');
   assert.equal(safeHomeStudioHref('https://example.com'), 'https://example.com/');
+});
+
+test('link widgets save labels separately from URLs', async () => {
+  await db.init();
+  S.settings.data = { homeStudioWidgets: [] };
+  S.ui = {};
+  await ACTIONS['home-studio-add']({ dataset: { type: 'links' } });
+  const widget = S.settings.data.homeStudioWidgets[0];
+  const form = {
+    dataset: { id: widget.id },
+    elements: {
+      title: { value: 'Recursos' },
+      body: { value: 'Aula 1 | https://example.com/a\nPlanejamento | #/plan?tab=day' },
+    },
+  };
+  await ACTIONS['home-studio-save']({ dataset: { id: widget.id }, closest: () => form });
+  assert.deepEqual(S.settings.data.homeStudioWidgets[0].links, [
+    { label: 'Aula 1', href: 'https://example.com/a' },
+    { label: 'Planejamento', href: '#/plan?tab=day' },
+  ]);
+  const markup = renderHomeStudioWidgets();
+  assert.match(markup, /<a href="https:\/\/example\.com\/a"[^>]*>Aula 1<\/a>/);
+  assert.match(markup, /<a href="#\/plan\?tab=day"[^>]*>Planejamento<\/a>/);
 });
 
 test('panel accepts caller selection and custom widget actions add, edit, duplicate, and delete', async () => {
