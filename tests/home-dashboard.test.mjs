@@ -331,9 +331,10 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell h3 \{ font:400 23px\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fff; \}/);
-    assert.match(appCss, /\.bento-cell \.pj-progress-ring span \{ font-family:"Fraunces",var\(--serif\); font-size:1\.5rem; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-progress-ring span \{ font-family:"Fraunces",var\(--serif\); font-size:20px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{ display:grid; grid-template-columns:minmax\(150px,\.9fr\) 2px minmax\(0,1\.1fr\);/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{[^}]*width:100%; height:100%; min-width:0; min-height:0;/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-caption span \{ flex:0 1 auto; min-width:0; font-size:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{ flex:0 0 auto; width:clamp\(150px,30cqi,200px\); min-width:150px; height:auto; min-height:150px; aspect-ratio:1;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring \{[^}]*border:1px solid #000;/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-ring::before \{ width:70%; border:1px solid #000; background:#fffcf7; \}/);
@@ -348,7 +349,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell\[data-type="progress"\] \{ padding-top:12px; padding-left:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading \{ display:flex; align-items:flex-start; justify-content:space-between; gap:clamp\(\.5rem,2cqi,1rem\); width:100%; min-width:0; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ min-width:0; \}/);
-    assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ margin:0; color:#171522; font:400 clamp\(1rem,4\.5cqi,23px\)\/1\.14 "Gloock",serif; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ margin:0; color:#171522; font:400 27px\/1\.14 "Gloock",serif; \}/);
     assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);
     assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
     assert.match(appCss, /\.pj-workspace-stage \{ grid-area: stage; justify-self: start; height: 30px; font-size: 12\.8px; align-items: center; justify-content: center; text-align: center; \}/);
