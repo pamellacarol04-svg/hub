@@ -675,6 +675,8 @@ test('Bento task variants use project records without expandable summaries', () 
     assert.match(projectTaskView, /pj-task-expand/);
     assert.match(projectTaskView, /Dependências/);
     assert.match(projectTaskView, /Rascunho/);
+    assert.match(projectTaskView, /class="pj-task-step-check" aria-hidden="true"><\/span><span class="pj-task-step-label">Rascunho<\/span>/);
+    assert.match(projectTaskView, /aria-label="Concluir subtarefa: Rascunho"/);
     assert.doesNotMatch(projectTaskView, /Sem anotação|Nenhuma subtarefa|Sem dependências configuradas/);
     assert.match(projectTaskView, /data-direction="-1"/);
     assert.match(projectTaskView, /data-direction="1"/);

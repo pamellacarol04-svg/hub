@@ -138,7 +138,7 @@ export function taskPanel(p,l={}){
       prerequisites.length?`Dependências: ${prerequisites.map(r=>esc(r.title)).join(', ')}`:'',
       blockers.length?`Bloqueada por ${blockers.map(r=>esc(r.title)).join(', ')}`:'',
     ].filter(Boolean);
-    return `${annotation?`<p>${esc(annotation)}</p>`:''}${steps.length?`<ul class="pj-task-steps">${steps.map((s,i)=>`<li>${btn('pj-step',`${s.done?'☑':'☐'} ${esc(s.t||s)}`,`${idAttr(t)} data-index="${i}" aria-pressed="${!!s.done}"`)}</li>`).join('')}</ul>`:''}${dependencyInfo.length?`<p class="pj-task-dependencies">${dependencyInfo.join(' · ')}</p>`:''}<div class="pj-task-actions">${edit(p,t)}${btn('pj-deps','Dependências',idAttr(t))}${up(p,t,-1)}${up(p,t,1)}</div>`;
+    return `${annotation?`<p>${esc(annotation)}</p>`:''}${steps.length?`<ul class="pj-task-steps">${steps.map((s,i)=>{const label=s.t||s;return `<li>${btn('pj-step',`<span class="pj-task-step-check" aria-hidden="true">${s.done?'✓':''}</span><span class="pj-task-step-label">${esc(label)}</span>`,`${idAttr(t)} data-index="${i}" aria-pressed="${!!s.done}" aria-label="${s.done?'Reabrir':'Concluir'} subtarefa: ${esc(label)}"`)}</li>`;}).join('')}</ul>`:''}${dependencyInfo.length?`<p class="pj-task-dependencies">${dependencyInfo.join(' · ')}</p>`:''}<div class="pj-task-actions">${edit(p,t)}${btn('pj-deps','Dependências',idAttr(t))}${up(p,t,-1)}${up(p,t,1)}</div>`;
   }
   function row(t,{open=false,bento=false}={}){
     const blockers=deps(p,t);

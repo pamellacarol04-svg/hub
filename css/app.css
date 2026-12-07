@@ -4310,8 +4310,11 @@ article.bento-cell.is-movable { color:#000; }
 .pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .tick { width:22px; height:22px; margin:0; border-radius:3px; }
 .pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-expand { margin:.55rem 0 0; padding-top:.5rem; border-top:1px solid #eee6ed; }
 .pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-steps { width:min(100%,26rem); list-style:none; padding:0; }
-.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-steps .btn.sm { width:100%; min-height:38px; justify-content:flex-start; padding:.55rem .75rem; background-color:#fffdfa !important; text-align:left; }
-.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-steps .btn.sm[aria-pressed="true"] { background-color:#c9eedb !important; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-steps .btn.sm { display:grid; grid-template-columns:20px minmax(0,1fr); gap:.65rem; width:100%; min-height:42px; padding:.55rem .75rem; border-color:#d7ccd7 !important; background-color:#fffdfa !important; box-shadow:none; font-size:.88rem; font-weight:600; text-align:left; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-steps .btn.sm:hover { background-color:#fff1fa !important; }
+.pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-steps .btn.sm[aria-pressed="true"] { background-color:#f0f8f2 !important; }
+.pj-task-step-check { display:grid; place-items:center; width:20px; height:20px; border:1px solid #000; background:#fff; color:#315d45; font-size:.8rem; line-height:1; }
+.pj-task-step-label { min-width:0; overflow-wrap:anywhere; }
 .pj-dashboard .pj-workspace-content .pj-task-detail:not(.pj-bento-task-detail) .pj-task-actions { padding-top:.5rem; border-top:1px solid #eee6ed; }
 .pj-bento-task-more { display:inline-block; margin:.25rem 0 .75rem; font-size:.85rem; }
 .pj-mini-board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
