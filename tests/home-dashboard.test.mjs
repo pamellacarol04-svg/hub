@@ -363,7 +363,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-ideas-main \.pj-stream \{[^}]*border:1px solid #000; border-radius:0; background:#fff; \}/);
     assert.match(appCss, /\.pj-ideas-category \{[^}]*border:1px solid #000;/);
     assert.match(appCss, /\.pj-ideas-category\.is-all,[\s\S]*\.pj-ideas-category\.is-note \{ box-shadow:none; \}/);
-    assert.match(appCss, /\.pj-ideas-category > span:nth-child\(2\) \{[^}]*font-size:15px;/);
+    assert.match(appCss, /\.pj-ideas-category > span:nth-child\(2\) \{[^}]*color:#000; font-size:15px;/);
     assert.match(appCss, /\.pj-ideas-category-mark \{ width:12px; height:12px; border:0; border-width:0 !important;/);
     assert.match(appCss, /\.pj-ideas-main \.pj-idea-category \{[^}]*border:1px solid #000;/);
     assert.match(appCss, /\.pj-idea-check \{[^}]*box-shadow:none;/);
@@ -372,7 +372,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-idea-open \{ box-shadow:none; \}/);
     assert.match(appCss, /\.pj-idea-check \{[^}]*padding:0; place-items:center;/);
     assert.match(appCss, /article\.bento-cell\.is-movable \{ color:#000; \}/);
-    assert.match(appCss, /\.pj-ideas-main \.pj-idea-category \{[^}]*font-size:15px;/);
+    assert.match(appCss, /\.pj-ideas-main \.pj-idea-category \{[^}]*font-size:12px;/);
     assert.match(appCss, /\.pj-ideas-main \.pj-idea-date \{[^}]*font-size:14px;/);
     assert.match(appCss, /\.pj-ideas-main \.pj-idea-row > p \{[^}]*font-size:14px;/);
     assert.match(appCss, /\.pj-ideas-category strong \{[^}]*font-size:15px;/);
