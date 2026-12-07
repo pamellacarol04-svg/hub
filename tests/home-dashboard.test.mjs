@@ -289,12 +289,14 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-gantt-progress-fill \{ display:block; height:100%; border-radius:inherit; background:#8FD4A4;/);
     assert.match(appCss, /\.pj-gantt-sheet \{ overflow:auto; border:1px solid #000; border-radius:0; background:#fff; box-shadow:none; \}/);
     assert.match(appCss, /\.pj-gantt-row \{ display:grid; grid-template-columns:minmax\(8rem,38%\) minmax\(0,1fr\); min-height:48px; margin:0; border-bottom:1px solid #000; \}/);
-    assert.match(appCss, /\.pj-gantt-row\.is-task \{ height:41px; min-height:41px; \}/);
+    assert.match(appCss, /\.pj-gantt-row\.is-task \{ height:41px; min-height:41px; background:#fff; \}/);
+    assert.match(appCss, /\.pj-gantt-row\.is-task \.pj-gantt-label \{ min-height:40px; height:40px; background:#fff; \}/);
     assert.match(appCss, /\.pj-gantt-row\.pj-gantt-subtask-row \.pj-gantt-label \{ min-height:40px; height:40px; \}/);
     assert.doesNotMatch(appCss, /\.pj-gantt-label \{[^}]*border-right:/);
     assert.match(appCss, /\.pj-gantt-row \.pj-gantt-track \{[^}]*background-image:linear-gradient\(90deg,#000 1px,transparent 1px\);/);
     assert.match(appCss, /\.pj-gantt-today \{ position:absolute; z-index:2; top:0; bottom:0; border-left:2px dashed #e77ba5; pointer-events:none; \}/);
-    assert.match(appCss, /\.pj-gantt-track \{ position:relative; height:22px; background:#fffcf7; \}/);
+    assert.match(appCss, /\.pj-gantt-track \{ position:relative; height:22px; background:#fff; \}/);
+    assert.match(appCss, /\.pj-gantt-row \.pj-gantt-track \{[^}]*background-color:#fff; background-image:linear-gradient\(90deg,#000 1px,transparent 1px\);/);
     assert.match(appCss, /\.pj-gantt-tick \{[^}]*color:#000;/);
     assert.match(appCss, /\.pj-gantt-bar \{[^}]*top:calc\(50% - 15px\);[^}]*border:1px solid #000; border-radius:0;/);
     assert.match(appCss, /\.pj-gantt-bar-percent \{[^}]*font-weight:700;/);
