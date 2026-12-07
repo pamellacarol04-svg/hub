@@ -138,7 +138,7 @@ test('all small buttons have a black shadow', () => {
 
 test('Bento task priority tags have priority-coded backgrounds', () => {
   assert.match(appCss, /\.pj-task-priority\.is-high \{ background:#f6c8dc; \}/);
-  assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#ffeba3; \}/);
+  assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#FFC39E; \}/);
   assert.match(appCss, /\.pj-task-priority\.is-low \{ background:#c9eedb; \}/);
 });
 
@@ -355,11 +355,12 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell h3 \{ font:400 var\(--bento-title-size,23px\)\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] > \.pj-phase-card \{ padding:1rem; border:1\.5px solid #000; border-radius:0; background:var\(--surface\); box-shadow:8px 8px 0 var\(--t2\); \}/);
     assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card h3 \{ margin:0; font:400 12px\/1\.2 monospace; \}/);
-    assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#ffeba3; \}/);
+    assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#FFC39E; \}/);
     assert.match(appCss, /\.pj-stage-step-title \{ margin:0 !important; font:400 20px\/1\.2 "Fraunces",var\(--serif\); overflow-wrap:anywhere; \}/);
     assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-title \{ font:400 27px\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.pj-stage-step-count \{ font:400 11px\/1\.2 "Fraunces",var\(--serif\); \}/);
     assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-progress \.meter \{ width:100%; height:18px; min-width:0; border:1px solid #000; border-radius:0; background:#fff; \}/);
+    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-progress \.meter > i \{ border-radius:0; background:#FF88E8; \}/);
     assert.match(appCss, /\.bento-cell \.pj-stream a \{ display:inline-block; padding:4px 8px; border:1px solid #000; border-radius:0; background:#EDF3AE; \}/);
     assert.match(appCss, /\.pj-stream\[data-view="Lista"\] \{ display:grid; gap:\.5rem; \}/);
     assert.match(appCss, /\.pj-stream\[data-view="Lista"\] > br \{ display:none; \}/);

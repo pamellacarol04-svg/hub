@@ -4263,7 +4263,7 @@ article.wish {
 .pj-task-status.is-pending { background:#ffeba3; }
 .pj-task-priority { display:inline-block; padding:.2em .55em; border:1px solid #000; border-radius:0; background:#ffeba3; color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-priority.is-high { background:#f6c8dc; }
-.pj-task-priority.is-med { display:inline-flex; align-items:center; height:31px; background:#ffeba3; }
+.pj-task-priority.is-med { display:inline-flex; align-items:center; height:31px; background:#FFC39E; }
 .pj-task-priority.is-low { background:#c9eedb; }
 .pj-task-blocked-tag { color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-blocked,.pj-task-blocked-tag { color:#9c1b1b; }
@@ -4394,7 +4394,7 @@ article.wish {
 .pj-stage-step-next { grid-column:1; align-self:end; color:var(--muted); }
 .pj-stage-step-featured .pj-stage-step-progress { width:100%; gap:0; align-self:stretch; }
 .pj-stage-step-featured .pj-stage-step-progress .meter { width:100%; height:18px; min-width:0; border:1px solid #000; border-radius:0; background:#fff; }
-.pj-stage-step-featured .pj-stage-step-progress .meter > i { border-radius:0; background:#538169; }
+.pj-stage-step-featured .pj-stage-step-progress .meter > i { border-radius:0; background:#FF88E8; }
 .pj-stage-step-featured .pj-stage-step-next { display:flex; align-items:center; gap:12px; color:#171522; font-size:15px; }
 .pj-stage-step-featured .pj-stage-step-next .pj-target-icon { flex:none; width:28px; height:28px; fill:none; stroke:#000; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .pj-stage-step-actions { grid-column:2; justify-self:end; align-self:end; }
