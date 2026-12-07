@@ -4350,6 +4350,7 @@ article.wish {
 .bento-cell .pj-workspace-more { display:none; }
 .bento-tools { padding:12px; margin-bottom:16px; background:#faf6ef; border:1px dashed; }
 .bento-tools select { height:31px; box-shadow:2px 2px 0 #000; }
+.with-side .bento-tools input.input { height:31px; border-radius:0; }
 .bento-grid.editing { background:repeating-linear-gradient(to right,transparent 0 calc(8.333% - 1px),#d9bfd6 calc(8.333% - 1px) 8.333%); }
 .bento-grid.editing .bento-cell.is-movable { cursor:grab; user-select:none; touch-action:none; }
 .bento-grid.editing .bento-cell.is-movable:active { cursor:grabbing; }
@@ -4400,7 +4401,7 @@ article.wish {
 .pj-gantt-head { height:45px; min-height:45px; background:#e9dff1; font-size:.75rem; }
 .pj-gantt-row.pj-gantt-head { border-bottom:2px solid #000; }
 .pj-gantt-head .pj-gantt-label { background:#e9dff1; font-weight:600; }
-.pj-gantt-label { display:grid; align-content:center; gap:3px; min-width:0; height:45px; padding:4px 8px; background:#fffcf7; }
+.pj-gantt-label { display:grid; align-content:center; gap:3px; min-width:0; height:45px; padding:4px 8px; border-bottom:1px solid #000 !important; background:#fffcf7; }
 .pj-gantt-label-heading { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }
 .pj-gantt-label-title { display:flex; flex:1; align-items:center; gap:6px; min-width:0; }
 .pj-gantt-subtasks { display:contents; }
