@@ -236,6 +236,7 @@ test('project editor includes portfolio and planning fields', async () => {
 test('project views render the gallery, templates, and an individual project workspace', () => {
   const originalItems = S.items;
   const originalSearch = S.ui.projectSearch;
+  const originalProjectMonth = S.ui.projectMonth;
   const project = {
     id: 'project-workspace-test',
     kind: 'project',
@@ -263,6 +264,7 @@ test('project views render the gallery, templates, and an individual project wor
     data: {},
   };
   S.items = [project, task];
+  S.ui.projectMonth = '2026-07-01';
   try {
     const gallery = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams('tab=projects&view=gallery') });
     assert.match(gallery, /class="pj-gallery"/);
@@ -288,6 +290,14 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /class="pj-phase-card-heading"><h3>Fase atual<\/h3><span class="pj-phase-card-mark" aria-hidden="true"><svg viewBox="0 0 42 42">/);
     assert.match(workspace, /class="pj-stage-step-count">Etapa \d+ de \d+<\/small>/);
     assert.match(workspace, /class="pj-stage-step-progress"/);
+    const calendar = VIEWS_WORK.career({
+      tab: 'projects',
+      params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=calendar'),
+    });
+    assert.match(calendar, /class="pj-month-scroll" role="region" aria-label="Grade mensal"/);
+    assert.match(calendar, /class="pj-month-grid"><b>Dom<\/b><b>Seg<\/b>/);
+    assert.match(calendar, /class="pj-month-outside" aria-hidden="true"/);
+    assert.match(calendar, /class="pj-month-event" style="--mc-color:var\(--t5\)" data-action="edit" data-id="project-workspace-task">Revisar página inicial<\/button>/);
     assert.match(workspace, /<\/header><div class="pj-workspace-toolbar"><div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back"[\s\S]*?<span class="pj-stage-tag pj-workspace-stage">[\s\S]*?<\/div><div class="pj-head-actions">[\s\S]*?<\/div><\/div><nav class="chips pj-workspace-tabs"/);
     assert.match(appCss, /\.pj-dash-header \{ min-height:160px; padding:16px; border:0; border-width:0 !important; border-radius:0;/);
     assert.match(appCss, /\.pj-workspace-toolbar \{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; \}/);
@@ -331,6 +341,11 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-roadmap-bento-node \{[^}]*border:1px solid #000;[^}]*background:#fff;/);
     assert.match(appCss, /\.pj-roadmap-bento-phase\.is-current \.pj-roadmap-bento-node \{ border:2px solid #000; background:#fff;/);
     assert.match(appCss, /\.pj-stage-step \{ display:grid; flex:1;[^}]*align-content:space-between;/);
+    assert.match(appCss, /\.pj-month-scroll \{ width:100%; min-width:0; padding:\.45rem; border:1px solid #000; background:#FFFDF9; box-shadow:8px 8px 0 #FFBDE8; \}/);
+    assert.match(appCss, /@container \(min-width:600px\) \{\s*\.bento-cell \.pj-month-scroll \{ width:50%; zoom:\.5; \}\s*\}/);
+    assert.match(appCss, /\.pj-month-grid \{ display:grid; grid-template-columns:repeat\(7,minmax\(0,1fr\)\); min-width:0; gap:4px; \}/);
+    assert.match(appCss, /\.pj-month-grid \.pj-month-event \{[^}]*text-overflow:ellipsis; white-space:nowrap; cursor:pointer; \}/);
+    assert.match(appCss, /dialog#modal:has\(\.pj-block-sample-calendar\) \{ width:min\(1080px,96vw\); \}/);
     assert.doesNotMatch(appCss, /pj-roadmap-bento-milestone|pj-roadmap-milestone-toggle|pj-milestones/);
     assert.equal(DEFS.project.fields.some(field => /milestone/i.test(field.k)), false);
     assert.equal(DEFS.project.fields.find(field => field.k === 'd.progressMethod').options.some(([, label]) => label === 'Por marcos'), false);
@@ -410,6 +425,7 @@ test('project views render the gallery, templates, and an individual project wor
   } finally {
     S.items = originalItems;
     S.ui.projectSearch = originalSearch;
+    S.ui.projectMonth = originalProjectMonth;
   }
 });
 

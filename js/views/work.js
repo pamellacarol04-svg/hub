@@ -389,7 +389,8 @@ ACTIONS['project-block-edit'] = button => {
 ACTIONS['pj-preview']=b=>{
   if(!Object.hasOwn(blockLabels,b.dataset.v))return;
   const body=projectWorkspace(byId(b.dataset.id),'overview',b.dataset.v);
-  openModal(modalShell(blockLabels[b.dataset.v],`<div class="pj-dashboard"><div class="pj-block-sample" inert>${body}</div></div>`));
+  const sampleClass=b.dataset.v==='calendar'?'pj-block-sample pj-block-sample-calendar':'pj-block-sample';
+  openModal(modalShell(blockLabels[b.dataset.v],`<div class="pj-dashboard"><div class="${sampleClass}" inert>${body}</div></div>`));
 };
 BINDS['pj-lib-search']=el=>{
  const f=el.form,q=f.querySelector('input[type=search]').value.trim().toLowerCase(),cat=f.querySelector('select').value;
@@ -622,7 +623,7 @@ function projectCalendar(projects, internal=false) {
   function add(day, title, action, id) {
     if (!day || monthKey(day) !== monthKey(first)) return;
     if (!entries.has(day)) entries.set(day, []);
-    entries.get(day).push(`<button class="chip" data-action="${action}" data-id="${esc(id)}">${esc(title)}</button>`);
+    entries.get(day).push({title,action,id,color:action==='edit'?'var(--t5)':'var(--t4)'});
   }
   for (const project of projects) {
     if(internal){for(const kind of ['event','block'])for(const r of linked(project,kind))add(r.day,r.title,'edit',r.id);for(const title of project.data?.phases||[])add(project.data?.stageDetails?.phases?.[title]?.end,title,'proj-open',project.id);}
@@ -630,11 +631,13 @@ function projectCalendar(projects, internal=false) {
     add(project.day, 'Prazo · ' + project.title, 'proj-open', project.id);
     for (const task of C.projectTasks(project)) add(task.day, task.title, 'edit', task.id);
   }
-  const cells = Array(parseDay(first).getDay()).fill('<div aria-hidden="true"></div>');
+  const cells = Array(parseDay(first).getDay()).fill('<div class="pj-month-outside" aria-hidden="true"></div>');
   for (let day = first; monthKey(day) === monthKey(first); day = addDays(day, 1)) {
-    cells.push(`<div><time datetime="${day}">${Number(day.slice(-2))}</time>${(entries.get(day) || []).join('')}</div>`);
+    const dayEntries=entries.get(day)||[];
+    cells.push(`<div><time datetime="${day}"${day===today()?' aria-current="date"':''}>${Number(day.slice(-2))}</time>${dayEntries.slice(0,3).map(({title,action,id,color})=>`<button class="pj-month-event" style="--mc-color:${color}" data-action="${action}" data-id="${esc(id)}">${esc(title)}</button>`).join('')}${dayEntries.length>3?`<small class="pj-month-more">+${dayEntries.length-3}</small>`:''}</div>`);
   }
-  return `<section><header class="pj-month-nav"><button class="btn sm" data-action="project-month" data-v="-1" aria-label="Mês anterior">←</button><h3>${esc(fmtMonth(first))}</h3><button class="btn sm" data-action="project-month" data-v="1" aria-label="Próximo mês">→</button></header><div class="pj-month-scroll"><div class="pj-month-grid">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(label => `<b>${label}</b>`).join('')}${cells.join('')}</div></div></section>`;
+  while(cells.length%7)cells.push('<div class="pj-month-outside" aria-hidden="true"></div>');
+  return `<section><header class="pj-month-nav"><button class="btn sm" data-action="project-month" data-v="-1" aria-label="Mês anterior">←</button><h3>${esc(fmtMonth(first))}</h3><button class="btn sm" data-action="project-month" data-v="1" aria-label="Próximo mês">→</button></header><div class="pj-month-scroll" role="region" aria-label="Grade mensal"><div class="pj-month-grid">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(label => `<b>${label}</b>`).join('')}${cells.join('')}</div></div></section>`;
 }
 BINDS['project-portfolio'] = (input, type) => {
   if (type !== 'change') return;
