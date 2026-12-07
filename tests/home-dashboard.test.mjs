@@ -363,7 +363,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-stream a \{ display:inline-block; padding:4px 8px; border:1px solid #000; border-radius:0; background:#fff; \}/);
     assert.match(appCss, /\.pj-stream\[data-view="Lista"\] \{ display:grid; gap:\.5rem; \}/);
     assert.match(appCss, /\.pj-stream\[data-view="Lista"\] > br \{ display:none; \}/);
-    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-next \{ display:flex; align-items:center; gap:12px; color:#171522; font-size:18px; \}/);
+    assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-next \{ display:flex; align-items:center; gap:12px; color:#171522; font-size:15px; \}/);
     assert.match(appCss, /\.pj-stage-step-heading > small,.pj-stage-step-progress > small,.pj-stage-step-next \{ font-size:12px; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fff; \}/);
