@@ -30,7 +30,7 @@ function deps(p,t) {
   return projectTasks(p).filter(other=>ids.includes(other.id)&&!isDone(other));
 }
 function taskBarTone(p,t){
-  return isDone(t)?'#C9EEDB':deps(p,t).length?'#FFF1AD':['doing','in_progress'].includes(t.status)?'#D8C9E8':'#FFD6BC';
+  return isDone(t)?'#8FD4A4':deps(p,t).length?'#FFF1AD':['doing','in_progress'].includes(t.status)?'#D8C9E8':'#FFD6BC';
 }
 function recordFields(p,kind,record){
   const tasks=projectTasks(p), stages=(key)=>[['','Nenhum'],...(p.data?.[key]||[]).map(v=>[v,v])];
@@ -266,7 +266,7 @@ export function gantt(p,full=false){
   <div class="pj-gantt-sheet" role="table" aria-label="Cronograma do projeto"><div class="pj-gantt-row pj-gantt-head" role="row"><div class="pj-gantt-label" role="columnheader"><strong>Etapas e tarefas</strong><small>${esc(fmtShort(s.start))} – ${esc(fmtShort(end))}</small></div><div class="pj-gantt-track pj-gantt-ticks" style="--cell:${100/s.span}%" role="columnheader">${ticks}</div></div>
   ${rows.map(r=>{
     const left=Math.max(0,daysBetween(s.start,r.start)),right=Math.min(s.span,daysBetween(s.start,r.end)+1);
-    const tone=r.k==='task'?r.timelineColor||taskBarTone(p,r):r.done?'#C9EEDB':'#FFD6BC';
+    const tone=r.k==='task'?r.timelineColor||taskBarTone(p,r):r.done?'#8FD4A4':'#FFD6BC';
     const kind=r.k==='phases'?'Fase':'Tarefa',duration=daysBetween(r.start,r.end)+1;
     const editButton=r.k==='task'
       ?`<button type="button" class="pj-gantt-edit" data-action="pj-record" ${idAttr(p)} data-kind="task" data-record="${esc(r.id)}" aria-label="Editar tarefa: ${esc(r.title)}" title="Editar tarefa">${icon('edit')}</button>`
@@ -281,13 +281,13 @@ export function gantt(p,full=false){
       :`<strong title="${esc(r.title)}"><span aria-hidden="true">▾</span>${esc(r.title)}</strong>`;
     const row=`<div class="pj-gantt-row ${r.k==='phases'?'is-phase':'is-task'}" role="row"><div class="pj-gantt-label" role="rowheader"><div class="pj-gantt-label-heading">${labelTitle}${editButton}</div><small>${kind} · ${esc(fmtShort(r.start))} – ${esc(fmtShort(r.end))} · ${duration}d</small>${r.deps?`<small>Depende de ${esc(r.deps)}</small>`:''}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-bar" role="group" tabindex="0" aria-label="${esc(r.title)}: ${r.progress}% concluído; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${tone}" data-kind="${r.k}" data-key="${esc(r.id)}" data-resize-start="${r.start>=s.start}" data-resize-end="${r.end<=end}"><span class="pj-gantt-bar-fill" style="width:${r.progress}%"></span><span class="pj-gantt-bar-name">${esc(r.title)}</span><span class="pj-gantt-bar-percent">${r.progress}%</span></div></div></div>`;
     const subtasks=r.subtasks?.length?`<div id="${esc(subtaskId)}" class="pj-gantt-subtasks" role="rowgroup" ${collapsed?'hidden':''}>${r.subtasks.map(step=>{
-      const stepLeft=Math.max(0,daysBetween(s.start,step.start)),stepRight=Math.min(s.span,daysBetween(s.start,step.end)+1),stepTone=step.done?'#C9EEDB':'#FFD6BC';
+      const stepLeft=Math.max(0,daysBetween(s.start,step.start)),stepRight=Math.min(s.span,daysBetween(s.start,step.end)+1),stepTone=step.done?'#8FD4A4':'#FFD6BC';
       return `<div class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" ${idAttr({id:r.id})} data-index="${step.index}" aria-pressed="${step.done}" aria-label="${step.done?'Reabrir':'Concluir'} subtarefa: ${esc(step.title)}">${step.done?'☑':'□'}</button><span>${esc(step.title)}</span></div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-subtask-bar" role="group" tabindex="0" aria-label="Subtarefa ${esc(step.title)}: ${step.done?'concluída':'pendente'}; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${stepLeft*100/s.span}%;width:${Math.max(1,stepRight-stepLeft)*100/s.span}%;--bar:${stepTone}" data-kind="subtask" data-key="${esc(r.id)}" data-index="${step.index}" data-resize-start="${step.start>=s.start}" data-resize-end="${step.end<=end}"><span class="pj-gantt-subtask-bar-name">${esc(step.title)}</span></div></div></div>`;
     }).join('')}</div>`:'';
     return row+subtasks;
   }).join('')||'<p>Nenhuma atividade com data neste período.</p>'}
   </div>
-  ${full?'<div class="pj-gantt-legend"><span><i class="pj-gantt-legend-today"></i>Hoje</span><span><i style="background:#C9EEDB"></i>Concluído</span><span><i style="background:#D8C9E8"></i>Em andamento</span><span><i style="background:#FFD6BC"></i>Planejado</span><span><i style="background:#FFF1AD"></i>Aguardando</span></div>':''}
+  ${full?'<div class="pj-gantt-legend"><span><i class="pj-gantt-legend-today"></i>Hoje</span><span><i style="background:#8FD4A4"></i>Concluído</span><span><i style="background:#D8C9E8"></i>Em andamento</span><span><i style="background:#FFD6BC"></i>Planejado</span><span><i style="background:#FFF1AD"></i>Aguardando</span></div>':''}
   ${full?add(p,'task','Agendar tarefa'):`<a class="pj-workspace-more" href="${projUrl(p,'timeline')}">Abrir timeline</a>`}</div>`;
 }
 hooks.after.push(()=>{
