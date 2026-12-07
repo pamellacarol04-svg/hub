@@ -287,7 +287,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.doesNotMatch(workspace, /pj-emblem/);
     assert.doesNotMatch(appCss, /\.pj-emblem\s*\{/);
     assert.match(workspace, /class="pj-roadmap-bento"/);
-    assert.match(workspace, /class="pj-phase-card-heading"><h3>Fase atual<\/h3><span class="pj-phase-card-mark" aria-hidden="true"><svg viewBox="0 0 42 42">/);
+    assert.match(workspace, /class="pj-phase-card-heading"><h3>Fase atual<\/h3><\/header>/);
+    assert.doesNotMatch(workspace, /pj-phase-card-mark/);
     assert.match(workspace, /class="pj-stage-step-count">Etapa \d+ de \d+<\/small>/);
     assert.match(workspace, /class="pj-stage-step-progress"/);
     const calendar = VIEWS_WORK.career({

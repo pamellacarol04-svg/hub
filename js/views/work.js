@@ -460,7 +460,7 @@ function projectWorkspace(project, requestedTab, previewType) {
         tasks:l=>taskPanel(project,{...l,bentoCard:true}),
         action:()=>cardBlock('Próximas ações',taskPanel(project,{variant:'Próximas ações'})),
         focus:()=>cardBlock('Foco do projeto',focusPanel(project)),
-        phase:()=>`<section class="pj-workspace-card pj-phase-card"><header class="pj-phase-card-heading"><h3>Fase atual</h3><span class="pj-phase-card-mark" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="m21 5 17 9-17 9L4 14l17-9ZM4 21l17 9 17-9M4 28l17 9 17-9"/></svg></span></header>${stagePanel(project,'phase')}</section>`,
+        phase:()=>`<section class="pj-workspace-card pj-phase-card"><header class="pj-phase-card-heading"><h3>Fase atual</h3></header>${stagePanel(project,'phase')}</section>`,
         roadmap:l=>cardBlock('Roadmap',l.variant==='Horizontal'?`<div class="pj-horizontal-roadmap">${stagePanel(project,'roadmap')}</div>`:roadmapPanel(project)),
         waiting:()=>cardBlock('Pendências e bloqueios',stream(project,'projectWait')),
         ideas:()=>cardBlock('Brain dump',stream(project,'projectIdea')),
