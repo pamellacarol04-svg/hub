@@ -4273,11 +4273,7 @@ article.wish {
 .bento-cell h3 { font:400 var(--bento-title-size,23px)/1.14 "Gloock",serif; margin:0 0 .65rem; }
 .bento-cell .pj-workspace-card > small,.pj-stage-step small,.pj-stage-step strong,.pj-record small { display:block; }
 .bento-cell p { margin:.5rem 0; }
-.bento-cell[data-type="phase"] { padding:24px; border:2px solid #000; border-width:2px !important; border-radius:0; background:#fff; box-shadow:8px 8px 0 #FFDEF3; }
-.bento-cell[data-type="phase"] .pj-phase-card-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.bento-cell[data-type="phase"] .pj-phase-card-heading h3 { margin:0; color:#171522; font:400 var(--bento-title-size,27px)/1.14 "Gloock",serif; letter-spacing:.16em; text-transform:uppercase; }
-.bento-cell[data-type="phase"] .pj-phase-card-mark { display:grid; flex:none; place-items:center; width:48px; height:48px; border:2px solid #000; }
-.bento-cell[data-type="phase"] .pj-phase-card-mark svg { width:32px; height:32px; fill:none; stroke:#000; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.bento-cell[data-type="phase"] { display:none; }
 .bento-cell .btn,.pj-stage-step .btn { max-width:100%; white-space:normal; }
 .bento-cell .btn.sm { padding:.3rem .48rem; min-height:26px; font-size:.8rem; }
 .bento-cell.no-title>.pj-workspace-card>h3,.bento-cell.renamed>.pj-workspace-card>h3 { display:none; }
