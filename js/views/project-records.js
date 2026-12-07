@@ -298,9 +298,8 @@ export function gantt(p,full=false){
     const row=`<div class="pj-gantt-row ${r.k==='phases'?'is-phase':'is-task'}" role="row"><div class="pj-gantt-label" role="rowheader"><div class="pj-gantt-label-heading">${labelTitle}${editButton}</div><small>${kind} · ${esc(fmtShort(r.start))} – ${esc(fmtShort(r.end))} · ${duration}d</small>${r.deps?`<small>Depende de ${esc(r.deps)}</small>`:''}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-bar" role="group" tabindex="0" aria-label="${esc(r.title)}: ${r.progress}% concluído; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${tone}" data-kind="${r.k}" data-key="${esc(r.id)}" data-resize-start="${r.start>=s.start}" data-resize-end="${r.end<=end}"><span class="pj-gantt-bar-fill" style="width:${r.progress}%"></span><span class="pj-gantt-bar-name">${esc(r.title)}</span><span class="pj-gantt-bar-percent">${r.progress}%</span></div></div></div>`;
     const subtasks=r.subtasks?.length?`<div id="${esc(subtaskId)}" class="pj-gantt-subtasks" role="rowgroup" ${collapsed?'hidden':''}>${r.subtasks.map(step=>{
       const stepLeft=Math.max(0,daysBetween(s.start,step.start)),stepRight=Math.min(s.span,daysBetween(s.start,step.end)+1),stepTone=step.timelineColor||(step.done?'#8FD4A4':'#FFD6BC');
-      const colorPicker=`<input type="color" class="pj-gantt-subtask-color-source" data-bind="pj-step-color" ${idAttr({id:r.id})} data-index="${step.index}" value="${stepTone}" aria-label="Personalizar cor da barra da subtarefa ${esc(step.title)}" title="Personalizar cor" aria-hidden="true" tabindex="-1">`;
       const resetColor=step.timelineColor?`<button type="button" class="pj-gantt-subtask-color-reset" data-action="pj-step-color-reset" ${idAttr({id:r.id})} data-index="${step.index}" aria-label="Usar cor automática na subtarefa ${esc(step.title)}" title="Usar cor automática">↺</button>`:'';
-      return `<div class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" ${idAttr({id:r.id})} data-index="${step.index}" aria-pressed="${step.done}" aria-label="${step.done?'Reabrir':'Concluir'} subtarefa: ${esc(step.title)}">${step.done?'☑':'□'}</button><span>${esc(step.title)}</span>${colorPicker}${resetColor}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-subtask-bar" role="group" tabindex="0" aria-label="Subtarefa ${esc(step.title)}: ${step.done?'concluída':'pendente'}; clique ou pressione Enter/Espaço para personalizar a cor; arraste para mover e puxe as extremidades para redimensionar" title="Clique para personalizar a cor" style="left:${stepLeft*100/s.span}%;width:${Math.max(1,stepRight-stepLeft)*100/s.span}%;--bar:${stepTone}" data-kind="subtask" data-key="${esc(r.id)}" data-index="${step.index}" data-resize-start="${step.start>=s.start}" data-resize-end="${step.end<=end}"><span class="pj-gantt-subtask-bar-name">${esc(step.title)}</span></div></div></div>`;
+      return `<div class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" ${idAttr({id:r.id})} data-index="${step.index}" aria-pressed="${step.done}" aria-label="${step.done?'Reabrir':'Concluir'} subtarefa: ${esc(step.title)}">${step.done?'☑':'□'}</button><span>${esc(step.title)}</span>${resetColor}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-subtask-bar" role="group" tabindex="0" aria-label="Subtarefa ${esc(step.title)}: ${step.done?'concluída':'pendente'}; clique ou pressione Enter/Espaço para personalizar a cor; arraste para mover e puxe as extremidades para redimensionar" title="Clique para personalizar a cor" style="left:${stepLeft*100/s.span}%;width:${Math.max(1,stepRight-stepLeft)*100/s.span}%;--bar:${stepTone}" data-kind="subtask" data-key="${esc(r.id)}" data-index="${step.index}" data-resize-start="${step.start>=s.start}" data-resize-end="${step.end<=end}"><span class="pj-gantt-subtask-bar-name">${esc(step.title)}</span></div></div></div>`;
     }).join('')}</div>`:'';
     return row+subtasks;
   }).join('')||'<p>Nenhuma atividade com data neste período.</p>'}
@@ -360,9 +359,20 @@ hooks.after.push(()=>{
   },()=>true,{block:track,enabled:()=>true,step:()=>[cellWidth(),1]});
   if(bar.dataset.kind==='subtask'){
     const openColorPicker=()=>{
-      const picker=bar.closest('.pj-gantt-subtask-row')?.querySelector('.pj-gantt-subtask-color-source');
-      if(!picker)return;
-      if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();
+      const picker=document.createElement('input'),rect=bar.getBoundingClientRect();
+      picker.type='color';
+      picker.value=normalizeHexColor(bar.style.getPropertyValue('--bar'))||'#FFD6BC';
+      picker.dataset.bind='pj-step-color';
+      picker.dataset.id=bar.dataset.key;
+      picker.dataset.index=bar.dataset.index;
+      picker.setAttribute('aria-hidden','true');
+      picker.tabIndex=-1;
+      Object.assign(picker.style,{position:'fixed',left:`${rect.left}px`,top:`${rect.top}px`,width:'1px',height:'1px',padding:'0',border:'0',opacity:'0',pointerEvents:'none'});
+      const removePicker=()=>picker.remove();
+      picker.addEventListener('change',()=>setTimeout(removePicker,0),{once:true});
+      picker.addEventListener('cancel',removePicker,{once:true});
+      document.body.append(picker);
+      try{if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();}catch(error){removePicker();throw error;}
     };
     let pointerStart=null,pointerMoved=false,pointerReset;
     bar.addEventListener('pointerdown',event=>{
