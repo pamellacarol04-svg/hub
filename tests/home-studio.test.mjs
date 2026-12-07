@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+globalThis.location = { search: '?demo', pathname: '/', hash: '' };
+globalThis.window = { __testHarness: true };
+const toasts = [];
+globalThis.document = {
+  addEventListener() {},
+  createElement() {
+    return { className: '', innerHTML: '', remove() {} };
+  },
+  querySelector(selector) {
+    return selector === '#toasts' ? { appendChild(element) { toasts.push(element); } } : null;
+  },
+};
+
+const {
+  HOME_WIDGET_CATALOG,
+  HOME_STUDIO_PRESETS,
+  normalizeHomeStudioPreset,
+  normalizeHomeStudioType,
+  normalizeHomeStudioWidget,
+  renderHomeStudioPanel,
+  renderHomeStudioWidgets,
+  safeHomeStudioHref,
+} = await import('../js/views/home-studio.js');
+const { ACTIONS, S } = await import('../js/core.js');
+const { db } = await import('../js/data.js');
+
+test('catalog names existing widgets and marks unintegrated ideas as planned', () => {
+  assert.ok(HOME_WIDGET_CATALOG.some((widget) => widget.id === 'inbox' && widget.selector === '.inbox-card' && widget.availability === 'available'));
+  assert.ok(HOME_WIDGET_CATALOG.some((widget) => widget.id === 'academic-progress' && widget.selector === null && widget.availability === 'planned'));
+});
+
+test('normalizes custom widget types and preset identifiers', () => {
+  assert.equal(normalizeHomeStudioType('QUOTE'), 'quote');
+  assert.equal(normalizeHomeStudioType('script'), 'note');
+  assert.equal(normalizeHomeStudioPreset('botanical'), 'botanical');
+  assert.equal(normalizeHomeStudioPreset('url(https://attacker)'), 'paper');
+  assert.ok(HOME_STUDIO_PRESETS.length >= 8);
+  assert.equal(normalizeHomeStudioWidget({ type: 'checklist', preset: 'unknown' }).preset, 'paper');
+});
+
+test('renders custom text as escaped text and permits only safe link protocols', () => {
+  S.settings.data = {
+    homeStudioWidgets: [
+      { id: 'note-1', type: 'note', title: '<img src=x onerror=alert(1)>', body: '<script>run()</script>\n& "quoted"' },
+      { id: 'links-1', type: 'links', title: 'Links', links: [
+        { label: 'Unsafe', href: 'javascript:alert(1)' },
+        { label: 'Web', href: 'https://example.com/a?x=1&y=2' },
+        { label: 'Internal', href: '#/plan?tab=day' },
+        { label: 'Protocol-relative', href: '//example.net' },
+      ] },
+    ],
+  };
+  const markup = renderHomeStudioWidgets();
+  assert.doesNotMatch(markup, /<img src=x|<script>run/);
+  assert.match(markup, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.match(markup, /&lt;script&gt;run\(\)&lt;\/script&gt;/);
+  assert.match(markup, /href="https:\/\/example\.com\/a\?x=1&amp;y=2"/);
+  assert.match(markup, /href="#\/plan\?tab=day"/);
+  assert.doesNotMatch(markup, /href="javascript:|href="\/\//);
+  assert.equal(safeHomeStudioHref('data:text/html,hi'), '');
+  assert.equal(safeHomeStudioHref('https://example.com'), 'https://example.com/');
+});
+
+test('panel accepts caller selection and custom widget actions add, edit, duplicate, and delete', async () => {
+  await db.init();
+  S.settings.data = {};
+  S.ui = {};
+  assert.match(renderHomeStudioPanel({ selectedWidgetId: 'inbox' }), /Componente existente do Home/);
+
+  await ACTIONS['home-studio-add']({ dataset: { type: 'note' } });
+  const original = S.settings.data.homeStudioWidgets[0];
+  assert.equal(original.type, 'note');
+  assert.equal(S.ui.homeStudioSelectedWidgetId, original.id);
+  await ACTIONS['home-studio-preset']({ dataset: { preset: 'ocean' } });
+  assert.equal(S.settings.data.homeStudioAppearance.preset, 'ocean');
+  assert.match(renderHomeStudioWidgets(), /data-home-studio-preset="ocean"/);
+
+  const form = {
+    dataset: { id: original.id },
+    elements: { title: { value: 'Rascunho editado' }, body: { value: 'Texto atualizado' } },
+  };
+  await ACTIONS['home-studio-edit']({ dataset: { id: original.id } });
+  assert.match(renderHomeStudioPanel(), /data-form="home-studio-save"/);
+  await ACTIONS['home-studio-save']({ dataset: { id: original.id }, closest: () => form });
+  assert.equal(S.settings.data.homeStudioWidgets[0].title, 'Rascunho editado');
+  assert.equal(S.settings.data.homeStudioWidgets[0].body, 'Texto atualizado');
+
+  await ACTIONS['home-studio-duplicate']({ dataset: { id: original.id } });
+  const duplicate = S.settings.data.homeStudioWidgets.find((widget) => widget.id !== original.id);
+  assert.ok(duplicate);
+  await ACTIONS['home-studio-delete']({ dataset: { id: duplicate.id } });
+  assert.deepEqual(S.settings.data.homeStudioWidgets.map((widget) => widget.id), [original.id]);
+  await ACTIONS['home-studio-delete']({ dataset: { id: original.id } });
+  assert.deepEqual(S.settings.data.homeStudioWidgets, []);
+});

@@ -12,6 +12,7 @@ import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v6';
+import { renderHomeStudioWidgets, renderHomeStudioPanel, normalizeHomeStudioPreset } from './home-studio.js?v=home-widget-studio-v1';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -172,7 +173,8 @@ function renderHomeLayoutProperties(main, layouts) {
     <label>Altura <input type="number" min="36" step="1" data-layout-coordinate="height" value="${Math.round(state.height)}"></label>
     <button type="button" class="btn sm" data-layout-tool="lock">${layout.locked ? 'Desbloquear' : 'Bloquear'}</button>
     <button type="button" class="btn sm" data-layout-tool="lock-x">${layout.lockX ? 'Desbloquear X' : 'Bloquear X'}</button>
-    <button type="button" class="btn sm" data-layout-tool="lock-y">${layout.lockY ? 'Desbloquear Y' : 'Bloquear Y'}</button>`;
+    <button type="button" class="btn sm" data-layout-tool="lock-y">${layout.lockY ? 'Desbloquear Y' : 'Bloquear Y'}</button>
+    <button type="button" class="btn sm" data-layout-tool="visibility">${layout.hidden ? 'Mostrar bloco' : 'Ocultar bloco'}</button>`;
   const handlePanelAction = event => {
     const tool = event.target.closest('[data-layout-tool]');
     if (tool) {
@@ -447,12 +449,13 @@ function runHomeLayoutTool(tool, main, layouts) {
   const selected = selectedHomeLayoutControllers(main);
   if (!selected.length) return;
   const before = captureHomeLayoutState();
-  if (['lock', 'lock-x', 'lock-y'].includes(tool)) {
-    const key = tool === 'lock' ? 'locked' : tool === 'lock-x' ? 'lockX' : 'lockY';
+  if (['lock', 'lock-x', 'lock-y', 'visibility'].includes(tool)) {
+    const key = tool === 'lock' ? 'locked' : tool === 'lock-x' ? 'lockX' : tool === 'lock-y' ? 'lockY' : 'hidden';
     const shouldLock = selected.some(controller => !layouts[controller.id]?.[key]);
     for (const controller of selected) {
       const current = layouts[controller.id] || {};
       layouts[controller.id] = { ...current, [key]: shouldLock };
+      if (key === 'hidden') controller.element.classList.toggle('is-home-widget-hidden', shouldLock);
     }
     homeWidgetLayoutsDirty = true;
     renderHomeLayoutProperties(main, layouts);
@@ -936,6 +939,22 @@ const homeWidgets = [
   ['.hg-right > :nth-child(2)', 'money', 'Dinheiro deste mês'],
   ['.hg-right > :nth-child(3)', 'calendar', 'Calendário'],
 ];
+function homeLayoutWidgetEntries(main) {
+  const custom = [...main.querySelectorAll('.home-studio-widget')].map(block => {
+    const encodedId = Array.from(block.dataset.homeStudioWidget || '')
+      .map(character => character.codePointAt(0).toString(36)).join('-') || 'widget';
+    const label = block.querySelector('h2')?.textContent || 'Widget personalizado';
+    return [block, `custom-${encodedId}`, label];
+  });
+  return [...homeWidgets, ...custom];
+}
+const HOME_LAYOUT_PROFILE_TEMPLATES = [
+  { id: 'everyday', name: 'Everyday Mode', visible: ['greeting', 'shortcuts', 'focus', 'meetings', 'top', 'planners', 'daily', 'weekly', 'monthly', 'inbox', 'money', 'calendar'] },
+  { id: 'study', name: 'Study Mode', visible: ['greeting', 'shortcuts', 'focus', 'meetings', 'top', 'planners', 'daily', 'weekly', 'monthly', 'calendar'] },
+  { id: 'career', name: 'Career Mode', visible: ['greeting', 'shortcuts', 'focus', 'meetings', 'top', 'planners', 'inbox', 'calendar'] },
+  { id: 'life', name: 'Life Mode', visible: ['greeting', 'shortcuts', 'focus', 'meetings', 'top', 'planners', 'daily', 'weekly', 'monthly', 'inbox', 'money', 'calendar'] },
+  { id: 'minimal', name: 'Minimal Mode', visible: ['greeting', 'shortcuts', 'focus', 'top', 'calendar'] },
+];
 const homeWidgetLayoutKey = 'hub-home-widget-layouts';
 let homeWidgetLayouts = null;
 let homeWidgetLayoutsDirty = false;
@@ -943,6 +962,48 @@ let homeLayoutHistory = [];
 let homeLayoutHistoryIndex = 0;
 let homeLayoutEditSnapshot = null;
 const homeLayoutStorageKeys = ['hub-home-vision-layout', 'hub-day-clock-size', 'hub-day-clock-position'];
+const cloneHomeLayouts = layouts => JSON.parse(JSON.stringify(layouts || {}));
+function homeLayoutProfiles() {
+  const saved = D().homeLayoutProfiles;
+  if (Array.isArray(saved) && saved.length) {
+    return saved.filter(profile => profile && typeof profile.id === 'string' && typeof profile.name === 'string')
+      .map(profile => ({ ...profile, widgets: profile.widgets && typeof profile.widgets === 'object' ? profile.widgets : {} }));
+  }
+  const current = readHomeWidgetLayouts();
+  return HOME_LAYOUT_PROFILE_TEMPLATES.map(template => {
+    const visible = new Set(template.visible);
+    const widgets = cloneHomeLayouts(current);
+    for (const [, id] of homeWidgets) widgets[id] = { ...widgets[id], hidden: !visible.has(id) };
+    return { id: template.id, name: template.name, widgets };
+  });
+}
+function activeHomeLayoutProfileId(profiles = homeLayoutProfiles()) {
+  const requested = D().homeActiveLayoutProfile;
+  return profiles.some(profile => profile.id === requested) ? requested : profiles[0]?.id || 'everyday';
+}
+async function persistHomeLayoutProfiles(profiles, activeId, widgets) {
+  await persistHomeWidgetLayouts(widgets);
+  await saveData({ homeLayoutProfiles: profiles, homeActiveLayoutProfile: activeId, homeWidgetLayouts: widgets });
+}
+async function activateHomeLayoutProfile(id) {
+  if (homeWidgetLayoutsDirty) {
+    toast('Salve ou cancele as edições do layout antes de alternar.', { error: true });
+    return;
+  }
+  const profiles = homeLayoutProfiles();
+  const currentId = activeHomeLayoutProfileId(profiles);
+  const nextProfiles = profiles.map(profile => profile.id === currentId
+    ? { ...profile, widgets: cloneHomeLayouts(homeWidgetLayouts || readHomeWidgetLayouts()) }
+    : profile);
+  const target = nextProfiles.find(profile => profile.id === id);
+  if (!target || id === currentId) return;
+  try {
+    await persistHomeLayoutProfiles(nextProfiles, id, cloneHomeLayouts(target.widgets));
+    homeWidgetLayouts = cloneHomeLayouts(target.widgets);
+    homeWidgetLayoutsDirty = false;
+    rerender();
+  } catch (error) { fail(error); }
+}
 function readHomeWidgetLayouts() {
   if (homeWidgetLayouts) return homeWidgetLayouts;
   if (DEMO) {
@@ -1060,6 +1121,7 @@ hooks.after.push(() => {
   }
   const layouts = homeWidgetLayouts;
   const preferences = homeLayoutPreferences();
+  main.dataset.homeStudioPreset = normalizeHomeStudioPreset(D().homeStudioAppearance?.preset);
   main.classList.toggle('is-editing-home-layout', Boolean(S.ui.editHomeLayout));
   applyHomeLayoutGridStyle(main, preferences);
   main.dataset.layoutGrid = S.ui.editHomeLayout ? preferences.grid : 'none';
@@ -1077,11 +1139,18 @@ hooks.after.push(() => {
     S.ui.homeLayoutSelectedIds = [];
   }
   homeLayoutControllers.delete('dayClock');
-  for (const [, id] of homeWidgets) homeLayoutControllers.delete(id);
+  const layoutWidgets = homeLayoutWidgetEntries(main);
+  for (const [, id] of layoutWidgets) homeLayoutControllers.delete(id);
   if (S.ui.editHomeLayout) renderHomeLayoutTools(main, layouts);
   main.addEventListener('click', event => {
     if (!S.ui.editHomeLayout || event.target.closest('button, input, select, textarea, label, form, a, [data-action], [data-bind], [contenteditable="true"]')) return;
     selectHomeLayoutWidget(main, event.target.closest('.home-layout-widget, .home-vb-widget, .day-clock'), event);
+  });
+  main.addEventListener('change', event => {
+    const profile = event.target.closest('[data-home-layout-profile]');
+    if (profile) activateHomeLayoutProfile(profile.value);
+    const importInput = event.target.closest('[data-home-profile-import]');
+    if (importInput?.files?.[0]) importHomeLayoutProfile(importInput.files[0]);
   });
   main.addEventListener('keydown', event => {
     if (!S.ui.editHomeLayout) return;
@@ -1127,8 +1196,8 @@ hooks.after.push(() => {
     }
   });
 
-  for (const [selector, id, label] of homeWidgets) {
-    let block = main.querySelector(selector);
+  for (const [selector, id, label] of layoutWidgets) {
+    let block = typeof selector === 'string' ? main.querySelector(selector) : selector;
     if (!block) continue;
     if (block.matches('a')) {
       const frame = document.createElement('div');
@@ -1141,6 +1210,7 @@ hooks.after.push(() => {
     block.classList.add('home-layout-widget');
     block.dataset.homeLayoutId = id;
     block.dataset.homeLayoutLabel = label;
+    block.classList.toggle('is-home-widget-hidden', Boolean(saved.hidden));
     block.tabIndex = S.ui.editHomeLayout ? 0 : -1;
     block.classList.toggle('is-selected', Boolean(S.ui.editHomeLayout
       && (S.ui.homeLayoutSelectedId === id || S.ui.homeLayoutSelectedIds?.includes(id))));
@@ -1317,7 +1387,12 @@ ACTIONS['home-layout-edit'] = button => {
 };
 ACTIONS['home-layout-save'] = async button => {
   try {
-    await persistHomeWidgetLayouts(homeWidgetLayouts || {});
+    const profiles = homeLayoutProfiles();
+    const activeId = activeHomeLayoutProfileId(profiles);
+    const updatedProfiles = profiles.map(profile => profile.id === activeId
+      ? { ...profile, widgets: cloneHomeLayouts(homeWidgetLayouts || {}) }
+      : profile);
+    await persistHomeLayoutProfiles(updatedProfiles, activeId, homeWidgetLayouts || {});
     homeWidgetLayoutsDirty = false;
     S.ui.editHomeLayout = false;
     S.ui.homeLayoutSelectedId = null;
@@ -1666,20 +1741,156 @@ ACTIONS['home-refresh'] = () => {
   window.location.reload();
 };
 
+async function saveHomeLayoutProfiles(profiles, activeId, widgets) {
+  const savedWidgets = cloneHomeLayouts(widgets);
+  await persistHomeLayoutProfiles(profiles, activeId, savedWidgets);
+  homeWidgetLayouts = savedWidgets;
+  homeWidgetLayoutsDirty = false;
+  rerender();
+}
+async function createHomeLayoutProfile(name) {
+  if (homeWidgetLayoutsDirty) {
+    toast('Salve ou cancele as edições do layout antes de criar outro.', { error: true });
+    return;
+  }
+  const profiles = homeLayoutProfiles();
+  const activeId = activeHomeLayoutProfileId(profiles);
+  const widgets = cloneHomeLayouts(homeWidgetLayouts || readHomeWidgetLayouts());
+  const updated = profiles.map(profile => profile.id === activeId ? { ...profile, widgets } : profile);
+  const profile = { id: `home-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, widgets: cloneHomeLayouts(widgets) };
+  updated.push(profile);
+  await saveHomeLayoutProfiles(updated, profile.id, profile.widgets);
+  toast(`Layout “${name}” criado.`);
+}
+ACTIONS['home-layout-profile-create'] = async () => {
+  const name = window.prompt('Nome do novo layout', 'Meu layout');
+  if (!name?.trim()) return;
+  try { await createHomeLayoutProfile(name.trim().slice(0, 60)); } catch (error) { fail(error); }
+};
+ACTIONS['home-layout-profile-duplicate'] = async () => {
+  const profiles = homeLayoutProfiles();
+  const current = profiles.find(profile => profile.id === activeHomeLayoutProfileId(profiles));
+  if (!current) return;
+  try { await createHomeLayoutProfile(`${current.name} (cópia)`.slice(0, 60)); } catch (error) { fail(error); }
+};
+ACTIONS['home-layout-profile-rename'] = async () => {
+  const profiles = homeLayoutProfiles();
+  const activeId = activeHomeLayoutProfileId(profiles);
+  const current = profiles.find(profile => profile.id === activeId);
+  if (!current) return;
+  const name = window.prompt('Nome do layout', current.name);
+  if (!name?.trim()) return;
+  try {
+    const updated = profiles.map(profile => profile.id === activeId ? { ...profile, name: name.trim().slice(0, 60) } : profile);
+    await saveData({ homeLayoutProfiles: updated });
+    rerender();
+  } catch (error) { fail(error); }
+};
+ACTIONS['home-layout-profile-default'] = async () => {
+  const activeId = activeHomeLayoutProfileId();
+  try {
+    await saveData({ homeDefaultLayoutProfile: activeId, homeActiveLayoutProfile: activeId });
+    toast('Layout definido como padrão.');
+  } catch (error) { fail(error); }
+};
+ACTIONS['home-layout-profile-delete'] = async () => {
+  const profiles = homeLayoutProfiles();
+  const activeId = activeHomeLayoutProfileId(profiles);
+  const current = profiles.find(profile => profile.id === activeId);
+  if (!current || profiles.length < 2) {
+    toast('Mantenha pelo menos um layout salvo.', { error: true });
+    return;
+  }
+  if (!window.confirm(`Excluir o layout “${current.name}”?`)) return;
+  const remaining = profiles.filter(profile => profile.id !== activeId);
+  const nextId = remaining[0].id;
+  try {
+    const widgets = cloneHomeLayouts(remaining[0].widgets);
+    await persistHomeLayoutProfiles(remaining, nextId, widgets);
+    if (D().homeDefaultLayoutProfile === activeId) await saveData({ homeDefaultLayoutProfile: nextId });
+    homeWidgetLayouts = widgets;
+    homeWidgetLayoutsDirty = false;
+    rerender();
+  } catch (error) { fail(error); }
+};
+ACTIONS['home-layout-profile-export'] = () => {
+  const profile = homeLayoutProfiles().find(item => item.id === activeHomeLayoutProfileId());
+  if (!profile) return;
+  const file = new Blob([JSON.stringify({ version: 1, name: profile.name, widgets: profile.widgets }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${profile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'home-layout'}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+async function importHomeLayoutProfile(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.version !== 1 || typeof data.name !== 'string' || !data.widgets || typeof data.widgets !== 'object' || Array.isArray(data.widgets)) {
+      throw new Error('Arquivo de layout inválido.');
+    }
+    const widgets = {};
+    for (const [id, value] of Object.entries(data.widgets)) {
+      if (!/^[\w-]{1,700}$/.test(id) || !value || typeof value !== 'object' || Array.isArray(value)) continue;
+      const state = {};
+      for (const key of ['x', 'y', 'width', 'height', 'rotation']) {
+        if (Number.isFinite(value[key])) state[key] = Math.max(-10000, Math.min(10000, value[key]));
+      }
+      for (const key of ['hidden', 'locked', 'lockX', 'lockY']) {
+        if (typeof value[key] === 'boolean') state[key] = value[key];
+      }
+      if (typeof value.groupId === 'string' && /^[\w-]{1,100}$/.test(value.groupId)) state.groupId = value.groupId;
+      widgets[id] = state;
+    }
+    const profiles = homeLayoutProfiles();
+    const profile = {
+      id: `import-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name: data.name.trim().slice(0, 60) || 'Layout importado',
+      widgets,
+    };
+    profiles.push(profile);
+    await saveHomeLayoutProfiles(profiles, profile.id, widgets);
+    toast('Layout importado.');
+  } catch (error) { fail(error); }
+}
+
 function greetRow() {
   const name = firstName(); const t = today(); const d = parseDay(t);
   return `<div class="greet"><div><span class="label">${esc(DAYS_LONG[d.getDay()])}, ${d.getDate()} de ${esc(MONTHS_LONG[d.getMonth()])} de ${d.getFullYear()}</span><h1 class="greet-h"><span>${esc(C.greeting())}${name ? ',' : ''}<svg class="greet-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>${name ? `<em class="marca-texto">${esc(name)}.</em>` : ''}</h1><p class="greet-quote">A goal without a plan is just a wish</p></div>
   </div>`;
 }
 
+function homeLayoutProfileSwitcher() {
+  const profiles = homeLayoutProfiles();
+  const active = activeHomeLayoutProfileId(profiles);
+  const disabled = S.ui.editHomeLayout ? 'disabled' : '';
+  return `<div class="home-profile-switcher">
+    <label><span>Layout</span><select data-home-layout-profile aria-label="Layout da página inicial" ${S.ui.editHomeLayout ? 'disabled' : ''}>${profiles.map(profile => `<option value="${esc(profile.id)}" ${profile.id === active ? 'selected' : ''}>${esc(profile.name)}</option>`).join('')}</select></label>
+    <button type="button" class="btn sm" data-action="home-layout-profile-create" ${disabled}>Novo layout</button>
+    <details ${disabled ? 'inert' : ''}><summary aria-label="Gerenciar layouts" title="Gerenciar layouts">•••</summary><div class="home-profile-menu">
+      <button type="button" data-action="home-layout-profile-duplicate" ${disabled}>Duplicar layout</button>
+      <button type="button" data-action="home-layout-profile-rename" ${disabled}>Renomear layout</button>
+      <button type="button" data-action="home-layout-profile-default" ${disabled}>Definir como padrão</button>
+      <button type="button" data-action="home-layout-profile-delete" ${disabled}>Excluir layout</button>
+      <button type="button" data-action="home-layout-profile-export" ${disabled}>Exportar layout</button>
+      <label>Importar layout<input type="file" accept="application/json,.json" data-home-profile-import ${disabled}></label>
+    </div></details>
+  </div>`;
+}
+
 function viewHome(r) {
+  const customWidgets = renderHomeStudioWidgets();
   return `${greetRow()}
+    ${homeLayoutProfileSwitcher()}
     <div class="home-acts"><button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button><button class="btn sm" data-action="quick" data-v="task">${icon('checkCircle')} Tarefa</button><button class="btn sm" data-action="quick" data-v="block">${icon('clock')} Reunião</button><button class="btn sm" data-action="quick" data-v="txn">${icon('wallet')} Dinheiro</button></div>
     ${visionBand()}
     <div class="home-grid">
       <div class="hg-main">${focus()}${plannerCards()}${inbox()}</div>
       <aside class="hg-right">${agendaClock()}${moneyCard()}${calWidget()}</aside>
-    </div>`;
+    </div>
+    ${customWidgets ? `<section class="home-studio-widgets" aria-label="Widgets personalizados">${customWidgets}</section>` : ''}
+    ${S.ui.homeStudioOpen ? renderHomeStudioPanel() : ''}`;
 }
 export const VIEWS_HOME = { home: viewHome };
 

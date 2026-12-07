@@ -2,7 +2,7 @@ import { S, esc, ACTIONS, FORMS, BINDS, hooks, rerender, toast, openModal, modal
 import { byId, patch, normalizeHexColor } from '../kinds.js';
 import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
 import { photosOf, img } from '../photos.js';
-import { widgetHandle } from './home.js?v=home-widget-direct-drag-v26';
+import { widgetHandle } from './home.js?v=home-widget-studio-v1';
 
 const defaultGeometry = {
   progress:[1,1,12,3], phase:[4,1,3,2], focus:[7,1,6,2],
