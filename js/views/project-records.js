@@ -300,7 +300,7 @@ export function gantt(p,full=false){
       const stepLeft=Math.max(0,daysBetween(s.start,step.start)),stepRight=Math.min(s.span,daysBetween(s.start,step.end)+1),stepTone=step.timelineColor||(step.done?'#8FD4A4':'#FFD6BC');
       const colorPicker=`<input type="color" class="pj-gantt-subtask-color" data-bind="pj-step-color" ${idAttr({id:r.id})} data-index="${step.index}" value="${stepTone}" aria-label="Personalizar cor da barra da subtarefa ${esc(step.title)}" title="Personalizar cor">`;
       const resetColor=step.timelineColor?`<button type="button" class="pj-gantt-subtask-color-reset" data-action="pj-step-color-reset" ${idAttr({id:r.id})} data-index="${step.index}" aria-label="Usar cor automática na subtarefa ${esc(step.title)}" title="Usar cor automática">↺</button>`:'';
-      return `<div class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" ${idAttr({id:r.id})} data-index="${step.index}" aria-pressed="${step.done}" aria-label="${step.done?'Reabrir':'Concluir'} subtarefa: ${esc(step.title)}">${step.done?'☑':'□'}</button><span>${esc(step.title)}</span>${colorPicker}${resetColor}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-subtask-bar" role="group" tabindex="0" aria-label="Subtarefa ${esc(step.title)}: ${step.done?'concluída':'pendente'}; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${stepLeft*100/s.span}%;width:${Math.max(1,stepRight-stepLeft)*100/s.span}%;--bar:${stepTone}" data-kind="subtask" data-key="${esc(r.id)}" data-index="${step.index}" data-resize-start="${step.start>=s.start}" data-resize-end="${step.end<=end}"><span class="pj-gantt-subtask-bar-name">${esc(step.title)}</span></div></div></div>`;
+      return `<div class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" ${idAttr({id:r.id})} data-index="${step.index}" aria-pressed="${step.done}" aria-label="${step.done?'Reabrir':'Concluir'} subtarefa: ${esc(step.title)}">${step.done?'☑':'□'}</button><span>${esc(step.title)}</span>${colorPicker}${resetColor}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-subtask-bar" role="group" tabindex="0" aria-label="Subtarefa ${esc(step.title)}: ${step.done?'concluída':'pendente'}; clique ou pressione Enter/Espaço para personalizar a cor; arraste para mover e puxe as extremidades para redimensionar" title="Clique para personalizar a cor" style="left:${stepLeft*100/s.span}%;width:${Math.max(1,stepRight-stepLeft)*100/s.span}%;--bar:${stepTone}" data-kind="subtask" data-key="${esc(r.id)}" data-index="${step.index}" data-resize-start="${step.start>=s.start}" data-resize-end="${step.end<=end}"><span class="pj-gantt-subtask-bar-name">${esc(step.title)}</span></div></div></div>`;
     }).join('')}</div>`:'';
     return row+subtasks;
   }).join('')||'<p>Nenhuma atividade com data neste período.</p>'}
@@ -358,6 +358,38 @@ hooks.after.push(()=>{
       rerender();
     }catch(error){fail(error);rerender();}
   },()=>true,{block:track,enabled:()=>true,step:()=>[cellWidth(),1]});
+  if(bar.dataset.kind==='subtask'){
+    const openColorPicker=()=>{
+      const picker=bar.closest('.pj-gantt-subtask-row')?.querySelector('.pj-gantt-subtask-color');
+      if(!picker)return;
+      if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();
+    };
+    let pointerStart=null,pointerMoved=false,pointerReset;
+    bar.addEventListener('pointerdown',event=>{
+      if(event.button!==0)return;
+      clearTimeout(pointerReset);
+      pointerStart={x:event.clientX,y:event.clientY};
+      pointerMoved=false;
+    });
+    bar.addEventListener('pointermove',event=>{
+      if(pointerStart&&Math.abs(event.clientX-pointerStart.x)+Math.abs(event.clientY-pointerStart.y)>3)pointerMoved=true;
+    });
+    const endPointer=()=>{
+      pointerStart=null;
+      if(pointerMoved)pointerReset=setTimeout(()=>{pointerMoved=false;},0);
+    };
+    bar.addEventListener('pointerup',endPointer);
+    bar.addEventListener('pointercancel',endPointer);
+    bar.addEventListener('click',()=>{
+      if(pointerMoved){pointerMoved=false;return;}
+      try{openColorPicker();}catch(error){fail(error);}
+    });
+    bar.addEventListener('keydown',event=>{
+      if(event.key!=='Enter'&&event.key!==' ')return;
+      event.preventDefault();
+      try{openColorPicker();}catch(error){fail(error);}
+    });
+  }
  }
 });
 ACTIONS['pj-link-record']=b=>{
