@@ -376,6 +376,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-ideas-main \.pj-idea-date \{[^}]*font-size:14px;/);
     assert.match(appCss, /\.pj-ideas-main \.pj-idea-row > p \{[^}]*font-size:14px;/);
     assert.match(appCss, /\.pj-ideas-category strong \{[^}]*font-size:15px;/);
+    assert.match(appCss, /\.pj-ideas-tool \{[^}]*box-shadow:none;/);
     assert.match(appCss, /\.pj-ideas-card \.pj-ideas-main \.pj-idea-row\.is-done \{ border:0; \}/);
     assert.match(appCss, /\.pj-ideas-card\.is-grid-view \.pj-ideas-main \.pj-stream \{ display:grid;/);
     assert.match(appCss, /@container ideas \(max-width:500px\) \{/);
