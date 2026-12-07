@@ -11,7 +11,7 @@ const { ACTIONS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js');
-const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js');
+const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v1');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid fills its 12 by 9 rectangle with no collisions', () => {

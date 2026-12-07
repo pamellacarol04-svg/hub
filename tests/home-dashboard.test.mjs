@@ -86,7 +86,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v25'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-direct-drag-v26'));
 });
 
 test('home controls use the requested colors and shadows', () => {
