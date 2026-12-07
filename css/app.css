@@ -4237,7 +4237,7 @@ article.wish {
 .pj-bento-task-list > .pj-bento-task-row { display:grid; grid-template-columns:26px minmax(0,1fr) auto auto; align-items:center; gap:.8rem; padding:.8rem 0; border-radius:0; }
 .pj-bento-task-list .tick { width:26px; height:26px; margin:0; border:2px solid #d0d1d8; background:#fff; }
 .pj-bento-task-list .task.done .tick { border-color:#538169; background:#c9eedb; color:#000; }
-.pj-bento-task-list .task-t { display:block; font-size:.9rem; }
+.pj-bento-task-list .task-t { display:block; width:300px; max-width:100%; height:47px; font-size:.9rem; }
 .pj-bento-task-list .task-t > .link-plain { font:inherit; font-size:15px; color:#000; text-align:left; }
 .pj-bento-task-list .task-t > small { display:block; margin-top:.15rem; color:#000; font-size:13px; }
 .pj-bento-task-list .task.done .task-t > .link-plain { color:#000; text-decoration:line-through; }
