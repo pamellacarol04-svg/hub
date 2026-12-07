@@ -32,6 +32,7 @@ export const HOME_STUDIO_PRESETS = Object.freeze([
   { id: 'sunshine', label: 'Sol' },
   { id: 'rose', label: 'Rosa' },
   { id: 'monochrome', label: 'Monocromático' },
+  { id: 'my-style', label: 'Meu Estilo' },
 ]);
 
 const CUSTOM_TYPES = new Set(['note', 'quote', 'checklist', 'links']);

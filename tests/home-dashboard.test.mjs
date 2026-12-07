@@ -86,7 +86,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v3'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v4'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -474,7 +474,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(roadmap, /Editar fases/);
     assert.doesNotMatch(roadmap, /Marcos|Publicação|project-milestone-toggle/);
     assert.match(appCss, /\.pj-roadmap-header \{ display:flex; align-items:flex-end; justify-content:space-between;/);
-    assert.match(appCss, /\.pj-phase-overall-progress \{ height:20px;/);
+    assert.match(appCss, /\.pj-phase-overall-progress \{ height:17px;/);
+    assert.match(appCss, /\.pj-phase-overall-progress > span \{ display:block; height:100%; background:#EBCFE5;/);
     assert.match(appCss, /\.pj-roadmap-eyebrow \{ color:#000;/);
     assert.match(appCss, /\.pj-roadmap-summary > span \{ color:#000; \}/);
     assert.match(appCss, /\.pj-roadmap-summary strong \{[^}]*font:400 27px\/1 "Fraunces",var\(--serif\); \}/);
@@ -832,11 +833,14 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(html, /data-home-layout-profile/);
     assert.match(html, /data-home-studio-widget="my-note"/);
     assert.match(html, /class="home-studio-panel"/);
+    assert.match(html, /data-preset="my-style"[^>]*>Meu Estilo<\/button>/);
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.match(homeViewSource, /homeLayoutProfileSwitcher/);
     assert.match(homeViewSource, /homeLayoutWidgetEntries/);
     assert.match(appCss, /\.is-editing-home-layout \.is-home-widget-hidden \{ display: block !important;/);
     assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="ocean"\]/);
+    assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="my-style"\][^{]*\{[^}]*box-shadow: 8px 8px 0 #7FCDA9;/);
+    assert.match(appCss, /\.home-studio-appearance > button\.btn \{ margin-top: 1rem; \}/);
   } finally {
     S.settings.data = previousData;
     S.ui.homeStudioOpen = previousStudioState;

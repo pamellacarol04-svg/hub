@@ -36,6 +36,7 @@ test('normalizes custom widget types and preset identifiers', () => {
   assert.equal(normalizeHomeStudioType('QUOTE'), 'quote');
   assert.equal(normalizeHomeStudioType('script'), 'note');
   assert.equal(normalizeHomeStudioPreset('botanical'), 'botanical');
+  assert.equal(normalizeHomeStudioPreset('my-style'), 'my-style');
   assert.equal(normalizeHomeStudioPreset('url(https://attacker)'), 'paper');
   assert.ok(HOME_STUDIO_PRESETS.length >= 8);
   assert.equal(normalizeHomeStudioWidget({ type: 'checklist', preset: 'unknown' }).preset, 'paper');
@@ -77,6 +78,9 @@ test('panel accepts caller selection and custom widget actions add, edit, duplic
   await ACTIONS['home-studio-preset']({ dataset: { preset: 'ocean' } });
   assert.equal(S.settings.data.homeStudioAppearance.preset, 'ocean');
   assert.match(renderHomeStudioWidgets(), /data-home-studio-preset="ocean"/);
+  await ACTIONS['home-studio-preset']({ dataset: { preset: 'my-style' } });
+  assert.equal(S.settings.data.homeStudioAppearance.preset, 'my-style');
+  assert.match(renderHomeStudioWidgets(), /data-home-studio-preset="my-style"/);
 
   const form = {
     dataset: { id: original.id },

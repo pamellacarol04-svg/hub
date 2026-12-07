@@ -2905,6 +2905,8 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .home-studio-widget[data-home-studio-preset="sunshine"] { background: #FFF4C7; }
 .home-studio-widget[data-home-studio-preset="rose"] { background: #FBEAF0; }
 .home-studio-widget[data-home-studio-preset="monochrome"] { background: #ECEDEF; box-shadow: 4px 4px 0 #73777D; }
+.home-studio-widget[data-home-studio-preset="my-style"] { position: relative; z-index: 1; display: grid; gap: .5rem; align-content: start; justify-items: start; min-height: 160px; padding: 1rem; border: var(--bw) solid var(--edge); border-radius: 0; background: var(--surface); color: var(--ink); box-shadow: 8px 8px 0 #7FCDA9; transition: transform .15s; }
+.home-studio-appearance > button.btn { margin-top: 1rem; }
 .hub[data-home-studio-preset="minimal"] { --paper: #FAFAFA; --surface: #FFFFFF; --surface2: #F1F1F1; --hair: #D7D7D7; }
 .hub[data-home-studio-preset="pastel"] { --paper: #FBF7FF; --surface: #FFFCFF; --surface2: #F1EAF8; --hair: #DDD1E8; --accent: #7956A5; }
 .hub[data-home-studio-preset="editorial"] { --paper: #F5EEE4; --surface: #FFFAF1; --surface2: #EEE3D2; --hair: #D8C8B2; --accent: #794F38; }
@@ -4241,8 +4243,8 @@ article.wish {
 .pj-roadmap-summary { display:grid; justify-items:end; gap:2px; color:#65566d; font-size:12px; }
 .pj-roadmap-summary > span { color:#000; }
 .pj-roadmap-summary strong { color:#171522; font:400 27px/1 "Fraunces",var(--serif); }
-.pj-phase-overall-progress { height:20px; overflow:hidden; border:1px solid #000; background:#f0e9f2; }
-.pj-phase-overall-progress > span { display:block; height:100%; background:#dca8d1; transition:width .2s ease; }
+.pj-phase-overall-progress { height:17px; overflow:hidden; border:1px solid #000; background:#f0e9f2; }
+.pj-phase-overall-progress > span { display:block; height:100%; background:#EBCFE5; transition:width .2s ease; }
 .pj-roadmap .pj-phase-list { display:flex; align-items:stretch; gap:0; overflow-x:auto; margin:0; padding:8px 0 12px; }
 .pj-roadmap .pj-phase-list li { flex:1 0 145px; flex-direction:column; position:relative; gap:10px; text-align:center; }
 .pj-roadmap .pj-phase-list li > button { z-index:1; width:32px; height:32px; flex-basis:32px; border:1px solid #98899f; background:#fff; color:#594765; font-size:13px; transition:background .15s,color .15s,border-color .15s,transform .15s; }
