@@ -4251,7 +4251,7 @@ article.wish {
 .pj-task-status.is-pending { background:#ffeba3; }
 .pj-task-priority { display:inline-block; padding:.2em .55em; border:1px solid #000; border-radius:0; background:#ffeba3; color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-priority.is-high { background:#f6c8dc; }
-.pj-task-priority.is-med { display:inline-flex; align-items:center; height:29px; background:#ffeba3; }
+.pj-task-priority.is-med { display:inline-flex; align-items:center; height:31px; background:#ffeba3; }
 .pj-task-priority.is-low { background:#c9eedb; }
 .pj-task-blocked-tag { color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-blocked,.pj-task-blocked-tag { color:#9c1b1b; }
@@ -4349,6 +4349,7 @@ article.wish {
 .bento-cell button[data-action="pj-record"][data-kind="task"]:not([data-record]) { position:absolute; right:8px; bottom:8px; z-index:4; }
 .bento-cell .pj-workspace-more { display:none; }
 .bento-tools { padding:12px; margin-bottom:16px; background:#faf6ef; border:1px dashed; }
+.bento-tools select { height:30px; }
 .bento-grid.editing { background:repeating-linear-gradient(to right,transparent 0 calc(8.333% - 1px),#d9bfd6 calc(8.333% - 1px) 8.333%); }
 .bento-grid.editing .bento-cell.is-movable { cursor:grab; user-select:none; touch-action:none; }
 .bento-grid.editing .bento-cell.is-movable:active { cursor:grabbing; }
