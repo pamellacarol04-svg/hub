@@ -11,7 +11,7 @@ const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js');
-const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v7');
+const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v8');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid fills its 12 by 9 rectangle with no collisions', () => {
@@ -262,7 +262,7 @@ test('Bento task card shows task count and status badges while retaining task ac
   ];
   try {
     const html = taskPanel(project, { bentoCard: true });
-    assert.match(html, /05 · TASKS &amp; NEXT ACTIONS/);
+    assert.doesNotMatch(html, /05 · TASKS &amp; NEXT ACTIONS/);
     assert.match(html, /<h3>Tarefas do projeto<\/h3>/);
     assert.match(html, />3 tarefas<\/span>/);
     assert.match(html, /pj-task-status is-done">Concluído/);

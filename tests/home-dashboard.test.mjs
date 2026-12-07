@@ -173,7 +173,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.bento-cell \{[^}]*display:flex; flex-direction:column;/);
     assert.match(appCss, /\.bento-cell input\[data-bind="bento-select"\] \{ position:absolute; top:8px; right:8px; z-index:6; margin:0; \}/);
     assert.match(appCss, /\.bento-cell > \.pj-bento-task-card \{ height:100%; \}/);
-    assert.match(appCss, /\.pj-bento-task-heading > small \{[^}]*font-size:\.8rem;/);
+    assert.doesNotMatch(appCss, /\.pj-bento-task-heading > small/);
     assert.match(appCss, /\.bento-cell \.pj-bento-task-heading h3 \{ margin:0; font:400 23px\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.pj-bento-task-heading > div > span \{ flex:none; color:#000; font-size:\.9rem; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.task-t \{ display:block; font-size:\.9rem; \}/);
@@ -181,7 +181,8 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-bento-task-list \.task-t > small \{ display:block; margin-top:\.15rem; color:#000; font-size:13px; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.task\.done \.task-t > \.link-plain \{ color:#000; text-decoration:line-through; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status \{[^}]*color:#000; font-size:\.8rem; white-space:nowrap; \}/);
-    assert.match(appCss, /\.pj-bento-task-list > \.pj-bento-task-row \{[^}]*border-top:1px solid #000; border-radius:0; \}/);
+    assert.match(appCss, /\.pj-bento-task-list > \.pj-bento-task-row \{[^}]*border-radius:0; \}/);
+    assert.doesNotMatch(appCss, /\.pj-bento-task-list > \.pj-bento-task-row \{[^}]*border-top:/);
     assert.match(appCss, /\.pj-task-detail \{ border-bottom-color:#000; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.task\.done \.tick \{ border-color:#538169; background:#c9eedb; color:#000; \}/);
     assert.doesNotMatch(appCss.slice(appCss.indexOf('.bento-cell {'), appCss.indexOf('.bento-cell input,')), /\bcqi\b/);

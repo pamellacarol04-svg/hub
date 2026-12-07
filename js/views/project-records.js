@@ -143,7 +143,7 @@ export function taskPanel(p,l={}){
     const count=projectTasks(p).length;
     const empty=variant==='Próximas ações'?'Nenhuma tarefa executável sem bloqueios.':count?'Nenhuma tarefa corresponde aos filtros.':'Nenhuma tarefa neste projeto.';
     const content=rows.length?body:`<p class="small muted">${empty}</p>`;
-    return `<section class="pj-workspace-card pj-bento-task-card"><div class="pj-bento-task-heading"><small>05 · TASKS &amp; NEXT ACTIONS</small><div><h3>Tarefas do projeto</h3><span>${count} ${count===1?'tarefa':'tarefas'}</span></div></div><div class="pj-bento-task-content" data-variant="${esc(variant)}">${content}</div>${filteredCount>rows.length?`<a class="pj-bento-task-more" href="${projUrl(p,'tasks')}">Ver todas as tarefas (${filteredCount})</a>`:''}${add(p,'task','Adicionar tarefa')}</section>`;
+    return `<section class="pj-workspace-card pj-bento-task-card"><div class="pj-bento-task-heading"><div><h3>Tarefas do projeto</h3><span>${count} ${count===1?'tarefa':'tarefas'}</span></div></div><div class="pj-bento-task-content" data-variant="${esc(variant)}">${content}</div>${filteredCount>rows.length?`<a class="pj-bento-task-more" href="${projUrl(p,'tasks')}">Ver todas as tarefas (${filteredCount})</a>`:''}${add(p,'task','Adicionar tarefa')}</section>`;
   }
   return `${p.data?.nextAction?`<p><b>Próxima ação</b> ${esc(p.data.nextAction)}</p>`:''}${rows.length?body:'<p>Nenhuma tarefa nesta seleção.</p>'}${add(p,'task','Adicionar tarefa')} <a class="pj-workspace-more" href="${projUrl(p,'tasks')}">Ver todas</a>`;
 }
