@@ -11,7 +11,7 @@ const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-selected-reset-v1');
-const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v1');
+const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v2');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid packs the full-width progress panel without collisions', () => {
@@ -540,6 +540,18 @@ test('project bento stream action buttons are marked for layout and navigation l
   }
   assert.match(taskPanel(project), /<a class="pj-workspace-more"[^>]*>Ver todas<\/a>/);
   assert.match(gantt(project), /<a class="pj-workspace-more"[^>]*>Abrir timeline<\/a>/);
+});
+
+test('quick links show a short clickable label instead of exposing the URL', () => {
+  const project = {
+    id: 'bento-quick-link-label-project',
+    kind: 'project',
+    data: { quickLinks: ['https://example.com/course', 'javascript:alert(1)'] },
+  };
+  const html = stream(project, 'projectLink');
+  assert.match(html, /<a href="https:\/\/example\.com\/course">Acessar link<\/a>/);
+  assert.doesNotMatch(html, /https:\/\/example\.com\/course<\/a>/);
+  assert.doesNotMatch(html, /javascript:/);
 });
 
 test('Bento task card shows task count and status badges while retaining task actions', () => {

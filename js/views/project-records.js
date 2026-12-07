@@ -221,7 +221,7 @@ export function stream(p,kind,look={}){
     ${kind==='projectIdea'||kind==='projectWait'?`<form data-form="pj-convert" ${idAttr(r)}><select name="target" aria-label="Converter em">${(kind==='projectWait'?[['task','Tarefa']]:[['task','Tarefa'],['projectJournal','Nota'],['project','Subprojeto'],['clip','Referência'],['zettel','Knowledge']]).map(([k,title])=>opt(k,title)).join('')}</select><button class="btn sm">Converter</button></form>`:''}
     ${kind==='projectWait'?btn('pj-record','Adicionar lembrete',idAttr(p)+` data-kind="block" data-wait="${esc(r.id)}"`):''}${kind==='projectIdea'?btn('pj-dismiss','Excluir ideia',idAttr(r)):''}</details></div>`).join('');
   if(legacy[kind])body+=`<p class="pj-journal">${esc(legacy[kind])}</p>`;
-  if(kind==='projectLink')body+=(p.data?.quickLinks||[]).filter(safeLink).map(v=>`<a href="${esc(v)}">${esc(v)}</a>`).join('<br>');
+  if(kind==='projectLink')body+=(p.data?.quickLinks||[]).filter(safeLink).map(v=>`<a href="${esc(v)}">Acessar link</a>`).join('<br>');
   if(kind==='projectWait')body+=projectTasks(p).filter(t=>!isDone(t)&&deps(p,t).length).map(t=>`<p>${esc(t.title)} · aguarda ${deps(p,t).map(r=>esc(r.title)).join(', ')}</p>`).join('');
   if(kind==='projectJournal')body+=projectTasks(p).filter(t=>isDone(t)&&t.data?.doneOn).sort((a,b)=>b.data.doneOn.localeCompare(a.data.doneOn)).map(t=>`<small>Automático · ${esc(fmtShort(t.data.doneOn))} · ${esc(t.title)} concluída</small>`).join('');
   return `<div class="pj-stream" data-view="${esc(look.variant||'Lista')}">${body||'<p>Nenhum registro.</p>'}</div>`+add(p,kind,titles[kind]);
