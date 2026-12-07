@@ -329,10 +329,16 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fff; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring span \{ font-family:"Fraunces",var\(--serif\); font-size:1\.5rem; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-project-progress-content \{ display:grid; grid-template-columns:minmax\(0,1fr\) 2px minmax\(0,1\.05fr\);/);
     assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);
     assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
     assert.match(appCss, /\.pj-workspace-stage \{ grid-area: stage; justify-self: start; height: 30px; font-size: 12\.8px; align-items: center; justify-content: center; text-align: center; \}/);
-    assert.match(workspace, /class="pj-progress-ring" style="--progress:40%"/);
+    assert.match(workspace, /<h3>Project Progress<\/h3>/);
+    assert.match(workspace, /PROGRESSO GERAL DO PROJETO/);
+    assert.match(workspace, /class="pj-progress-ring pj-project-progress-ring" role="img" aria-label="Progresso do projeto: 40% concluído" style="--progress:40%"/);
+    assert.match(workspace, /pj-project-progress-stat is-done[^]*<strong>0<\/strong><span>concluídas<\/span>/);
+    assert.match(workspace, /pj-project-progress-stat is-pending[^]*<strong>01<\/strong><span>pendentes<\/span>/);
+    assert.match(workspace, /pj-project-progress-total[^]*<strong>1<\/strong><span>tarefas totais<\/span>/);
     assert.doesNotMatch(workspace, /pj-roadmap-phase-toggle|data-action="project-phase-toggle"/);
     assert.doesNotMatch(workspace, /Próximo marco|Marcos|Publicação|project-milestone-toggle/);
     assert.match(workspace, /https:\/\/example\.test\/plan/);

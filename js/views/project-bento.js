@@ -5,7 +5,7 @@ import { photosOf, img } from '../photos.js';
 import { widgetHandle } from './home.js?v=home-widget-direct-drag-v26';
 
 const defaultGeometry = {
-  progress:[1,1,3,2], phase:[4,1,3,2], focus:[7,1,6,2],
+  progress:[1,1,12,3], phase:[4,1,3,2], focus:[7,1,6,2],
   tasks:[1,3,7,4], roadmap:[8,3,3,4], waiting:[11,3,2,2], ideas:[11,5,2,2],
   timeline:[1,7,6,3], links:[7,7,3,3], journal:[10,7,3,3],
 };
@@ -166,14 +166,15 @@ export function handleBentoCellClick(event) {
   if(!cell||!event.currentTarget.contains(cell)||event.target.closest?.('button,a,input,select,textarea,label,form,summary,[data-action],[data-bind],[contenteditable="true"],.pj-gantt-bar'))return;
   ACTIONS['bento-style']({dataset:{cell:cell.dataset.cell}});
 }
-const tones={progress:'#D8C9E8',phase:'#C9EEDB',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#fffcf7'};
+const tones={progress:'#FFFCF7',phase:'#C9EEDB',focus:'#FFF1AD',ideas:'#FFD6BC',timeline:'#fffcf7'};
 function style(c) {
   const l=c.look||{}, timeline=c.type==='timeline';
   const bg=validColor(l.bg)||tones[c.type]||'#FFFCF7';
   const fill=l.transparent?'transparent':validColor(l.gradient)?`linear-gradient(145deg,${bg},${validColor(l.gradient)})`:bg;
   const font=({'Editorial':'Georgia,serif','Sem serifa':'Arial,sans-serif','Monoespaçada':'monospace'})[l.font]||'inherit';
-  const padding=l.padding??16,radius=l.radius??0,thickness=l.thickness??(timeline?1.5:1),offset=l.offset??(timeline?6:4);
-  return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${validColor(l.shadow)||'#FFD7F7'};--pad:${clamp(padding,0,64)}px;--radius:${clamp(radius,0,48)}px;--thick:${l.thickness==null&&timeline?1.5:clamp(thickness,0,8)}px;--offset:${clamp(offset,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
+  const padding=l.padding??(c.type==='progress'?32:16),radius=l.radius??0,thickness=l.thickness??(timeline?1.5:c.type==='progress'?2:1),offset=l.offset??(timeline?6:c.type==='progress'?8:4);
+  const shadow=validColor(l.shadow)||(c.type==='progress'?'#F5C6E5':'#FFD7F7');
+  return `--font:${font};--opacity:${clamp(l.opacity??100,20,100)/100};--x:${c.x};--y:${c.y};--w:${c.w};--h:${c.h};--fill:${fill};--edge:${validColor(l.border)||'#252231'};--shadow:${shadow};--pad:${clamp(padding,0,64)}px;--radius:${clamp(radius,0,48)}px;--thick:${l.thickness==null&&timeline?1.5:clamp(thickness,0,8)}px;--offset:${clamp(offset,0,16)}px;--borderstyle:${['solid','dashed','dotted','none'].includes(l.borderStyle)?l.borderStyle:'solid'};text-align:${['left','center','right'].includes(l.align)?l.align:'left'}`;
 }
 export function bentoGrid(p,keys,renderBlock,labels) {
   current=p.id;

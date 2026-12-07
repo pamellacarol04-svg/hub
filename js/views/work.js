@@ -443,7 +443,19 @@ function projectWorkspace(project, requestedTab, previewType) {
     } else if (tab === 'overview') {
       const cardBlock=(title,body)=>`<section class="pj-workspace-card"><h3>${esc(title)}</h3>${body}</section>`;
       const blocks={
-        progress:()=>cardBlock('Progresso geral',`<div class="pj-progress-ring" style="--progress:${Math.round(progress*100)}%"><span>${Math.round(progress*100)}%</span></div><small>${completed} concluída${completed===1?'':'s'} · ${plural(openTasks.length,'pendente')} · ${tasks.length} no total</small>${openTasks.some(t=>t.day&&t.day<today())?`<small>${openTasks.filter(t=>t.day&&t.day<today()).length} em atraso</small>`:''}`),
+        progress:()=>{const percent=Math.round(progress*100),overdue=openTasks.filter(t=>t.day&&t.day<today()).length;return `<section class="pj-workspace-card pj-project-progress">
+          <header class="pj-project-progress-heading"><h3>Project Progress</h3><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="7" y="23" width="7" height="12" rx="1"/><rect x="18" y="15" width="7" height="20" rx="1"/><rect x="29" y="7" width="7" height="28" rx="1"/></svg></header>
+          <div class="pj-project-progress-caption"><span>PROGRESSO GERAL DO PROJETO</span><i aria-hidden="true"></i></div>
+          <div class="pj-project-progress-content">
+            <div class="pj-progress-ring pj-project-progress-ring" role="img" aria-label="Progresso do projeto: ${percent}% concluído" style="--progress:${percent}%"><span>${percent}%<small>CONCLUÍDO</small></span></div>
+            <div class="pj-project-progress-divider" aria-hidden="true"></div>
+            <div class="pj-project-progress-stats">
+              <div class="pj-project-progress-stat is-done"><span class="pj-project-progress-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m7 16 6 6L25 9"/></svg></span><p><strong>${completed}</strong><span>concluídas</span></p></div>
+              <div class="pj-project-progress-stat is-pending"><span class="pj-project-progress-stat-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="6" y="6" width="20" height="20" rx="3"/></svg></span><p><strong>${String(openTasks.length).padStart(2,'0')}</strong><span>pendentes</span></p></div>
+              <div class="pj-project-progress-total"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="18" cy="22" r="13"/><circle cx="18" cy="22" r="7"/><path d="m18 22 15-15M27 7h6v6"/></svg><p><strong>${tasks.length}</strong><span>tarefas totais</span></p></div>
+            </div>
+          </div>${overdue?`<small class="pj-project-progress-overdue">${overdue} em atraso</small>`:''}
+        </section>`;},
         tasks:l=>taskPanel(project,{...l,bentoCard:true}),
         action:()=>cardBlock('Próximas ações',taskPanel(project,{variant:'Próximas ações'})),
         focus:()=>cardBlock('Foco do projeto',focusPanel(project)),

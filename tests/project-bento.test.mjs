@@ -14,17 +14,20 @@ const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlock
 const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v12');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
-test('universal grid fills its 12 by 9 rectangle with no collisions', () => {
+test('universal grid packs the full-width progress panel without collisions', () => {
   const cells = readLayout({data:{}},templateTypes.Universal).cells;
   const taken = new Set();
   for (const c of cells) for(let x=c.x;x<c.x+c.w;x++) for(let y=c.y;y<c.y+c.h;y++){
-    assert.ok(x>=1 && x<=12 && y>=1 && y<=9);
+    assert.ok(x>=1 && x<=12 && y>=1 && y<=12);
     assert.ok(!taken.has(x+','+y));
     taken.add(x+','+y);
   }
-  assert.equal(taken.size,108);
+  assert.equal(taken.size,cells.reduce((area,c)=>area+c.w*c.h,0));
   const taskCell=cells.find(c=>c.type==='tasks');
-  assert.ok(taskCell.w*taskCell.h>Math.max(...cells.filter(c=>c.type!=='tasks').map(c=>c.w*c.h)));
+  const progressCell=cells.find(c=>c.type==='progress');
+  assert.deepEqual([progressCell.x,progressCell.y,progressCell.w,progressCell.h],[1,1,12,3]);
+  assert.ok(progressCell.w*progressCell.h>Math.max(...cells.filter(c=>c.type!=='progress').map(c=>c.w*c.h)));
+  assert.ok(taskCell.w*taskCell.h>Math.max(...cells.filter(c=>!['tasks','progress'].includes(c.type)).map(c=>c.w*c.h)));
   assert.deepEqual(pack(cells),cells);
   assert.equal(templateTypes.Universal.includes('milestone'),false);
 });
