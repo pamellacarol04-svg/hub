@@ -4290,10 +4290,10 @@ article.wish {
 .pj-roadmap-bento-track { position:relative; display:grid; gap:10px; margin:0; padding:0; list-style:none; }
 .pj-roadmap-bento-track::before { position:absolute; top:15px; bottom:15px; left:14px; width:2px; background:#c4acd7; content:""; }
 .pj-roadmap-bento-item { position:relative; display:grid; grid-template-columns:30px minmax(0,1fr); align-items:start; gap:10px; min-width:0; }
-.pj-roadmap-bento-node { z-index:1; display:grid; place-items:center; width:30px; height:30px; border:0; border-radius:50%; background:#fff; color:#66566f; font-size:.8rem; }
+.pj-roadmap-bento-node { z-index:1; display:grid; place-items:center; width:30px; height:30px; border:1px solid #000; border-radius:50%; background:#fff; color:#66566f; font-size:.8rem; }
 .pj-roadmap-bento-phase.is-done .pj-roadmap-bento-node { background:#c9eedb; color:#538169; }
-.pj-roadmap-bento-phase.is-current .pj-roadmap-bento-node { background:#d8c9e8; color:#252231; }
-.pj-roadmap-bento-phase.is-blocked .pj-roadmap-bento-node { background:#f6c8dc; }
+.pj-roadmap-bento-phase.is-current .pj-roadmap-bento-node { border:2px solid #000; background:#d8c9e8; color:#252231; }
+.pj-roadmap-bento-phase.is-blocked .pj-roadmap-bento-node { border-color:#000; background:#f6c8dc; }
 .pj-roadmap-bento-card { display:grid; gap:6px; min-width:0; padding:10px; border:1px solid #000; background:#f6f1f6; box-shadow:none; }
 .pj-roadmap-bento-phase.is-done .pj-roadmap-bento-card { border-color:#000; background:#e4f2e8; }
 .pj-roadmap-bento-phase.is-current .pj-roadmap-bento-card { border-color:#000; background:#fff; }
