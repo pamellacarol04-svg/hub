@@ -357,8 +357,13 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell h3 \{ font:400 var\(--bento-title-size,23px\)\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
     assert.match(appCss, /\.bento-cell \.pj-workspace-card > h3 \{ font-size:27px; \}/);
     assert.match(appCss, /\.bento-cell\[data-type="ideas"\] > \.pj-ideas-card \{ display:flex; flex:1 1 auto; flex-direction:column; min-height:0; gap:clamp\(8px,1\.2cqi,14px\); color:#171522; container-name:ideas; container-type:inline-size; \}/);
-    assert.match(appCss, /\.bento-cell \.pj-ideas-heading h3 \{ margin:0; color:#171522; font:italic 400 clamp\(22px,3\.8cqi,34px\)\/1\.05 "Fraunces",var\(--serif\); \}/);
+    assert.match(appCss, /\.bento-cell \.pj-ideas-heading h3 \{ margin:0; color:#171522; font:400 27px\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.pj-ideas-layout \{ display:grid; flex:1 1 auto; grid-template-columns:minmax\(135px, \.34fr\) minmax\(0,1fr\);/);
+    assert.match(appCss, /\.pj-ideas-main \.pj-stream \{[^}]*border-radius:0; background:#fff; \}/);
+    assert.match(appCss, /\.pj-ideas-category \{[^}]*border:1px solid #000;/);
+    assert.match(appCss, /\.pj-ideas-category-mark \{[^}]*border:1px solid #000;/);
+    assert.match(appCss, /\.pj-ideas-main \.pj-idea-category \{[^}]*border:1px solid #000;/);
+    assert.match(appCss, /\.pj-idea-check \{[^}]*box-shadow:none;/);
     assert.match(appCss, /\.pj-ideas-card\.is-grid-view \.pj-ideas-main \.pj-stream \{ display:grid;/);
     assert.match(appCss, /@container ideas \(max-width:500px\) \{/);
     assert.match(appCss, /\.bento-cell\[data-type="ideas"\] button\.pj-ideas-capture\[data-action="pj-record"\]\[data-kind="projectIdea"\] \{ position:static;/);
