@@ -12,7 +12,7 @@ import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { renderHomeStudioWidgets, renderHomeStudioPanel, normalizeHomeStudioPreset } from './home-studio.js?v=home-widget-studio-v1';
+import { renderHomeStudioWidgets, renderHomeStudioPanel, normalizeHomeStudioPreset } from './home-studio.js?v=home-widget-studio-v3';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -1868,6 +1868,7 @@ function homeLayoutProfileSwitcher() {
   return `<div class="home-profile-switcher">
     <label><span>Layout</span><select data-home-layout-profile aria-label="Layout da página inicial" ${S.ui.editHomeLayout ? 'disabled' : ''}>${profiles.map(profile => `<option value="${esc(profile.id)}" ${profile.id === active ? 'selected' : ''}>${esc(profile.name)}</option>`).join('')}</select></label>
     <button type="button" class="btn sm" data-action="home-layout-profile-create" ${disabled}>Novo layout</button>
+    <button type="button" class="btn sm home-studio-mobile-action" data-action="home-studio-toggle" aria-pressed="${Boolean(S.ui.homeStudioOpen)}">Widget Studio</button>
     <details ${disabled ? 'inert' : ''}><summary aria-label="Gerenciar layouts" title="Gerenciar layouts">•••</summary><div class="home-profile-menu">
       <button type="button" data-action="home-layout-profile-duplicate" ${disabled}>Duplicar layout</button>
       <button type="button" data-action="home-layout-profile-rename" ${disabled}>Renomear layout</button>

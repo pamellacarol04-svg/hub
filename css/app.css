@@ -2842,13 +2842,15 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .notes-layout .zettel-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
 
 .home-profile-switcher { display: flex; align-items: end; gap: .55rem; margin: -.55rem 0 1rem; position: relative; z-index: 4; }
+.home-studio-mobile-action { display: none; }
 .home-profile-switcher > label { display: grid; gap: .2rem; color: var(--muted); font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .home-profile-switcher select { min-width: 10rem; max-width: min(60vw, 18rem); padding: .48rem 2rem .48rem .65rem; border: 1px solid var(--hair); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: .78rem; text-transform: none; letter-spacing: normal; }
 .home-profile-switcher > button { white-space: nowrap; }
 .home-profile-switcher details { position: relative; }
 .home-profile-switcher summary { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--hair); border-radius: 50%; color: var(--ink); cursor: pointer; list-style: none; }
 .home-profile-switcher summary::-webkit-details-marker { display: none; }
-.home-profile-menu { position: absolute; top: calc(100% + .35rem); right: 0; display: grid; min-width: 12rem; padding: .35rem; border: 1px solid var(--hair); border-radius: .75rem; background: var(--surface); box-shadow: 0 12px 30px rgb(35 30 48 / .15); }
+.home-profile-switcher details:not([open]) > .home-profile-menu { display: none; }
+.home-profile-menu { position: absolute; top: calc(100% + .35rem); right: 0; display: grid; min-width: min(12rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); box-sizing: border-box; padding: .35rem; border: 1px solid var(--hair); border-radius: .75rem; background: var(--surface); box-shadow: 0 12px 30px rgb(35 30 48 / .15); }
 .home-profile-menu button, .home-profile-menu label { padding: .55rem .65rem; border: 0; border-radius: .45rem; background: transparent; color: var(--ink); font: inherit; font-size: .8rem; text-align: left; cursor: pointer; }
 .home-profile-menu button:hover, .home-profile-menu label:hover { background: var(--surface2); }
 .home-profile-menu input { display: block; max-width: 100%; margin-top: .35rem; font-size: .72rem; }
@@ -2916,7 +2918,15 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   .home-studio-columns { grid-template-columns: 1fr; }
   .home-studio-search { align-items: stretch; flex-direction: column; }
   .home-studio-search > .btn { align-self: flex-start; }
-  .home-profile-menu { right: auto; left: 0; }
+}
+@media (max-width: 760px) {
+  .topbar-home-actions .topbar-studio { display: none; }
+  .topbar-home-actions { grid-template-columns: repeat(2, max-content); }
+  .home-studio-mobile-action { display: inline-flex; }
+  .home-vb-widget .vb-head { align-items: flex-start; }
+  .home-vb-widget .vb-pick { flex-wrap: wrap; width: 100%; min-width: 0; margin-left: 0; }
+  .home-vb-widget .home-vb-board-select { flex: 1 1 9rem; width: auto; min-width: 0; margin-left: 0; }
+  .home-vb-widget .vb-right { width: 100%; justify-content: flex-start; }
 }
 .home-layout-widget { position: relative; min-width: 0; }
 .is-editing-home-layout .home-layout-widget { cursor: grab; user-select: none; touch-action: none; }
