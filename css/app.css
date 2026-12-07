@@ -4146,10 +4146,11 @@ article.wish {
 .pj-roadmap { display:flex; flex-direction:column; gap:18px; padding:clamp(18px,3vw,32px); background:linear-gradient(135deg,#fff 0%,#fff 72%,#fcf5fb 100%); }
 .pj-roadmap-header { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; padding-bottom:14px; border-bottom:1px solid #ded5e2; }
 .pj-roadmap-header h3 { margin:3px 0 0; color:#171522; font:400 clamp(23px,3vw,32px)/1.1 "Gloock",serif; }
-.pj-roadmap-eyebrow { color:#786b7e; font-size:11px; font-weight:700; letter-spacing:.14em; }
+.pj-roadmap-eyebrow { color:#000; font-size:11px; font-weight:700; letter-spacing:.14em; }
 .pj-roadmap-summary { display:grid; justify-items:end; gap:2px; color:#65566d; font-size:12px; }
-.pj-roadmap-summary strong { color:#171522; font-size:20px; line-height:1; }
-.pj-phase-overall-progress { height:7px; overflow:hidden; border:1px solid #000; background:#f0e9f2; }
+.pj-roadmap-summary > span { color:#000; }
+.pj-roadmap-summary strong { color:#171522; font:400 23px/1 "Fraunces",var(--serif); }
+.pj-phase-overall-progress { height:10px; overflow:hidden; border:1px solid #000; background:#f0e9f2; }
 .pj-phase-overall-progress > span { display:block; height:100%; background:#dca8d1; transition:width .2s ease; }
 .pj-roadmap .pj-phase-list { display:flex; align-items:stretch; gap:0; overflow-x:auto; margin:0; padding:8px 0 12px; }
 .pj-roadmap .pj-phase-list li { flex:1 0 145px; flex-direction:column; position:relative; gap:10px; text-align:center; }
@@ -4159,9 +4160,9 @@ article.wish {
 .pj-roadmap .pj-phase-list li.is-current > button { border:2px solid #000; background:#f4dff0; color:#171522; }
 .pj-roadmap .pj-phase-list li > i { position:absolute; top:15px; left:calc(50% + 19px); width:calc(100% - 38px); border-top:2px solid #ded5e2; }
 .pj-roadmap .pj-phase-list li > i.is-complete { border-color:#8eb89b; }
-.pj-roadmap .pj-phase-list li > span { max-width:190px; min-height:42px; padding:9px 10px; border:1px solid #e4dce6; background:#fff; color:#302837; font-size:14px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
+.pj-roadmap .pj-phase-list li > span { max-width:190px; min-height:42px; padding:9px 10px; border:1px solid #e4dce6; background:#fff; color:#000; font-size:14px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
 .pj-roadmap .pj-phase-list li.is-done > span { border-color:#cfe2d5; background:#f2f8f3; color:#66766a; text-decoration:line-through; }
-.pj-roadmap .pj-phase-list li.is-current > span { border-color:#b990b3; background:#fcf1fa; color:#241829; }
+.pj-roadmap .pj-phase-list li.is-current > span { border-color:#000; background:#FFD7F7; color:#000; }
 .pj-roadmap-empty { margin:0; padding:18px; border:1px dashed #cfc3d3; background:#fff; text-align:center; }
 .pj-roadmap-actions { display:flex; justify-content:flex-end; padding-top:12px; border-top:1px solid #ded5e2; }
 .pj-workspace-section-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }

@@ -582,7 +582,7 @@ function projectWorkspace(project, requestedTab, previewType) {
       const roadmapProgress=phases.length?Math.round(completedPhases/phases.length*100):0;
       const currentPhase=phases.findIndex(phase=>!phaseStates.includes(phase));
       content = `<section class="pj-workspace-card pj-roadmap">
-        <header class="pj-roadmap-header"><div><span class="pj-roadmap-eyebrow">PLANEJAMENTO</span><h3>Fases do projeto</h3></div>${phases.length?`<div class="pj-roadmap-summary"><strong>${completedPhases}/${phases.length}</strong><span>fases concluídas</span></div>`:''}</header>
+        <header class="pj-roadmap-header"><div><span class="pj-roadmap-eyebrow">PLANEJAMENTO</span><h3>Projeto</h3></div>${phases.length?`<div class="pj-roadmap-summary"><strong>${completedPhases}/${phases.length}</strong><span>fases concluídas</span></div>`:''}</header>
         ${phases.length?`<div class="pj-phase-overall-progress" role="progressbar" aria-label="Progresso das fases do projeto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${roadmapProgress}"><span style="width:${roadmapProgress}%"></span></div><ol class="pj-phase-list">${phases.map((phase, index) => {
           const done=phaseStates.includes(phase);
           const current=index===currentPhase;
