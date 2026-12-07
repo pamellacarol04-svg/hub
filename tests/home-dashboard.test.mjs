@@ -137,7 +137,7 @@ test('all small buttons have a black shadow', () => {
 });
 
 test('Bento task priority tags have priority-coded backgrounds', () => {
-  assert.match(appCss, /\.pj-task-priority\.is-high \{ background:#f6c8dc; \}/);
+  assert.match(appCss, /\.pj-task-priority\.is-high \{ background:#f6c8dc; font-weight:700; \}/);
   assert.match(appCss, /\.pj-task-priority\.is-med \{ display:inline-flex; align-items:center; height:31px; background:#FFC39E; font-weight:700; \}/);
   assert.match(appCss, /\.pj-task-priority\.is-low \{ background:#c9eedb; \}/);
   assert.match(appCss, /\.pj-task-status\.is-pending \{ background:#ffeba3; font-weight:700; \}/);
