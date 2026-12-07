@@ -1,5 +1,5 @@
 import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
-import { byId, patch, save, items, DEFS, openEditor, addBtn, dget } from '../kinds.js';
+import { byId, patch, save, items, DEFS, openEditor, addBtn, dget, normalizeHexColor } from '../kinds.js';
 import { widgetHandle } from './home.js?v=home-widget-direct-drag-v26';
 import { projectTasks, isDone, stepPct, taskDay } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
@@ -29,10 +29,13 @@ function deps(p,t) {
   const ids=Array.isArray(t.data?.requires)?t.data.requires:[];
   return projectTasks(p).filter(other=>ids.includes(other.id)&&!isDone(other));
 }
+function taskBarTone(p,t){
+  return isDone(t)?'#C9EEDB':deps(p,t).length?'#FFF1AD':['doing','in_progress'].includes(t.status)?'#D8C9E8':'#FFD6BC';
+}
 function recordFields(p,kind,record){
   const tasks=projectTasks(p), stages=(key)=>[['','Nenhum'],...(p.data?.[key]||[]).map(v=>[v,v])];
   const fields=[...DEFS[kind].fields];
-  if(kind==='task')fields.push(field('d.start','Início','date'),{k:'d.weight',label:'Peso',type:'number',min:1,default:1},sel('d.phase','Fase',stages('phases')));
+  if(kind==='task')fields.push(field('d.start','Início','date'),{k:'d.timelineColorEnabled',label:'Personalizar cor da barra da Timeline',type:'check'},{k:'d.timelineColor',label:'Cor da barra',type:'color',default:normalizeHexColor(record?.data?.timelineColor)||taskBarTone(p,record||{status:'todo'})},{k:'d.weight',label:'Peso',type:'number',min:1,default:1},sel('d.phase','Fase',stages('phases')));
   if(kind==='projectWait')fields.push(ref('d.task','Tarefa vinculada',tasks),ref('d.contact','Contato',items('contact')));
   if(kind==='projectJournal')fields.push(ref('d.task','Tarefa',tasks),sel('d.phase','Fase',stages('phases')),ref('d.document','Referência',linked(p,'clip')));
   return fields;
@@ -239,7 +242,7 @@ function activities(p){
       const step=typeof raw==='string'?{t:raw}:raw||{},stepStart=step.start||start;
       return {index,title:step.t||'',done:!!step.done,start:stepStart,end:step.end||stepStart||end};
     }).filter(step=>step.title);
-    return {id:t.id,k:'task',title:t.title,start,end,done:isDone(t),status:t.status,progress:isDone(t)?100:Math.round(stepPct(t)*100),deps:deps(p,t).map(x=>x.title).join(', '),subtasks};
+    return {id:t.id,k:'task',title:t.title,start,end,done:isDone(t),status:t.status,timelineColor:t.data?.timelineColorEnabled?normalizeHexColor(t.data?.timelineColor):null,progress:isDone(t)?100:Math.round(stepPct(t)*100),deps:deps(p,t).map(x=>x.title).join(', '),subtasks};
   });
   for(const name of p.data?.phases||[]){
     const d=detail(p,'phases',name),phaseTasks=stageTasks(p,name),done=(p.data?.phaseStates||[]).includes(name);
@@ -264,7 +267,7 @@ export function gantt(p,full=false){
   <div class="pj-gantt-sheet" role="table" aria-label="Cronograma do projeto"><div class="pj-gantt-row pj-gantt-head" role="row"><div class="pj-gantt-label" role="columnheader"><strong>Etapas e tarefas</strong><small>${esc(fmtShort(s.start))} – ${esc(fmtShort(end))}</small></div><div class="pj-gantt-track pj-gantt-ticks" style="--cell:${100/s.span}%" role="columnheader">${ticks}</div></div>
   ${rows.map(r=>{
     const left=Math.max(0,daysBetween(s.start,r.start)),right=Math.min(s.span,daysBetween(s.start,r.end)+1);
-    const tone=r.done?'#C9EEDB':r.deps?'#FFF1AD':['doing','in_progress'].includes(r.status)?'#D8C9E8':'#FFD6BC';
+    const tone=r.k==='task'?r.timelineColor||taskBarTone(p,r):r.done?'#C9EEDB':'#FFD6BC';
     const kind=r.k==='phases'?'Fase':'Tarefa',duration=daysBetween(r.start,r.end)+1;
     const editButton=r.k==='task'
       ?`<button type="button" class="pj-gantt-edit" data-action="pj-record" ${idAttr(p)} data-kind="task" data-record="${esc(r.id)}" aria-label="Editar tarefa: ${esc(r.title)}" title="Editar tarefa">${icon('edit')}</button>`

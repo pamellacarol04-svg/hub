@@ -11,7 +11,7 @@ const { ACTIONS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick } = await import('../js/views/project-bento.js');
-const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v3');
+const { gantt, taskPanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-gantt-interactive-subtasks-v4');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid fills its 12 by 9 rectangle with no collisions', () => {
@@ -147,7 +147,7 @@ test('project Gantt follows the reference timeline grid and shows activity progr
       title: 'Revisar cronograma',
       status: 'doing',
       day: addDays(day, 1),
-      data: { start: day, steps: [{ t: 'Preparar pauta', done: true, start: addDays(day, 1), end: addDays(day, 1) }, { t: 'Enviar revisão', done: false }] },
+      data: { start: day, timelineColor: '#123ABC', timelineColorEnabled: true, steps: [{ t: 'Preparar pauta', done: true, start: addDays(day, 1), end: addDays(day, 1) }, { t: 'Enviar revisão', done: false }] },
     },
     {
       id: 'gantt-grid-no-steps',
@@ -156,7 +156,7 @@ test('project Gantt follows the reference timeline grid and shows activity progr
       title: 'Tarefa sem subtarefas',
       status: 'todo',
       day: day,
-      data: { start: day, steps: [] },
+      data: { start: day, timelineColor: '#123ABC', steps: [] },
     },
   ];
   try {
@@ -187,6 +187,8 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
     assert.match(html, /class="pj-gantt-bar-percent">50%<\/span>/);
     assert.match(html, /aria-label="Revisar cronograma: 50% concluído;/);
+    assert.match(html, /--bar:#123ABC/);
+    assert.match(html, /--bar:#FFD6BC/);
     assert.match(html, /class="pj-gantt-today" style="left:/);
     assert.doesNotMatch(html, /class="pj-gantt-legend"/);
     assert.match(html, /Etapas e tarefas<\/strong><small>[^<]+<\/small>/);
