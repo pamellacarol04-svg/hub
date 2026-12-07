@@ -4371,7 +4371,9 @@ article.wish {
 .pj-gantt-row.pj-gantt-subtask-row .pj-gantt-label { min-height:40px; height:40px; }
 .pj-gantt-row.pj-gantt-subtask-row .pj-gantt-track { min-height:32px; }
 .pj-gantt-subtask-label { display:flex; align-items:center; gap:6px; padding-left:32px; color:#76677d; font-size:.68rem; line-height:1.25; overflow-wrap:anywhere; }
-.pj-gantt-subtask-label > span:first-child { flex:none; color:#252231; }
+.pj-gantt-subtask-check { all:unset; box-sizing:border-box; display:grid; flex:none; place-items:center; width:14px; height:14px; color:#252231; cursor:pointer; }
+.pj-gantt-subtask-check:hover { color:#76677d; }
+.pj-gantt-subtask-check:focus-visible { outline:2px solid #252231; outline-offset:2px; }
 .pj-gantt-edit { display:grid; flex:none; place-items:center; width:20px; height:20px; padding:2px; border:0; background:transparent; box-shadow:none !important; color:#76677d; opacity:.55; cursor:pointer; }
 .pj-gantt-edit:hover,.pj-gantt-edit:focus-visible { color:#000; opacity:1; }
 .pj-gantt-edit svg { width:13px; height:13px; }
@@ -4382,7 +4384,7 @@ article.wish {
 .pj-gantt-ticks { display:flex; align-items:center; min-height:36px; background-color:#e9dff1; }
 .pj-gantt-tick { flex:1; min-width:0; overflow:hidden; color:#000; font-size:.62rem; text-align:center; white-space:nowrap; }
 .pj-gantt-today { position:absolute; z-index:2; top:0; bottom:0; border-left:2px dashed #e77ba5; pointer-events:none; }
-.pj-gantt-bar { position:absolute; top:50%; transform:translateY(-50%); display:flex; align-items:center; height:30px; min-width:5px; overflow:hidden; border:1px solid #000; border-radius:0; background:var(--bar); touch-action:none; cursor:grab; user-select:none; }
+.pj-gantt-bar { position:absolute; top:calc(50% - 15px); display:flex; align-items:center; height:30px; min-width:5px; overflow:hidden; border:1px solid #000; border-radius:0; background:var(--bar); touch-action:none; cursor:grab; user-select:none; }
 .pj-gantt-bar::before,.pj-gantt-bar::after { position:absolute; z-index:2; top:0; bottom:0; width:8px; content:""; cursor:ew-resize; }
 .pj-gantt-bar::before { left:0; }
 .pj-gantt-bar::after { right:0; }

@@ -129,8 +129,9 @@ test('project Gantt progress counts completed project tasks', () => {
   }
 });
 
-test('project Gantt follows the reference timeline grid and shows activity progress', () => {
+test('project Gantt follows the reference timeline grid and shows activity progress', async () => {
   const originalItems = S.items;
+  const originalDbSave = db.save;
   const day = today();
   const project = {
     id: 'gantt-grid-project',
@@ -159,6 +160,7 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     },
   ];
   try {
+    db.save = async (_kind, row) => ({ ...row });
     const html = gantt(project);
     assert.match(html, /class="pj-gantt-sheet" role="table" aria-label="Cronograma do projeto"/);
     assert.match(html, /class="pj-gantt-row pj-gantt-head" role="row"/);
@@ -171,8 +173,8 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.doesNotMatch(html, /<strong title="Revisar cronograma"><span aria-hidden="true">□<\/span>/);
     assert.match(html, /class="pj-gantt-subtask-toggle is-static" title="Sem subtarefas" role="img" aria-label="Sem subtarefas">▸<\/span>/);
     assert.doesNotMatch(html, /class="pj-gantt-subtask-toggle"[^>]*data-record="gantt-grid-no-steps"/);
-    assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><span aria-hidden="true">☑<\/span><span>Preparar pauta<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
-    assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><span aria-hidden="true">□<\/span><span>Enviar revisão<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
+    assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" data-id="gantt-grid-task" data-index="0" aria-pressed="true" aria-label="Reabrir subtarefa: Preparar pauta">☑<\/button><span>Preparar pauta<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
+    assert.match(html, /class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" data-id="gantt-grid-task" data-index="1" aria-pressed="false" aria-label="Concluir subtarefa: Enviar revisão">□<\/button><span>Enviar revisão<\/span><\/div><div class="pj-gantt-track"[^>]*role="cell">/);
     assert.match(html, /class="pj-gantt-bar" role="group" tabindex="0" aria-label="[^"]*"[^>]*data-resize-start="true" data-resize-end="true"/);
     assert.doesNotMatch(html, /data-gantt=|<button[^>]*>↔/);
     assert.match(html, /class="pj-gantt-bar-fill" style="width:50%"/);
@@ -188,7 +190,13 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(collapsedHtml, /class="pj-gantt-subtask-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="pj-gantt-subtasks-gantt-grid-project-gantt-grid-task"/);
     assert.match(collapsedHtml, /class="pj-gantt-subtasks" role="rowgroup" hidden>/);
     ACTIONS['pj-gantt-toggle']({ dataset: { id: project.id, record: 'gantt-grid-task' } });
+
+    await ACTIONS['pj-step']({ dataset: { id: 'gantt-grid-task', index: '1' } });
+    assert.equal(S.items.find(item => item.id === 'gantt-grid-task').data.steps[1].done, true);
+    await ACTIONS['pj-step']({ dataset: { id: 'gantt-grid-task', index: '1' } });
+    assert.equal(S.items.find(item => item.id === 'gantt-grid-task').data.steps[1].done, false);
   } finally {
+    db.save = originalDbSave;
     S.items = originalItems;
   }
 });
