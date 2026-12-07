@@ -150,7 +150,9 @@ test('project task view uses compact cards and stacks status on narrow screens',
   assert.match(appCss, /\.pj-dashboard \.pj-dash-header \{ min-height:120px; \}/);
   assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \{[^}]*border:1px solid #000; background:#fffdfa; \}/);
   assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) > \.tasks > \.task \{ display:grid; grid-template-columns:24px minmax\(0,1fr\) auto auto;/);
-  assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-steps \{ list-style:none; padding:0; \}/);
+  assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-steps \{ width:min\(100%,26rem\); list-style:none; padding:0; \}/);
+  assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-steps \.btn\.sm \{ width:100%; min-height:38px; justify-content:flex-start;/);
+  assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-steps \.btn\.sm\[aria-pressed="true"\] \{ background-color:#c9eedb !important; \}/);
   assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-status,.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-priority,.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-blocked-tag \{ grid-column:2; justify-self:start; \}/);
 });
 
