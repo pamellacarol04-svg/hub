@@ -4273,7 +4273,9 @@ article.wish {
 .bento-cell h3 { font:400 var(--bento-title-size,23px)/1.14 "Gloock",serif; margin:0 0 .65rem; }
 .bento-cell .pj-workspace-card > small,.pj-stage-step small,.pj-stage-step strong,.pj-record small { display:block; }
 .bento-cell p { margin:.5rem 0; }
-.bento-cell[data-type="phase"] { display:none; }
+.bento-cell[data-type="phase"] { padding:0; border:0; border-width:0 !important; background:transparent; box-shadow:none; }
+.bento-cell[data-type="phase"] > .pj-phase-card { padding:1rem; border:1.5px solid #000; border-radius:0; background:var(--surface); box-shadow:8px 8px 0 var(--t2); }
+.bento-cell[data-type="phase"] .pj-phase-card h3 { margin:0; font:400 1.25rem/1.2 "DM Serif Display",var(--serif); }
 .bento-cell .btn,.pj-stage-step .btn { max-width:100%; white-space:normal; }
 .bento-cell .btn.sm { padding:.3rem .48rem; min-height:26px; font-size:.8rem; }
 .bento-cell.no-title>.pj-workspace-card>h3,.bento-cell.renamed>.pj-workspace-card>h3 { display:none; }

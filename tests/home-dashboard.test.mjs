@@ -196,7 +196,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
     assert.match(appCss, /\.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
     assert.match(appCss, /\.bento-cell:has\(\.pj-task-detail\),\.bento-cell:has\(\.pj-bento-task-card\),\.bento-cell:has\(\.pj-gantt\)\{grid-column:1\/-1;\}/);
-    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \{ display:none; \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \{ padding:0; border:0; border-width:0 !important; background:transparent; box-shadow:none; \}/);
     assert.match(appCss, /\.bento-tools select \{ height:31px; box-shadow:2px 2px 0 #000; \}/);
     assert.match(appCss, /\.bento-tools > a\.btn\.sm \{ box-shadow:2px 2px 0 #000; \}/);
     assert.match(appCss, /\.bento-tools form\[data-form="bento-save-template"\] \{ display:grid; gap:6px; \}/);
@@ -336,7 +336,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.equal(DEFS.project.fields.find(field => field.k === 'd.progressMethod').options.some(([, label]) => label === 'Por marcos'), false);
     assert.match(appCss, /\.pj-dashboard \.pj-workspace-title h2 \{ font:400 clamp\(1\.55rem,3vw,2\.2rem\)\/1\.1 "Gloock",serif; margin:0; \}/);
     assert.match(appCss, /\.bento-cell h3 \{ font:400 var\(--bento-title-size,23px\)\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
-    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \{ display:none; \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="phase"\] > \.pj-phase-card \{ padding:1rem; border:1\.5px solid #000; border-radius:0; background:var\(--surface\); box-shadow:8px 8px 0 var\(--t2\); \}/);
+    assert.match(appCss, /\.bento-cell\[data-type="phase"\] \.pj-phase-card h3 \{ margin:0; font:400 1\.25rem\/1\.2 "DM Serif Display",var\(--serif\); \}/);
     assert.match(appCss, /\.pj-stage-step-title \{ margin:0 !important; font:400 20px\/1\.2 "Fraunces",var\(--serif\); overflow-wrap:anywhere; \}/);
     assert.match(appCss, /\.pj-stage-step-featured \.pj-stage-step-title \{ font:italic 400 36px\/1\.05 "Instrument Serif",serif; \}/);
     assert.match(appCss, /\.pj-stage-step-count \{ font:400 18px\/1\.2 "Fraunces",var\(--serif\); \}/);
