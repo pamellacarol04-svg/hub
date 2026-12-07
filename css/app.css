@@ -4244,11 +4244,11 @@ article.wish {
 .pj-bento-task-list .pj-task-status { flex:none; margin-left:0; padding:.35em .65em; border-radius:12px; color:#000; font-size:.8rem; white-space:nowrap; }
 .pj-bento-task-list .pj-task-status.is-done { background:#c9eedb; }
 .pj-bento-task-list .pj-task-status.is-active { background:#c8d9ff; }
-.pj-bento-task-list .pj-task-status.is-pending { background:#ffeba3; }
+.pj-bento-task-list .pj-task-status.is-pending { border-radius:0; background:#ffeba3; }
 .pj-task-status { display:inline-block; padding:.35em .65em; border-radius:12px; color:#000; font-size:.8rem; white-space:nowrap; }
 .pj-task-status.is-done { background:#c9eedb; }
 .pj-task-status.is-active { background:#c8d9ff; }
-.pj-task-status.is-pending { background:#ffeba3; }
+.pj-task-status.is-pending { border-radius:0; background:#ffeba3; }
 .pj-task-priority { display:inline-block; padding:.2em .55em; border-radius:999px; background:#ffeba3; color:#171717; font-size:.78rem; white-space:nowrap; }
 .pj-task-priority.is-high { background:#f6c8dc; }
 .pj-task-priority.is-med { display:inline-flex; align-items:center; height:29px; background:#ffeba3; }
@@ -4288,7 +4288,7 @@ article.wish {
 .bento-cell button[data-action="pj-stage"][data-name=""] { position:absolute; right:8px; bottom:8px; z-index:4; }
 .pj-roadmap-bento { position:relative; min-width:0; padding-bottom:2.5rem; }
 .pj-roadmap-bento-track { position:relative; display:grid; gap:10px; margin:0; padding:0; list-style:none; }
-.pj-roadmap-bento-track::before { position:absolute; top:15px; bottom:15px; left:14px; width:2px; background:#c4acd7; content:""; }
+.pj-roadmap-bento-track::before { position:absolute; top:15px; bottom:15px; left:14px; width:2px; background:#000; content:""; }
 .pj-roadmap-bento-item { position:relative; display:grid; grid-template-columns:30px minmax(0,1fr); align-items:start; gap:10px; min-width:0; }
 .pj-roadmap-bento-node { z-index:1; display:grid; place-items:center; width:30px; height:30px; border:1px solid #000; border-radius:50%; background:#fff; color:#66566f; font-size:.8rem; }
 .pj-roadmap-bento-phase.is-done .pj-roadmap-bento-node { background:#c9eedb; color:#538169; }

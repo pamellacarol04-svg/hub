@@ -190,7 +190,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.bento-photo \{position:absolute; inset:0; width:100%;height:100%;object-fit:cover;/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-done \{ background:#c9eedb; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-active \{ background:#c8d9ff; \}/);
-    assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
+    assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-pending \{ border-radius:0; background:#ffeba3; \}/);
     assert.match(appCss, /\.bento-cell:has\(\.pj-task-detail\),\.bento-cell:has\(\.pj-bento-task-card\),\.bento-cell:has\(\.pj-gantt\)\{grid-column:1\/-1;\}/);
     assert.match(appCss, /\.bento-cell \.pj-stage-step > button\[data-action="pj-stage"\]\[data-name\]:not\(\[data-name=""\]\) \{ display:none; \}/);
     assert.match(appCss, /\.bento-cell button\[data-action="pj-stage"\]\[data-name=""\] \{ position:absolute; right:8px; bottom:8px; z-index:4; \}/);
@@ -303,7 +303,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-gantt-bar-percent \{[^}]*font-weight:700;/);
     assert.match(appCss, /\.pj-gantt-edit \{[^}]*box-shadow:none !important;[^}]*opacity:\.55; cursor:pointer;/);
     assert.match(appCss, /\.pj-gantt-bar::before,\.pj-gantt-bar::after \{[^}]*cursor:ew-resize;/);
-    assert.match(appCss, /\.pj-roadmap-bento-track::before \{[^}]*background:#c4acd7;/);
+    assert.match(appCss, /\.pj-roadmap-bento-track::before \{[^}]*background:#000;/);
     assert.match(appCss, /\.pj-roadmap-bento-card \{[^}]*border:1px solid #000;[^}]*box-shadow:none;/);
     assert.match(appCss, /\.pj-roadmap-bento-phase\.is-done \.pj-roadmap-bento-card \{ border-color:#000;/);
     assert.match(appCss, /\.pj-roadmap-bento-phase\.is-current \.pj-roadmap-bento-card \{[^}]*background:#fff;/);

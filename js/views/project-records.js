@@ -167,7 +167,7 @@ export function stagePanel(p,mode){
     const actions=mode==='roadmap'?`<div class="pj-stage-step-actions">${btn('project-phase-toggle',done.includes(name)?'Reabrir':'Concluir',idAttr(p)+` data-phase="${esc(name)}"`)}</div>`:'';
     return `<div class="pj-stage-step"><div class="pj-stage-step-heading"><small>${index+1} de ${values.length} · ${status}</small>${stageBtn(p,name,'Detalhes')}</div><strong class="pj-stage-step-title">${esc(name)}</strong>${d.body?`<p class="pj-stage-step-description">${esc(d.body)}</p>`:''}${dates}<div class="pj-stage-step-progress">${meter(done.includes(name)?1:tasks.length?n/tasks.length:0,'c1','Progresso')}<small>${n}/${tasks.length} tarefas · ${tasks.length-n} restantes</small></div>${next}${actions}</div>`;
   }).join('');
-  return (body||`<p>${values.length?'Etapas concluídas.':'Nenhuma fase definida.'}</p>`)+stageBtn(p,'','Adicionar fase');
+  return (body||`<p>${values.length?'Etapas concluídas.':'Nenhuma fase definida.'}</p>`)+(mode==='phase'?'':stageBtn(p,'','Adicionar fase'));
 }
 export function roadmapPanel(p){
   const phases=p.data?.phases||[];
