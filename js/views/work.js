@@ -12,7 +12,7 @@ import { taskRow } from './home.js?v=home-widget-direct-drag-v26';
 import * as C from '../hub.js';
 
 import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js';
-import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js?v=project-gantt-interactive-subtasks-v6';
+import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute } from './project-records.js?v=project-gantt-interactive-subtasks-v7';
 
 // =====================================================================
 // 3 · Finance

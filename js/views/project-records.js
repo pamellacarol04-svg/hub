@@ -63,6 +63,22 @@ ACTIONS['pj-step']=async b=>{
   const t=byId(b.dataset.id);const steps=(t.data?.steps||[]).map((s,i)=>i===Number(b.dataset.index)?{...(typeof s==='string'?{t:s}:s),done:!(typeof s==='string'?false:s.done)}:s);
   await patch(t,{data:{steps}});rerender();
 };
+ACTIONS['pj-step-color-reset']=async b=>{
+  const t=byId(b.dataset.id),index=Number(b.dataset.index),steps=Array.isArray(t?.data?.steps)?[...t.data.steps]:[];
+  if(!t||!Number.isInteger(index)||index<0||index>=steps.length){toast('Não foi possível atualizar a cor da subtarefa.',{error:true});return;}
+  const raw=steps[index],step=typeof raw==='string'?{t:raw}:{...(raw||{})};
+  delete step.timelineColor;
+  steps[index]=step;
+  try{await patch(t,{data:{steps}});rerender();}catch(error){fail(error);}
+};
+BINDS['pj-step-color']=async(el,type)=>{
+  if(type!=='change')return;
+  const t=byId(el.dataset.id),index=Number(el.dataset.index),steps=Array.isArray(t?.data?.steps)?[...t.data.steps]:[],color=normalizeHexColor(el.value);
+  if(!t||!Number.isInteger(index)||index<0||index>=steps.length||!color){toast('Não foi possível atualizar a cor da subtarefa.',{error:true});rerender();return;}
+  const raw=steps[index];
+  steps[index]={...(typeof raw==='string'?{t:raw}:raw||{}),timelineColor:color};
+  try{await patch(t,{data:{steps}});rerender();}catch(error){fail(error);rerender();}
+};
 ACTIONS['pj-up']=async b=>{
   const p=byId(b.dataset.id),kind=b.dataset.kind,list=ordered(p,kind),i=list.findIndex(r=>r.id===b.dataset.record);
   const next=i+(Number(b.dataset.direction)||-1);
@@ -239,7 +255,7 @@ function activities(p){
     const start=t.data?.start||t.day,end=t.day||start;
     const subtasks=(t.data?.steps||[]).map((raw,index)=>{
       const step=typeof raw==='string'?{t:raw}:raw||{},stepStart=step.start||start;
-      return {index,title:step.t||'',done:!!step.done,start:stepStart,end:step.end||stepStart||end};
+      return {index,title:step.t||'',done:!!step.done,timelineColor:normalizeHexColor(step.timelineColor),start:stepStart,end:step.end||stepStart||end};
     }).filter(step=>step.title);
     return {id:t.id,k:'task',title:t.title,start,end,done:isDone(t),status:t.status,timelineColor:t.data?.timelineColorEnabled?normalizeHexColor(t.data?.timelineColor):null,progress:isDone(t)?100:Math.round(stepPct(t)*100),deps:deps(p,t).map(x=>x.title).join(', '),subtasks};
   });
@@ -281,8 +297,10 @@ export function gantt(p,full=false){
       :`<strong title="${esc(r.title)}"><span aria-hidden="true">▾</span>${esc(r.title)}</strong>`;
     const row=`<div class="pj-gantt-row ${r.k==='phases'?'is-phase':'is-task'}" role="row"><div class="pj-gantt-label" role="rowheader"><div class="pj-gantt-label-heading">${labelTitle}${editButton}</div><small>${kind} · ${esc(fmtShort(r.start))} – ${esc(fmtShort(r.end))} · ${duration}d</small>${r.deps?`<small>Depende de ${esc(r.deps)}</small>`:''}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-bar" role="group" tabindex="0" aria-label="${esc(r.title)}: ${r.progress}% concluído; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${left*100/s.span}%;width:${Math.max(1,right-left)*100/s.span}%;--bar:${tone}" data-kind="${r.k}" data-key="${esc(r.id)}" data-resize-start="${r.start>=s.start}" data-resize-end="${r.end<=end}"><span class="pj-gantt-bar-fill" style="width:${r.progress}%"></span><span class="pj-gantt-bar-name">${esc(r.title)}</span><span class="pj-gantt-bar-percent">${r.progress}%</span></div></div></div>`;
     const subtasks=r.subtasks?.length?`<div id="${esc(subtaskId)}" class="pj-gantt-subtasks" role="rowgroup" ${collapsed?'hidden':''}>${r.subtasks.map(step=>{
-      const stepLeft=Math.max(0,daysBetween(s.start,step.start)),stepRight=Math.min(s.span,daysBetween(s.start,step.end)+1),stepTone=step.done?'#8FD4A4':'#FFD6BC';
-      return `<div class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" ${idAttr({id:r.id})} data-index="${step.index}" aria-pressed="${step.done}" aria-label="${step.done?'Reabrir':'Concluir'} subtarefa: ${esc(step.title)}">${step.done?'☑':'□'}</button><span>${esc(step.title)}</span></div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-subtask-bar" role="group" tabindex="0" aria-label="Subtarefa ${esc(step.title)}: ${step.done?'concluída':'pendente'}; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${stepLeft*100/s.span}%;width:${Math.max(1,stepRight-stepLeft)*100/s.span}%;--bar:${stepTone}" data-kind="subtask" data-key="${esc(r.id)}" data-index="${step.index}" data-resize-start="${step.start>=s.start}" data-resize-end="${step.end<=end}"><span class="pj-gantt-subtask-bar-name">${esc(step.title)}</span></div></div></div>`;
+      const stepLeft=Math.max(0,daysBetween(s.start,step.start)),stepRight=Math.min(s.span,daysBetween(s.start,step.end)+1),stepTone=step.timelineColor||(step.done?'#8FD4A4':'#FFD6BC');
+      const colorPicker=`<input type="color" class="pj-gantt-subtask-color" data-bind="pj-step-color" ${idAttr({id:r.id})} data-index="${step.index}" value="${stepTone}" aria-label="Personalizar cor da barra da subtarefa ${esc(step.title)}" title="Personalizar cor">`;
+      const resetColor=step.timelineColor?`<button type="button" class="pj-gantt-subtask-color-reset" data-action="pj-step-color-reset" ${idAttr({id:r.id})} data-index="${step.index}" aria-label="Usar cor automática na subtarefa ${esc(step.title)}" title="Usar cor automática">↺</button>`:'';
+      return `<div class="pj-gantt-row pj-gantt-subtask-row" role="row"><div class="pj-gantt-label pj-gantt-subtask-label" role="rowheader"><button type="button" class="pj-gantt-subtask-check" data-action="pj-step" ${idAttr({id:r.id})} data-index="${step.index}" aria-pressed="${step.done}" aria-label="${step.done?'Reabrir':'Concluir'} subtarefa: ${esc(step.title)}">${step.done?'☑':'□'}</button><span>${esc(step.title)}</span>${colorPicker}${resetColor}</div><div class="pj-gantt-track" style="--today:${now}%;--cell:${100/s.span}%" role="cell"><i class="pj-gantt-today" style="left:${now}%" aria-hidden="true"></i><div class="pj-gantt-subtask-bar" role="group" tabindex="0" aria-label="Subtarefa ${esc(step.title)}: ${step.done?'concluída':'pendente'}; arraste para mover, puxe as extremidades para redimensionar; use as setas para mover" style="left:${stepLeft*100/s.span}%;width:${Math.max(1,stepRight-stepLeft)*100/s.span}%;--bar:${stepTone}" data-kind="subtask" data-key="${esc(r.id)}" data-index="${step.index}" data-resize-start="${step.start>=s.start}" data-resize-end="${step.end<=end}"><span class="pj-gantt-subtask-bar-name">${esc(step.title)}</span></div></div></div>`;
     }).join('')}</div>`:'';
     return row+subtasks;
   }).join('')||'<p>Nenhuma atividade com data neste período.</p>'}
