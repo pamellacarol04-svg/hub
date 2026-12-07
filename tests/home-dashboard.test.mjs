@@ -287,7 +287,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell\[data-type="timeline"\] \{ padding-top:16px; \}/);
     assert.match(appCss, /\.pj-gantt \{ background:#FFFDF9; \}/);
     assert.match(appCss, /\.pj-gantt-progress-fill \{ display:block; height:100%; border-radius:inherit; background:#8FD4A4;/);
-    assert.match(appCss, /\.pj-gantt-sheet \{ overflow:auto; border:1px solid #000; border-radius:0; background:#fffcf7; box-shadow:none; \}/);
+    assert.match(appCss, /\.pj-gantt-sheet \{ overflow:auto; border:1px solid #000; border-radius:0; background:#fff; box-shadow:none; \}/);
     assert.match(appCss, /\.pj-gantt-row \{ display:grid; grid-template-columns:minmax\(8rem,38%\) minmax\(0,1fr\); min-height:48px; margin:0; border-bottom:1px solid #000; \}/);
     assert.match(appCss, /\.pj-gantt-row\.is-task \{ height:41px; min-height:41px; \}/);
     assert.match(appCss, /\.pj-gantt-row\.pj-gantt-subtask-row \.pj-gantt-label \{ min-height:40px; height:40px; \}/);
@@ -318,7 +318,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-dashboard \.pj-workspace-title h2 \{ font:400 clamp\(1\.55rem,3vw,2\.2rem\)\/1\.1 "Gloock",serif; margin:0; \}/);
     assert.match(appCss, /\.bento-cell h3 \{ font:400 23px\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring \{ flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient\(var\(--identity,#785693\) var\(--progress\),#ffffff90 0\); \}/);
-    assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fffcf7; \}/);
+    assert.match(appCss, /\.bento-cell \.pj-progress-ring::before \{ width:65%; border:1px solid #000; background:#fff; \}/);
     assert.match(appCss, /\.bento-cell \.pj-progress-ring span \{ font-family:"Fraunces",var\(--serif\); font-size:1\.5rem; \}/);
     assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);
     assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);

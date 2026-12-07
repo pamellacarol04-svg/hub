@@ -4277,7 +4277,7 @@ article.wish {
 .bento-cell .btn.sm { padding:.3rem .48rem; min-height:26px; font-size:.8rem; }
 .bento-cell.no-title>.pj-workspace-card>h3,.bento-cell.renamed>.pj-workspace-card>h3 { display:none; }
 .bento-cell .pj-progress-ring { flex:0 0 112px; width:112px; margin:8px auto; border:1px solid #000; background:conic-gradient(var(--identity,#785693) var(--progress),#ffffff90 0); }
-.bento-cell .pj-progress-ring::before { width:65%; border:1px solid #000; background:#fffcf7; }
+.bento-cell .pj-progress-ring::before { width:65%; border:1px solid #000; background:#fff; }
 .bento-cell .pj-progress-ring span { font-family:"Fraunces",var(--serif); font-size:1.5rem; }
 .bento-cell input,.bento-cell textarea,.bento-cell select,.bento-tools select { max-width:100%; }
 .bento-cell .tasks li { min-width:0; }
@@ -4351,7 +4351,7 @@ article.wish {
 .pj-gantt-progress-track { height:12px; overflow:hidden; border:1px solid #b8a9bf; border-radius:7px; background:#fffaf7; }
 .pj-gantt-progress-fill { display:block; height:100%; border-radius:inherit; background:#8FD4A4; transition:width .2s ease; }
 .pj-gantt-project-progress > b { text-align:right; }
-.pj-gantt-sheet { overflow:auto; border:1px solid #000; border-radius:0; background:#fffcf7; box-shadow:none; }
+.pj-gantt-sheet { overflow:auto; border:1px solid #000; border-radius:0; background:#fff; box-shadow:none; }
 .pj-gantt-row { display:grid; grid-template-columns:minmax(8rem,38%) minmax(0,1fr); min-height:48px; margin:0; border-bottom:1px solid #000; }
 .pj-gantt-row.is-task { height:41px; min-height:41px; }
 .pj-gantt-row.is-task .pj-gantt-label,
