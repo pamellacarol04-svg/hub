@@ -291,7 +291,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-gantt-row \{ display:grid; grid-template-columns:minmax\(8rem,38%\) minmax\(0,1fr\); min-height:48px; margin:0; border-bottom:1px solid #000; \}/);
     assert.match(appCss, /\.pj-gantt-row\.is-task \{ height:41px; min-height:41px; background:#fff; \}/);
     assert.match(appCss, /\.pj-gantt-row\.is-task \.pj-gantt-label \{ min-height:40px; height:40px; background:#fff; \}/);
-    assert.match(appCss, /\.pj-gantt-row\.pj-gantt-subtask-row \.pj-gantt-label \{ min-height:40px; height:40px; \}/);
+    assert.match(appCss, /\.pj-gantt-row\.pj-gantt-subtask-row \.pj-gantt-label \{ min-height:40px; height:40px; background:#fff; \}/);
     assert.doesNotMatch(appCss, /\.pj-gantt-label \{[^}]*border-right:/);
     assert.match(appCss, /\.pj-gantt-row \.pj-gantt-track \{[^}]*background-image:linear-gradient\(90deg,#000 1px,transparent 1px\);/);
     assert.match(appCss, /\.pj-gantt-today \{ position:absolute; z-index:2; top:0; bottom:0; border-left:2px dashed #e77ba5; pointer-events:none; \}/);

@@ -4369,7 +4369,7 @@ article.wish {
 .pj-gantt-subtask-toggle.is-static { cursor:default; opacity:.55; }
 .pj-gantt-subtask-toggle.is-static:hover { color:#76677d; }
 .pj-gantt-row.pj-gantt-subtask-row { min-height:32px; }
-.pj-gantt-row.pj-gantt-subtask-row .pj-gantt-label { min-height:40px; height:40px; }
+.pj-gantt-row.pj-gantt-subtask-row .pj-gantt-label { min-height:40px; height:40px; background:#fff; }
 .pj-gantt-row.pj-gantt-subtask-row .pj-gantt-track { min-height:32px; }
 .pj-gantt-subtask-label { display:flex; align-items:center; gap:6px; padding-left:32px; color:#76677d; font-size:.68rem; line-height:1.25; overflow-wrap:anywhere; }
 .pj-gantt-subtask-label > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
