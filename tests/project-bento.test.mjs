@@ -62,6 +62,21 @@ test('project dashboard blocks default to square corners', () => {
   assert.match(html, /--radius:0px/);
 });
 
+test('project dashboard blocks use reduced default padding while timeline spacing stays intact', () => {
+  for (const type of ['progress', 'phase', 'focus', 'ideas']) {
+    const html = bentoGrid({
+      id: `spacing-${type}`,
+      data: { bento: { cells: [{ id: 'spacing', type, x: 1, y: 1, w: 3, h: 2 }] } },
+    }, [type], () => '', { [type]: type });
+    assert.match(html, /--pad:12px/);
+  }
+  const timeline = bentoGrid({
+    id: 'spacing-timeline',
+    data: { bento: { cells: [{ id: 'spacing', type: 'timeline', x: 1, y: 1, w: 3, h: 2 }] } },
+  }, ['timeline'], () => '', { timeline: 'Timeline' });
+  assert.match(timeline, /--pad:16px/);
+});
+
 test('timeline dashboard block follows the reference style with square corners', () => {
   const html = bentoGrid({
     id: 'timeline-style-project',
