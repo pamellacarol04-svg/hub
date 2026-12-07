@@ -4228,12 +4228,13 @@ article.wish {
 .bento-cell[data-type="timeline"] { padding-top:16px; }
 .bento-cell > .pj-workspace-card { border:0; padding:0; background:transparent; box-shadow:none; }
 .bento-cell > .pj-bento-task-card { height:100%; }
+.pj-bento-task-card { display:flex; flex-direction:column; min-height:0; }
 .pj-bento-task-heading { margin-bottom:1rem; }
 .pj-bento-task-heading > small { display:block; margin-bottom:.55rem; color:#8d8fa1; font-size:.8rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
 .pj-bento-task-heading > div { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; }
 .bento-cell .pj-bento-task-heading h3 { margin:0; font:400 23px/1.14 "Gloock",serif; }
 .pj-bento-task-heading > div > span { flex:none; color:#000; font-size:.9rem; }
-.pj-bento-task-content { min-width:0; overflow:auto; padding-bottom:2.5rem; }
+.pj-bento-task-content { flex:1; min-width:0; min-height:0; overflow:auto; padding-bottom:2.5rem; }
 .pj-bento-task-list { gap:0; padding-bottom:0; }
 .pj-bento-task-list > .pj-bento-task-row { display:grid; grid-template-columns:26px minmax(0,1fr) auto auto; align-items:center; gap:.8rem; padding:.8rem 0; border-top:1px solid #000; border-radius:0; }
 .pj-bento-task-list .tick { width:26px; height:26px; margin:0; border:2px solid #d0d1d8; background:#fff; }
