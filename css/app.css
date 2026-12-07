@@ -4352,7 +4352,7 @@ article.wish {
 .pj-gantt-project-progress > b { text-align:right; }
 .pj-gantt-sheet { overflow:auto; border:1px solid #000; border-radius:0; background:#fffcf7; box-shadow:none; }
 .pj-gantt-row { display:grid; grid-template-columns:minmax(8rem,38%) minmax(0,1fr); min-height:48px; margin:0; border-bottom:1px solid #000; }
-.pj-gantt-row.is-task { height:41px; min-height:41px; border-bottom:0; }
+.pj-gantt-row.is-task { height:41px; min-height:41px; }
 .pj-gantt-row.is-task .pj-gantt-label,
 .pj-gantt-row.is-task .pj-gantt-track { min-height:40px; height:40px; }
 .pj-gantt-row.is-task .pj-gantt-label { min-height:40px; height:40px; }

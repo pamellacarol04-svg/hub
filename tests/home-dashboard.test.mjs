@@ -620,10 +620,6 @@ test('project timeline container has square corners', () => {
   assert.match(appCss, /\.pj-timeline-scroll\s*\{[^}]*border-radius: 0;/);
 });
 
-test('project Gantt task rows have no bottom border', () => {
-  assert.match(appCss, /\.pj-gantt-row\.is-task\s*\{[^}]*border-bottom:\s*0;/);
-});
-
 test('project timeline headers have a black bottom line', () => {
   assert.match(appCss, /\.pj-timeline thead th\s*\{\s*border-bottom: 1px solid #000;\s*\}/);
 });
