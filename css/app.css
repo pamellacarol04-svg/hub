@@ -4281,7 +4281,8 @@ article.wish {
 .bento-cell .pj-progress-ring::before { width:65%; border:1px solid #000; background:#fff; }
 .bento-cell .pj-progress-ring span { font-family:"Fraunces",var(--serif); font-size:1.5rem; }
 .bento-cell .pj-project-progress { display:grid; grid-template-rows:auto auto 1fr; gap:clamp(1rem,2cqi,2rem); width:100%; min-height:100%; color:#171522; }
-.bento-cell .pj-project-progress-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; }
+.bento-cell .pj-project-progress-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:clamp(.5rem,2cqi,1rem); width:100%; max-width:450px; min-width:0; }
+.bento-cell .pj-project-progress-heading h3 { min-width:0; }
 .bento-cell .pj-project-progress-heading h3 { margin:0; color:#171522; font:400 23px/1.14 "Gloock",serif; }
 .bento-cell .pj-project-progress-heading > svg { flex:none; width:clamp(34px,6cqi,74px); height:auto; fill:none; stroke:#765b8f; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .bento-cell .pj-project-progress-caption { display:flex; align-items:center; gap:clamp(.65rem,2cqi,1.5rem); color:#776b7b; font-size:clamp(.76rem,2.4cqi,1.65rem); letter-spacing:.11em; line-height:1.2; }
