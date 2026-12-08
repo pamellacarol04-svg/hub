@@ -3,8 +3,14 @@
 // home page and the Memory Archive roll everything up. All of it is evergreen: dates are worked out
 // from today, so weeks, quarters and years never need a new page.
 import { S, today, addDays, addMonths, parseDay, isoDate, daysBetween, monthKey, round2, hash, MONTHS } from './core.js';
-import { items, dget, sortBy, byId, saveMany, patch, EXP_CATS, INC_CATS } from './kinds.js';
+import { items, dget, sortBy, byId, saveMany, patch, blockColor, EXP_CATS, INC_CATS } from './kinds.js';
 export { EXP_CATS, INC_CATS };
+
+export const meetingsOn = (d = today()) => sortBy([
+  ...items('block').filter(b => b.day === d).map(b => ({ t: b.title, at: dget(b, 'start') || '', to: dget(b, 'end') || '', id: b.id, meet: dget(b, 'meet'), tone: b.cat || 'sky', color: blockColor(b) })),
+  ...items('meeting').filter(m => m.day === d && !items('block').some(b => b.day === d && b.title === m.title)).map(m => ({ t: m.title, at: dget(m, 'time') || '', to: '', id: m.id, meet: true, tone: 'blush' })),
+  ...items('event').filter(e => e.day === d).map(e => ({ t: e.title, at: dget(e, 'time') || '', to: '', id: e.id, meet: true, tone: 'butter' })),
+], m => m.at || '99');
 
 export const D = () => S.settings.data || {};
 export const sumA = (l, f = x => Number(x.amount) || 0) => round2(l.reduce((a, x) => a + (Number(f(x)) || 0), 0));

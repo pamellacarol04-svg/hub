@@ -4,7 +4,7 @@
 // and, down the side, money this month, what's coming up, the month on one card, the month's vibe
 // photo and an evergreen summary of the day, week, quarter and year.
 import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, monthEnd, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, firstName, plural, moneyWhole, hhmm, openModal, modalShell, closeModal, confirmButton, DEMO } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, PRIORITIES, LIFE_AREAS, EXP_CATS, blockColor } from '../kinds.js';
+import { items, byId, save, patch, remove, dget, sortBy, addBtn, PRIORITIES, LIFE_AREAS, EXP_CATS } from '../kinds.js';
 import { photosOf, PICK_HOOKS, addPhotos, img } from '../photos.js';
 import { readClockColors } from '../clock-colors.js';
 import { donut, lineChart, groupBars } from '../ui.js';
@@ -12,7 +12,7 @@ import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { renderHomeStudioWidgets, renderHomeStudioPanel, normalizeHomeStudioPreset } from './home-studio.js?v=home-widget-studio-v4';
+import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, openHomeStudioForBlock, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-widget-studio-v15';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -152,7 +152,49 @@ const saveHomeLayoutPreferences = async changes => {
 };
 const homeLayoutControllers = new Map();
 let homeLayoutResizeObserver = null;
+function homeWidgetMinimumHeight(block) {
+  if (block.dataset.homeStudioType === 'study-activity') return 120;
+  if (block.dataset.homeStudioType === 'knowledge-graph') return 200;
+  return block.hasAttribute('data-home-studio-widget') ? 96 : 36;
+}
+
+function bindHomeLayoutPropertiesPosition(panel) {
+  const handle = panel.querySelector('.home-layout-properties-handle');
+  function place(x, y) {
+    const margin = 8;
+    const left = Math.max(margin, Math.min(x, document.documentElement.clientWidth - panel.offsetWidth - margin));
+    const top = Math.max(margin, Math.min(y, document.documentElement.clientHeight - panel.offsetHeight - margin));
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    panel.style.right = 'auto';
+    S.ui.homeLayoutPropertiesPosition = { left, top };
+  }
+
+  const saved = S.ui.homeLayoutPropertiesPosition;
+  if (saved) place(saved.left, saved.top);
+  let drag;
+  handle.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const { left, top } = panel.getBoundingClientRect();
+    drag = { id: event.pointerId, x: event.clientX - left, y: event.clientY - top };
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener('pointermove', event => {
+    if (drag?.id === event.pointerId) place(event.clientX - drag.x, event.clientY - drag.y);
+  });
+  handle.addEventListener('lostpointercapture', () => { drag = null; });
+  handle.addEventListener('keydown', event => {
+    const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 32 : 8;
+    const { left, top } = panel.getBoundingClientRect();
+    place(left + direction[0] * step, top + direction[1] * step);
+  });
+}
+
 function renderHomeLayoutProperties(main, layouts) {
+  updateHomeLayoutOrganizeMenu(main, layouts);
   main.querySelector('.home-layout-properties')?.remove();
   const ids = S.ui.homeLayoutSelectedIds || [];
   const id = S.ui.homeLayoutSelectedId || ids[0];
@@ -166,11 +208,11 @@ function renderHomeLayoutProperties(main, layouts) {
   const panel = document.createElement('aside');
   panel.className = 'home-layout-properties';
   panel.setAttribute('aria-label', 'Propriedades do bloco selecionado');
-  panel.innerHTML = `<b>${esc(block.dataset.homeLayoutLabel || block.dataset.homeLayoutId)}</b>
+  panel.innerHTML = `<button type="button" class="home-layout-properties-handle" aria-label="Mover janela de propriedades" title="Arraste ou use as setas para mover a janela"><b>${esc(block.dataset.homeLayoutLabel || block.dataset.homeLayoutId)}</b><span aria-hidden="true">⠿</span></button>
     <label>X <input type="number" step="1" data-layout-coordinate="x" value="${Math.round(rect.left - bounds.left)}"></label>
     <label>Y <input type="number" step="1" data-layout-coordinate="y" value="${Math.round(rect.top - bounds.top)}"></label>
     <label>Largura <input type="number" min="125" step="1" data-layout-coordinate="width" value="${Math.round(state.width)}"></label>
-    <label>Altura <input type="number" min="36" step="1" data-layout-coordinate="height" value="${Math.round(state.height)}"></label>
+    <label>Altura <input type="number" min="${homeWidgetMinimumHeight(block)}" step="1" data-layout-coordinate="height" value="${Math.round(state.height)}"></label>
     <button type="button" class="btn sm" data-layout-tool="lock">${layout.locked ? 'Desbloquear' : 'Bloquear'}</button>
     <button type="button" class="btn sm" data-layout-tool="lock-x">${layout.lockX ? 'Desbloquear X' : 'Bloquear X'}</button>
     <button type="button" class="btn sm" data-layout-tool="lock-y">${layout.lockY ? 'Desbloquear Y' : 'Bloquear Y'}</button>
@@ -205,6 +247,7 @@ function renderHomeLayoutProperties(main, layouts) {
     if (event.target.closest('[data-layout-tool]')) handlePanelAction(event);
   });
   main.append(panel);
+  bindHomeLayoutPropertiesPosition(panel);
 }
 function renderHomeLayoutRulers(main, enabled) {
   main.querySelector('.home-layout-rulers')?.remove();
@@ -350,7 +393,7 @@ function renderHomeLayoutTools(main, layouts) {
   toolbar.innerHTML = `<div class="layout-tool-row" role="toolbar" aria-label="Ferramentas de layout">
     ${[['smartGuides', 'Guias'], ['snapping', 'Encaixe'], ['spacing', 'Espaçamentos'], ['ghost', 'Prévia'], ['collision', 'Colisão'], ['rulers', 'Réguas'], ['coordinates', 'Coordenadas']].map(([key, label]) => `<button type="button" data-layout-toggle="${key}" aria-pressed="${preferences[key]}" title="${label}">${label}</button>`).join('')}
     <label class="layout-grid-control">Grade <select data-layout-preference="grid"><option value="none" ${preferences.grid === 'none' ? 'selected' : ''}>Nenhuma</option><option value="dots" ${preferences.grid === 'dots' ? 'selected' : ''}>Pontos</option><option value="columns" ${preferences.grid === 'columns' ? 'selected' : ''}>Colunas</option></select></label>
-    <details><summary>Configurações</summary><div class="layout-settings-menu">
+    <details name="home-layout-menu"><summary>Configurações</summary><div class="layout-settings-menu">
       <label>Encaixe (4–12 px) <input type="number" min="4" max="12" step="1" value="${preferences.snapTolerance}" data-layout-preference="snapTolerance"></label>
       <label>Passo <select data-layout-preference="gridStep">${[4, 8, 16, 24].map(value => `<option value="${value}" ${preferences.gridStep === value ? 'selected' : ''}>${value} px</option>`).join('')}</select></label>
       <label>Opacidade <input type="range" min="0.1" max="0.8" step="0.05" value="${preferences.gridOpacity}" data-layout-preference="gridOpacity"></label>
@@ -359,7 +402,8 @@ function renderHomeLayoutTools(main, layouts) {
       <button type="button" data-layout-tool="add-guide" data-axis="x">+ Guia vertical</button>
       <button type="button" data-layout-tool="add-guide" data-axis="y">+ Guia horizontal</button>
     </div></details>
-    <details><summary>Organizar</summary><div class="layout-settings-menu">
+    <details name="home-layout-menu"><summary>Organizar</summary><div class="layout-settings-menu">
+      <small>Shift + clique para selecionar mais blocos. Para distribuir, selecione pelo menos 3.</small>
       <button type="button" data-layout-tool="align-left" title="Alinhar à esquerda">Alinhar à esquerda</button>
       <button type="button" data-layout-tool="align-center" title="Centralizar horizontalmente">Centralizar horizontalmente</button>
       <button type="button" data-layout-tool="align-right" title="Alinhar à direita">Alinhar à direita</button>
@@ -424,7 +468,13 @@ function renderHomeLayoutTools(main, layouts) {
     const value = input.type === 'checkbox' ? input.checked
       : input.type === 'range' || input.type === 'number' || key === 'snapTolerance' || key === 'gridStep'
         ? Number(input.value) : input.value;
-    try { await saveHomeLayoutPreferences({ [key]: value }); applyHomeLayoutPreferences(main); } catch (error) { fail(error); }
+    try {
+      await saveHomeLayoutPreferences({ [key]: value });
+      const normalized = homeLayoutPreferences()[key];
+      if (input.type === 'checkbox') input.checked = normalized;
+      else input.value = normalized;
+      applyHomeLayoutPreferences(main);
+    } catch (error) { fail(error); }
   });
   main.querySelector('.home-layout-toolbar')?.remove();
   main.append(toolbar);
@@ -445,6 +495,57 @@ function selectedHomeLayoutControllers(main) {
     && !ids.some(parentId => parentId !== controller.id
       && homeLayoutControllers.get(parentId)?.element.contains(controller.element)));
 }
+function selectedHomeLayoutGroup(selected, layouts) {
+  const groupId = layouts[selected[0]?.id]?.groupId;
+  return groupId && selected.every(controller => layouts[controller.id]?.groupId === groupId)
+    ? groupId : null;
+}
+function updateHomeLayoutOrganizeMenu(main, layouts) {
+  const selected = selectedHomeLayoutControllers(main);
+  const groupId = selectedHomeLayoutGroup(selected, layouts);
+  for (const button of main.querySelectorAll('.home-layout-toolbar [data-layout-tool]')) {
+    const tool = button.dataset.layoutTool;
+    if (tool.startsWith('align-')) button.disabled = selected.length < 2;
+    if (tool.startsWith('distribute-')) button.disabled = selected.length < 3;
+    if (tool === 'group') {
+      button.disabled = selected.length < 2 && !groupId;
+      button.textContent = groupId ? 'Desagrupar' : 'Agrupar';
+    }
+  }
+}
+function setHomeBlockVisibility(block, layouts, hidden) {
+  const id = block.dataset.homeLayoutId;
+  layouts[id] = { ...layouts[id], hidden };
+  block.classList.toggle('is-home-widget-hidden', hidden);
+  refreshHomeStudioCatalogStatus(block.closest('main'));
+  homeWidgetLayoutsDirty = true;
+}
+
+function addHomeBlockVisibilityControl(block, main) {
+  if (!S.ui.editHomeLayout || block.hasAttribute('data-home-studio-widget')) return;
+  const label = block.dataset.homeLayoutLabel;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'home-block-visibility';
+  const update = () => {
+    const hidden = readHomeWidgetLayouts()[block.dataset.homeLayoutId]?.hidden;
+    const action = hidden ? 'Mostrar no layout' : 'Retirar do layout';
+    button.title = action;
+    button.setAttribute('aria-label', `${action}: ${label}`);
+    button.innerHTML = icon(hidden ? 'plus' : 'trash');
+  };
+  button.addEventListener('click', () => {
+    const before = captureHomeLayoutState();
+    const layouts = readHomeWidgetLayouts();
+    setHomeBlockVisibility(block, layouts, !layouts[block.dataset.homeLayoutId]?.hidden);
+    update();
+    renderHomeLayoutProperties(main, layouts);
+    recordHomeLayoutHistory(before);
+  });
+  update();
+  block.append(button);
+}
+
 function runHomeLayoutTool(tool, main, layouts) {
   const selected = selectedHomeLayoutControllers(main);
   if (!selected.length) return;
@@ -454,8 +555,13 @@ function runHomeLayoutTool(tool, main, layouts) {
     const shouldLock = selected.some(controller => !layouts[controller.id]?.[key]);
     for (const controller of selected) {
       const current = layouts[controller.id] || {};
-      layouts[controller.id] = { ...current, [key]: shouldLock };
-      if (key === 'hidden') controller.element.classList.toggle('is-home-widget-hidden', shouldLock);
+      if (key === 'hidden') {
+        setHomeBlockVisibility(controller.element, layouts, shouldLock);
+        controller.element.querySelector(':scope > .home-block-visibility')?.remove();
+        addHomeBlockVisibilityControl(controller.element, main);
+      } else {
+        layouts[controller.id] = { ...current, [key]: shouldLock };
+      }
     }
     homeWidgetLayoutsDirty = true;
     renderHomeLayoutProperties(main, layouts);
@@ -463,10 +569,12 @@ function runHomeLayoutTool(tool, main, layouts) {
     return;
   }
   if (tool === 'group') {
-    const ids = selected.map(controller => controller.id);
-    const groupIds = ids.map(id => layouts[id]?.groupId).filter(Boolean);
-    const ungroup = groupIds.length === ids.length && groupIds.every(groupId => groupId === groupIds[0]);
-    const groupId = ungroup ? null : `group-${Date.now()}`;
+    const existingGroup = selectedHomeLayoutGroup(selected, layouts);
+    if (!existingGroup && selected.length < 2) return;
+    const ids = existingGroup
+      ? Object.keys(layouts).filter(id => layouts[id]?.groupId === existingGroup)
+      : selected.map(controller => controller.id);
+    const groupId = existingGroup ? null : `group-${Date.now()}`;
     for (const id of ids) {
       const current = { ...(layouts[id] || {}) };
       if (groupId) current.groupId = groupId;
@@ -475,8 +583,10 @@ function runHomeLayoutTool(tool, main, layouts) {
     }
     homeWidgetLayoutsDirty = true;
     recordHomeLayoutHistory(before);
+    updateHomeLayoutOrganizeMenu(main, layouts);
     return;
   }
+  if (selected.length < 2) return;
   if (!tool.startsWith('align-') && !tool.startsWith('distribute-')) return;
   const rects = selected.map(controller => ({ controller, rect: controller.element.getBoundingClientRect() }));
   const left = Math.min(...rects.map(item => item.rect.left));
@@ -515,6 +625,7 @@ function runHomeLayoutTool(tool, main, layouts) {
       item.controller.save();
     }
   }
+  renderHomeLayoutProperties(main, layouts);
   recordHomeLayoutHistory(before);
 }
 if (typeof document !== 'undefined') {
@@ -783,7 +894,7 @@ export function widgetHandle(handle, begin, save, canStart = () => true, context
     if (!enabled() || event.button !== 0 || drag || activeLayoutCancel || !canStart(event)) return;
     if (block?.matches('.home-layout-widget') && homeWidgetLayouts?.[block.dataset.homeLayoutId]?.locked) return;
     if (block?.matches('.home-layout-widget, .home-vb-widget, .day-clock') && S.ui.editHomeLayout) {
-      selectHomeLayoutWidget(block.closest('.is-editing-home-layout'), block, event);
+      selectHomeLayoutWidget(block.closest('.is-editing-home-layout'), block, event, true);
     }
     clearLayoutGuides();
     const rect = block.getBoundingClientRect();
@@ -894,6 +1005,7 @@ hooks.after.push(() => {
     save,
   };
   homeLayoutControllers.set(id, controller);
+  addHomeBlockVisibilityControl(board, main);
   widgetHandle(canvas, () => {
     const peers = homeLayoutPeerRects(main, board);
     const startX = x;
@@ -940,7 +1052,7 @@ const homeWidgets = [
   ['.hg-right > :nth-child(3)', 'calendar', 'Calendário'],
 ];
 function homeLayoutWidgetEntries(main) {
-  const custom = [...main.querySelectorAll('.home-studio-widget')].map(block => {
+  const custom = [...main.querySelectorAll('.home-studio-widgets > [data-home-studio-widget]')].map(block => {
     const encodedId = Array.from(block.dataset.homeStudioWidget || '')
       .map(character => character.codePointAt(0).toString(36)).join('-') || 'widget';
     const label = block.querySelector('h2')?.textContent || 'Widget personalizado';
@@ -1120,6 +1232,9 @@ hooks.after.push(() => {
     }
   }
   const layouts = homeWidgetLayouts;
+  for (const [selector, id] of [['.home-vb-widget', 'visionBoard'], ['.day-clock', 'dayClock']]) {
+    main.querySelector(selector)?.classList.toggle('is-home-widget-hidden', Boolean(layouts[id]?.hidden));
+  }
   const preferences = homeLayoutPreferences();
   main.dataset.homeStudioPreset = normalizeHomeStudioPreset(D().homeStudioAppearance?.preset);
   main.classList.toggle('is-editing-home-layout', Boolean(S.ui.editHomeLayout));
@@ -1143,8 +1258,10 @@ hooks.after.push(() => {
   for (const [, id] of layoutWidgets) homeLayoutControllers.delete(id);
   if (S.ui.editHomeLayout) renderHomeLayoutTools(main, layouts);
   main.addEventListener('click', event => {
-    if (!S.ui.editHomeLayout || event.target.closest('button, input, select, textarea, label, form, a, [data-action], [data-bind], [contenteditable="true"]')) return;
-    selectHomeLayoutWidget(main, event.target.closest('.home-layout-widget, .home-vb-widget, .day-clock'), event);
+    if (!S.ui.editHomeLayout || event.target.closest('.home-studio-panel, .home-layout-toolbar, .home-layout-properties, button, input, select, textarea, label, form, a, [data-action], [data-bind], [contenteditable="true"]')) return;
+    const block = event.target.closest('.home-layout-widget, .home-vb-widget, .day-clock');
+    selectHomeLayoutWidget(main, block, event);
+    if (block && !event.shiftKey) openHomeStudioForBlock(main, block);
   });
   main.addEventListener('change', event => {
     const profile = event.target.closest('[data-home-layout-profile]');
@@ -1212,6 +1329,7 @@ hooks.after.push(() => {
     block.dataset.homeLayoutLabel = label;
     block.classList.toggle('is-home-widget-hidden', Boolean(saved.hidden));
     block.tabIndex = S.ui.editHomeLayout ? 0 : -1;
+    addHomeBlockVisibilityControl(block, main);
     block.classList.toggle('is-selected', Boolean(S.ui.editHomeLayout
       && (S.ui.homeLayoutSelectedId === id || S.ui.homeLayoutSelectedIds?.includes(id))));
     let x = 0;
@@ -1222,12 +1340,14 @@ hooks.after.push(() => {
       rotation = Math.abs(bounded) < 0.01 ? 0 : bounded;
       block.style.rotate = rotation ? `${rotation}deg` : '';
     };
+    const minimumHeight = homeWidgetMinimumHeight(block);
+    const heightProperty = minimumHeight > 36 ? 'height' : 'minHeight';
     const resize = (width, height) => {
       if (Number.isFinite(width)) {
         const max = block.parentElement.clientWidth;
         block.style.width = Math.min(max, Math.max(Math.min(125, max), width)) + 'px';
       }
-      if (Number.isFinite(height)) block.style.minHeight = Math.max(36, Math.min(1000, height)) + 'px';
+      if (Number.isFinite(height)) block.style[heightProperty] = Math.max(minimumHeight, Math.min(1000, height)) + 'px';
     };
     const fitFocusChildWidths = () => {
       if (id !== 'focus') return;
@@ -1251,7 +1371,7 @@ hooks.after.push(() => {
     };
     const peerRects = () => homeLayoutPeerRects(main, block);
     const save = () => {
-      layouts[id] = { ...layouts[id], x, y, width: parseFloat(block.style.width), height: parseFloat(block.style.minHeight), rotation };
+      layouts[id] = { ...layouts[id], x, y, width: parseFloat(block.style.width), height: parseFloat(block.style[heightProperty]), rotation };
       if (id === 'focus') {
         for (const [selector, childId] of homeWidgets) {
           const child = main.querySelector(selector);
@@ -1369,6 +1489,8 @@ hooks.after.push(() => {
       };
     }, save);
   }
+  bindHomeStudioWindow(main.querySelector('.home-studio-panel'));
+  refreshHomeStudioCatalogStatus(main);
   if (S.ui.editHomeLayout) {
     renderHomeLayoutProperties(main, layouts);
     renderHomeLayoutRulers(main, homeLayoutPreferences().rulers);
@@ -1518,6 +1640,7 @@ hooks.after.push(() => {
     save: saveLayout,
   };
   homeLayoutControllers.set(id, controller);
+  addHomeBlockVisibilityControl(clock, main);
   widgetHandle(clock, () => {
     const peers = homeLayoutPeerRects(main, clock);
     const startX = x;
@@ -1675,11 +1798,7 @@ function plannerCards() {
 ACTIONS['task-done'] = async (b) => { const t = byId(b.dataset.id); if (!t) return; const done = t.status !== 'done'; try { await patch(t, { status: done ? 'done' : 'todo', data: { doneOn: done ? today() : null } }); if (done) await sparkleWin('Concluído. Ótimo.', b); rerender(); } catch (e) { fail(e); } };
 ACTIONS['habit-tick'] = async (b) => { const d = b.dataset.day || today(); const all = { ...(D().habitsDone || {}) }; const l = new Set(all[d] || []); const on = !l.has(b.dataset.id); on ? l.add(b.dataset.id) : l.delete(b.dataset.id); all[d] = [...l]; await saveData({ habitsDone: all }); if (on) await sparkleWin('', b); rerender(); };
 ACTIONS['mood-set'] = async (b) => { const d = b.dataset.day || today(); await saveData({ mood: { ...(D().mood || {}), [d]: Number(b.dataset.v) } }); toast(`Sentimento: ${FACE_WORDS[Number(b.dataset.v)].toLowerCase()}. Registrado.`); rerender(); };
-export const meetingsOn = (d = today()) => sortBy([
-  ...items('block').filter(b => b.day === d).map(b => ({ t: b.title, at: dget(b, 'start') || '', to: dget(b, 'end') || '', id: b.id, meet: dget(b, 'meet'), tone: b.cat || 'sky', color: blockColor(b) })),
-  ...items('meeting').filter(m => m.day === d && !items('block').some(b => b.day === d && b.title === m.title)).map(m => ({ t: m.title, at: dget(m, 'time') || '', to: '', id: m.id, meet: true, tone: 'blush' })),
-  ...items('event').filter(e => e.day === d).map(e => ({ t: e.title, at: dget(e, 'time') || '', to: '', id: e.id, meet: true, tone: 'butter' })),
-], m => m.at || '99');
+export const meetingsOn = C.meetingsOn;
 export const taskRow = (t, opts = {}) => { const c = C.carried(t); const p = t.parent_id && byId(t.parent_id); return `<li class="task ${t.status === 'done' ? 'done' : ''} pr-${t.cat || 'med'}"><button class="tick" data-action="task-done" data-id="${esc(t.id)}" aria-pressed="${t.status === 'done'}" aria-label="${t.status === 'done' ? 'Marcar como pendente' : 'Concluir'}: ${esc(t.title)}">${icon('check')}</button><span class="task-t"><button class="link-plain" data-action="edit" data-id="${esc(t.id)}">${esc(t.title)}</button><small>${[c ? `${icon('arrowCircle')} adiada ${plural(c, 'dia')}` : '', p ? esc(p.title) : '', opts.day && t.day ? esc(C.taskDay(t) === today() ? 'hoje' : t.day) : ''].filter(Boolean).join(' · ')}</small></span>${t.cat === 'high' ? '<span class="prio" aria-label="Prioridade alta">!</span>' : ''}${opts.weekPriority ? `<button class="week-priority-toggle" data-action="week-priority" data-id="${esc(t.id)}" aria-pressed="${Boolean(dget(t, 'weekPriority'))}" aria-label="${dget(t, 'weekPriority') ? 'Remover das prioridades' : 'Definir como prioridade'}">${icon('star')}</button>` : ''}</li>`; };
 function focus() {
   const t = today(); const m = meetingsOn(t); const top = C.top3(t); const openToday = C.tasksOn(t).filter(x => x.status !== 'done').length;
@@ -1856,8 +1975,9 @@ async function importHomeLayoutProfile(file) {
 }
 
 function greetRow() {
-  const name = firstName(); const t = today(); const d = parseDay(t);
-  return `<div class="greet"><div><span class="label">${esc(DAYS_LONG[d.getDay()])}, ${d.getDate()} de ${esc(MONTHS_LONG[d.getMonth()])} de ${d.getFullYear()}</span><h1 class="greet-h"><span>${esc(C.greeting())}${name ? ',' : ''}<svg class="greet-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>${name ? `<em class="marca-texto">${esc(name)}.</em>` : ''}</h1><p class="greet-quote">A goal without a plan is just a wish</p></div>
+  const greeting = D().homeGreeting || {};
+  const name = greeting.name || firstName(); const t = today(); const d = parseDay(t);
+  return `<div class="greet"><div><span class="label">${esc(DAYS_LONG[d.getDay()])}, ${d.getDate()} de ${esc(MONTHS_LONG[d.getMonth()])} de ${d.getFullYear()}</span><h1 class="greet-h"><span>${esc(C.greeting())}${name ? ',' : ''}<svg class="greet-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>${name ? `<em class="marca-texto">${esc(name)}.</em>` : ''}</h1><p class="greet-quote">${esc(greeting.phrase || 'A goal without a plan is just a wish')}</p></div>
   </div>`;
 }
 

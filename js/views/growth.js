@@ -347,6 +347,42 @@ function tabCerts() {
   return `<div class="okr-bar">${addBtn('cert', 'Certificado', { cls: 'sm' })}<span class="small muted">${plural(l.length, 'certificado', 'certificados')} conquistados</span></div>
   <div class="cert-grid">${l.map((c, i) => { const p = photosOf(c.id)[0]; return `<article class="cert">${p && isPdf(p) ? `<button class="cert-pdf" data-action="photo-view" data-id="${esc(p.id)}">${img(p)}</button>` : polaroid(p, '', { group: 'cert', tilt: i % 2 ? 1.5 : -1.5, empty: photoDrop({ item: c.id, label: 'Adicionar certificado', icon: 'medal' }) })}<div class="cert-b"><h3><button class="link-plain" data-action="edit" data-id="${esc(c.id)}">${esc(c.title)}</button></h3><small class="muted">${esc(dget(c, 'issuer') || '')}${c.day ? ` · ${esc(fmtLong(c.day))}` : ''}</small>${c.url ? `<a class="small" href="${esc(c.url)}" target="_blank" rel="noopener">${icon('sealCheck')} Verificar</a>` : ''}</div></article>`; }).join('') || emptyNote('Todos os certificados, medalhas e diplomas em um só lugar.')}</div>`;
 }
+const studyHeatLevel = minutes => minutes >= 240 ? 6 : minutes >= 180 ? 5 : minutes >= 120 ? 4 : minutes >= 60 ? 3 : minutes >= 30 ? 2 : minutes > 0 ? 1 : 0;
+
+export function homeStudyHeatColors(palette = []) {
+  return STUDY_HEAT_COLOR_DEFAULTS.map((color, level) =>
+    normalizeHexColor(palette[level]) || normalizeHexColor(D().studyHeatColors?.[level]) || color);
+}
+
+export function renderHomeStudyHeatmap({ days: period = 28, palette = [] } = {}) {
+  const day = today();
+  const days = Array.from({ length: period }, (_, index) => addDays(day, index - period + 1));
+  const years = new Set(days.map(date => Number(date.slice(0, 4))));
+  const minutesByDay = Object.assign({}, ...Array.from(years, year => C.studyMinutesByDay(year)));
+  const colors = homeStudyHeatColors(palette);
+  let total = 0;
+  const cells = days.map(date => {
+    const minutes = minutesByDay[date] || 0;
+    total += minutes;
+    const label = esc(`${fmtLong(date)} · ${studyTimeText(minutes)}`);
+    return `<span role="listitem" aria-label="${label}" title="${label}" style="--home-heat-color:${colors[studyHeatLevel(minutes)]}"></span>`;
+  }).join('');
+  const columns = Math.max(7, Math.ceil(period / 7));
+  return `<p>Últimos ${period} dias · <strong>${esc(studyTimeText(total))}</strong></p>
+    <div class="home-study-heat-grid" style="--home-heat-columns:${columns}" role="list" aria-label="Tempo de estudo por dia">${cells}</div>
+    <div class="home-study-heat-scale"><span>Menos</span>${colors.map((color, level) => `<i style="--home-heat-color:${color}" title="${esc(STUDY_HEAT_LABELS[level])}"></i>`).join('')}<span>Mais</span></div>
+    <a class="btn sm" href="#/learn?tab=study">Abrir tempo de estudo</a>`;
+}
+
+export function renderHomeStudyHeatFields(widget) {
+  const palette = homeStudyHeatColors(widget.palette);
+  return `<label>Período em dias<input class="input" type="number" name="heatDays" min="7" max="366" step="1" value="${widget.days}"></label>
+    <fieldset class="home-heat-palette"><legend>Paleta do heatmap</legend>
+      <label><input type="checkbox" name="customHeatPalette" ${widget.palette?.length ? 'checked' : ''}> Usar paleta própria neste card</label>
+      <div>${palette.map((color, level) => `<label><span>${esc(STUDY_HEAT_LABELS[level])}</span><input type="color" name="heatColor${level}" value="${color}"></label>`).join('')}</div>
+    </fieldset>`;
+}
+
 function tabStudy() {
   const y = Number(S.ui.studyYear) || C.year();
   const minutesByDay = C.studyMinutesByDay(y);
@@ -367,7 +403,7 @@ function tabStudy() {
   const heatCells = cells.map(day => {
     if (!day) return '<i class="pad"></i>';
     const minutes = Number(minutesByDay[day]) || 0;
-    const level = minutes >= 240 ? 6 : minutes >= 180 ? 5 : minutes >= 120 ? 4 : minutes >= 60 ? 3 : minutes >= 30 ? 2 : minutes > 0 ? 1 : 0;
+    const level = studyHeatLevel(minutes);
     const tip = `${fmtLong(day)}: ${studyTimeText(minutes)}`;
     return `<i class="l${level}" title="${esc(tip)}" aria-label="${esc(tip)}"></i>`;
   }).join('');

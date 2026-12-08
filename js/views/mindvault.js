@@ -519,6 +519,71 @@ function knowledgeGraph() {
   }
   return { nodes, edges: [...edges.values()], tagCounts };
 }
+function homeGraphViewBox(zoom) {
+  const width = KNOWLEDGE_MAP_WIDTH / zoom;
+  const height = KNOWLEDGE_MAP_HEIGHT / zoom;
+  return `${(KNOWLEDGE_MAP_WIDTH - width) / 2} ${(KNOWLEDGE_MAP_HEIGHT - height) / 2} ${width} ${height}`;
+}
+
+ACTIONS['home-knowledge-zoom'] = button => {
+  const card = button.closest('.home-studio-knowledge-graph');
+  const graph = card?.querySelector('.home-knowledge-graph');
+  if (!graph) return;
+  const zoomLevels = S.ui.homeGraphZoom ||= new Map();
+  const key = graph.dataset.zoomKey;
+  const previous = zoomLevels.get(key) || 100;
+  const zoom = button.dataset.v === 'reset' ? 100 : Math.max(50, Math.min(250, previous + Number(button.dataset.v)));
+  zoomLevels.set(key, zoom);
+  graph.setAttribute('viewBox', homeGraphViewBox(zoom / 100));
+  card.querySelector('[data-home-graph-zoom-label]').textContent = `${zoom}%`;
+};
+
+export function renderHomeKnowledgeGraph(widget, onHome) {
+  const { nodes, edges } = knowledgeGraph();
+  const openMap = '<a class="btn sm" href="#/learn?tab=map">Abrir mapa do conhecimento</a>';
+  if (!nodes.length) return `<p>Adicione notas ou etiquetas para começar seu mapa.</p>${openMap}`;
+
+  const connectionConfig = knowledgeConnectionSettings();
+  const activeEdges = edges.filter(edge => !connectionConfig.byEdge[knowledgeConnectionKey(edge)]?.deleted);
+  const degrees = new Map(nodes.map(node => [node.id, 0]));
+  for (const { a, b } of activeEdges) {
+    degrees.set(a, (degrees.get(a) || 0) + 1);
+    degrees.set(b, (degrees.get(b) || 0) + 1);
+  }
+  const visible = [...nodes].sort((a, b) => degrees.get(b.id) - degrees.get(a.id)).slice(0, 36);
+  const positions = knowledgeMapSeedPositions(visible);
+  const maxDegree = [...degrees.values()].reduce((max, degree) => Math.max(max, degree), 1);
+  const radius = id => knowledgeNodeRadius(degrees.get(id), maxDegree);
+  const transform = knowledgeMapContentTransform(visible, positions, radius, 1);
+  const nodesById = new Map(nodes.map(node => [node.id, node]));
+  const tagColors = knowledgeTagColors();
+  const markerPrefix = `home-knowledge-${stableHash(widget.id)}-${onHome ? 'home' : 'studio'}`;
+  const links = activeEdges.filter(({ a, b }) => Object.hasOwn(positions, a) && Object.hasOwn(positions, b))
+    .map(edge => connectionMarkup(edge, positions[edge.a], positions[edge.b], nodesById, connectionConfig, '', radius(edge.a), radius(edge.b), null, markerPrefix)).join('');
+  const dots = visible.map(node => {
+    const { x, y } = positions[node.id];
+    const color = knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category, tagColors);
+    return `<g class="knowledge-node" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" style="--knowledge-node:${color}">${knowledgeNodeGlyph(node, radius(node.id), knowledgeMapLabelSize(1))}<title>${esc(node.title)}</title></g>`;
+  }).join('');
+  const zoomKey = `${widget.id}:${onHome ? 'home' : 'studio'}`;
+  const zoom = S.ui.homeGraphZoom?.get(zoomKey) || 100;
+  return `<svg class="home-knowledge-graph" data-zoom-key="${esc(zoomKey)}" viewBox="${homeGraphViewBox(zoom / 100)}" role="img" aria-label="Prévia do grafo do mapa do conhecimento"><g transform="${transform}">${links}${dots}</g></svg>
+    <div class="home-knowledge-actions">
+      <div class="home-knowledge-zoom" role="group" aria-label="Zoom do grafo">
+        <button type="button" data-action="home-knowledge-zoom" data-v="-25" aria-label="Diminuir zoom do grafo">−</button>
+        <span data-home-graph-zoom-label aria-live="polite">${zoom}%</span>
+        <button type="button" data-action="home-knowledge-zoom" data-v="25" aria-label="Aumentar zoom do grafo">+</button>
+        <button type="button" data-action="home-knowledge-zoom" data-v="reset" aria-label="Ajustar grafo à janela" title="Ajustar grafo à janela">◎</button>
+      </div>
+      <p class="home-knowledge-count">${nodes.length > visible.length ? `${visible.length} de ` : ''}${plural(nodes.length, 'nó', 'nós')} · ${plural(activeEdges.length, 'conexão', 'conexões')}</p>
+      ${openMap}
+    </div>`;
+}
+
+function knowledgeNodeGlyph(node, radius, labelSize) {
+  return `<circle r="${radius.toFixed(3)}"/><text y="${(radius + labelSize).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text>`;
+}
+
 function knowledgeNodeCreationTime(node) {
   const timestamp = Date.parse(node.createdAt || node.item?.created_at || '');
   return Number.isFinite(timestamp) ? timestamp : Number.POSITIVE_INFINITY;
@@ -983,11 +1048,11 @@ function connectionDescription(edge) {
       ? `Os nós compartilham ${edge.label.replace('Etiqueta ', 'a etiqueta ')}.`
       : edge.label;
 }
-function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRadius, toRadius, revealDelay = null) {
+function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRadius, toRadius, revealDelay = null, previewPrefix = '') {
   const key = knowledgeConnectionKey(edge);
   const settings = resolveKnowledgeConnection(config, edge);
   const style = weightedConnectionStyle(settings);
-  const markerId = `knowledge-arrow-${stableHash(key)}`;
+  const markerId = `${previewPrefix || 'knowledge'}-arrow-${stableHash(key)}`;
   const fromTitle = nodesById.get(edge.a)?.title || edge.a;
   const toTitle = nodesById.get(edge.b)?.title || edge.b;
   const relation = edge.type === 'wikilink' ? 'Referência entre notas' : 'Relação por etiqueta';
@@ -1009,6 +1074,7 @@ function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRa
     const inline = `stroke:${settings.color};stroke-width:${width};opacity:${style.opacity};--knowledge-edge-base-width:${width};--knowledge-edge-highlight:${settings.highlight};stroke-dasharray:${dashArray};stroke-linecap:${settings.style === 'dotted' ? 'round' : 'butt'}${visible ? '' : ';display:none'}`;
     return `<path class="knowledge-edge ${esc(edge.type)}" data-offset="${index ? -1 : 1}" d="${d}" style="${inline}"${!index && settings.direction === 'both' ? ` marker-start="url(#${markerId}-start)"` : ''}${!index && settings.direction !== 'none' ? ` marker-end="url(#${markerId}-end)"` : ''}/>`;
   }).join('');
+  if (previewPrefix) return `<g class="knowledge-edge-group">${marker}${paths}<title>${esc(title)}</title></g>`;
   const hitPath = `<path class="knowledge-edge-hit" d="${connectionPath(from, to, settings)}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>`;
   const reveal = revealDelay == null ? '' : ' is-revealing';
   const revealStyle = revealDelay == null ? '' : ` style="--knowledge-reveal-delay:${revealDelay}ms"`;
@@ -1164,7 +1230,7 @@ function tabKnowledgeMap() {
       const revealDelay = reveal ? `;--knowledge-reveal-delay:${revealSchedule.nodeDelay(index)}ms` : '';
       const revealOpacity = highlighted && match(node) ? 1 : 0.2;
       const revealTarget = reveal ? `;--knowledge-reveal-opacity:${revealOpacity}` : '';
-      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}${revealClass}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} data-base-radius="${baseRadius}" role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)};--knowledge-map-label-size:${labelSize.toFixed(3)}px${revealDelay}${revealTarget}"><circle r="${radius.toFixed(3)}"/><text y="${(radius + labelSize).toFixed(1)}">${esc(node.title.length > 28 ? `${node.title.slice(0, 26)}…` : node.title)}</text><title>${esc(node.title)} · ${node.isTag ? 'Etiqueta salva em flashcards ou conectada aos conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
+      return `<g class="knowledge-node${active ? ' is-selected' : ''}${highlighted ? '' : ' is-dimmed'}${match(node) ? '' : ' is-search-dimmed'}${revealClass}" data-action="knowledge-map-select" data-id="${esc(node.id)}" data-x="${point.x}" data-y="${point.y}" ${node.isTag ? 'data-is-tag="true"' : ''} data-base-radius="${baseRadius}" role="button" tabindex="0" aria-label="${node.isTag ? 'Etiqueta ' : ''}${esc(node.title)}, ${degrees.get(node.id) || 0} conexões" aria-pressed="${active}" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})" style="--knowledge-node:${knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category)};--knowledge-map-label-size:${labelSize.toFixed(3)}px${revealDelay}${revealTarget}">${knowledgeNodeGlyph(node, radius, labelSize)}<title>${esc(node.title)} · ${node.isTag ? 'Etiqueta salva em flashcards ou conectada aos conteúdos correspondentes.' : 'Arraste para reposicionar, clique duas vezes para abrir.'} ${node.tags.map(tag => `#${tag}`).join(' ')}</title></g>`;
     }).join('')}</g></svg>` : mode === 'local' && allNodes.length ? `<div class="knowledge-map-empty">${emptyNote('Selecione um nó no modo global para explorar suas conexões diretas.')}</div>` : `<div class="knowledge-map-empty">${emptyNote('Adicione notas, recortes ou etiquetas de flashcards à sua biblioteca para começar a formar o mapa.')}${addBtn('zettel', 'Criar primeira nota', { cls: 'sm', icon: 'plus', preset: { data: { tags: [] } } })}</div>`;
   if (visibleNodes.length && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree));

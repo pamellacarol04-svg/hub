@@ -32,7 +32,7 @@ const DEMO_KEY = 'hub-demo-v1';
 let D = null;
 function demoLoad() {
   try { const raw = window.__testHarness ? sessionStorage.getItem(DEMO_KEY) : null; if (raw) { const d = JSON.parse(raw); d.items ||= []; d.photos ||= []; d.settings ||= {}; return d; } } catch { /* storage unavailable */ }
-  return sampleData();
+  return sampleData({ homeShowcase: new URLSearchParams(location.search).has('all-widgets') });
 }
 function demoSave() { try { if (window.__testHarness) sessionStorage.setItem(DEMO_KEY, JSON.stringify(D)); } catch { /* full or private */ } }
 const idb = (() => {

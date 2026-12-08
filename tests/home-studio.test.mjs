@@ -124,3 +124,25 @@ test('panel accepts caller selection and custom widget actions add, edit, duplic
   await ACTIONS['home-studio-delete']({ dataset: { id: original.id } });
   assert.deepEqual(S.settings.data.homeStudioWidgets, []);
 });
+
+test('study heatmap saves a custom period and palette without changing the study page settings', async () => {
+  await db.init();
+  S.ui = {};
+  S.items = [];
+  S.settings.data = { studyHeatColors: { 0: '#FFFFFF' }, homeStudioWidgets: [{ id: 'heat', type: 'study-activity' }] };
+  const palette = ['#FFEEDD', '#F5DDE8', '#EDC7D9', '#DAA8C0', '#BF7F9D', '#A36480', '#874B65'];
+  const form = { dataset: { id: 'heat' }, elements: {
+    title: { value: 'Meu heatmap' },
+    heatDays: { value: '42' },
+    customHeatPalette: { checked: true },
+    ...Object.fromEntries(palette.map((value, level) => [`heatColor${level}`, { value }])),
+  } };
+  await ACTIONS['home-studio-save']({ dataset: form.dataset, closest: () => form });
+  assert.equal(S.settings.data.homeStudioWidgets[0].days, 42);
+  assert.deepEqual(S.settings.data.homeStudioWidgets[0].palette, palette);
+  assert.deepEqual(S.settings.data.studyHeatColors, { 0: '#FFFFFF' });
+  const markup = renderHomeStudioWidgets();
+  assert.match(markup, /Últimos 42 dias/);
+  assert.equal((markup.match(/role="listitem"/g) || []).length, 42);
+  assert.match(markup, /--home-heat-color:#FFEEDD/);
+});

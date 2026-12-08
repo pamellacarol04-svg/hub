@@ -14,7 +14,7 @@ const ART = {
   'poster-quiet': [800, 1200], 'poster-salt': [800, 1200], 'poster-orbit': [800, 1200], 'poster-garden': [800, 1200], 'game-isle': [800, 1200], 'game-pixel': [800, 1200], 'pod-slow': [1000, 1000], 'pod-money': [1000, 1000], 'receipt': [900, 1200], 'manual': [900, 1200],
 };
 
-export function sampleData() {
+export function sampleData({ homeShowcase = false } = {}) {
   const R = rng(20261104); const r = (a, b) => a + R() * (b - a); const ri = (a, b) => Math.floor(r(a, b + 1)); const chance = (p) => R() < p;
   let n = 0; const id = () => `00000000-0000-4000-9000-${String(++n).padStart(12, '0')}`;
   const items = []; const photos = [];
@@ -187,6 +187,27 @@ export function sampleData() {
   const settings = { display_name: 'Maya Torres', theme: 'hub', calm: false, decor: true, sound: true, currency: 'USD', week_start: 1, board_year: null,
     data: { habitsDone, mood, feelings, moodNote, steps: steps2, stepGoal: 8000, energy, themes: { [Y]: { word: 'Rooted', line: 'Fewer, deeper: clients, friendships, habits.' } }, qPlan: { [`${Y}-Q${Math.floor(M / 3) + 1}`]: { focus: 'Ship the portfolio, launch the letter, rest on Sundays', pri: ['Portfolio site live', 'Newsletter issue #2 out', 'Kyoto, fully offline'], done: [] } }, dayNotes: { [day(0)]: 'Call Nonna after lunch. Bring the sketchbook to the café.' }, netWorth, debtMethod: 'snowball', debtExtra: 200,
       mealPlan: { [wk]: plan, [day(mondayOff - 7)]: plan2 }, groceryDone: { [wk]: ['rolled oats', 'honey'] }, macros: { cal: 2000, protein: 120, carbs: 220, fat: 65 }, visited, wishCountries, packed: { [kyo.id]: ['Passport', 'Notebook'] }, resume, pomoMins: 25, textSize: 1 } };
+  if (homeShowcase) {
+    for (let i = 0; i < 56; i += 2) {
+      add({ kind: 'study', day: day(-i), title: 'Sessão de estudo de exemplo', num: [25, 50, 90, 125, 185, 240][(i / 2) % 6] });
+    }
+    const event = add({ kind: 'event', title: 'Prova de exemplo', day: day(14) });
+    const presets = [
+      { type: 'study-activity', days: 56, preset: 'my-style' },
+      { type: 'knowledge-graph', preset: 'today-focus' },
+      { type: 'countdown', recordId: event.id, preset: 'soft-glass' },
+      { type: 'upcoming' }, { type: 'reviews' }, { type: 'study-goal' },
+      { type: 'habits' }, { type: 'clinical-pearls' }, { type: 'continue-studying' },
+      { type: 'projects' }, { type: 'project-spotlight', recordId: items.find(row => row.kind === 'project')?.id },
+      { type: 'note', title: 'Nota de exemplo', body: 'Revisar o planejamento da semana.', preset: 'paper' },
+      { type: 'quote', title: 'Citação de exemplo', body: 'Um dia de cada vez.', preset: 'editorial' },
+      { type: 'checklist', title: 'Checklist de exemplo', items: [{ text: 'Separar o material de estudo', done: false }] },
+      { type: 'links', title: 'Links de exemplo', links: [{ label: 'Calendário do HUB', href: '#/plan?tab=month' }] },
+    ];
+    settings.data.homeStudioWidgets = presets.map(widget => ({
+      ...widget, id: `showcase-${widget.type}`, individualPreset: Boolean(widget.preset),
+    }));
+  }
   void lis; void news; void bloom; void port;
   return { items, photos, settings };
 }

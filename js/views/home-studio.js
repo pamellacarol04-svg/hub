@@ -1,5 +1,30 @@
-import { S, esc, ACTIONS, FORMS, rerender, fail, toast, uid } from '../core.js';
+import { S, esc, ACTIONS, FORMS, rerender, fail, toast, uid, today, addDays, daysBetween, fmtDay, hhmm, isoDate, parseDay, icon, openModal, modalShell, closeModal } from '../core.js';
+import { normalizeHexColor, items, byId, dget, sortBy } from '../kinds.js';
 import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
+
+import { renderHomeStudyHeatmap, renderHomeStudyHeatFields } from './growth.js?v=home-study-graph-v3';
+import { renderHomeKnowledgeGraph } from './mindvault.js?v=home-study-graph-v3';
+
+const CONNECTED_WIDGETS = {
+  upcoming: { label: 'Próximos compromissos', category: 'essentials', description: 'Agenda dos próximos 14 dias.' },
+  countdown: { label: 'Contagem regressiva', category: 'essentials', description: 'Dias até uma data escolhida.' },
+  reviews: { label: 'Fila de revisão', category: 'academic', description: 'Flashcards novos e revisões pendentes.' },
+  'study-goal': { label: 'Meta diária de estudo', category: 'academic', description: 'Progresso com base no tempo de estudo registrado.' },
+  habits: { label: 'Hábitos de hoje', category: 'life', description: 'Marque seus hábitos e acompanhe sequências.' },
+  'clinical-pearls': { label: 'Flashcard do dia', category: 'academic', description: 'Pergunta e resposta de um baralho existente.' },
+  'continue-studying': { label: 'Continuar estudando', category: 'academic', description: 'Aula da última sessão registrada e atalho para o cronômetro.' },
+  'project-spotlight': { label: 'Projeto em destaque', category: 'career', description: 'Capa, progresso, próxima tarefa e prazo de um projeto escolhido.' },
+  projects: { label: 'Projetos ativos', category: 'career', description: 'Progresso e prazos dos seus projetos.' },
+};
+
+import { dueCards, studyMinutesByDay, projectProgress, meetingsOn, habits, habitsDone, habitStreak, projectTasks, isDone } from '../hub.js';
+import { photosOf, img } from '../photos.js';
+
+const DATA_WIDGETS = {
+  'study-activity': { label: 'Heatmap de tempo de estudo', description: 'Tempo de estudo por dia, com período e paleta ajustáveis.', render: renderHomeStudyHeatmap },
+  'knowledge-graph': { label: 'Grafo do mapa do conhecimento', description: 'Prévia das notas, etiquetas e conexões do mapa.', render: renderHomeKnowledgeGraph },
+};
+const dataWidget = type => Object.hasOwn(DATA_WIDGETS, type) ? DATA_WIDGETS[type] : null;
 
 export const HOME_WIDGET_CATALOG = Object.freeze([
   { id: 'greeting', label: 'Saudação', category: 'essentials', selector: '.greet', description: 'Data, cumprimento e mensagem de boas-vindas.', availability: 'available' },
@@ -17,6 +42,8 @@ export const HOME_WIDGET_CATALOG = Object.freeze([
   { id: 'vision-board', label: 'Quadro de visão', category: 'decor', selector: '.home-vb-widget', description: 'Quadro visual existente com imagens, afirmações e cartões.', availability: 'available' },
   { id: 'day-clock', label: 'Relógio do dia', category: 'essentials', selector: '.day-clock', description: 'Relógio de 24 horas com os compromissos de hoje.', availability: 'available' },
   { id: 'weather', label: 'Clima', category: 'life', selector: null, description: 'Planejado; ainda não há integração de clima no Home.', availability: 'planned' },
+  ...Object.entries(CONNECTED_WIDGETS).map(([id, widget]) => ({ id, ...widget, availability: 'addable' })),
+  ...Object.entries(DATA_WIDGETS).map(([id, widget]) => ({ id, ...widget, category: 'academic', availability: 'addable' })),
   { id: 'academic-progress', label: 'Progresso acadêmico', category: 'academic', selector: null, description: 'Planejado; não conectado aos dados acadêmicos no Home.', availability: 'planned' },
   { id: 'career-pipeline', label: 'Pipeline de carreira', category: 'career', selector: null, description: 'Planejado; não conectado aos dados de carreira no Home.', availability: 'planned' },
 ]);
@@ -33,13 +60,60 @@ export const HOME_STUDIO_PRESETS = Object.freeze([
   { id: 'rose', label: 'Rosa' },
   { id: 'monochrome', label: 'Monocromático' },
   { id: 'my-style', label: 'Meu Estilo' },
+  { id: 'soft-glass', label: 'Soft Glass' },
+  { id: 'retro', label: 'Retrô' },
+  { id: 'soft-3d', label: 'Soft 3D' },
+  { id: 'scrapbook', label: 'Scrapbook' },
+  { id: 'borderless', label: 'Sem borda' },
+  { id: 'today-focus', label: 'Foco de Hoje' },
 ]);
 
-const CUSTOM_TYPES = new Set(['note', 'quote', 'checklist', 'links']);
+const CUSTOM_TYPES = new Set(['note', 'quote', 'checklist', 'links', ...Object.keys(DATA_WIDGETS), ...Object.keys(CONNECTED_WIDGETS)]);
 const PRESET_IDS = new Set(HOME_STUDIO_PRESETS.map(({ id }) => id));
 const MAX_TITLE = 120;
 const MAX_TEXT = 4000;
 const MAX_ITEMS = 50;
+
+const PRESET_APPEARANCE = {
+  'my-style': { shadowColor: '#FF9DDD', backgroundColor: '#FFFFFF', titleColor: '#252231', titleFont: 'dm-serif', titleSize: 24 },
+  'today-focus': { headerColor: '#FF8FC6', shadowColor: '#E4729F', backgroundColor: '#FFFDF9', titleColor: '#1C1A1F', titleFont: 'mono', titleSize: 13 },
+};
+const TITLE_FONTS = {
+  'dm-serif': ['DM Serif Display', '"DM Serif Display", Georgia, serif'],
+  gloock: ['Gloock', '"Gloock", Georgia, serif'],
+  fraunces: ['Fraunces', '"Fraunces", Georgia, serif'],
+  'inter-tight': ['Inter Tight', '"Inter Tight", sans-serif'],
+  'dm-sans': ['DM Sans', '"DM Sans", sans-serif'],
+  mono: ['Monoespaçada', 'ui-monospace, SFMono-Regular, Menlo, monospace'],
+};
+
+function presetAppearance(preset, source = D().homeStudioAppearance?.presetStyles?.[preset]) {
+  if (!Object.hasOwn(PRESET_APPEARANCE, preset)) return null;
+  const defaults = PRESET_APPEARANCE[preset];
+  const size = Number(source?.titleSize);
+  return {
+    shadowColor: normalizeHexColor(source?.shadowColor) || defaults.shadowColor,
+    backgroundColor: normalizeHexColor(source?.backgroundColor) || defaults.backgroundColor,
+    ...(defaults.headerColor ? { headerColor: normalizeHexColor(source?.headerColor) || defaults.headerColor } : {}),
+    titleColor: normalizeHexColor(source?.titleColor) || defaults.titleColor,
+    titleFont: Object.hasOwn(TITLE_FONTS, source?.titleFont) ? source.titleFont : defaults.titleFont,
+    titleSize: Number.isInteger(size) && size >= 10 && size <= 64 ? size : defaults.titleSize,
+  };
+}
+
+function renderPresetAppearance(preset) {
+  const style = presetAppearance(preset);
+  if (!style) return '';
+  return `<form class="home-preset-appearance-form" data-form="home-studio-preset-appearance" data-preset="${preset}">
+    <label>Cor da sombra<input type="color" name="shadowColor" value="${style.shadowColor}"></label>
+    <label>Cor de fundo do cartão<input type="color" name="backgroundColor" value="${style.backgroundColor}"></label>
+    ${style.headerColor ? `<label>Cor da faixa do título<input type="color" name="headerColor" value="${style.headerColor}"></label>` : ''}
+    <label>Fonte do título<select class="input" name="titleFont">${Object.entries(TITLE_FONTS).map(([key, [label]]) => `<option value="${key}"${key === style.titleFont ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
+    <label>Cor do título<input type="color" name="titleColor" value="${style.titleColor}"></label>
+    <label>Tamanho do título (px)<input class="input" type="number" name="titleSize" min="10" max="64" step="1" value="${style.titleSize}" required></label>
+    <button type="submit" class="btn solid">Salvar aparência</button>
+  </form>`;
+}
 
 export function normalizeHomeStudioType(type) {
   return CUSTOM_TYPES.has(String(type || '').toLowerCase()) ? String(type).toLowerCase() : 'note';
@@ -61,7 +135,43 @@ export function safeHomeStudioHref(value) {
   }
 }
 
+const calendarKinds = new Set(['block', 'meeting', 'event']);
+const calendarChoices = () => sortBy([...calendarKinds].flatMap(kind => items(kind)).filter(row => row.day), row => row.day);
+const dateInputValue = value => {
+  const date = String(value || '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && isoDate(parseDay(date)) === date ? date : '';
+};
+
 const cleanText = (value, max = MAX_TEXT) => String(value ?? '').slice(0, max);
+const styleFields = [
+  { key: 'background', label: 'Fundo', property: 'background-color', type: 'color', fallback: '#ffffff' },
+  { key: 'ink', label: 'Texto', property: 'color', type: 'color', fallback: '#252231' },
+  { key: 'accent', label: 'Destaque', property: '--accent', type: 'color', fallback: '#7956a5' },
+  { key: 'border', label: 'Borda', property: 'border-color', type: 'color', fallback: '#252231' },
+  { key: 'radius', label: 'Arredondamento', property: 'border-radius', type: 'number', max: 48 },
+  { key: 'padding', label: 'Espaçamento interno', property: 'padding', type: 'number', max: 64 },
+];
+function normalizeAppearance(source) {
+  const appearance = {};
+  for (const { key, type, max } of styleFields) {
+    const value = source?.[key];
+    if (type === 'color' && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) appearance[key] = value;
+    if (type === 'number' && Number.isInteger(value)) appearance[key] = Math.min(max, Math.max(0, value));
+  }
+  if (['left', 'center', 'right'].includes(source?.align)) appearance.align = source.align;
+  return appearance;
+}
+
+function renderAppearanceFields(widget) {
+  const appearance = widget.appearance || {};
+  return `<details class="home-studio-appearance-fields"><summary>Cores, bordas e espaçamento</summary>
+    ${styleFields.map(({ key, label, type, fallback, max }) => type === 'color'
+      ? `<div class="home-studio-color"><label><input type="checkbox" name="${key}Enabled" ${appearance[key] ? 'checked' : ''}> Personalizar ${label.toLowerCase()}</label><input type="color" name="${key}" aria-label="${label}" value="${appearance[key] || fallback}"></div>`
+      : `<label>${label} (px)<input class="input" type="number" min="0" max="${max}" name="${key}" value="${appearance[key] ?? ''}" placeholder="Do estilo"></label>`).join('')}
+    <label>Alinhamento<select class="input" name="align"><option value="">Do estilo</option>${[['left', 'Esquerda'], ['center', 'Centro'], ['right', 'Direita']].map(([key, label]) => `<option value="${key}" ${appearance.align === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+  </details>`;
+}
+
 const cleanList = (items) => (Array.isArray(items) ? items : []).slice(0, MAX_ITEMS);
 
 export function normalizeHomeStudioWidget(widget = {}) {
@@ -70,10 +180,26 @@ export function normalizeHomeStudioWidget(widget = {}) {
   const normalized = {
     id: cleanText(source.id || uid(), 80),
     type,
-    title: cleanText(source.title || (type === 'quote' ? 'Citação' : type === 'checklist' ? 'Lista' : type === 'links' ? 'Links' : 'Nota'), MAX_TITLE),
+    title: cleanText(source.title || dataWidget(type)?.label || (Object.hasOwn(CONNECTED_WIDGETS, type) ? CONNECTED_WIDGETS[type].label : null) || (type === 'quote' ? 'Citação' : type === 'checklist' ? 'Lista' : type === 'links' ? 'Links' : 'Nota'), MAX_TITLE),
     preset: normalizeHomeStudioPreset(source.preset ?? currentPreset()),
   };
-  if (type === 'checklist') {
+  const appearance = normalizeAppearance(source.appearance);
+  if (Object.keys(appearance).length) normalized.appearance = appearance;
+  normalized.subtitle = cleanText(source.subtitle, 200);
+  if (source.individualPreset === true) normalized.individualPreset = true;
+  if (type === 'countdown') {
+    normalized.date = dateInputValue(source.date);
+    normalized.recordId = cleanText(source.recordId, 100);
+  } else if (type === 'project-spotlight') {
+    normalized.recordId = cleanText(source.recordId, 100);
+  } else if (type === 'study-goal') {
+    normalized.minutes = Math.max(1, Math.min(1440, Math.round(Number(source.minutes) || 60)));
+  } else if (type === 'study-activity') {
+    const days = Number(source.days);
+    normalized.days = Number.isInteger(days) && days >= 7 && days <= 366 ? days : 28;
+    const palette = Array.isArray(source.palette) ? source.palette.slice(0, 7).map(normalizeHexColor) : [];
+    if (palette.length === 7 && palette.every(Boolean)) normalized.palette = palette;
+  } else if (type === 'checklist') {
     normalized.items = cleanList(source.items).map((item) => ({
       text: cleanText(typeof item === 'string' ? item : item?.text),
       done: Boolean(typeof item === 'object' && item?.done),
@@ -92,11 +218,87 @@ export function normalizeHomeStudioWidget(widget = {}) {
 
 const textLines = (value) => esc(value).replace(/\r?\n/g, '<br>');
 
-function renderWidget(widget) {
+function renderConnectedWidget(item, preview) {
+  const day = today();
+  const link = (href, label) => preview ? '' : `<a class="btn sm" href="${href}">${label}</a>`;
+  switch (item.type) {
+    case 'upcoming': {
+      const agenda = Array.from({ length: 14 }, (_, index) => addDays(day, index))
+        .flatMap(date => meetingsOn(date).map(event => ({ ...event, date }))).slice(0, 6);
+      return (agenda.length ? `<ul class="home-studio-records">${agenda.map(row => `<li><time datetime="${row.date}">${fmtDay(row.date)}${row.at ? ` · ${esc(hhmm(row.at))}` : ''}</time> ${esc(row.t)}</li>`).join('')}</ul>` : '<p>Sem compromissos nos próximos 14 dias.</p>') + link('#/plan?tab=month', 'Abrir calendário');
+    }
+    case 'countdown': {
+      const event = item.recordId ? byId(item.recordId) : null;
+      const date = item.recordId ? (calendarKinds.has(event?.kind) && !event.data?.archived ? dateInputValue(event.day) : '') : item.date;
+      if (!date) return item.recordId ? '<p>O compromisso vinculado está indisponível.</p>' : '<p>Escolha uma data nas configurações do widget.</p>';
+      const days = daysBetween(day, date);
+      const label = days === 0 ? 'É hoje' : days < 0 ? 'Data passada' : `${days} ${days === 1 ? 'dia' : 'dias'}`;
+      return `<strong class="home-studio-number">${label}</strong><time datetime="${date}">${date.split('-').reverse().join('/')}</time>${event ? `<p>${esc(event.title)}</p>` : ''}`;
+    }
+    case 'reviews': {
+      const due = dueCards();
+      const fresh = due.filter(card => !dget(card, 'due')).length;
+      const overdue = due.filter(card => dget(card, 'due') && dget(card, 'due') < day).length;
+      return `<strong class="home-studio-number">${due.length}</strong><p>Pendentes · ${fresh} novos · ${overdue} atrasados</p>`
+        + (preview || !due.length ? '' : '<button class="btn sm" data-action="home-studio-start-review">Iniciar revisão</button>');
+    }
+    case 'study-goal': {
+      const minutes = studyMinutesByDay()[day] || 0;
+      const progress = Math.min(100, Math.round(minutes / item.minutes * 100));
+      return `<div class="home-studio-goal" style="--progress:${progress}%"><strong>${progress}%</strong></div>
+        <p>${minutes} de ${item.minutes} min · ${Math.max(0, item.minutes - minutes)} min restantes</p>${link('#/learn?tab=study', 'Abrir tempo de estudo')}`;
+    }
+    case 'habits': {
+      const list = habits();
+      const done = new Set(habitsDone(day));
+      return list.length ? `<ul class="home-studio-checklist">${list.map(habit => `<li><button type="button" data-action="habit-tick" data-id="${esc(habit.id)}" aria-label="${esc(habit.title)}" aria-pressed="${done.has(habit.id)}" ${preview ? 'disabled' : ''}>${done.has(habit.id) ? '✓' : '○'}</button><span>${esc(habit.title)}<small> · ${habitStreak(habit.id)} dias</small></span></li>`).join('')}</ul>` : '<p>Nenhum hábito cadastrado.</p>';
+    }
+    case 'clinical-pearls': {
+      const cards = sortBy(items('flash'), card => card.id);
+      if (!cards.length) return '<p>Nenhum flashcard disponível.</p>';
+      const offset = preview ? 0 : (S.ui.homeStudioPearlOffsets?.[item.id] || 0);
+      const index = (daysBetween('1970-01-01', day) + offset) % cards.length;
+      const card = cards[index];
+      return `<p>${esc(card.title)}</p>${preview ? '' : `<details><summary>Mostrar resposta</summary><p>${textLines(card.body || 'Sem resposta cadastrada.')}</p></details>
+        <button class="btn sm" data-action="home-studio-next-card" data-id="${esc(item.id)}" ${cards.length === 1 ? 'disabled' : ''}>Outro flashcard</button>`}`;
+    }
+    case 'continue-studying': {
+      const [last] = sortBy(items('study'), session => `${session.day} ${session.created_at || ''}`, -1);
+      return (last ? `<p>${esc(last.title || 'Estudo livre')}</p><small>${last.day ? fmtDay(last.day) : ''}</small>` : '<p>Nenhuma sessão de estudo registrada.</p>') + link('#/learn?tab=study', 'Abrir cronômetro de estudo');
+    }
+    case 'project-spotlight': {
+      const project = item.recordId ? byId(item.recordId) : null;
+      if (project?.kind !== 'project' || project.data?.archived) return '<p>Escolha um projeto disponível nas configurações.</p>';
+      const photo = photosOf(project.id).find(pic => pic.id === project.data?.coverId);
+      const progress = Math.round(projectProgress(project) * 100);
+      const task = projectTasks(project).find(row => !isDone(row));
+      return `${photo ? img(photo, { cls: 'home-studio-cover', alt: '' }) : ''}
+        <p><b>${esc(project.title)}</b> · ${progress}%</p>
+        ${project.day ? `<p>Prazo: ${fmtDay(project.day)}</p>` : ''}
+        ${task ? `<p>Próxima tarefa: ${esc(task.title)}</p>` : ''}
+        ${link(`#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=overview`, 'Abrir projeto')}`;
+    }
+    case 'projects': {
+      const projects = sortBy(items('project').filter(project => project.status !== 'done'), project => project.day || '9999').slice(0, 5);
+      return (projects.length ? `<ul class="home-studio-records">${projects.map(project => `<li>${esc(project.title)} <b>${Math.round(projectProgress(project) * 100)}%</b>${project.day ? ` <time datetime="${esc(project.day)}">${fmtDay(project.day)}</time>` : ''}</li>`).join('')}</ul>` : '<p>Nenhum projeto ativo.</p>') + link('#/career?tab=projects', 'Abrir projetos');
+    }
+  }
+  return '';
+}
+
+function renderWidget(widget, onHome = false) {
   const item = normalizeHomeStudioWidget(widget);
   const title = esc(item.title);
   let content = '';
-  if (item.type === 'checklist') {
+  const data = dataWidget(item.type);
+  if (data) {
+    const markup = data.render(item, onHome);
+    content = item.type === 'study-activity'
+      ? `<div class="home-study-heat-body" tabindex="0" aria-label="Histórico de estudo">${markup}</div>`
+      : markup;
+  } else if (Object.hasOwn(CONNECTED_WIDGETS, item.type)) {
+    content = renderConnectedWidget(item, !onHome);
+  } else if (item.type === 'checklist') {
     content = item.items.length
       ? `<ul class="home-studio-checklist">${item.items.map((row, index) => `<li><button type="button" data-action="home-studio-check-toggle" data-id="${esc(item.id)}" data-index="${index}" aria-pressed="${row.done}" aria-label="${row.done ? 'Desmarcar' : 'Marcar'}: ${esc(row.text)}">${row.done ? '✓' : '○'}</button><span>${esc(row.text)}</span></li>`).join('')}</ul>`
       : '<p class="home-studio-empty">Esta lista ainda está vazia.</p>';
@@ -111,12 +313,33 @@ function renderWidget(widget) {
     content = item.body ? `<p>${textLines(item.body)}</p>` : '<p class="home-studio-empty">Adicione seu texto no Widget Studio.</p>';
     if (item.type === 'quote' && item.byline) content += `<footer>${esc(item.byline)}</footer>`;
   }
-  return `<article class="home-studio-widget home-studio-${item.type}" data-home-studio-widget="${esc(item.id)}" data-home-studio-preset="${item.preset}"><h2>${title}</h2>${content}</article>`;
+  const remove = onHome && S.ui.editHomeLayout
+    ? `<button type="button" class="home-block-visibility" data-action="home-studio-confirm-delete" data-id="${esc(item.id)}" aria-label="Apagar bloco: ${title}" title="Apagar bloco">${icon('trash')}</button>` : '';
+  const appearance = presetAppearance(item.preset);
+  const css = appearance ? [
+    `--home-widget-shadow:${appearance.shadowColor}`,
+    `--home-widget-background:${appearance.backgroundColor}`,
+    ...(appearance.headerColor ? [`--home-widget-header:${appearance.headerColor}`] : []),
+    `--home-widget-title-color:${appearance.titleColor}`,
+    `--home-widget-title-font:${TITLE_FONTS[appearance.titleFont][1]}`,
+    `--home-widget-title-size:${appearance.titleSize}px`,
+  ] : [];
+  const individual = item.appearance || {};
+  for (const { key, property, type } of styleFields) {
+    if (individual[key] !== undefined) css.push(`${property}:${individual[key]}${type === 'number' ? 'px' : ''}`);
+  }
+  if (individual.align) css.push(`text-align:${individual.align}`);
+  const vars = css.length ? ` style='${esc(css.join(';'))}'` : '';
+  const subtitle = item.subtitle ? `<p class="home-studio-subtitle">${esc(item.subtitle)}</p>` : '';
+  const body = onHome && !['study-activity', 'knowledge-graph'].includes(item.type)
+    ? `<div class="home-studio-widget-body" tabindex="0" aria-label="Conteúdo do widget">${subtitle}${content}</div>`
+    : `${subtitle}${content}`;
+  return `<article class="home-studio-widget home-studio-${item.type}"${onHome ? ` data-home-studio-widget="${esc(item.id)}" data-home-studio-type="${item.type}"` : ''} data-home-studio-preset="${item.preset}"${vars}><h2>${title}</h2>${remove}${body}</article>`;
 }
 
 export function renderHomeStudioWidgets() {
   const widgets = Array.isArray(D().homeStudioWidgets) ? D().homeStudioWidgets : [];
-  return widgets.map(renderWidget).join('');
+  return widgets.map(widget => renderWidget(widget, true)).join('');
 }
 
 const selectedId = (main, explicit) => {
@@ -125,7 +348,7 @@ const selectedId = (main, explicit) => {
     || S.ui.homeLayoutSelectedId
     || main?.querySelector?.('.home-layout-widget.is-selected, .home-vb-widget.is-selected, .day-clock.is-selected')?.dataset?.homeLayoutId
     || null;
-  return ({ top: 'top3', dayClock: 'day-clock', homeVisionBoard: 'vision-board' })[id] || id;
+  return ({ top: 'top3', dayClock: 'day-clock', visionBoard: 'vision-board', homeVisionBoard: 'vision-board' })[id] || id;
 };
 
 const customWidgets = () => (Array.isArray(D().homeStudioWidgets) ? D().homeStudioWidgets : []).map(normalizeHomeStudioWidget);
@@ -133,16 +356,47 @@ const selectedWidget = (id) => customWidgets().find((widget) => widget.id === id
 const catalogEntry = (id) => HOME_WIDGET_CATALOG.find((widget) => widget.id === id);
 const currentPreset = () => normalizeHomeStudioPreset(D().homeStudioAppearance?.preset);
 
+export function refreshHomeStudioCatalogStatus(main) {
+  const catalog = main.querySelector('.home-studio-columns');
+  if (!catalog) return;
+
+  const customBlocks = new Map(
+    Array.from(main.querySelectorAll('.home-studio-widgets > [data-home-studio-widget]'),
+      block => [block.dataset.homeStudioWidget, block]),
+  );
+  for (const status of catalog.querySelectorAll('[data-home-studio-status]')) {
+    const id = status.dataset.homeStudioStatus;
+    const entry = catalogEntry(id);
+    const blocks = status.hasAttribute('data-custom-widget') ? [customBlocks.get(id)].filter(Boolean)
+      : entry?.selector ? Array.from(main.querySelectorAll(entry.selector))
+        : [...customBlocks.values()].filter(block => block.dataset.homeStudioType === id);
+    const state = blocks.some(block => !block.closest('.is-home-widget-hidden')) ? 'visible'
+      : blocks.length ? 'hidden' : entry?.availability === 'addable' ? 'available' : 'absent';
+    status.dataset.state = state;
+    status.textContent = { visible: 'Na página', hidden: 'Oculto neste layout', available: 'Disponível para adicionar', absent: 'Fora deste layout' }[state];
+  }
+}
+
 function renderCatalog() {
   const query = String(S.ui.homeStudioSearch || '').trim().toLowerCase();
   const category = S.ui.homeStudioCategory || 'all';
-  const list = HOME_WIDGET_CATALOG.filter((widget) => (category === 'all' || widget.category === category)
+  const prefs = D().homeStudioLibrary || {};
+  const filteredIds = ['favorites', 'recent'].includes(category)
+    ? new Set(Array.isArray(prefs[category]) ? prefs[category] : []) : null;
+  const list = HOME_WIDGET_CATALOG.filter((widget) => (filteredIds ? filteredIds.has(widget.id) : category === 'all' || widget.category === category)
     && (!query || `${widget.label} ${widget.description} ${widget.category}`.toLowerCase().includes(query)));
-  const custom = customWidgets().filter((widget) => !query || `${widget.title} ${widget.type}`.toLowerCase().includes(query));
-  const entryMarkup = (widget) => `<li><button type="button" class="home-studio-catalog-item" data-action="home-studio-select" data-id="${esc(widget.id)}" aria-pressed="${S.ui.homeStudioSelectedWidgetId === widget.id}"><b>${esc(widget.label)}</b><small>${esc(widget.description)}</small><span>${widget.availability === 'available' ? 'Disponível' : 'Planejado'}</span></button></li>`;
+  const custom = customWidgets().filter((widget) => ['all', 'custom'].includes(category) && (!query || `${widget.title} ${widget.type}`.toLowerCase().includes(query)));
+  const entryMarkup = (widget) => `<li><button type="button" class="home-studio-catalog-item" data-action="home-studio-select" data-id="${esc(widget.id)}" aria-pressed="${S.ui.homeStudioSelectedWidgetId === widget.id}"><b>${esc(widget.label)}</b><small>${esc(widget.description)}</small>${widget.availability !== 'planned' ? `<span class="home-studio-status" data-home-studio-status="${esc(widget.id)}"${widget.custom ? ' data-custom-widget' : ''}>Disponível</span>` : '<span>Planejado</span>'}</button></li>`;
   return `<section aria-labelledby="home-studio-catalog-title"><h3 id="home-studio-catalog-title">Catálogo</h3>${list.length ? `<ul class="home-studio-catalog">${list.map(entryMarkup).join('')}</ul>` : '<p>Nenhum componente corresponde à busca.</p>'}
-    <h3>Meus widgets</h3>${custom.length ? `<ul class="home-studio-catalog">${custom.map((widget) => entryMarkup({ ...widget, label: widget.title, description: `Widget personalizado · ${widget.type}`, availability: 'available' })).join('')}</ul>` : '<p>Seus widgets personalizados aparecerão aqui.</p>'}
+    <h3>Meus widgets</h3>${custom.length ? `<ul class="home-studio-catalog">${custom.map((widget) => entryMarkup({ ...widget, custom: true, label: widget.title, description: `Widget personalizado · ${widget.type}`, availability: 'available' })).join('')}</ul>` : '<p>Seus widgets personalizados aparecerão aqui.</p>'}
   </section>`;
+}
+
+function renderRecordPicker(widget, records, label, placeholder) {
+  const missing = widget.recordId && !records.some(record => record.id === widget.recordId);
+  return `<label>${label}<select class="input" name="recordId"><option value="">${placeholder}</option>
+    ${missing ? `<option value="${esc(widget.recordId)}" selected>Registro indisponível</option>` : ''}
+    ${records.map(record => `<option value="${esc(record.id)}" ${record.id === widget.recordId ? 'selected' : ''}>${esc(record.title)}${record.day ? ` · ${record.day.split('-').reverse().join('/')}` : ''}</option>`).join('')}</select></label>`;
 }
 
 function renderEditor(id) {
@@ -161,41 +415,135 @@ function renderEditor(id) {
     return `<section class="home-studio-editor" aria-labelledby="home-studio-editor-title"><h3 id="home-studio-editor-title">Editar widget</h3>
       <form data-form="home-studio-save" data-id="${esc(widget.id)}">
         <label>Título<input class="input" name="title" maxlength="${MAX_TITLE}" value="${esc(widget.title)}" required></label>
-        <label>${widget.type === 'checklist' ? 'Itens (um por linha)' : widget.type === 'links' ? 'Links (rótulo | URL, um por linha)' : 'Texto'}<textarea class="input" name="body" maxlength="${MAX_TEXT}" rows="5"${widget.type === 'links' ? ' placeholder="Ex.: Aula 1 | https://exemplo.com"' : ''}>${esc(body)}</textarea></label>
+        <label>Subtítulo<input class="input" name="subtitle" maxlength="200" value="${esc(widget.subtitle)}"></label>
+        <label>Estilo do widget<select class="input" name="preset"><option value="">Acompanhar a Home</option>${HOME_STUDIO_PRESETS.map(preset => `<option value="${preset.id}" ${widget.individualPreset && widget.preset === preset.id ? 'selected' : ''}>${preset.label}</option>`).join('')}</select></label>
+        ${widget.type === 'countdown' ? `${renderRecordPicker(widget, calendarChoices(), 'Vincular compromisso', 'Usar uma data manual')}<label>Data manual<input class="input" type="date" name="date" value="${widget.date}"></label>`
+          : widget.type === 'project-spotlight' ? renderRecordPicker(widget, sortBy(items('project'), row => row.title), 'Projeto', 'Selecione um projeto')
+          : widget.type === 'study-goal' ? `<label>Meta diária em minutos<input class="input" type="number" name="minutes" min="1" max="1440" value="${widget.minutes}"></label>`
+          : widget.type === 'study-activity' ? renderHomeStudyHeatFields(widget) : dataWidget(widget.type) || Object.hasOwn(CONNECTED_WIDGETS, widget.type) ? '' : `<label>${widget.type === 'checklist' ? 'Itens (um por linha)' : widget.type === 'links' ? 'Links (rótulo | URL, um por linha)' : 'Texto'}<textarea class="input" name="body" maxlength="${MAX_TEXT}" rows="5"${widget.type === 'links' ? ' placeholder="Ex.: Aula 1 | https://exemplo.com"' : ''}>${esc(body)}</textarea></label>`}
         ${widget.type === 'quote' ? `<label>Autoria<input class="input" name="byline" maxlength="200" value="${esc(widget.byline || '')}"></label>` : ''}
-        <button type="button" class="btn solid" data-action="home-studio-save" data-id="${esc(widget.id)}">Salvar widget</button>
+        ${renderAppearanceFields(widget)}
+        <button type="submit" class="btn solid">Salvar widget</button>
       </form>
+      <div data-home-studio-preview aria-label="Prévia">${renderWidget(widget)}</div>
       <div class="home-studio-tools"><button type="button" class="btn" data-action="home-studio-duplicate" data-id="${esc(widget.id)}">Duplicar</button><button type="button" class="btn" data-action="home-studio-delete" data-id="${esc(widget.id)}">Excluir</button></div>
     </section>`;
   }
   const builtIn = catalogEntry(id);
+  const favorite = Array.isArray(D().homeStudioLibrary?.favorites) && D().homeStudioLibrary.favorites.includes(id);
+  const favoriteButton = builtIn ? `<button type="button" class="btn" data-action="home-studio-favorite" data-id="${builtIn.id}" aria-pressed="${favorite}">${favorite ? 'Remover dos favoritos' : 'Favoritar'}</button>` : '';
+  if (builtIn?.availability === 'addable') {
+    const existing = customWidgets().find(widget => widget.type === id);
+    return `<section class="home-studio-editor"><h3>${esc(builtIn.label)}</h3><p>${esc(builtIn.description)}</p>
+      ${existing
+        ? `<button type="button" class="btn" data-action="home-studio-select" data-id="${esc(existing.id)}">Ver meu card</button>`
+        : `<button type="button" class="btn solid" data-action="home-studio-add" data-type="${id}">Adicionar à Home</button>`} ${favoriteButton}
+    </section>`;
+  }
   if (builtIn) {
+    const greeting = D().homeGreeting || {};
+    const greetingFields = id === 'greeting' ? `<form data-form="home-studio-greeting">
+      <label>Nome na Home<input class="input" name="displayName" maxlength="80" value="${esc(greeting.name || '')}" placeholder="Nome do perfil"></label>
+      <label>Frase da Home<input class="input" name="phrase" maxlength="180" value="${esc(greeting.phrase || '')}" placeholder="A goal without a plan is just a wish"></label>
+      <button class="btn solid" type="submit">Salvar saudação</button>
+    </form>` : '';
     const available = builtIn.availability === 'available';
     return `<section class="home-studio-editor" aria-labelledby="home-studio-editor-title"><h3 id="home-studio-editor-title">${esc(builtIn.label)}</h3><p>${esc(builtIn.description)}</p>
       <p>${available ? 'Componente existente do Home. O Studio não altera seus dados nem sua implementação.' : 'Este componente está planejado e ainda não está integrado.'}</p>
       ${available ? `<button type="button" class="btn" data-action="home-studio-restore" data-id="${esc(builtIn.id)}">Restaurar aparência</button>` : ''}
+      ${greetingFields}${favoriteButton}
     </section>`;
   }
   return `<section class="home-studio-editor"><p>Selecione um componente ou crie um widget personalizado.</p></section>`;
 }
 
+export function bindHomeStudioWindow(panel) {
+  if (!panel) return;
+  const margin = 8;
+  const apply = (x, y, width, height) => {
+    const maxWidth = document.documentElement.clientWidth - margin * 2;
+    const maxHeight = document.documentElement.clientHeight - margin * 2;
+    width = Math.min(maxWidth, Math.max(310, width));
+    height = Math.min(maxHeight, Math.max(260, height));
+    x = Math.max(margin, Math.min(x, maxWidth + margin - width));
+    y = Math.max(margin, Math.min(y, maxHeight + margin - height));
+    Object.assign(panel.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, right: 'auto', bottom: 'auto', maxHeight: 'none' });
+    S.ui.homeStudioWindow = { x, y, width, height };
+  };
+  const saved = S.ui.homeStudioWindow;
+  if (saved) apply(saved.x, saved.y, saved.width, saved.height);
+  for (const handle of panel.querySelectorAll('[data-studio-window]')) {
+    const resize = handle.dataset.studioWindow === 'resize';
+    let drag;
+    const transform = ({ left, top, width, height }, x, y) => resize
+      ? apply(left, top, width + x, height + y)
+      : apply(left + x, top + y, width, height);
+    handle.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, rect: panel.getBoundingClientRect() };
+      handle.setPointerCapture(event.pointerId);
+    });
+    handle.addEventListener('pointermove', event => {
+      if (drag?.id === event.pointerId) transform(drag.rect, event.clientX - drag.x, event.clientY - drag.y);
+    });
+    handle.addEventListener('lostpointercapture', () => { drag = null; });
+    handle.addEventListener('keydown', event => {
+      const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+      if (!direction) return;
+      event.preventDefault();
+      const step = event.shiftKey ? 32 : 8;
+      transform(panel.getBoundingClientRect(), direction[0] * step, direction[1] * step);
+    });
+  }
+}
+
+export function openHomeStudioForBlock(main, block) {
+  const id = block?.dataset.homeStudioWidget || selectedId(null, block?.dataset.homeLayoutId);
+  const widget = selectedWidget(id);
+  if (!widget && !catalogEntry(id)) return;
+  const alreadyEditing = S.ui.homeStudioOpen && S.ui.homeStudioEditing && S.ui.homeStudioSelectedWidgetId === id;
+  if (alreadyEditing) return;
+  S.ui.homeStudioSelectedWidgetId = id;
+  S.ui.homeStudioEditing = Boolean(widget);
+  S.ui.homeStudioOpen = true;
+  let panel = main.querySelector('.home-studio-panel');
+  if (!panel) {
+    main.insertAdjacentHTML('beforeend', renderHomeStudioPanel());
+    panel = main.querySelector('.home-studio-panel');
+    bindHomeStudioWindow(panel);
+    const trigger = document.querySelector('.topbar [data-action="home-studio-toggle"]');
+    trigger?.setAttribute('aria-pressed', 'true');
+    main.querySelector('.home-studio-mobile-action')?.setAttribute('aria-pressed', 'true');
+  } else {
+    panel.querySelector('.home-studio-editor').outerHTML = renderEditor(id);
+    for (const option of panel.querySelectorAll('.home-studio-catalog-item')) {
+      option.setAttribute('aria-pressed', String(option.dataset.id === id));
+    }
+  }
+  panel.scrollTop = 0;
+  refreshHomeStudioCatalogStatus(main);
+}
+
 export function renderHomeStudioPanel(options = {}) {
   const id = selectedId(options.main, options.selectedWidgetId);
-  const categories = [['all', 'Todos'], ['essentials', 'Essenciais'], ['academic', 'Acadêmico'], ['career', 'Carreira'], ['life', 'Vida'], ['decor', 'Decoração']];
+  const categories = [['all', 'Todos'], ['essentials', 'Essenciais'], ['academic', 'Acadêmico'], ['career', 'Carreira'], ['life', 'Vida'], ['decor', 'Decoração'], ['custom', 'Personalizados'], ['favorites', 'Favoritos'], ['recent', 'Recentes']];
   const activeCategory = S.ui.homeStudioCategory || 'all';
   const preset = currentPreset();
   return `<section class="home-studio-panel" aria-labelledby="home-studio-title" data-home-studio-preset="${preset}">
-    <header><div><p class="label">Personalização do Home</p><h2 id="home-studio-title">Widget Studio</h2></div><button type="button" class="icon-btn" data-action="home-studio-close" aria-label="Fechar Widget Studio">×</button></header>
+    <header><div><p class="label">Personalização do Home</p><h2 id="home-studio-title">Widget Studio</h2></div><div class="home-studio-window-tools">
+      <button type="button" class="icon-btn" data-studio-window="move" aria-label="Mover Widget Studio" title="Arraste ou use as setas para mover">⠿</button>
+      <button type="button" class="icon-btn" data-studio-window="resize" aria-label="Redimensionar Widget Studio" title="Arraste ou use as setas para redimensionar">⤡</button>
+      <button type="button" class="icon-btn" data-action="home-studio-close" aria-label="Fechar Widget Studio">×</button></div></header>
     <form class="home-studio-search" data-form="home-studio-search"><label>Buscar widgets<input class="input" name="query" type="search" value="${esc(S.ui.homeStudioSearch || '')}" placeholder="Ex.: calendário"></label><button type="button" class="btn" data-action="home-studio-search">Buscar</button></form>
     <div class="home-studio-filters" role="group" aria-label="Filtrar por categoria">${categories.map(([value, label]) => `<button type="button" data-action="home-studio-filter" data-category="${value}" aria-pressed="${activeCategory === value}">${label}</button>`).join('')}</div>
     <div class="home-studio-columns">${renderCatalog()}${renderEditor(id)}</div>
-    <section class="home-studio-appearance" aria-labelledby="home-studio-appearance-title"><h3 id="home-studio-appearance-title">Aparência</h3><div role="group" aria-label="Predefinição visual">${HOME_STUDIO_PRESETS.map(({ id: presetId, label }) => `<button type="button" class="btn" data-action="home-studio-preset" data-preset="${presetId}" aria-pressed="${preset === presetId}">${label}</button>`).join('')}</div><button type="button" class="btn" data-action="home-studio-restore">Restaurar aparência padrão</button></section>
+    <section class="home-studio-appearance" aria-labelledby="home-studio-appearance-title"><h3 id="home-studio-appearance-title">Aparência</h3><div role="group" aria-label="Predefinição visual">${HOME_STUDIO_PRESETS.map(({ id: presetId, label }) => `<button type="button" class="btn" data-action="home-studio-preset" data-preset="${presetId}" aria-pressed="${preset === presetId}">${label}</button>`).join('')}</div><button type="button" class="btn" data-action="home-studio-restore">Restaurar aparência padrão</button>${renderPresetAppearance(preset)}</section>
     <section class="home-studio-create" aria-label="Criar widget personalizado"><h3>Novo widget</h3>${['note', 'quote', 'checklist', 'links'].map((type) => `<button type="button" class="btn" data-action="home-studio-add" data-type="${type}">Adicionar ${type === 'note' ? 'nota' : type === 'quote' ? 'citação' : type === 'checklist' ? 'lista' : 'coleção de links'}</button>`).join('')}</section>
   </section>`;
 }
 
-async function persistWidgets(widgets) {
-  await saveData({ homeStudioWidgets: widgets.map(normalizeHomeStudioWidget) });
+async function persistWidgets(widgets, preferences = {}) {
+  await saveData({ ...preferences, homeStudioWidgets: widgets.map(normalizeHomeStudioWidget) });
 }
 
 function readWidgetForm(form, existing) {
@@ -203,7 +551,31 @@ function readWidgetForm(form, existing) {
   const rawBody = String(form.elements.body?.value || '').slice(0, MAX_TEXT);
   if (!title) throw new Error('Dê um título ao widget antes de salvar.');
   const widget = { ...existing, title };
-  if (existing.type === 'checklist') {
+  if (form.elements.subtitle) widget.subtitle = form.elements.subtitle.value;
+  if (form.elements.preset) {
+    widget.individualPreset = Boolean(form.elements.preset.value);
+    widget.preset = form.elements.preset.value || currentPreset();
+  }
+  if (form.elements.align) {
+    widget.appearance = { align: form.elements.align.value };
+    for (const { key, type } of styleFields) {
+      const value = form.elements[key].value;
+      if (type === 'color' && form.elements[`${key}Enabled`].checked) widget.appearance[key] = value;
+      if (type === 'number' && value !== '') widget.appearance[key] = Number(value);
+    }
+  }
+  if (form.elements.recordId) widget.recordId = form.elements.recordId.value;
+  if (existing.type === 'countdown') widget.date = form.elements.date.value;
+  else if (existing.type === 'study-goal') widget.minutes = form.elements.minutes.value;
+  else if (CONNECTED_WIDGETS[existing.type]) return normalizeHomeStudioWidget(widget);
+  else if (existing.type === 'study-activity') {
+    const days = Number(form.elements.heatDays?.value);
+    if (!Number.isInteger(days) || days < 7 || days > 366) throw new Error('Escolha um período de 7 a 366 dias.');
+    widget.days = days;
+    widget.palette = form.elements.customHeatPalette?.checked
+      ? Array.from({ length: 7 }, (_, level) => form.elements[`heatColor${level}`]?.value)
+      : [];
+  } else if (existing.type === 'checklist') {
     widget.items = rawBody.split(/\r?\n/).map((line) => {
       const match = line.match(/^\s*\[(x| )\]\s*(.*)$/i);
       return { text: (match ? match[2] : line).trim(), done: Boolean(match && match[1].toLowerCase() === 'x') };
@@ -236,6 +608,29 @@ async function saveSelectedWidget(form, id) {
   rerender();
 }
 
+FORMS['home-studio-greeting'] = async form => {
+  await saveData({ homeGreeting: {
+    name: cleanText(form.elements.displayName.value.trim(), 80),
+    phrase: cleanText(form.elements.phrase.value.trim(), 180),
+  } });
+  toast('Saudação salva.');
+  rerender();
+};
+
+ACTIONS['home-studio-start-review'] = () => {
+  S.ui.study = 'all';
+  S.ui.flip = false;
+  S.ui.skip = [];
+  S.ui.studied = 0;
+  location.hash = '#/learn?tab=cards';
+};
+ACTIONS['home-studio-next-card'] = button => {
+  const offsets = S.ui.homeStudioPearlOffsets ||= Object.create(null);
+  const id = button.dataset.id;
+  offsets[id] = (offsets[id] || 0) + 1;
+  rerender();
+};
+
 ACTIONS['home-studio-open'] = () => {
   if (!S.ui.homeStudioSelectedWidgetId && !S.ui.homeLayoutSelectedId) S.ui.homeStudioSelectedWidgetId = 'greeting';
   S.ui.homeStudioOpen = true;
@@ -266,15 +661,36 @@ ACTIONS['home-studio-filter'] = (button) => {
   S.ui.homeStudioCategory = button.dataset.category || 'all';
   rerender();
 };
+ACTIONS['home-studio-favorite'] = async button => {
+  const id = button.dataset.id;
+  if (!catalogEntry(id)) return;
+  const library = D().homeStudioLibrary || {};
+  const favorites = new Set(Array.isArray(library.favorites) ? library.favorites : []);
+  if (favorites.has(id)) favorites.delete(id);
+  else favorites.add(id);
+  await saveData({ homeStudioLibrary: { ...library, favorites: [...favorites] } });
+  rerender();
+};
 ACTIONS['home-studio-add'] = async (button) => {
   try {
     const type = normalizeHomeStudioType(button.dataset.type);
-    const widget = normalizeHomeStudioWidget({ id: uid(), type });
-    await persistWidgets([...customWidgets(), widget]);
+    const widget = (dataWidget(type) && customWidgets().find(existing => existing.type === type))
+      || normalizeHomeStudioWidget({ id: uid(), type });
+    if (dataWidget(type) && selectedWidget(widget.id)) {
+      S.ui.homeStudioSelectedWidgetId = widget.id;
+      S.ui.homeStudioEditing = false;
+      rerender();
+      return;
+    }
+    const library = D().homeStudioLibrary || {};
+    const recent = Array.isArray(library.recent) ? library.recent : [];
+    const preferences = catalogEntry(type)?.availability === 'addable'
+      ? { homeStudioLibrary: { ...library, recent: [type, ...recent.filter(id => id !== type)].slice(0, 12) } } : {};
+    await persistWidgets([...customWidgets(), widget], preferences);
     S.ui.homeStudioSelectedWidgetId = widget.id;
     S.ui.homeStudioOpen = true;
-    S.ui.homeStudioEditing = true;
-    toast('Widget personalizado adicionado.');
+    S.ui.homeStudioEditing = !dataWidget(type);
+    toast('Widget adicionado à Home.');
     rerender();
   } catch (error) { fail(error); }
 };
@@ -305,6 +721,17 @@ ACTIONS['home-studio-duplicate'] = async (button) => {
     rerender();
   } catch (error) { fail(error); }
 };
+ACTIONS['home-studio-confirm-delete'] = button => {
+  const widget = selectedWidget(button.dataset.id);
+  if (!widget) return;
+  openModal(modalShell('Apagar bloco', `<p>Apagar “${esc(widget.title)}” da Home e dos layouts salvos?</p>`,
+    '<button type="button" class="btn" data-action="close-modal" autofocus>Cancelar</button><button type="submit" class="btn solid">Apagar bloco</button>',
+    { form: 'home-studio-confirm-delete', attrs: `data-id="${esc(widget.id)}"` }), { size: 'narrow' });
+};
+FORMS['home-studio-confirm-delete'] = async form => {
+  closeModal();
+  await ACTIONS['home-studio-delete'](form);
+};
 ACTIONS['home-studio-delete'] = async (button) => {
   try {
     const widgets = customWidgets();
@@ -329,7 +756,7 @@ ACTIONS['home-studio-restore'] = async (button = {}) => {
     }
     await saveData(button.dataset?.id
       ? { homeStudioAppearance: appearance }
-      : { homeStudioAppearance: appearance, homeStudioWidgets: customWidgets().map((widget) => ({ ...widget, preset: 'paper' })) });
+      : { homeStudioAppearance: appearance, homeStudioWidgets: customWidgets().map((widget) => ({ ...widget, preset: 'paper', individualPreset: false, appearance: undefined })) });
     toast('Aparência restaurada.');
     rerender();
   } catch (error) { fail(error); }
@@ -339,12 +766,31 @@ ACTIONS['home-studio-preset'] = async (control) => {
     const preset = normalizeHomeStudioPreset(control.value || control.dataset?.preset);
     await saveData({
       homeStudioAppearance: { ...(D().homeStudioAppearance || {}), preset },
-      homeStudioWidgets: customWidgets().map((widget) => ({ ...widget, preset })),
+      homeStudioWidgets: customWidgets().map((widget) => widget.individualPreset ? widget : ({ ...widget, preset })),
     });
     toast('Predefinição visual atualizada.');
     rerender();
   } catch (error) { fail(error); }
 };
+FORMS['home-studio-preset-appearance'] = async form => {
+  const preset = form.dataset.preset;
+  const fields = Object.fromEntries(new FormData(form));
+  const style = presetAppearance(preset, fields);
+  if (!style) return;
+  const size = Number(fields.titleSize);
+  if (!Number.isInteger(size) || size < 10 || size > 64) {
+    fail(new Error('Escolha um tamanho de título de 10 a 64 px.'));
+    return;
+  }
+  const appearance = D().homeStudioAppearance || {};
+  await saveData({ homeStudioAppearance: {
+    ...appearance,
+    presetStyles: { ...appearance.presetStyles, [preset]: style },
+  } });
+  toast('Aparência salva.');
+  rerender();
+};
+
 ACTIONS['home-studio-check-toggle'] = async (button) => {
   try {
     const widgets = customWidgets();
@@ -362,3 +808,16 @@ FORMS['home-studio-search'] = (form) => {
   S.ui.homeStudioCategory = String(form.elements.category?.value || S.ui.homeStudioCategory || 'all');
   rerender();
 };
+
+document.addEventListener('input', event => {
+  const form = event.target.closest?.('[data-form="home-studio-save"]');
+  if (!form) return;
+  const preview = form.nextElementSibling;
+  const widget = selectedWidget(form.dataset.id);
+  if (!widget || !preview?.matches('[data-home-studio-preview]')) return;
+  try {
+    preview.innerHTML = renderWidget(readWidgetForm(form, widget));
+  } catch (error) {
+    preview.textContent = error.message;
+  }
+});

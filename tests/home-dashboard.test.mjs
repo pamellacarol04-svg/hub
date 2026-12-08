@@ -86,7 +86,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v4'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v17'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -2007,7 +2007,7 @@ test('vision board and clock load through shared layout properties and persisten
   assert.match(homeViewSource, /homeLayoutControllers\.get\(id\)/);
   assert.match(homeViewSource, /saveSpecialHomeWidgetLayout\(id, state\)/);
   assert.match(homeViewSource, /homeWidgetLayouts\[id\] = \{ \.\.\.homeWidgetLayouts\[id\], \.\.\.state \}/);
-  assert.match(homeViewSource, /selectHomeLayoutWidget\(main, event\.target\.closest\('\.home-layout-widget, \.home-vb-widget, \.day-clock'\), event\)/);
+  assert.match(homeViewSource, /const block = event\.target\.closest\('\.home-layout-widget, \.home-vb-widget, \.day-clock'\);\s*selectHomeLayoutWidget\(main, block, event\)/);
   assert.match(appCss, /\.hub\.is-editing-home-layout :is\(\.home-layout-widget, \.home-vb-widget, \.day-clock\)\.is-selected/);
 });
 
