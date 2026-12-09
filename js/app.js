@@ -7,9 +7,9 @@ import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js?v=flashcard-front-textarea-v1';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
-import { VIEWS_HOME } from './views/home.js?v=home-widget-studio-v17';
+import { VIEWS_HOME } from './views/home.js?v=home-widget-studio-v23';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
-import { VIEWS_WORK } from './views/work.js?v=brain-dump-widget-v9';
+import { VIEWS_WORK } from './views/work.js?v=project-task-pastel-v2';
 import { VIEWS_GROWTH } from './views/growth.js?v=home-study-graph-v3';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
@@ -238,7 +238,7 @@ modal().addEventListener('click', (e) => { if (e.target === modal()) closeModal(
 document.addEventListener('submit', async (e) => {
   const f = e.target; const kind = f.dataset.form; if (!kind) return;
   e.preventDefault();
-  if (FORMS[kind]) { const b = f.querySelector('button:not([type="button"])'); if (b?.disabled) return; if (b) b.disabled = true; try { await FORMS[kind](f); } finally { if (b?.isConnected) b.disabled = false; } return; }
+  if (FORMS[kind]) { const b = f.querySelector('button:not([type="button"])'); if (b?.disabled) return; if (b) b.disabled = true; try { await FORMS[kind](f, e); } finally { if (b?.isConnected) b.disabled = false; } return; }
   const v = (n) => f.elements[n]?.value.trim();
   const busy = (on) => { const b = f.querySelector('button:not([type="button"])'); if (b) b.disabled = on; };
   S.authErr = ''; S.authMsg = ''; busy(true);

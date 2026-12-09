@@ -24,7 +24,7 @@ const {
   renderHomeStudioWidgets,
   safeHomeStudioHref,
 } = await import('../js/views/home-studio.js');
-const { ACTIONS, S } = await import('../js/core.js');
+const { ACTIONS, S, today } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 
 test('catalog names existing widgets and marks unintegrated ideas as planned', () => {
@@ -145,4 +145,31 @@ test('study heatmap saves a custom period and palette without changing the study
   assert.match(markup, /Últimos 42 dias/);
   assert.equal((markup.match(/role="listitem"/g) || []).length, 42);
   assert.match(markup, /--home-heat-color:#FFEEDD/);
+});
+
+test('agenda clock is addable and renders timed bands and all-day events', async () => {
+  await db.init();
+  const previousSettings = S.settings.data;
+  const previousItems = S.items;
+  const previousUI = S.ui;
+  try {
+    S.settings.data = {};
+    S.ui = {};
+    S.items = [
+      { id: 'timed', kind: 'block', day: today(), title: 'Foco <teste>', data: { start: '09:00', end: '11:00' } },
+      { id: 'all-day', kind: 'event', day: today(), title: 'Dia completo', data: {} },
+    ];
+    assert.match(renderHomeStudioPanel({ selectedWidgetId: 'radial-clock' }), /data-type="radial-clock">Adicionar à Home/);
+    await ACTIONS['home-studio-add']({ dataset: { type: 'radial-clock' } });
+    const html = renderHomeStudioWidgets();
+    assert.match(html, /data-home-studio-type="radial-clock"/);
+    assert.match(html, /class="radial-clock-band"/);
+    assert.match(html, /data-radial-hand/);
+    assert.match(html, /Foco &lt;teste&gt;/);
+    assert.match(html, /Dia inteiro/);
+  } finally {
+    S.settings.data = previousSettings;
+    S.items = previousItems;
+    S.ui = previousUI;
+  }
 });

@@ -10,23 +10,24 @@ globalThis.localStorage = { removeItem() {} };
 const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
-const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, handleBentoCellClick, applyTemplateStyle } = await import('../js/views/project-bento.js?v=bento-selected-reset-v1');
-const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=phase-card-reference-v3');
+const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, applyTemplateStyle } = await import('../js/views/project-bento.js?v=project-task-pastel-v2');
+const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-task-records-pastel-v2');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
-test('universal grid packs the full-width progress panel without collisions', () => {
+test('universal grid groups the overview cards above the execution area', () => {
   const cells = readLayout({data:{}},templateTypes.Universal).cells;
   const taken = new Set();
   for (const c of cells) for(let x=c.x;x<c.x+c.w;x++) for(let y=c.y;y<c.y+c.h;y++){
-    assert.ok(x>=1 && x<=12 && y>=1 && y<=12);
+    assert.ok(x>=1 && x<=12 && y>=1 && y<=15);
     assert.ok(!taken.has(x+','+y));
     taken.add(x+','+y);
   }
   assert.equal(taken.size,cells.reduce((area,c)=>area+c.w*c.h,0));
   const taskCell=cells.find(c=>c.type==='tasks');
   const progressCell=cells.find(c=>c.type==='progress');
-  assert.deepEqual([progressCell.x,progressCell.y,progressCell.w,progressCell.h],[1,1,12,3]);
-  assert.ok(progressCell.w*progressCell.h>Math.max(...cells.filter(c=>c.type!=='progress').map(c=>c.w*c.h)));
+  assert.deepEqual([progressCell.x,progressCell.y,progressCell.w,progressCell.h],[1,1,4,4]);
+  assert.equal(cells.find(c=>c.type==='phase').y,progressCell.y);
+  assert.equal(cells.find(c=>c.type==='focus').y,progressCell.y);
   assert.ok(taskCell.w*taskCell.h>Math.max(...cells.filter(c=>!['tasks','progress'].includes(c.type)).map(c=>c.w*c.h)));
   assert.deepEqual(pack(cells),cells);
   assert.equal(templateTypes.Universal.includes('milestone'),false);
@@ -43,14 +44,14 @@ test('legacy milestone blocks are hidden without mutating saved project data', (
   assert.equal(project.data.bento.cells.length, 3);
 });
 
-test('saved default Bento layouts expand the progress block without mutating saved data', () => {
+test('legacy Bento geometry stays intact', () => {
   const project = { data: { bento: { cells: [
     { id: 'progress', type: 'progress', x: 1, y: 1, w: 3, h: 2 },
     { id: 'phase', type: 'phase', x: 4, y: 1, w: 3, h: 2 },
     { id: 'focus', type: 'focus', x: 7, y: 1, w: 6, h: 2 },
   ] } } };
   const layout = readLayout(project, ['progress', 'phase', 'focus']);
-  assert.deepEqual([layout.cells[0].x,layout.cells[0].y,layout.cells[0].w,layout.cells[0].h],[1,1,12,3]);
+  assert.deepEqual([layout.cells[0].x,layout.cells[0].y,layout.cells[0].w,layout.cells[0].h],[1,1,3,2]);
   assert.deepEqual([project.data.bento.cells[0].x,project.data.bento.cells[0].y,project.data.bento.cells[0].w,project.data.bento.cells[0].h],[1,1,3,2]);
 });
 
@@ -105,6 +106,9 @@ test('project dashboard edit mode moves blocks directly and provides a corner re
   assert.match(html, /bento-cell is-movable/);
   assert.match(html, /class="bento-resize-handle" data-gesture="size"/);
   assert.match(html, /Conteúdo do bloco<\/p><input aria-label="Selecionar Progresso" type="checkbox" value="gesture-block" data-bind="bento-select"/);
+  assert.match(html, /home-layout-toolbar bento-tools/);
+  assert.match(html, /home-layout-properties bento-selection/);
+  assert.match(html, /aria-label="Retirar Progresso do layout"/);
   assert.doesNotMatch(html, /bento-controls|Ajustar|3 × 2/);
   assert.doesNotMatch(html, /data-gesture="move"/);
   ACTIONS['bento-cancel']();
@@ -143,10 +147,8 @@ test('Bento reset restores only selected blocks and preserves the rest of the la
     const focus = layout.cells.find(cell => cell.id === 'reset-focus');
     assert.equal(layout.template, 'Personalizado');
     assert.deepEqual(phase, before.cells[1]);
-    assert.deepEqual([task.w, task.h], [7, 4]);
-    assert.deepEqual([focus.x, focus.y, focus.w, focus.h], [7, 1, 6, 2]);
-    assert.equal(task.look, undefined);
-    assert.equal(task.locked, undefined);
+    assert.deepEqual(task,before.cells[0]);
+    assert.deepEqual([focus.x, focus.y, focus.w, focus.h], [9, 1, 4, 4]);
     assert.equal(focus.look, undefined);
     for (let i = 0; i < layout.cells.length; i++) {
       for (let j = i + 1; j < layout.cells.length; j++) {
@@ -350,7 +352,7 @@ test('saving a block as a model persists its effective style without project-spe
   }
 });
 
-test('progress card remains resizable when its position or size is locked', async () => {
+test('progress card respects position and size locks', async () => {
   const project = {
     id: 'bento-locked-progress-project',
     data: { bento: { cells: [{ id: 'locked-progress', type: 'progress', x: 1, y: 1, w: 12, h: 3, locked: true, look: { pinSize: true } }] } },
@@ -358,32 +360,9 @@ test('progress card remains resizable when its position or size is locked', asyn
   bentoGrid(project, ['progress'], () => '', { progress: 'Progresso' });
   await ACTIONS['bento-edit']({ dataset: { id: project.id } });
   const html = bentoGrid(project, ['progress'], () => '', { progress: 'Progresso' });
-  assert.match(html, /class="bento-resize-handle" data-gesture="size"/);
+  assert.doesNotMatch(html, /class="bento-resize-handle" data-gesture="size"/);
   assert.doesNotMatch(html, /class="bento-cell is-movable/);
   ACTIONS['bento-cancel']();
-});
-
-test('clicking a project block in edit mode opens its editor but ignores interactive controls', () => {
-  const opened = [];
-  const original = ACTIONS['bento-style'];
-  ACTIONS['bento-style'] = button => opened.push(button.dataset.cell);
-  const cell = { dataset: { cell: 'click-block' } };
-  const grid = { contains: target => target === cell };
-  const event = target => ({ currentTarget: grid, target });
-  try {
-    handleBentoCellClick(event({
-      closest: selector => selector === '.bento-cell' ? cell : null,
-    }));
-    handleBentoCellClick(event({
-      closest: selector => selector === '.bento-cell' ? cell : selector.includes('button') ? {} : null,
-    }));
-    handleBentoCellClick(event({
-      closest: selector => selector === '.bento-cell' ? cell : selector.includes('.pj-gantt-bar') ? {} : null,
-    }));
-    assert.deepEqual(opened, ['click-block']);
-  } finally {
-    ACTIONS['bento-style'] = original;
-  }
 });
 
 test('project Gantt progress counts completed project tasks', () => {
@@ -413,7 +392,7 @@ test('project Gantt progress counts completed project tasks', () => {
     const emptyHtml = gantt(project, true);
     assert.match(emptyHtml, /aria-valuenow="0"/);
     assert.match(emptyHtml, /style="width:0%"/);
-    assert.doesNotMatch(gantt(project), /pj-gantt-project-progress|pj-gantt-tools/);
+    assert.doesNotMatch(gantt(project), /pj-gantt-project-progress/);
   } finally {
     S.items = originalItems;
   }
@@ -494,7 +473,8 @@ test('project Gantt follows the reference timeline grid and shows activity progr
     assert.match(html, /class="pj-gantt-today" style="left:/);
     assert.doesNotMatch(html, /class="pj-gantt-legend"/);
     assert.match(html, /Etapas e tarefas<\/strong><small>[^<]+<\/small>/);
-    assert.doesNotMatch(html, /pj-gantt-project-progress|pj-gantt-tools/);
+    assert.doesNotMatch(html, /pj-gantt-project-progress/);
+    assert.match(html, /pj-gantt-tools[^]*aria-label="Escala"/);
 
     ACTIONS['pj-gantt-toggle']({ dataset: { id: project.id, record: 'gantt-grid-task' } });
     const collapsedHtml = gantt(project);
@@ -560,7 +540,7 @@ test('empty task details omit annotation, subtask, and dependency placeholders b
   }
 });
 
-test('idea block uses the categorized Dump Brain layout while preserving idea actions', async () => {
+test('idea block uses the categorized Brain Dump layout while preserving idea actions', async () => {
   const originalItems = S.items;
   const project = {
     id: 'pastel-ideas-project',
@@ -576,16 +556,17 @@ test('idea block uses the categorized Dump Brain layout while preserving idea ac
   try {
     db.save = async (_kind, row) => ({ ...row });
     const html = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams({ project: project.id }) });
-    assert.match(html, /class="pj-workspace-card pj-ideas-card"/);
-    assert.match(html, /<h3>Dump Brain<\/h3>/);
-    assert.doesNotMatch(html, /pj-ideas-icon/);
+    assert.match(html, /class="pj-workspace-card pj-ideas-card is-grid-view"/);
+    assert.match(html, /<h3>Brain Dump<\/h3>/);
+    assert.match(html, /aria-label="Controles do Brain Dump"/);
+    assert.match(html, /data-bind="pj-ideas-search"/);
     assert.match(html, /aria-label="Filtrar ideias"/);
     assert.match(html, /data-category="Funcionalidades" aria-pressed="false"><span class="pj-ideas-category-mark" aria-hidden="true"><\/span><span>Funcionalidades<\/span><strong>1<\/strong>/);
-    assert.match(html, /class="pj-idea-category">Funcionalidades<\/small>/);
-    assert.match(html, /data-kind="projectIdea">\+ Capturar<\/button>/);
-    assert.match(html, /class="pj-idea-check" data-action="pj-idea-toggle"/);
+    assert.match(html, /class="pj-idea-category">.*Funcionalidades<\/small>/);
+    assert.match(html, /data-kind="projectIdea">\+ Nova ideia<\/button>/);
+    assert.match(html, /data-action="pj-idea-toggle"/);
     assert.match(html, /data-action="pj-ideas-view"/);
-    assert.match(html, /data-action="pj-ideas-tags"/);
+    assert.match(html, /data-form="pj-ideas-batch"/);
     assert.match(html, /data-form="pj-convert"/);
     await ACTIONS['pj-idea-toggle']({ dataset: { id: 'pastel-idea-record' } });
     assert.equal(S.items.find(item => item.id === 'pastel-idea-record').data.done, true);
@@ -729,10 +710,13 @@ test('Bento roadmap shows phases and task checklists while ignoring legacy miles
     assert.match(html, /<strong>Testes<\/strong>/);
     assert.match(html, /data-name="">Adicionar fase/);
     const phaseHtml = stagePanel(project, 'phase');
-    assert.doesNotMatch(phaseHtml, /data-name="">Adicionar fase|Detalhes/);
+    assert.doesNotMatch(phaseHtml, /data-name="">Adicionar fase/);
+    assert.match(phaseHtml, /data-name="Desenvolvimento">Detalhes da fase/);
+    assert.match(phaseHtml, /1\/2 tarefas · 1 restantes/);
+    assert.match(stagePanel({id:'empty', data:{}}, 'phase'), /Adicionar fase/);
     assert.match(phaseHtml, /class="pj-stage-step pj-stage-step-featured"/);
     assert.match(phaseHtml, /<strong class="pj-stage-step-title">Desenvolvimento<\/strong><small class="pj-stage-step-count">Etapa 2 de 3<\/small>/);
-    assert.match(phaseHtml, /aria-valuenow="67"[^>]*><i style="width:66\.7%"/);
+    assert.match(phaseHtml, /aria-valuenow="50"[^>]*><i style="width:50\.0%"/);
     assert.match(phaseHtml, /class="pj-stage-step-next"><svg class="pj-target-icon"[^]*<span>Próxima etapa: Testes<\/span>/);
     assert.match(stagePanel(project, 'roadmap'), /data-name="">Adicionar fase/);
     const emptyHtml = roadmapPanel({ id: 'empty-roadmap-project', kind: 'project', data: { phases: ['Sem tarefas'] } });
@@ -765,4 +749,56 @@ test('library preserves duplicates, styles and intentional empty dashboards',()=
   assert.equal(new Set(next.cells.map(c=>c.id)).size,3);
   assert.deepEqual(reconcileBlocks(next,[]).cells,[]);
   assert.deepEqual(readLayout({data:{bento:{cells:[]}}},templateTypes.Universal).cells,[]);
+});
+
+test('Bento resolves a waiting record in place and sorts journal events by date', async () => {
+  const previousItems = S.items;
+  const previousSave = db.save;
+  const project = { id: 'project-stream-refinement', kind: 'project', data: {} };
+  const wait = { id: 'wait-refinement', kind: 'projectWait', parent_id: project.id, title: 'Aprovação', status: 'open', day: addDays(today(), -1), data: { start: addDays(today(), -4) } };
+  S.items = [
+    project, wait,
+    { id: 'journal-refinement', kind: 'projectJournal', parent_id: project.id, title: 'Decisão anterior', day: addDays(today(), -2) },
+    { id: 'task-refinement', kind: 'task', parent_id: project.id, title: 'Entrega feita', status: 'done', data: { doneOn: today() } },
+  ];
+  db.save = async (_kind, row) => ({ ...row });
+  try {
+    assert.match(stream(project, 'projectWait'), /Em atraso/);
+    await ACTIONS['pj-wait-toggle']({ dataset: { id: wait.id } });
+    assert.equal(byId(wait.id).status, 'done');
+    assert.match(stream(project, 'projectWait'), /Reabrir/);
+    await ACTIONS['pj-wait-toggle']({ dataset: { id: wait.id } });
+    assert.equal(byId(wait.id).status, 'open');
+    assert.match(stream(project, 'projectJournal'), /Automático[^]*Entrega feita[^]*Decisão anterior/);
+  } finally {
+    db.save = previousSave;
+    S.items = previousItems;
+  }
+});
+
+test('free coordinates allow overlap and layer changes preserve block dimensions', async () => {
+  const project = {
+    id: 'free-canvas-test',
+    data: { bento: { canvasWidth: 1000, cells: [
+      { id: 'phase', type: 'phase', x: 1, y: 1, w: 4, h: 4, rect: { x: 0, y: 0, w: 300, h: 240 } },
+      { id: 'focus', type: 'focus', x: 5, y: 1, w: 4, h: 4, rect: { x: 320, y: 0, w: 300, h: 240 } },
+    ] } },
+  };
+  const keys = ['phase', 'focus'];
+  bentoGrid(project, keys, () => '', {});
+  await ACTIONS['bento-edit']({ dataset: { id: project.id } });
+  try {
+    BINDS['bento-coordinate']({dataset:{cell:'phase',key:'w'},value:'337',min:'125',max:'1000'}, 'change');
+    assert.deepEqual(currentLayout(project, keys).cells.map(cell=>cell.rect),[
+      { x: 0, y: 0, w: 337, h: 240 }, { x: 320, y: 0, w: 300, h: 240 },
+    ]);
+    ACTIONS['bento-op']({ dataset: { cell:'phase',v:'front' } });
+    assert.deepEqual(currentLayout(project,keys).cells.map(cell=>cell.id),['focus','phase']);
+    assert.equal(currentLayout(project,keys).cells[1].rect.w,337);
+    const html=bentoGrid(project, keys, () => '', {});
+    assert.match(html,/bento-grid free-canvas/);
+    assert.match(html,/--free-w:33\.7%/);
+  } finally {
+    ACTIONS['bento-cancel']();
+  }
 });

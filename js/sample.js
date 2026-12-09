@@ -209,5 +209,21 @@ export function sampleData({ homeShowcase = false } = {}) {
     }));
   }
   void lis; void news; void bloom; void port;
+  oak.data.bento = {fixedRows:true,cells:[
+    {id:'oak-ideas',type:'ideas',x:1,y:1,w:12,h:12},
+    {id:'oak-progress',type:'progress',x:1,y:13,w:4,h:4},
+    {id:'oak-tasks',type:'tasks',x:5,y:13,w:8,h:4},
+  ]};
+  for(const [cat,title,body,images] of [
+    ['Ideia','Criar uma série de embalagens sazonais'],
+    ['Melhoria','Dar mais destaque à origem dos grãos'],
+    ['Inspiração','Referências para a identidade visual',null,['ceramics','ribeira','flowers']],
+    ['Problema','As versões de teste precisam de mais contraste'],
+    ['Futuro','Explorar um kit de degustação'],
+    ['Anotação','Pontos para a próxima revisão','Conferir a paleta\nPesquisar papéis\nRevisar as ilustrações'],
+  ]){
+    const idea=add({kind:'projectIdea',title,cat,body,parent_id:oak.id,data:{project:oak.id}});
+    images?.forEach(name=>pic(idea,name));
+  }
   return { items, photos, settings };
 }

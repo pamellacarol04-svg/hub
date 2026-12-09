@@ -1,6 +1,7 @@
+import { photosOf, img } from '../photos.js';
 import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
-import { byId, patch, save, items, DEFS, openEditor, addBtn, dget, normalizeHexColor } from '../kinds.js';
-import { widgetHandle } from './home.js?v=home-widget-studio-v17';
+import { byId, patch, save, items, DEFS, openEditor, addBtn, dget, normalizeHexColor, planCategories } from '../kinds.js';
+import { widgetHandle } from './home.js?v=home-widget-studio-v23';
 import { projectTasks, isDone, stepPct, taskDay } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
 
@@ -16,6 +17,7 @@ export const PROJECT_IDEA_CATEGORIES=[
   {value:'Inspiração',label:'Inspirações',tone:'inspiration'},
   {value:'Problema',label:'Problemas',tone:'problem'},
   {value:'Anotação',label:'Anotações',tone:'note'},
+  {value:'Futuro',label:'Futuro',tone:'future'},
 ];
 const kinds={
   projectIdea:textEditor('Ideia',[titleField('Ideia'),field('body','Detalhes','textarea'),sel('cat','Categoria',PROJECT_IDEA_CATEGORIES.map(({value})=>[value,value]))]),
@@ -43,7 +45,7 @@ function taskBarTone(p,t){
 function recordFields(p,kind,record){
   const tasks=projectTasks(p), stages=(key)=>[['','Nenhum'],...(p.data?.[key]||[]).map(v=>[v,v])];
   const fields=[...DEFS[kind].fields];
-  if(kind==='task')fields.push(field('d.start','Início','date'),{k:'d.timelineColorEnabled',label:'Personalizar cor da barra da Timeline (inclusive concluída)',type:'check'},{k:'d.timelineColor',label:'Cor da barra',type:'color',default:normalizeHexColor(record?.data?.timelineColor)||taskBarTone(p,record||{status:'todo'})},{k:'d.weight',label:'Peso',type:'number',min:1,default:1},sel('d.phase','Fase',stages('phases')));
+  if(kind==='task')fields.push(field('d.owner','Responsável'),field('d.start','Início','date'),{k:'d.timelineColorEnabled',label:'Personalizar cor da barra da Timeline (inclusive concluída)',type:'check'},{k:'d.timelineColor',label:'Cor da barra',type:'color',default:normalizeHexColor(record?.data?.timelineColor)||taskBarTone(p,record||{status:'todo'})},{k:'d.weight',label:'Peso',type:'number',min:1,default:1},sel('d.phase','Fase',stages('phases')));
   if(kind==='projectWait')fields.push(ref('d.task','Tarefa vinculada',tasks),ref('d.contact','Contato',items('contact')));
   if(kind==='projectJournal')fields.push(ref('d.task','Tarefa',tasks),sel('d.phase','Fase',stages('phases')),ref('d.document','Referência',linked(p,'clip')));
   return fields;
@@ -99,11 +101,95 @@ function ordered(p,kind){
   return linked(p,kind).sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity));
 }
 const up=(p,r,direction=-1)=>btn('pj-up',direction<0?'↑':'↓',`${idAttr(p)} data-kind="${esc(r.kind)}" data-record="${esc(r.id)}" data-direction="${direction}" aria-label="Mover para ${direction<0?'cima':'baixo'}"`);
+const doingTask=t=>!isDone(t)&&['doing','in_progress'].includes(t.status);
+const overdueTask=t=>!isDone(t)&&t.day&&t.day<today();
+const taskFilters={
+  Pendentes:t=>!isDone(t),
+  'A fazer':t=>!isDone(t)&&!doingTask(t),
+  'Em andamento':doingTask,
+  'Concluídas':isDone,
+  Atrasadas:overdueTask,
+  Bloqueadas:(t,p)=>!isDone(t)&&deps(p,t).length>0,
+};
+const taskViews=new Map();
+const taskSorts=['Personalizada','Prazo','Prioridade','Nome'];
+const taskLayouts=['Lista detalhada','Tabela compacta','Mini Kanban','Próximas ações'];
+export function projectTasksView(p){
+  const tasks=projectTasks(p);
+  const view=taskViews.get(p.id)||{};
+  const filters=['Todas','A fazer','Em andamento','Concluídas','Atrasadas','Bloqueadas'];
+  return `<section class="pj-workspace-card pj-pastel-panel pj-task-page">
+    <header class="pj-pastel-heading">${icon('check')}<h3>Tarefas e checklist</h3></header>
+    <div class="pj-tone-metrics">${['Concluídas','Em andamento','Atrasadas','Bloqueadas'].map((name,i)=>`<div data-tone="${i}"><strong>${tasks.filter(task=>taskFilters[name](task,p)).length}</strong><span>${name}</span></div>`).join('')}</div>
+    <div class="pj-task-filters" aria-label="Filtrar por status">${filters.map(name=>{
+      const count=name==='Todas'?tasks.length:tasks.filter(task=>taskFilters[name](task,p)).length;
+      return btn('pj-task-filter',`${name} (${count})`,`${idAttr(p)} data-value="${name}" aria-pressed="${(view.filter||'Todas')===name}"`);
+    }).join('')}</div>
+    <form class="pj-task-controls" data-form="pj-task-view" ${idAttr(p)}>
+      <input class="input" type="search" name="query" value="${esc(view.query||'')}" placeholder="Buscar tarefa…" aria-label="Buscar tarefa">
+      <select class="input" name="sort" aria-label="Ordenar tarefas">${taskSorts.map(key=>opt(key,key,view.sort)).join('')}</select>
+      <select class="input" name="variant" aria-label="Visualização das tarefas">${taskLayouts.map(key=>opt(key,key,view.variant)).join('')}</select>
+      <button class="btn sm">Aplicar</button>
+    </form>${taskPanel(p,{variant:'Lista detalhada',...view,limit:Infinity})}</section>`;
+}
+ACTIONS['pj-task-filter']=button=>{
+  const {id,value,scope=id}=button.dataset;
+  taskViews.set(scope,{...taskViews.get(scope),filter:value});
+  rerender();
+};
+FORMS['pj-task-view']=form=>{
+  const {query,sort,variant}=Object.fromEntries(new FormData(form));
+  const id=form.dataset.scope||form.dataset.id;
+  taskViews.set(id,{...taskViews.get(id),query:query.trim(),sort,variant});
+  rerender();
+};
+export function dependenciesPanel(p){
+  const tasks=projectTasks(p), taskById=new Map(tasks.map(task=>[task.id,task]));
+  const pairs=tasks.flatMap(task=>(Array.isArray(task.data?.requires)?[...new Set(task.data.requires)]:[])
+    .map(id=>taskById.get(id)).filter(Boolean).map(required=>({task,required})));
+  const released=pairs.filter(({required})=>isDone(required)).length;
+  return `<div class="pj-tone-metrics"><div data-tone="1"><strong>${pairs.length}</strong><span>Relações</span></div><div data-tone="0"><strong>${released}</strong><span>Liberadas</span></div><div data-tone="2"><strong>${pairs.length-released}</strong><span>Aguardando</span></div></div>
+  ${pairs.length?`<ul class="pj-dependency-list">${pairs.map(({task,required})=>`<li class="${isDone(required)?'is-released':'is-waiting'}"><span>${esc(required.title)} → <b>${esc(task.title)}</b></span>${btn('pj-deps','Editar',idAttr(task)+` aria-label="Editar dependências de ${esc(task.title)}"`)}</li>`).join('')}</ul>`:'<p>Nenhuma dependência vinculada.</p>'}`;
+}
+const blockTaskFilters=['Todas','A fazer','Em andamento','Concluídas','Atrasadas','Bloqueadas'];
+const blockTaskVariants=['Lista simples','Lista detalhada','Checklist','Tabela compacta','Mini Kanban','Próximas ações'];
+function taskBlockControls(p,tasks,look,categories){
+  const scope=esc(look.viewKey);
+  const attrs=`${idAttr(p)} data-scope="${scope}"`;
+  return `<div class="pj-task-filters" aria-label="Filtrar por status">${blockTaskFilters.map(name=>{
+    const count=name==='Todas'?tasks.length:tasks.filter(task=>taskFilters[name](task,p)).length;
+    return btn('pj-task-filter',`${name} (${count})`,`${attrs} data-value="${name}" aria-pressed="${(look.filter||'Todas')===name}"`);
+  }).join('')}</div>
+  <form class="pj-task-controls" data-form="pj-task-view" ${attrs}>
+    <input class="input" type="search" name="query" value="${esc(look.query||'')}" placeholder="Buscar tarefa…" aria-label="Buscar tarefa">
+    <select class="input" name="sort" aria-label="Ordenar tarefas">${taskSorts.map(key=>opt(key,key,look.sort)).join('')}</select>
+    <select class="input" name="variant" aria-label="Visualização das tarefas">${blockTaskVariants.map(key=>opt(key,key,look.variant)).join('')}</select>
+    <button class="btn sm">Aplicar</button>
+    ${add(p,'task','Adicionar tarefa')}
+  </form>
+  ${categories.size?`<div class="pj-task-categories" aria-label="Categorias de tarefas"><b>Categorias</b>
+    ${[...categories].map(([key,label])=>btn('pj-task-category',esc(label),`${attrs} data-value="${esc(key)}" aria-pressed="${look.category===key}"`)).join('')}
+  </div>`:''}`;
+}
+ACTIONS['pj-task-category']=button=>{
+  const {scope,value}=button.dataset;
+  const view=taskViews.get(scope)||{};
+  taskViews.set(scope,{...view,category:view.category===value?'':value});
+  rerender();
+};
 export function taskPanel(p,l={}){
-  let rows=ordered(p,'task');
+  const tasks=ordered(p,'task');
+  const viewKey=l.bentoCard?`bento:${p.id}:${l.cellId||'tasks'}`:'';
+  if(viewKey)l={...l,...taskViews.get(viewKey),viewKey};
+  let rows=tasks.slice();
   const variant=l.variant||'Lista simples';
-  const filters={Pendentes:t=>!isDone(t),'Concluídas':isDone,Atrasadas:t=>!isDone(t)&&t.day&&t.day<today(),Bloqueadas:t=>deps(p,t).length};
-  if(filters[l.filter])rows=rows.filter(filters[l.filter]);
+  if(l.category)rows=rows.filter(task=>task.data?.category===l.category);
+  if(Object.hasOwn(taskFilters,l.filter))rows=rows.filter(task=>taskFilters[l.filter](task,p));
+  if(l.query){
+    const normalize=value=>String(value||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
+    const query=normalize(l.query);
+    rows=rows.filter(task=>normalize(task.title+' '+(task.body||'')).includes(query));
+  }
   if(l.period&&l.period!=='Todo o período'){
     const finish=addDays(today(),l.period==='Hoje'?0:l.period==='Próximos 7 dias'?6:29);
     rows=rows.filter(t=>taskDay(t)>=today()&&taskDay(t)<=finish);
@@ -145,6 +231,31 @@ export function taskPanel(p,l={}){
     const expandable=bento?'':`<details class="pj-task-expand" ${open?'open':''}><summary>Detalhes</summary>${taskDetails(t)}</details>`;
     return `<div class="pj-task-detail ${bento?'pj-bento-task-detail':''}"><ul class="tasks ${bento?'pj-bento-task-list':''}">${taskSummary(t,bento)}</ul>${blockers.length?`<small class="pj-task-blocked">Bloqueada por ${blockers.map(r=>esc(r.title)).join(', ')}</small>`:''}${expandable}</div>`;
   }
+  const labels=planCategories();
+  const categories=new Map(tasks.filter(t=>t.data?.category).map(t=>[t.data.category,labels[t.data.category]||t.data.category]));
+  const showOwner=tasks.some(t=>t.data?.owner);
+  function pastelTask(t){
+    const done=isDone(t),blocked=!done&&deps(p,t).length>0,late=overdueTask(t);
+    const [status,statusClass]=taskStatus(t);
+    const tone=done?'done':blocked?'blocked':late?'late':doingTask(t)?'active':'pending';
+    const priority=['high','med','low'].includes(t.cat)?t.cat:'med';
+    const day=taskDay(t),progress=done?100:Math.round(stepPct(t)*100);
+    const category=categories.get(t.data?.category);
+    return `<li class="pj-pastel-task" data-tone="${tone}">
+      <button type="button" class="tick" data-action="task-done" ${idAttr(t)} aria-pressed="${done}" aria-label="${done?'Marcar como pendente':'Concluir'}: ${esc(t.title)}">${icon('check')}</button>
+      <div class="pj-pastel-task-name"><button type="button" class="link-plain" data-action="pj-record" ${idAttr(p)} data-kind="task" data-record="${esc(t.id)}">${esc(t.title)}</button>
+        ${t.body?`<p>${esc(t.body)}</p>`:''}
+        <div class="pj-pastel-task-tags">${category?`<span class="pj-pastel-task-category">${esc(category)}</span>`:''}
+        <span class="pj-task-status ${statusClass}">${blocked?'Bloqueada':late?'Atrasada':status}</span></div>
+      </div>
+      ${showOwner?`<span class="pj-pastel-task-owner">${esc(t.data?.owner||'—')}</span>`:''}
+      <span class="pj-task-priority is-${priority}">Prioridade ${priorityLabel[t.cat]||'não definida'}</span>
+      <span class="pj-pastel-task-date">${day?`Prazo ${esc(fmtShort(day))}`:'—'}</span>
+      <div class="pj-pastel-task-progress">${meter(progress/100,'c5','Progresso da tarefa')}<b>${progress}%</b>
+        ${blocked?`<small>Bloqueada por ${deps(p,t).map(r=>esc(r.title)).join(', ')}</small>`:''}
+      </div>
+    </li>`;
+  }
   let body=rows.map(t=>row(t,{open:variant==='Lista detalhada',bento:l.bentoCard})).join('');
   if(variant==='Mini Kanban')body=`<div class="pj-mini-board">${[['Pendentes',t=>!isDone(t)&&!['doing','in_progress'].includes(t.status)],['Em andamento',t=>!isDone(t)&&['doing','in_progress'].includes(t.status)],['Concluídas',isDone]].map(([title,predicate])=>`<section class="pj-mini-board-column"><b>${title} · ${rows.filter(predicate).length}</b>${rows.filter(predicate).map(t=>row(t,{bento:l.bentoCard})).join('')||'<p class="small muted">Nenhuma tarefa.</p>'}</section>`).join('')}</div>`;
   if(variant==='Tabela compacta'){
@@ -153,10 +264,16 @@ export function taskPanel(p,l={}){
   }
   if(variant==='Checklist')body=`<div class="pj-task-checklist">${rows.map(t=>row(t,{bento:l.bentoCard})).join('')}</div>`;
   if(l.bentoCard){
-    const count=projectTasks(p).length;
+    const count=tasks.length;
+    if(['Lista simples','Lista detalhada'].includes(variant)){
+      body=`<div class="pj-pastel-task-board${showOwner?' has-owner':''}">
+        <div class="pj-pastel-task-columns"><span></span><b>Tarefa</b>${showOwner?'<b>Responsável</b>':''}<b>Prioridade</b><b>Vencimento</b><b>Progresso</b></div>
+        <ul>${rows.map(pastelTask).join('')}</ul>
+      </div>`;
+    }
     const empty=variant==='Próximas ações'?'Nenhuma tarefa executável sem bloqueios.':count?'Nenhuma tarefa corresponde aos filtros.':'Nenhuma tarefa neste projeto.';
     const content=rows.length?body:`<p class="small muted">${empty}</p>`;
-    return `<section class="pj-workspace-card pj-bento-task-card"><div class="pj-bento-task-heading"><div><h3>Tarefas do projeto</h3><span>${count} ${count===1?'tarefa':'tarefas'}</span></div></div><div class="pj-bento-task-content" data-variant="${esc(variant)}">${content}</div>${filteredCount>rows.length?`<a class="pj-bento-task-more" href="${projUrl(p,'tasks')}">Ver todas as tarefas (${filteredCount})</a>`:''}${add(p,'task','Adicionar tarefa')}</section>`;
+    return `<section class="pj-workspace-card pj-bento-task-card"><div class="pj-bento-task-heading"><div><h3>Tarefas do projeto</h3><span>${count} ${count===1?'tarefa':'tarefas'}</span></div></div><div class="pj-bento-task-content" data-variant="${esc(variant)}">${taskBlockControls(p,tasks,{...l,variant},categories)}${content}</div>${filteredCount>rows.length?`<a class="pj-bento-task-more" href="${projUrl(p,'tasks')}">Ver todas as tarefas (${filteredCount})</a>`:''}</section>`;
   }
   return `${p.data?.nextAction?`<p><b>Próxima ação</b> ${esc(p.data.nextAction)}</p>`:''}${rows.length?body:'<p>Nenhuma tarefa nesta seleção.</p>'}${add(p,'task','Adicionar tarefa')}`;
 }
@@ -180,12 +297,12 @@ export function stagePanel(p,mode){
     const next=mode==='phase'&&values[phaseIndex+1]?`<small class="pj-stage-step-next"><svg class="pj-target-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="18" r="11"/><circle cx="14" cy="18" r="6"/><circle cx="14" cy="18" r="1.5"/><path d="m14 18 12-12m-5 0h5v5"/></svg><span>Próxima etapa: ${esc(values[phaseIndex+1])}</span></small>`:'';
     const heading=mode==='phase'?'':`<div class="pj-stage-step-heading"><small>${index+1} de ${values.length} · ${status}</small>${stageBtn(p,name,'Detalhes')}</div>`;
     const count=mode==='phase'?`<small class="pj-stage-step-count">Etapa ${phaseNumber} de ${values.length}</small>`:'';
-    const progress=mode==='phase'?phaseNumber/values.length:done.includes(name)?1:tasks.length?n/tasks.length:0;
-    const taskCount=mode==='phase'?'':`<small>${n}/${tasks.length} tarefas · ${tasks.length-n} restantes</small>`;
+    const progress=done.includes(name)?1:tasks.length?n/tasks.length:0;
+    const taskCount=tasks.length?`<small>${n}/${tasks.length} tarefas · ${tasks.length-n} restantes</small>`:'<small>Sem tarefas vinculadas</small>';
     const actions=mode==='roadmap'?`<div class="pj-stage-step-actions">${btn('project-phase-toggle',done.includes(name)?'Reabrir':'Concluir',idAttr(p)+` data-phase="${esc(name)}"`)}</div>`:'';
-    return `<div class="pj-stage-step ${mode==='phase'?'pj-stage-step-featured':''}">${heading}<strong class="pj-stage-step-title">${esc(name)}</strong>${count}${d.body?`<p class="pj-stage-step-description">${esc(d.body)}</p>`:''}${dates}<div class="pj-stage-step-progress">${meter(progress,'c1',mode==='phase'?'Progresso da fase':'Progresso')}${taskCount}</div>${next}${actions}</div>`;
+    return `<div class="pj-stage-step ${mode==='phase'?'pj-stage-step-featured':''}">${heading}<strong class="pj-stage-step-title">${esc(name)}</strong>${count}${d.body?`<p class="pj-stage-step-description">${esc(d.body)}</p>`:''}${dates}<div class="pj-stage-step-progress">${meter(progress,'c1',mode==='phase'?'Progresso da fase':'Progresso')}${taskCount}</div>${next}${mode==='phase'?stageBtn(p,name,'Detalhes da fase'):actions}</div>`;
   }).join('');
-  return (body||`<p>${values.length?'Etapas concluídas.':'Nenhuma fase definida.'}</p>`)+(mode==='phase'?'':stageBtn(p,'','Adicionar fase'));
+  return (body||`<p class="pj-phase-empty">${values.length?'Etapas concluídas.':'Nenhuma fase definida.'}</p>`)+(mode==='roadmap'||!values.length?stageBtn(p,'','Adicionar fase'):'');
 }
 export function roadmapPanel(p){
   const phases=p.data?.phases||[];
@@ -201,7 +318,7 @@ export function roadmapPanel(p){
     const phaseLabel=done?`FASE ${String(index+1).padStart(2,'0')} · CONCLUÍDA`:d.blocked?`FASE ${String(index+1).padStart(2,'0')} · BLOQUEADA`:d.end&&d.end<today()?`FASE ${String(index+1).padStart(2,'0')} · ATRASADA`:current?'FASE ATUAL':`FASE ${String(index+1).padStart(2,'0')}`;
     const dates=d.start||d.end?`<small class="pj-roadmap-phase-dates">${[d.start,d.end].filter(Boolean).map(day=>esc(fmtShort(day))).join(' → ')}</small>`:'';
     const checklist=tasks.length?`<details class="pj-roadmap-checklist" ${current?'open':''}><summary>Checklist <span>${completed}/${tasks.length}</span></summary><ul class="tasks">${tasks.map(taskMarkup).join('')}</ul></details>`:'';
-    return `<li class="pj-roadmap-bento-item pj-roadmap-bento-phase ${done?'is-done':''} ${current?'is-current':''} ${d.blocked?'is-blocked':''}"><span class="pj-roadmap-bento-node" aria-hidden="true">${done?icon('check'):index+1}</span><article class="pj-roadmap-bento-card"><header><small>${phaseLabel}</small></header><strong>${esc(name)}</strong>${d.body?`<p>${esc(d.body)}</p>`:''}${dates}<div class="pj-roadmap-progress" role="progressbar" aria-label="Progresso da fase ${esc(name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div>${checklist}</article></li>`;
+    return `<li class="pj-roadmap-bento-item pj-roadmap-bento-phase ${done?'is-done':''} ${current?'is-current':''} ${d.blocked?'is-blocked':''}"><span class="pj-roadmap-bento-node" aria-hidden="true">${done?icon('check'):index+1}</span><article class="pj-roadmap-bento-card"><header><small>${phaseLabel}</small>${stageBtn(p,name,'Detalhes')}</header><strong>${esc(name)}</strong>${d.body?`<p>${esc(d.body)}</p>`:''}${dates}<div class="pj-roadmap-progress" role="progressbar" aria-label="Progresso da fase ${esc(name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div>${checklist}</article></li>`;
   };
   const entries=phases.map(phaseMarkup);
   return `<div class="pj-roadmap-bento"><ol class="pj-roadmap-bento-track">${entries.join('')}</ol>${phases.length?'':'<p class="pj-roadmap-empty">Nenhuma fase definida.</p>'}${stageBtn(p,'','Adicionar fase')}</div>`;
@@ -222,42 +339,127 @@ FORMS['pj-stage']=async f=>{
   await patch(p,{data:{phases:[...new Set([...(p.data?.phases||[]),label])],phaseStates:[...completed],stageDetails:{...p.data?.stageDetails,phases:{...p.data?.stageDetails?.phases,[label]:detail}}}});closeModal();rerender();
 };
 const safeLink=v=>/^(https?:\/\/|#\/)/i.test(v||'');
+function waitDetails(r) {
+  const resolved=r.status==='done';
+  const status=resolved?'Resolvida':r.day&&r.day<today()?'Em atraso':'Em espera';
+  const since=r.data?.start?fmtShort(r.data.start):'';
+  const elapsed=since&&!resolved?` · ${Math.max(0,daysBetween(r.data.start,today()))} dias`:'';
+  const related=[r.data?.owner||byId(r.data?.contact)?.title,byId(r.data?.task)?.title].filter(Boolean);
+  return `<div class="pj-wait-meta">
+    <span class="pj-wait-status${resolved?' is-resolved':''}">${status}</span>
+    ${since?`<small>Desde ${esc(since)}${elapsed}</small>`:''}
+    ${r.day?`<small>Prazo: ${esc(fmtShort(r.day))}</small>`:''}
+    ${related.map(title=>`<small>${esc(title)}</small>`).join('')}
+  </div>${btn('pj-wait-toggle',resolved?'Reabrir':'Resolver pendência',idAttr(r))}`;
+}
+const ideaConversions=[['task','Tarefa','calendar'],['projectJournal','Nota','book']];
+export function ideaQuickActions(){
+  return `<form class="pj-ideas-quick" data-form="pj-ideas-batch">
+    <h4>Ações rápidas</h4>
+    ${ideaConversions.map(([kind,label,glyph])=>`<button type="submit" name="operation" value="${kind}" disabled>${icon(glyph)} Converter em ${label.toLowerCase()}</button>`).join('')}
+    <select aria-label="Mover para categoria" name="category" disabled><option value="">Mover de categoria</option>${PROJECT_IDEA_CATEGORIES.map(({value})=>opt(value,value)).join('')}</select>
+    <button type="submit" name="operation" value="move" disabled>Mover selecionadas</button>
+    <button type="submit" name="operation" value="archive" disabled>Arquivar selecionadas</button>
+  </form>`;
+}
+BINDS['pj-idea-select']=(input,event)=>{
+  if(event!=='change')return;
+  const card=input.closest('.pj-ideas-card');
+  const hasSelection=Boolean(card.querySelector('.pj-idea-select:checked'));
+  card.querySelectorAll('.pj-ideas-quick :is(button,select)').forEach(control=>{ control.disabled=!hasSelection; });
+};
+FORMS['pj-ideas-batch']=async (form,event)=>{
+  const operation=event.submitter?.value,category=form.elements.category.value;
+  if(operation==='move'&&!category){toast('Escolha a categoria de destino.');return;}
+  if(!['move','archive','task','projectJournal'].includes(operation))return;
+  for(const input of form.closest('.pj-ideas-card').querySelectorAll('.pj-idea-select:checked')){
+    const idea=byId(input.value);
+    if(idea?.kind!=='projectIdea')continue;
+    if(operation==='move')await patch(idea,{cat:category});
+    else if(operation==='archive')await patch(idea,{data:{archived:true}});
+    else await convertProjectRecord(idea,operation);
+  }
+  rerender();
+};
+function ideaFooter(p,r){
+  return `<footer class="pj-idea-footer">
+    <form data-form="pj-convert" ${idAttr(r)}>${ideaConversions.map(([kind,label,glyph])=>`<button type="submit" name="target" value="${kind}" aria-label="Converter em ${label.toLowerCase()}">${icon(glyph)} ${label}</button>`).join('')}</form>
+    <details class="pj-idea-options"><summary aria-label="Mais opções da ideia">•••</summary><div class="pj-idea-menu">
+    ${edit(p,r)}${up(p,r)}${btn('pj-idea-toggle',r.data?.done?'Reabrir ideia':'Concluir ideia',idAttr(r))}<form data-form="pj-convert" ${idAttr(r)}><select name="target" aria-label="Outras conversões">
+    ${[['project','Subprojeto'],['clip','Referência'],['zettel','Knowledge']].map(([kind,label])=>opt(kind,label)).join('')}</select><button class="btn sm">Converter</button></form>
+    ${btn('pj-dismiss','Arquivar ideia',idAttr(r))}</div></details>
+  </footer>`;
+}
+function ideaPhotos(r){
+  const photos=photosOf(r.id).filter(photo=>photo.mime?.startsWith('image/')).slice(0,3);
+  return photos.length?`<div class="pj-idea-photos">${photos.map(photo=>img(photo,{alt:photo.caption||r.title,ratio:false})).join('')}</div>`:'';
+}
 export function stream(p,kind,look={}){
   const titles={projectIdea:'+ Adicionar uma ideia',projectWait:'Registrar pendência',projectLink:'Adicionar atalho',projectJournal:'Nova entrada'};
-  let list=ordered(p,kind);const legacy={projectIdea:p.data?.brainDump,projectWait:(p.data?.waitingFor||[]).join('\n'),projectJournal:p.data?.journal};
-  if(kind==='projectJournal')list.sort((a,b)=>String(b.day||'').localeCompare(a.day||''));
-  let body=list.map(r=>`<div class="pj-record ${kind==='projectIdea'?`pj-idea-row${r.data?.done?' is-done':''}`:''}" ${kind==='projectIdea'?`data-category="${esc(r.cat||'')}"`:''} ${kind==='projectLink'?`draggable="true" data-pj-link="${esc(r.id)}" data-project="${esc(p.id)}"`:''}>
-    ${kind==='projectIdea'?`<button type="button" class="pj-idea-check" data-action="pj-idea-toggle" data-id="${esc(r.id)}" aria-pressed="${!!r.data?.done}" aria-label="${r.data?.done?'Reabrir':'Concluir'} ideia: ${esc(r.title)}">${r.data?.done?'✓':''}</button>`:''}
+  const list=ordered(p,kind);
+  if(kind==='projectJournal'){
+    list.push(...projectTasks(p).filter(t=>isDone(t)&&t.data?.doneOn).map(task=>({title:task.title,day:task.data.doneOn,automatic:true})));
+    list.sort((a,b)=>String(b.day||'').localeCompare(a.day||''));
+  }
+  const legacy={projectIdea:p.data?.brainDump,projectWait:(p.data?.waitingFor||[]).join('\n'),projectJournal:p.data?.journal};
+  let body=list.map(r=>{
+    if(r.automatic) return `<div class="pj-record pj-journal-automatic"><small>Automático · ${esc(fmtShort(r.day))}</small><strong>${esc(r.title)}</strong><small>Tarefa concluída</small></div>`;
+    return `<div class="pj-record ${kind==='projectIdea'?`pj-idea-row${r.data?.done?' is-done':''}`:''}" ${kind==='projectIdea'?`data-category="${esc(r.cat||'')}" data-tone="${PROJECT_IDEA_CATEGORIES.find(category=>category.value===r.cat)?.tone||'note'}"`:''} ${kind==='projectLink'?`draggable="true" data-pj-link="${esc(r.id)}" data-project="${esc(p.id)}"`:''}>
     <strong>${kind==='projectIdea'?`<span class="pj-idea-title">${esc(r.title)}</span>`:kind==='projectLink'&&safeLink(r.data?.href)?`<a title="${esc(r.title)}" href="${esc(r.data.href)}" style="--link-color:${/^#[0-9a-f]{6}$/i.test(r.data.color)?r.data.color:'#F6C8DC'}">${esc(r.data.symbol||'↗')} ${esc(r.title)}</a>`:esc(r.title)}</strong>
-    ${kind==='projectIdea'&&r.cat?`<small class="pj-idea-category">${esc(r.cat)}</small>`:''}
-    ${r.day?`<small class="${kind==='projectIdea'?'pj-idea-date':''}">${kind==='projectIdea'?'<span aria-hidden="true">◷</span> ':''}${esc(fmtShort(r.day))}</small>`:''}${r.body?`<p>${esc(r.body)}</p>`:''}
-    ${kind==='projectWait'?`<small>${r.status==='done'?'Resolvida':'Em espera'}${r.data?.start?' · '+Math.max(0,daysBetween(r.data.start,today()))+' dias':''} ${esc(r.data?.owner||byId(r.data?.contact)?.title||'')}</small>`:''}
+    ${kind==='projectIdea'&&r.cat?`<small class="pj-idea-category">${icon(({idea:"sun",improvement:"gear",inspiration:"image",problem:"warning",note:"notePencil",future:"clock"})[PROJECT_IDEA_CATEGORIES.find(category=>category.value===r.cat)?.tone]||"tag")} ${esc(r.cat)}</small>`:''}
+    ${r.day&&kind!=='projectWait'?`<small class="${kind==='projectIdea'?'pj-idea-date':''}">${kind==='projectIdea'?'<span aria-hidden="true">◷</span> ':''}${esc(fmtShort(r.day))}</small>`:''}${r.body?`<p>${esc(r.body)}</p>`:''}
+    ${kind==='projectWait'?waitDetails(r):''}
     ${kind==='projectJournal'?`<small>${[r.cat,r.data?.phase,byId(r.data?.task)?.title,byId(r.data?.document)?.title].filter(Boolean).map(esc).join(' · ')}</small>`:''}
     ${kind==='projectIdea'?`<button type="button" class="pj-idea-open" data-action="pj-record" data-id="${esc(p.id)}" data-kind="projectIdea" data-record="${esc(r.id)}" aria-label="Abrir ideia: ${esc(r.title)}">↗</button>`:''}
-    <details class="${kind==='projectIdea'?'pj-idea-options':''}"><summary${kind==='projectIdea'?' aria-label="Mais opções da ideia"':''}>${kind==='projectIdea'?'•••':'Opções'}</summary>${edit(p,r)}${up(p,r)}
-    ${kind==='projectIdea'||kind==='projectWait'?`<form data-form="pj-convert" ${idAttr(r)}><select name="target" aria-label="Converter em">${(kind==='projectWait'?[['task','Tarefa']]:[['task','Tarefa'],['projectJournal','Nota'],['project','Subprojeto'],['clip','Referência'],['zettel','Knowledge']]).map(([k,title])=>opt(k,title)).join('')}</select><button class="btn sm">Converter</button></form>`:''}
-    ${kind==='projectWait'?btn('pj-record','Adicionar lembrete',idAttr(p)+` data-kind="block" data-wait="${esc(r.id)}"`):''}${kind==='projectIdea'?btn('pj-dismiss','Excluir ideia',idAttr(r)):''}</details></div>`).join('');
+    ${kind==='projectIdea'?`<input class="pj-idea-select" type="checkbox" data-bind="pj-idea-select" value="${esc(r.id)}" aria-label="Selecionar ideia: ${esc(r.title)}">`+ideaPhotos(r)+ideaFooter(p,r):''}
+    ${kind==='projectIdea'?'':`<details><summary>Opções</summary>${edit(p,r)}${up(p,r)}
+    ${kind==='projectWait'?`<form data-form="pj-convert" ${idAttr(r)}><select name="target" aria-label="Converter em"><option value="task">Tarefa</option></select><button class="btn sm">Converter</button></form>`:''}
+    ${kind==='projectWait'?btn('pj-record','Adicionar lembrete',idAttr(p)+` data-kind="block" data-wait="${esc(r.id)}"`):''}</details>`}</div>`;
+  }).join('');
   if(legacy[kind])body+=`<p class="pj-journal">${esc(legacy[kind])}</p>`;
   if(kind==='projectLink')body+=(p.data?.quickLinks||[]).filter(safeLink).map(v=>`<a href="${esc(v)}">Acessar link</a>`).join('<br>');
   if(kind==='projectWait')body+=projectTasks(p).filter(t=>!isDone(t)&&deps(p,t).length).map(t=>`<p>${esc(t.title)} · aguarda ${deps(p,t).map(r=>esc(r.title)).join(', ')}</p>`).join('');
-  if(kind==='projectJournal')body+=projectTasks(p).filter(t=>isDone(t)&&t.data?.doneOn).sort((a,b)=>b.data.doneOn.localeCompare(a.data.doneOn)).map(t=>`<small>Automático · ${esc(fmtShort(t.data.doneOn))} · ${esc(t.title)} concluída</small>`).join('');
   const empty=kind==='projectIdea'?'<p class="pj-ideas-empty">Sua próxima ideia pode começar aqui.</p>':'<p>Nenhum registro.</p>';
   return `<div class="pj-stream" data-view="${esc(look.variant||'Lista')}">${body||empty}</div>${look.hideAdd?'':add(p,kind,titles[kind])}`;
 
 }
+ACTIONS['pj-wait-toggle']=async button=>{
+  const record=byId(button.dataset.id);
+  if(record?.kind!=='projectWait')return;
+  await patch(record,{status:record.status==='done'?'open':'done'});
+  rerender();
+};
 ACTIONS['pj-idea-toggle']=async b=>{
   const idea=byId(b.dataset.id);
   if(!idea||idea.kind!=='projectIdea'){toast('Não foi possível atualizar essa ideia.',{error:true});return;}
   await patch(idea,{data:{done:!idea.data?.done}});
   rerender();
 };
+const normalizeIdeaSearch=value=>value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu,'').trim();
+function filterIdeas(card) {
+  const filter=card.querySelector('[data-action="pj-ideas-filter"][aria-pressed="true"]');
+  const category=filter?.dataset.category||'';
+  const uncategorized=filter?.dataset.uncategorized==='true';
+  const query=normalizeIdeaSearch(card.querySelector('.pj-ideas-search').value);
+  const rows=[...card.querySelectorAll('.pj-idea-row')];
+  for(const row of rows){
+    const categoryMatches=uncategorized?!row.dataset.category:!category||row.dataset.category===category;
+    const searchable=[row.querySelector('.pj-idea-title').textContent,row.dataset.category,row.querySelector(':scope > p')?.textContent].join(' ');
+    row.hidden=!categoryMatches||!normalizeIdeaSearch(searchable).includes(query);
+  }
+  const empty=card.querySelector('[data-search-empty]');
+  empty.hidden=!(query||category||uncategorized)||rows.some(row=>!row.hidden);
+  const stream=card.querySelector('.pj-ideas-main .pj-stream');
+  stream.hidden=!empty.hidden;
+}
+BINDS['pj-ideas-search']=(input,event)=>{
+  if(event==='input')filterIdeas(input.closest('.pj-ideas-card'));
+};
 ACTIONS['pj-ideas-filter']=b=>{
   const card=b.closest('.pj-ideas-card');
   if(!card)return;
-  const category=b.dataset.category||'';
-  const uncategorized=b.dataset.uncategorized==='true';
-  card.querySelectorAll('.pj-idea-row').forEach(row=>{row.hidden=uncategorized?!!row.dataset.category:!!category&&row.dataset.category!==category;});
   card.querySelectorAll('[data-action="pj-ideas-filter"]').forEach(filter=>filter.setAttribute('aria-pressed',String(filter===b)));
+  filterIdeas(card);
 };
 ACTIONS['pj-ideas-sidebar']=b=>{
   const card=b.closest('.pj-ideas-card');
@@ -268,22 +470,19 @@ ACTIONS['pj-ideas-sidebar']=b=>{
 ACTIONS['pj-ideas-view']=b=>{
   const card=b.closest('.pj-ideas-card');
   if(!card)return;
-  const grid=card.classList.toggle('is-grid-view');
-  b.setAttribute('aria-pressed',String(grid));
-};
-ACTIONS['pj-ideas-tags']=b=>{
-  const card=b.closest('.pj-ideas-card');
-  if(!card)return;
-  const hidden=card.classList.toggle('is-tags-hidden');
-  b.setAttribute('aria-pressed',String(hidden));
+  card.classList.toggle('is-grid-view',b.dataset.view==='grid');
+  card.querySelectorAll('[data-action="pj-ideas-view"]').forEach(button=>button.setAttribute('aria-pressed',String(button===b)));
 };
 ACTIONS['pj-dismiss']=async b=>{await patch(byId(b.dataset.id),{data:{archived:true}});rerender();};
-FORMS['pj-convert']=async f=>{
-  const r=byId(f.dataset.id),p=byId(r.data?.project||r.parent_id),kind=f.elements.target.value;
-  if(!p||!['projectIdea','projectWait'].includes(r.kind))return;
-  if(['task','projectJournal','project','clip','zettel'].includes(kind)){
-    await patch(r,{kind,parent_id:['clip','zettel'].includes(kind)?null:p.id,status:kind==='task'?'todo':kind==='project'?'backlog':null,cat:kind==='task'?'med':null,data:{project:p.id}});
-  }
+async function convertProjectRecord(record,kind){
+  const project=record&&byId(record.data?.project||record.parent_id);
+  if(!project||!['projectIdea','projectWait'].includes(record.kind))return;
+  if(!['task','projectJournal','project','clip','zettel'].includes(kind))return;
+  await patch(record,{kind,parent_id:['clip','zettel'].includes(kind)?null:project.id,status:kind==='task'?'todo':kind==='project'?'backlog':null,cat:kind==='task'?'med':null,data:{project:project.id}});
+}
+FORMS['pj-convert']=async (form,event)=>{
+  const kind=event?.submitter?.name==='target'?event.submitter.value:form.elements.target.value;
+  await convertProjectRecord(byId(form.dataset.id),kind);
   rerender();
 };
 export function moduleList(p,kind){
@@ -322,8 +521,8 @@ function activities(p){
 }
 export function gantt(p,full=false){
   const s=ganttState(p),end=addDays(s.start,s.span-1),now=daysBetween(s.start,today())*100/s.span;
-  const projectTaskList=projectTasks(p),completedTasks=projectTaskList.filter(isDone).length;
-  const progress=projectTaskList.length?Math.round(completedTasks/projectTaskList.length*100):0;
+  const projectTaskList=projectTasks(p);
+  const progress=projectTaskList.length?Math.round(projectTaskList.filter(isDone).length/projectTaskList.length*100):0;
   const rows=activities(p).filter(r=>r.end>=s.start&&r.start<=end);
   const tickCount=s.span<=14?s.span:Math.ceil(s.span/7);
   const ticks=Array.from({length:tickCount},(_,index)=>{
@@ -331,7 +530,7 @@ export function gantt(p,full=false){
     const label=s.span<=14?String(Number(day.slice(8,10))):fmtShort(day);
     return `<span class="pj-gantt-tick">${esc(label)}</span>`;
   }).join('');
-  const tools=full?`<div class="pj-gantt-tools">${btn('pj-gantt-nav','‹',idAttr(p)+' data-v="-1" aria-label="Período anterior"')}<small>${esc(fmtShort(s.start))} – ${esc(fmtShort(end))}</small>${btn('pj-gantt-nav','›',idAttr(p)+' data-v="1" aria-label="Próximo período"')}<select data-bind="pj-scale" ${idAttr(p)} aria-label="Escala">${[7,14,30,90].map(n=>opt(String(n),n+' dias',String(s.span))).join('')}</select></div>`:'';
+  const tools=`<div class="pj-gantt-tools">${btn('pj-gantt-nav','‹',idAttr(p)+' data-v="-1" aria-label="Período anterior"')}<small>${esc(fmtShort(s.start))} – ${esc(fmtShort(end))}</small>${btn('pj-gantt-nav','›',idAttr(p)+' data-v="1" aria-label="Próximo período"')}<select data-bind="pj-scale" ${idAttr(p)} aria-label="Escala">${[7,14,30,90].map(n=>opt(String(n),n+' dias',String(s.span))).join('')}</select></div>`;
   const progressBar=full?`<div class="pj-gantt-project-progress"><small>Progresso do projeto</small><div class="pj-gantt-track pj-gantt-progress-track" role="progressbar" aria-label="Progresso do projeto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-valuetext="${progress}% concluído"><span class="pj-gantt-progress-fill" style="width:${progress}%"></span></div><b>${progress}%</b></div>`:'';
   return `<div class="pj-gantt" ${idAttr(p)}>${tools}${progressBar}
   <div class="pj-gantt-sheet" role="table" aria-label="Cronograma do projeto"><div class="pj-gantt-row pj-gantt-head" role="row"><div class="pj-gantt-label" role="columnheader"><strong>Etapas e tarefas</strong><small>${esc(fmtShort(s.start))} – ${esc(fmtShort(end))}</small></div><div class="pj-gantt-track pj-gantt-ticks" style="--cell:${100/s.span}%" role="columnheader">${ticks}</div></div>

@@ -1,3 +1,4 @@
+import { clockPoint, clockArc, agendaClockEvents } from './agenda-clock.js';
 // Home: the front page, in the atelier style. The grand vision board in a pinstriped frame with the
 // year's word, a big greeting with what's on now and next, the four planners as file folders, Today's focus (meetings and
 // the top three), the inbox, the numbers (money in vs out, task velocity, mood)
@@ -12,7 +13,7 @@ import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, openHomeStudioForBlock, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-widget-studio-v15';
+import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, openHomeStudioForBlock, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-studio-radial-clock-v4';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -45,29 +46,6 @@ function moneyCard() {
     ${last.length ? `<ul class="mm-last">${last.map(t => `<li>${icon('receipt')}<span>${esc(t.title)}${EXP_CATS[t.cat] && EXP_CATS[t.cat] !== t.title ? ` <small class="muted">${esc(EXP_CATS[t.cat])}</small>` : ''}</span><b class="num">${amt(t.amount)}</b></li>`).join('')}</ul>` : ''}
     <div class="mm-actions"><button class="btn sm" data-action="quick" data-v="txn">${icon('plus')} Gasto</button></div>`, { tone: 't1', cls: 'money-card' });
 }
-const CLOCK_TONES = { sky: 'var(--c1)', blush: 'var(--c2)', butter: 'var(--c3)', sage: 'var(--c4)', lilac: 'var(--c6)' };
-const clockMinutes = (value) => {
-  const match = String(value || '').match(/^([01]\d|2[0-3]):([0-5]\d)$/);
-  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-};
-const clockPoint = (minute, radius) => {
-  const angle = ((minute % 1440) / 1440) * Math.PI * 2 + Math.PI / 2;
-  return { x: 120 + Math.cos(angle) * radius, y: 120 + Math.sin(angle) * radius };
-};
-const clockArc = (start, end, radius) => {
-  const duration = Math.min(1440, end - start);
-  if (duration <= 0) return '';
-  if (duration >= 1440) return `M 120 ${120 - radius} A ${radius} ${radius} 0 1 1 120 ${120 + radius} A ${radius} ${radius} 0 1 1 120 ${120 - radius}`;
-  const a = clockPoint(start, radius); const b = clockPoint(end, radius);
-  return `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} A ${radius} ${radius} 0 ${duration > 720 ? 1 : 0} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
-};
-const agendaClockEvents = () => meetingsOn(today()).flatMap(event => {
-  const start = clockMinutes(event.at);
-  if (start === null) return [];
-  const rawEnd = clockMinutes(event.to);
-  const end = rawEnd === null ? null : rawEnd < start ? rawEnd + 1440 : rawEnd;
-  return [{ ...event, start, end, color: event.color || CLOCK_TONES[event.tone] || 'var(--c1)' }];
-});
 const shortClockTitle = (title) => {
   const text = String(title || 'Compromisso');
   return text.length > 27 ? `${text.slice(0, 26).trimEnd()}…` : text;
@@ -83,24 +61,27 @@ const agendaClockMessage = (minute, events) => {
 };
 let agendaClockInterval = null;
 function updateAgendaClock() {
-  const clock = document.querySelector('[data-agenda-clock]');
-  if (!clock) { clearInterval(agendaClockInterval); agendaClockInterval = null; return; }
-  if (clock.dataset.day !== today()) { rerender(); return; }
+  const clocks = [...document.querySelectorAll('[data-agenda-clock], [data-radial-clock]')];
+  if (!clocks.length) { clearInterval(agendaClockInterval); agendaClockInterval = null; return; }
+  if (clocks.some(clock => clock.dataset.day !== today())) { rerender(); return; }
   const now = new Date();
   const minute = now.getHours() * 60 + now.getMinutes();
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const timeNode = clock.querySelector('[data-clock-time]');
-  const messageNode = clock.querySelector('[data-clock-message]');
-  if (timeNode) timeNode.textContent = time;
-  if (messageNode) messageNode.textContent = agendaClockMessage(minute, agendaClockEvents());
-  clock.querySelectorAll('[data-clock-minute]').forEach(dot => {
-    const isPast = Number(dot.dataset.clockMinute) <= minute;
-    dot.classList.toggle('is-past', isPast);
-  });
+  for (const clock of clocks) {
+    const timeNode = clock.querySelector('[data-clock-time]');
+    const messageNode = clock.querySelector('[data-clock-message]');
+    if (timeNode) timeNode.textContent = time;
+    if (messageNode) messageNode.textContent = agendaClockMessage(minute, agendaClockEvents());
+    clock.querySelectorAll('[data-clock-minute]').forEach(dot => {
+      dot.classList.toggle('is-past', Number(dot.dataset.clockMinute) <= minute);
+    });
+    const hand = clock.querySelector('[data-radial-hand]');
+    if (hand) hand.setAttribute('transform', `rotate(${minute / 4 - 90} 120 120)`);
+  }
 }
 hooks.after.push(() => {
   clearInterval(agendaClockInterval);
-  agendaClockInterval = document.querySelector('[data-agenda-clock]') ? setInterval(updateAgendaClock, 30_000) : null;
+  agendaClockInterval = document.querySelector('[data-agenda-clock], [data-radial-clock]') ? setInterval(updateAgendaClock, 30_000) : null;
   if (agendaClockInterval) updateAgendaClock();
 });
 let guideTimer;
@@ -124,8 +105,7 @@ const DEFAULT_HOME_LAYOUT_PREFERENCES = {
   marginGuides: true,
   customGuides: [],
 };
-const homeLayoutPreferences = () => {
-  const saved = D().homeLayoutEditor || {};
+export function normalizeLayoutPreferences(saved = {}) {
   const guides = Array.isArray(saved.customGuides) ? saved.customGuides
     .filter(guide => guide && ['x', 'y'].includes(guide.axis) && Number.isFinite(guide.position))
     .map(guide => ({
@@ -144,7 +124,8 @@ const homeLayoutPreferences = () => {
     snapTolerance: Math.max(4, Math.min(12, Math.round(Number(saved.snapTolerance) || 6))),
     customGuides: guides,
   };
-};
+}
+const homeLayoutPreferences = () => normalizeLayoutPreferences(D().homeLayoutEditor || {});
 const saveHomeLayoutPreferences = async changes => {
   const next = { ...homeLayoutPreferences(), ...changes };
   await saveData({ homeLayoutEditor: next });
@@ -158,7 +139,7 @@ function homeWidgetMinimumHeight(block) {
   return block.hasAttribute('data-home-studio-widget') ? 96 : 36;
 }
 
-function bindHomeLayoutPropertiesPosition(panel) {
+export function bindHomeLayoutPropertiesPosition(panel) {
   const handle = panel.querySelector('.home-layout-properties-handle');
   function place(x, y) {
     const margin = 8;
@@ -279,7 +260,7 @@ function renderHomeLayoutRulers(main, enabled) {
   rulers.append(horizontal, vertical);
   main.append(rulers);
 }
-function renderCustomLayoutGuides(main, preferences) {
+function renderCustomLayoutGuides(main, preferences, read = homeLayoutPreferences, save = saveHomeLayoutPreferences) {
   main.querySelector('.home-layout-custom-guides')?.remove();
   if (!preferences.customGuides.length) return;
   const layer = document.createElement('div');
@@ -328,7 +309,7 @@ function renderCustomLayoutGuides(main, preferences) {
         return;
       }
       if (guide.position === start) return;
-      try { await saveHomeLayoutPreferences({ customGuides: preferences.customGuides }); } catch (error) { fail(error); }
+      try { await save({ customGuides: preferences.customGuides }); } catch (error) { fail(error); }
     };
     handle.addEventListener('pointerup', persist);
     handle.addEventListener('pointercancel', persist);
@@ -337,14 +318,14 @@ function renderCustomLayoutGuides(main, preferences) {
     controls.innerHTML = `<button type="button" data-layout-guide="${esc(guide.id)}" data-guide-action="lock" aria-label="${guide.locked ? 'Desbloquear' : 'Bloquear'} guia">${guide.locked ? '▣' : '□'}</button><button type="button" data-layout-guide="${esc(guide.id)}" data-guide-action="delete" aria-label="Excluir guia">×</button>`;
     controls.addEventListener('click', async event => {
       const button = event.target.closest('[data-guide-action]');
-      const current = homeLayoutPreferences();
+      const current = read();
       const target = current.customGuides.find(item => item.id === button?.dataset.layoutGuide);
       if (!target) return;
       if (button.dataset.guideAction === 'delete') current.customGuides = current.customGuides.filter(item => item !== target);
       else target.locked = !target.locked;
       try {
-        await saveHomeLayoutPreferences({ customGuides: current.customGuides });
-        renderCustomLayoutGuides(main, homeLayoutPreferences());
+        await save({ customGuides: current.customGuides });
+        renderCustomLayoutGuides(main, read(), read, save);
       } catch (error) { fail(error); }
     });
     item.append(handle, controls);
@@ -366,7 +347,7 @@ function applyHomeLayoutGridStyle(main, preferences) {
   main.style.setProperty('--layout-column-gutter', `${gutter}px`);
   main.style.setProperty('--layout-column-track', `${track}px`);
 }
-function homeLayoutSnapOptions(main, preferences, mode = 'move') {
+export function homeLayoutSnapOptions(main, preferences, mode = 'move') {
   const { gutter, columnWidth, track } = homeLayoutColumnMetrics(main.clientWidth, preferences.gridColumns);
   const columnGuides = preferences.snapping && preferences.gridSnap && preferences.grid === 'columns'
     ? Array.from({ length: preferences.gridColumns }, (_, index) => {
@@ -385,13 +366,21 @@ function homeLayoutSnapOptions(main, preferences, mode = 'move') {
     customGuides: [...preferences.customGuides, ...columnGuides],
   };
 }
-function renderHomeLayoutTools(main, layouts) {
-  const preferences = homeLayoutPreferences();
-  const toolbar = document.createElement('section');
-  toolbar.className = 'home-layout-toolbar';
-  toolbar.setAttribute('aria-label', 'Ferramentas de edição do layout');
-  toolbar.innerHTML = `<div class="layout-tool-row" role="toolbar" aria-label="Ferramentas de layout">
-    ${[['smartGuides', 'Guias'], ['snapping', 'Encaixe'], ['spacing', 'Espaçamentos'], ['ghost', 'Prévia'], ['collision', 'Colisão'], ['rulers', 'Réguas'], ['coordinates', 'Coordenadas']].map(([key, label]) => `<button type="button" data-layout-toggle="${key}" aria-pressed="${preferences[key]}" title="${label}">${label}</button>`).join('')}
+export function renderLayoutOrganizeControls() {
+  return `      <small>Shift + clique para selecionar mais blocos. Para distribuir, selecione pelo menos 3.</small>
+      <button type="button" data-layout-tool="align-left" title="Alinhar à esquerda">Alinhar à esquerda</button>
+      <button type="button" data-layout-tool="align-center" title="Centralizar horizontalmente">Centralizar horizontalmente</button>
+      <button type="button" data-layout-tool="align-right" title="Alinhar à direita">Alinhar à direita</button>
+      <button type="button" data-layout-tool="align-top" title="Alinhar ao topo">Alinhar ao topo</button>
+      <button type="button" data-layout-tool="align-middle" title="Centralizar verticalmente">Centralizar verticalmente</button>
+      <button type="button" data-layout-tool="align-bottom" title="Alinhar à base">Alinhar à base</button>
+      <button type="button" data-layout-tool="distribute-x" title="Distribuir horizontalmente">Distribuir horizontalmente</button>
+      <button type="button" data-layout-tool="distribute-y" title="Distribuir verticalmente">Distribuir verticalmente</button>
+      <button type="button" data-layout-tool="group" title="Agrupar ou desagrupar">Agrupar</button>
+`;
+}
+export function renderLayoutPreferences(preferences) {
+  return `    ${[['smartGuides', 'Guias'], ['snapping', 'Encaixe'], ['spacing', 'Espaçamentos'], ['ghost', 'Prévia'], ['collision', 'Colisão'], ['rulers', 'Réguas'], ['coordinates', 'Coordenadas']].map(([key, label]) => `<button type="button" data-layout-toggle="${key}" aria-pressed="${preferences[key]}" title="${label}">${label}</button>`).join('')}
     <label class="layout-grid-control">Grade <select data-layout-preference="grid"><option value="none" ${preferences.grid === 'none' ? 'selected' : ''}>Nenhuma</option><option value="dots" ${preferences.grid === 'dots' ? 'selected' : ''}>Pontos</option><option value="columns" ${preferences.grid === 'columns' ? 'selected' : ''}>Colunas</option></select></label>
     <details name="home-layout-menu"><summary>Configurações</summary><div class="layout-settings-menu">
       <label>Encaixe (4–12 px) <input type="number" min="4" max="12" step="1" value="${preferences.snapTolerance}" data-layout-preference="snapTolerance"></label>
@@ -402,43 +391,55 @@ function renderHomeLayoutTools(main, layouts) {
       <button type="button" data-layout-tool="add-guide" data-axis="x">+ Guia vertical</button>
       <button type="button" data-layout-tool="add-guide" data-axis="y">+ Guia horizontal</button>
     </div></details>
+`;
+}
+function renderHomeLayoutTools(main, layouts) {
+  const preferences = homeLayoutPreferences();
+  const toolbar = document.createElement('section');
+  toolbar.className = 'home-layout-toolbar';
+  toolbar.setAttribute('aria-label', 'Ferramentas de edição do layout');
+  toolbar.innerHTML = `<div class="layout-tool-row" role="toolbar" aria-label="Ferramentas de layout">
+    ${renderLayoutPreferences(preferences)}
     <details name="home-layout-menu"><summary>Organizar</summary><div class="layout-settings-menu">
-      <small>Shift + clique para selecionar mais blocos. Para distribuir, selecione pelo menos 3.</small>
-      <button type="button" data-layout-tool="align-left" title="Alinhar à esquerda">Alinhar à esquerda</button>
-      <button type="button" data-layout-tool="align-center" title="Centralizar horizontalmente">Centralizar horizontalmente</button>
-      <button type="button" data-layout-tool="align-right" title="Alinhar à direita">Alinhar à direita</button>
-      <button type="button" data-layout-tool="align-top" title="Alinhar ao topo">Alinhar ao topo</button>
-      <button type="button" data-layout-tool="align-middle" title="Centralizar verticalmente">Centralizar verticalmente</button>
-      <button type="button" data-layout-tool="align-bottom" title="Alinhar à base">Alinhar à base</button>
-      <button type="button" data-layout-tool="distribute-x" title="Distribuir horizontalmente">Distribuir horizontalmente</button>
-      <button type="button" data-layout-tool="distribute-y" title="Distribuir verticalmente">Distribuir verticalmente</button>
-      <button type="button" data-layout-tool="group" title="Agrupar ou desagrupar">Agrupar</button>
+      ${renderLayoutOrganizeControls()}
     </div></details>
     <button type="button" data-action="home-layout-undo" ${homeLayoutHistoryIndex ? '' : 'disabled'} title="Desfazer">↶</button>
     <button type="button" data-action="home-layout-redo" ${homeLayoutHistoryIndex < homeLayoutHistory.length ? '' : 'disabled'} title="Refazer">↷</button>
     <button type="button" data-action="home-layout-cancel">Cancelar</button>
     <button type="button" data-action="home-layout-save">Salvar</button>
   </div>`;
+  bindLayoutPreferences(toolbar, main, homeLayoutPreferences, saveHomeLayoutPreferences);
+  toolbar.addEventListener('click', event=>{
+    const tool=event.target.closest('[data-layout-tool]');
+    if(tool&&tool.dataset.layoutTool!=='add-guide')runHomeLayoutTool(tool.dataset.layoutTool,main,layouts);
+  });
+  main.querySelector('.home-layout-toolbar')?.remove();
+  main.append(toolbar);
+  renderHomeLayoutRulers(main, preferences.rulers);
+  renderCustomLayoutGuides(main, preferences);
+  renderHomeLayoutProperties(main, layouts);
+}
+export function bindLayoutPreferences(toolbar, main, read, save) {
   toolbar.addEventListener('click', async event => {
     const toggle = event.target.closest('[data-layout-toggle]');
     if (toggle) {
       try {
-        await saveHomeLayoutPreferences({ [toggle.dataset.layoutToggle]: toggle.getAttribute('aria-pressed') !== 'true' });
-        toggle.setAttribute('aria-pressed', String(homeLayoutPreferences()[toggle.dataset.layoutToggle]));
-        applyHomeLayoutPreferences(main);
+        await save({ [toggle.dataset.layoutToggle]: toggle.getAttribute('aria-pressed') !== 'true' });
+        toggle.setAttribute('aria-pressed', String(read()[toggle.dataset.layoutToggle]));
+        applyLayoutPreferences(main, read, save);
       } catch (error) { fail(error); }
       return;
     }
     const guideAction = event.target.closest('[data-guide-action]');
     if (guideAction) {
-      const current = homeLayoutPreferences();
+      const current = read();
       const guide = current.customGuides.find(item => item.id === guideAction.dataset.layoutGuide);
       if (!guide) return;
       if (guideAction.dataset.guideAction === 'delete') current.customGuides = current.customGuides.filter(item => item !== guide);
       else guide.locked = !guide.locked;
       try {
-        await saveHomeLayoutPreferences({ customGuides: current.customGuides });
-        renderCustomLayoutGuides(main, homeLayoutPreferences());
+        await save({ customGuides: current.customGuides });
+        renderCustomLayoutGuides(main, read(), read, save);
       } catch (error) { fail(error); }
       return;
     }
@@ -447,19 +448,18 @@ function renderHomeLayoutTools(main, layouts) {
     if (tool.dataset.layoutTool === 'add-guide') {
       const bounds = main.getBoundingClientRect();
       const axis = tool.dataset.axis;
-      const customGuides = [...homeLayoutPreferences().customGuides, {
+      const customGuides = [...read().customGuides, {
         id: `${Date.now()}-${axis}`,
         axis,
         position: Math.round((axis === 'x' ? bounds.width : bounds.height) / 2),
         locked: false,
       }];
       try {
-        await saveHomeLayoutPreferences({ customGuides });
-        renderCustomLayoutGuides(main, homeLayoutPreferences());
+        await save({ customGuides });
+        renderCustomLayoutGuides(main, read(), read, save);
       } catch (error) { fail(error); }
       return;
     }
-    runHomeLayoutTool(tool.dataset.layoutTool, main, layouts);
   });
   toolbar.addEventListener('change', async event => {
     const input = event.target.closest('[data-layout-preference]');
@@ -469,25 +469,20 @@ function renderHomeLayoutTools(main, layouts) {
       : input.type === 'range' || input.type === 'number' || key === 'snapTolerance' || key === 'gridStep'
         ? Number(input.value) : input.value;
     try {
-      await saveHomeLayoutPreferences({ [key]: value });
-      const normalized = homeLayoutPreferences()[key];
+      await save({ [key]: value });
+      const normalized = read()[key];
       if (input.type === 'checkbox') input.checked = normalized;
       else input.value = normalized;
-      applyHomeLayoutPreferences(main);
+      applyLayoutPreferences(main, read, save);
     } catch (error) { fail(error); }
   });
-  main.querySelector('.home-layout-toolbar')?.remove();
-  main.append(toolbar);
-  renderHomeLayoutRulers(main, preferences.rulers);
-  renderCustomLayoutGuides(main, preferences);
-  renderHomeLayoutProperties(main, layouts);
 }
-function applyHomeLayoutPreferences(main) {
-  const preferences = homeLayoutPreferences();
+export function applyLayoutPreferences(main, read = homeLayoutPreferences, save = saveHomeLayoutPreferences) {
+  const preferences = read();
   main.dataset.layoutGrid = preferences.grid;
   applyHomeLayoutGridStyle(main, preferences);
   renderHomeLayoutRulers(main, preferences.rulers);
-  renderCustomLayoutGuides(main, preferences);
+  renderCustomLayoutGuides(main, preferences, read, save);
 }
 function selectedHomeLayoutControllers(main) {
   const ids = [...new Set(S.ui.homeLayoutSelectedIds || [S.ui.homeLayoutSelectedId].filter(Boolean))];
@@ -636,7 +631,7 @@ if (typeof document !== 'undefined') {
     activeLayoutCancel();
   }, true);
   document.addEventListener('click', event => {
-    const widget = event.target.closest?.('.home-layout-widget, .home-vb-canvas, .day-clock');
+    const widget = event.target.closest?.('.home-layout-widget, .home-vb-canvas, .day-clock, .bento-cell');
     if (S.ui.editHomeLayout && event.target.closest?.('.home-layout-widget a')) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -659,13 +654,13 @@ if (typeof document !== 'undefined') {
 function clearLayoutGuides() {
   clearTimeout(guideTimer);
   document.querySelector('.home-layout-guides')?.remove();
-  document.querySelectorAll('.home-layout-widget.is-colliding').forEach(block => block.classList.remove('is-colliding'));
+  document.querySelectorAll('.home-layout-widget.is-colliding, .bento-cell.is-colliding').forEach(block => block.classList.remove('is-colliding'));
 }
 
-function showLayoutGuides(block, snapGuides = [], originalRect = null) {
-  const main = block?.closest('.is-editing-home-layout');
+function showLayoutGuides(block, snapGuides = [], originalRect = null, context) {
+  const main = context?.canvas || block?.closest('.is-editing-home-layout');
   if (!main) return;
-  const preferences = homeLayoutPreferences();
+  const preferences = context?.preferences() || homeLayoutPreferences();
   if (!preferences.smartGuides && !preferences.spacing && !preferences.coordinates && !preferences.ghost && !preferences.collision) {
     clearLayoutGuides();
     return;
@@ -680,7 +675,7 @@ function showLayoutGuides(block, snapGuides = [], originalRect = null) {
   }
   const rect = block.getBoundingClientRect();
   const bounds = main.getBoundingClientRect();
-  const peerNodes = [...main.querySelectorAll('.home-layout-widget, .home-vb-widget, .day-clock')]
+  const peerNodes = [...main.querySelectorAll(context?.peers || '.home-layout-widget, .home-vb-widget, .day-clock')]
     .filter(node => node !== block && !node.contains(block) && !block.contains(node))
     .filter(node => !node.classList.contains('is-layout-dragging'));
   const peers = peerNodes
@@ -826,7 +821,8 @@ let activeLayoutCancel = null;
 export function widgetHandle(handle, begin, save, canStart = () => true, context = null) {
   const enabled = () => context ? context.enabled() : S.ui.editHomeLayout;
   const block = context?.block || handle.closest('.home-layout-widget, .home-vb-widget, .day-clock-frame, .day-clock');
-  const showGuides = !context && !handle.matches('.home-widget-rotate');
+  const guideContext = context?.guides;
+  const showGuides = Boolean(guideContext) || !context && !handle.matches('.home-widget-rotate');
   let drag;
   let pendingMove = null;
   let moveFrame = 0;
@@ -836,7 +832,7 @@ export function widgetHandle(handle, begin, save, canStart = () => true, context
     const pending = pendingMove;
     pendingMove = null;
     const guides = drag.update(pending.x - drag.x, pending.y - drag.y, pending.event) || [];
-    if (showGuides) showLayoutGuides(block, guides, drag.originalRect);
+    if (showGuides) showLayoutGuides(block, guides, drag.originalRect, guideContext);
   };
   const queueMove = event => {
     pendingMove = { x: event.pageX, y: event.pageY, event };
@@ -882,9 +878,9 @@ export function widgetHandle(handle, begin, save, canStart = () => true, context
       rerender();
       return;
     }
-    if (finished.moved && handle.matches('.home-layout-widget, .home-vb-canvas, .day-clock')) {
+    if (finished.moved && (context?.suppressClick || handle.matches('.home-layout-widget, .home-vb-canvas, .day-clock'))) {
       pendingShiftSelectionId = null;
-      suppressedLayoutClick = handle;
+      suppressedLayoutClick = context?.suppressClick ? block : handle;
       clearTimeout(suppressedLayoutClickTimer);
       suppressedLayoutClickTimer = setTimeout(() => { suppressedLayoutClick = null; }, 0);
     }
@@ -898,7 +894,7 @@ export function widgetHandle(handle, begin, save, canStart = () => true, context
     }
     clearLayoutGuides();
     const rect = block.getBoundingClientRect();
-    if (showGuides) showLayoutGuides(block, [], rect);
+    if (showGuides) showLayoutGuides(block, [], rect, guideContext);
     block?.classList.add('is-layout-dragging');
     handle.setPointerCapture(event.pointerId);
     drag = {

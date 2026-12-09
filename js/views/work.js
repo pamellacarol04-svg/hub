@@ -8,11 +8,11 @@ import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
 import { donut, lineChart, groupBars, dragCards } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, amt, polaroid } from './common.js?v=knowledge-library-removed-v1';
-import { taskRow } from './home.js?v=home-widget-studio-v17';
+import { taskRow } from './home.js?v=home-widget-studio-v23';
 import * as C from '../hub.js';
 
-import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=bento-selected-reset-v1';
-import { focusPanel, taskPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=brain-dump-widget-v6';
+import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=project-task-pastel-v2';
+import { focusPanel, taskPanel, projectTasksView, dependenciesPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, ideaQuickActions, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=project-task-records-pastel-v2';
 
 // =====================================================================
 // 3 · Finance
@@ -407,7 +407,8 @@ function tabOrder(p){
 function orderedTabs(p){return tabOrder(p).map(k=>PROJECT_TABS.find(t=>t[0]===k));}
 ACTIONS['pj-tab-up']=async b=>{
  const p=byId(b.dataset.id),order=tabOrder(p),i=order.indexOf(b.dataset.v);
- if(i<1)return;[order[i-1],order[i]]=[order[i],order[i-1]];await patch(p,{data:{tabOrder:order}});rerender();
+ const next=i+(b.dataset.direction==='down'?1:-1);
+ if(i<0||next<0||next>=order.length)return;[order[next],order[i]]=[order[i],order[next]];await patch(p,{data:{tabOrder:order}});rerender();
 };
 BINDS['pj-tab-visible']=async(el,type)=>{
  if(type!=='change')return;
@@ -415,6 +416,36 @@ BINDS['pj-tab-visible']=async(el,type)=>{
  if(el.checked)hidden.delete(el.value);else hidden.add(el.value);
  await patch(p,{data:{hiddenTabs:[...hidden]}});rerender();
 };
+const projectFileViews=new Map();
+FORMS['pj-files-view']=form=>{
+  const {query,filter,sort}=Object.fromEntries(new FormData(form));
+  projectFileViews.set(form.dataset.id,{query:query.trim(),filter,sort});
+  rerender();
+};
+function projectFiles(project){
+  const pictures=photosOf(project.id), references=linked(project,'clip');
+  const view=projectFileViews.get(project.id)||{};
+  const matches=name=>String(name||'').toLocaleLowerCase('pt-BR').includes((view.query||'').toLocaleLowerCase('pt-BR'));
+  const sort=(records,name)=>[...records].sort((a,b)=>view.sort==='name'
+    ?String(name(a)||'').localeCompare(String(name(b)||''),'pt-BR')
+    :String(b.updated_at||b.created_at||'').localeCompare(a.updated_at||a.created_at||''));
+  const photoName=photo=>photo.caption||photo.path?.split('/').at(-1)||'Imagem';
+  const images=view.filter==='refs'?[]:sort(pictures.filter(photo=>matches(photoName(photo))),photoName);
+  const links=view.filter==='images'?[]:sort(references.filter(item=>matches(item.title)),item=>item.title);
+  return `<section class="pj-workspace-card pj-pastel-panel pj-files-page">
+    <header class="pj-pastel-heading"><h3>Arquivos e recursos</h3>${photoDrop({ item:project.id,label:'Adicionar imagens',multiple:true,cls:'m-add pj-reference-add' })}</header>
+    <div class="pj-tone-metrics"><div data-tone="1"><strong>${pictures.length+references.length}</strong><span>Recursos</span></div><div data-tone="2"><strong>${pictures.length}</strong><span>Imagens</span></div><div data-tone="0"><strong>${references.length}</strong><span>Referências</span></div></div>
+    <form class="pj-task-controls" data-form="pj-files-view" data-id="${esc(project.id)}">
+      <input class="input" type="search" name="query" placeholder="Buscar recursos…" aria-label="Buscar recursos" value="${esc(view.query||'')}">
+      <select class="input" name="filter" aria-label="Tipo de recurso">${[['','Todos os recursos'],['images','Imagens'],['refs','Referências']].map(([value,label])=>`<option value="${value}" ${view.filter===value?'selected':''}>${label}</option>`).join('')}</select>
+      <select class="input" name="sort" aria-label="Ordenar recursos"><option value="recent">Mais recentes</option><option value="name" ${view.sort==='name'?'selected':''}>Nome</option></select>
+      <button class="btn sm">Aplicar</button></form>
+    ${images.length?masonry(images.map(photo=>({p:photo})),'project','','small-m'):''}
+    ${links.length?`<ul class="pj-dependency-list">${links.map(ref=>`<li><span>${esc(ref.title)}${ref.cat?` <small>${esc(ref.cat)}</small>`:''}</span><button class="btn sm" data-action="edit" data-id="${esc(ref.id)}">Abrir referência</button></li>`).join('')}</ul>`:''}
+    ${images.length||links.length?'':'<p>Nenhum recurso encontrado.</p>'}
+    <a class="btn sm" href="${projectRoute(project,'refs')}">Gerenciar referências</a>
+  </section>`;
+}
 function projectWorkspace(project, requestedTab, previewType) {
     const tabs = orderedTabs(project).filter(([k])=>!(project.data?.hiddenTabs||[]).includes(k)||k==='settings'||k==='overview');
     const tab = tabs.some(([k])=>k===requestedTab)?requestedTab:'overview';
@@ -437,12 +468,12 @@ function projectWorkspace(project, requestedTab, previewType) {
       <div class="pj-project-heading">${cover?img(cover,{cls:'pj-dash-cover'}):''}
       <div class="pj-workspace-title"><h2>${esc(project.title)}</h2><small>${[project.data?.category,({low:'Prioridade baixa',medium:'Prioridade média',high:'Prioridade alta'})[project.data?.priority]].filter(Boolean).map(esc).join(' · ')}</small>${project.body?`<p>${esc(project.body)}</p>`:''}</div></div></header>`;
     const workspaceMeta=`<div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back" href="#/career?tab=projects">‹ Projetos</a><span class="pj-stage-tag pj-workspace-stage">${esc(PROJECT_STAGES[projectStage(project)])}</span></div>`;
-    const headActions=`<div class="pj-head-actions"><button class="icon-btn sm" aria-label="Favorito" aria-pressed="${!!project.data?.favorite}" data-action="project-favorite" data-id="${esc(project.id)}">${project.data?.favorite?'★':'☆'}</button>${bentoEditButton(project,projectBlockOrder(project))}${taskAdd}<details><summary class="btn sm" aria-label="Configurações do projeto">⚙</summary><button class="btn sm" data-action="proj-edit" data-id="${esc(project.id)}">Editar projeto</button><a href="${nav('settings')}">Organizar abas</a></details></div>`;
+    const headActions=`<div class="pj-head-actions"><button class="icon-btn sm" aria-label="Favorito" aria-pressed="${!!project.data?.favorite}" data-action="project-favorite" data-id="${esc(project.id)}">${project.data?.favorite?'★':'☆'}</button>${bentoEditButton(project,projectBlockOrder(project))}<button class="btn sm" data-action="bento-studio" data-id="${esc(project.id)}">Widget Studio</button>${taskAdd}<details><summary class="btn sm" aria-label="Configurações do projeto">⚙</summary><button class="btn sm" data-action="proj-edit" data-id="${esc(project.id)}">Editar projeto</button><a href="${nav('settings')}">Organizar abas</a></details></div>`;
     let content = '';
     if (tab === 'library') {
       content = projectLibrary(project);
     } else if (tab === 'overview') {
-      const cardBlock=(title,body)=>`<section class="pj-workspace-card"><h3>${esc(title)}</h3>${body}</section>`;
+      const cardBlock=(title,body)=>`<section class="pj-workspace-card pj-editorial-card"><h3>${esc(title)}</h3>${body}</section>`;
       const blocks={
         progress:()=>{const percent=Math.round(progress*100),overdue=openTasks.filter(t=>t.day&&t.day<today()).length;return `<section class="pj-workspace-card pj-project-progress">
           <header class="pj-project-progress-heading"><h3>Project Progress</h3><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="7" y="23" width="7" height="12" rx="1"/><rect x="18" y="15" width="7" height="20" rx="1"/><rect x="29" y="7" width="7" height="28" rx="1"/></svg></header>
@@ -457,7 +488,7 @@ function projectWorkspace(project, requestedTab, previewType) {
             </div>
           </div>${overdue?`<small class="pj-project-progress-overdue">${overdue} em atraso</small>`:''}
         </section>`;},
-        tasks:l=>taskPanel(project,{...l,bentoCard:true}),
+        tasks:(l,cellId)=>taskPanel(project,{...l,bentoCard:true,cellId}),
         action:()=>cardBlock('Próximas ações',taskPanel(project,{variant:'Próximas ações'})),
         focus:()=>cardBlock('Foco do projeto',focusPanel(project)),
         phase:()=>`<section class="pj-workspace-card pj-phase-card"><header class="pj-phase-card-heading"><h3>Fase atual</h3></header>${stagePanel(project,'phase')}</section>`,
@@ -476,32 +507,38 @@ function projectWorkspace(project, requestedTab, previewType) {
           }).join('');
           const uncategorizedCount=ideaItems.filter(idea=>!idea.cat).length;
           const uncategorized=uncategorizedCount?`<button type="button" class="pj-ideas-category is-note" data-action="pj-ideas-filter" data-category="" data-uncategorized="true" aria-pressed="false"><span class="pj-ideas-category-mark" aria-hidden="true"></span><span>Sem categoria</span><strong>${uncategorizedCount}</strong></button>`:'';
-          return `<section class="pj-workspace-card pj-ideas-card">
-            <header class="pj-ideas-heading">
-              <div class="pj-ideas-heading-copy"><h3>Dump Brain</h3><p>CAPTURAR · ORGANIZAR · TRANSFORMAR EM AÇÃO</p></div>
-              <div class="pj-ideas-toolbar" role="group" aria-label="Controles do Dump Brain">
-                <button type="button" class="pj-ideas-tool" data-action="pj-ideas-sidebar" aria-label="Mostrar ou ocultar categorias" aria-expanded="true" title="Categorias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 3v-8L3 5Z"/></svg></button>
-                <button type="button" class="pj-ideas-tool" data-action="pj-ideas-tags" aria-label="Mostrar ou ocultar categorias das ideias" aria-pressed="false" title="Etiquetas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13 13 20 3 10V4h6l11 9Z"/><circle cx="7.5" cy="8" r="1"/></svg></button>
-                <button type="button" class="pj-ideas-tool" data-action="pj-ideas-view" aria-label="Alternar visualização em grade" aria-pressed="false" title="Alternar visualização"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
-                <button type="button" class="pj-ideas-capture" data-action="pj-record" data-id="${esc(project.id)}" data-kind="projectIdea">+ Capturar</button>
-              </div>
-            </header>
+          return `<section class="pj-workspace-card pj-ideas-card is-grid-view">
+            <header class="pj-ideas-titlebar"><h3>Brain Dump</h3></header>
             <div class="pj-ideas-layout">
               <aside class="pj-ideas-sidebar">
+                <h4>Categorias</h4>
                 <nav class="pj-ideas-categories" aria-label="Filtrar ideias">
                   <button type="button" class="pj-ideas-category is-all" data-action="pj-ideas-filter" data-category="" aria-pressed="true"><span class="pj-ideas-category-mark" aria-hidden="true"></span><span>Todas</span><strong>${ideaItems.length}</strong></button>
                   ${categories}
                   ${uncategorized}
                 </nav>
+                ${ideaQuickActions()}
                 <div class="pj-ideas-count"><strong>${ideaItems.length}</strong><span>${ideaItems.length===1?'item capturado':'itens capturados'}</span></div>
               </aside>
-              <div class="pj-ideas-main">${stream(project,'projectIdea',{hideAdd:true})}</div>
+              <div class="pj-ideas-main">
+            <div class="pj-ideas-heading">
+              <div class="pj-ideas-toolbar" role="group" aria-label="Controles do Brain Dump">
+                <input type="search" class="pj-ideas-search" data-bind="pj-ideas-search" aria-label="Buscar ideias" placeholder="Buscar ideias…">
+                <button type="button" class="pj-ideas-tool" data-action="pj-ideas-sidebar" aria-label="Mostrar ou ocultar categorias" aria-expanded="true" title="Categorias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 3v-8L3 5Z"/></svg></button>
+                <div class="pj-ideas-switch" role="group" aria-label="Visualização de ideias">
+                  <button type="button" class="pj-ideas-tool" data-action="pj-ideas-view" data-view="grid" aria-label="Visualização em galeria" aria-pressed="true" title="Galeria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+                  <button type="button" class="pj-ideas-tool" data-action="pj-ideas-view" data-view="list" aria-label="Visualização em lista" aria-pressed="false" title="Lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+                </div>
+                <button type="button" class="pj-ideas-capture" data-action="pj-record" data-id="${esc(project.id)}" data-kind="projectIdea">+ Nova ideia</button>
+              </div>
+            </div>
+${stream(project,'projectIdea',{hideAdd:true})}<p class="pj-ideas-empty" data-search-empty hidden>Nenhuma ideia encontrada.</p></div>
             </div>
           </section>`;
         },
         journal:()=>cardBlock('Diário do projeto',stream(project,'projectJournal')),
-        timeline:()=>cardBlock('Timeline',gantt(project)),
-        links:l=>cardBlock('Links rápidos',stream(project,'projectLink',l)),
+        timeline:()=>cardBlock('Timeline',`<a class="pj-timeline-full-link" href="${nav('timeline')}">Abrir Timeline completa</a><div class="pj-timeline-scroll">${gantt(project)}</div>`),
+        links:l=>cardBlock('Links rápidos',stream(project,'projectLink',{variant:'Cards',...l})),
         facts:()=>cardBlock('Informações',esc(project.body||'Sem descrição.')),
       };
       function extraBlock(key,look={}) {
@@ -520,7 +557,7 @@ function projectWorkspace(project, requestedTab, previewType) {
           case 'vendors':body=moduleList(project,'contact');break;
           case 'time': body = esc(String(linked(project,'study').reduce((n,r)=>n+(Number(r.num)||0),0)))+' min de estudo'+moduleList(project,'study');break;
           case 'expenses': body=moduleList(project,'txn');break;
-          case 'dependencies':body=taskPanel(project,{filter:'Bloqueadas'});break;
+          case 'dependencies':body=dependenciesPanel(project);break;
           case 'subprojects':body=moduleList(project,'project');break;
           case 'contacts':body=moduleList(project,'contact');break;
           case 'flash':body=moduleList(project,'flash');break;
@@ -566,17 +603,17 @@ function projectWorkspace(project, requestedTab, previewType) {
         }
         return `<section class="pj-workspace-card pj-extra"><h3>${title}</h3>${body}</section>`;
       }
-      const renderBlock=(key,look={})=>blocks[key]?blocks[key](look):extraBlock(key,look);
+      const renderBlock=(key,look={},cellId)=>blocks[key]?blocks[key](look,cellId):extraBlock(key,look);
       if(previewType)return renderBlock(previewType);
-      content=bentoGrid(project,projectBlockOrder(project),renderBlock,blockLabels);
+      content=bentoGrid(project,projectBlockOrder(project),renderBlock,blockLabels,{...blockLibrary,Especializados:specialtyBlocks});
     } else if(tab==='calendar'){
-      content=projectCalendar([project],true)+moduleList(project,'block');
+      content=`<section class="pj-workspace-card pj-pastel-panel pj-calendar-page"><header class="pj-pastel-heading"><h3>Calendário do projeto</h3><button class="btn sm solid" data-action="pj-record" data-kind="block" data-id="${esc(project.id)}">+ Novo evento</button></header>${projectCalendar([project],true,true)}<details><summary>Eventos vinculados</summary>${moduleList(project,'block')}</details></section>`;
     } else if(tab==='refs'||tab==='finance'||tab==='knowledge'){
       content=moduleList(project,({refs:'clip',finance:'txn',knowledge:'zettel'})[tab]);
     } else if(tab==='settings'){
-      content=`<section class="pj-workspace-card"><h3>Abas deste projeto</h3>${orderedTabs(project).map(([k,label],index)=>`<div class="pj-tab-setting"><label><input type="checkbox" data-bind="pj-tab-visible" value="${k}" data-id="${esc(project.id)}" ${tabs.some(t=>t[0]===k)?'checked':''} ${['settings','overview'].includes(k)?'disabled':''}> ${label}</label><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" ${index?'':'disabled'}>Subir</button></div>`).join('')}</section>`;
+      content=`<section class="pj-workspace-card"><h3>Abas deste projeto</h3>${orderedTabs(project).map(([k,label],index)=>`<div class="pj-tab-setting"><label><input type="checkbox" data-bind="pj-tab-visible" value="${k}" data-id="${esc(project.id)}" ${tabs.some(t=>t[0]===k)?'checked':''} ${['settings','overview'].includes(k)?'disabled':''}> ${label}</label><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" ${index?'':'disabled'} aria-label="Subir ${esc(label)}">Subir</button><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" data-direction="down" ${index<PROJECT_TABS.length-1?'':'disabled'} aria-label="Descer ${esc(label)}">Descer</button></div>`).join('')}</section>`;
     } else if (tab === 'tasks') {
-      content = taskPanel(project,{variant:'Lista detalhada',limit:Infinity});
+      content = projectTasksView(project);
     } else if (tab === 'roadmap') {
       const completedPhases=phases.filter(phase=>phaseStates.includes(phase)).length;
       const roadmapProgress=phases.length?Math.round(completedPhases/phases.length*100):0;
@@ -599,8 +636,7 @@ function projectWorkspace(project, requestedTab, previewType) {
         <section class="pj-workspace-card"><h3>Notas de reuniões</h3>${meetings.length ? meetings.map(meeting => `<article class="pj-meeting-note"><h4>${esc(meeting.title)} <small>${esc(fmtShort(meeting.day))}</small></h4><p>${esc(meeting.body || 'Sem anotações.')}</p><button class="btn sm ghost" data-action="edit" data-id="${esc(meeting.id)}">${icon('edit')} Abrir nota</button></article>`).join('') : '<p class="small muted">Nenhuma reunião vinculada a este projeto.</p>'}${addBtn('meeting', 'Nova nota de reunião', { cls: 'sm', preset: { day: today(), data: { project: project.id } } })}</section></div>`;
     } else {
       S.ui.proj=project.id;
-      const photos = photosOf(project.id).map(photo => ({ p: photo }));
-      content = `<section class="pj-workspace-card"><div class="pj-workspace-section-head"><div><h3>Arquivos e referências</h3><p class="small muted">Imagens vinculadas ao registro deste projeto.</p></div>${photoDrop({ item: project.id, label: 'Adicionar imagens', multiple: true, cls: 'm-add pj-reference-add' })}</div>${photos.length ? masonry(photos, 'project', '', 'small-m') : '<p class="small muted">Nenhuma imagem ou referência visual adicionada.</p>'}</section>`;
+      content=projectFiles(project);
     }
     return `<div class="pj-dashboard" style="--identity:${identity}">${header}<div class="pj-workspace-toolbar">${workspaceMeta}${headActions}</div>${tabNav}<section class="pj-workspace-content">${content}</section></div>`;
 }
@@ -663,7 +699,7 @@ ACTIONS['project-month'] = button => {
   S.ui.projectMonth = addMonths(first, Number(button.dataset.v));
   rerender();
 };
-function projectCalendar(projects, internal=false) {
+function projectCalendar(projects, internal=false, detailed=false) {
   const first = S.ui.projectMonth || monthKey(today()) + '-01';
   const entries = new Map();
   function add(day, title, action, id) {
@@ -683,7 +719,14 @@ function projectCalendar(projects, internal=false) {
     cells.push(`<div><time datetime="${day}"${day===today()?' aria-current="date"':''}>${Number(day.slice(-2))}</time>${dayEntries.slice(0,3).map(({title,action,id,color})=>`<button class="pj-month-event" style="--mc-color:${color}" data-action="${action}" data-id="${esc(id)}">${esc(title)}</button>`).join('')}${dayEntries.length>3?`<small class="pj-month-more">+${dayEntries.length-3}</small>`:''}</div>`);
   }
   while(cells.length%7)cells.push('<div class="pj-month-outside" aria-hidden="true"></div>');
-  return `<section><header class="pj-month-nav"><button class="btn sm" data-action="project-month" data-v="-1" aria-label="Mês anterior">←</button><h3>${esc(fmtMonth(first))}</h3><button class="btn sm" data-action="project-month" data-v="1" aria-label="Próximo mês">→</button></header><div class="pj-month-scroll" role="region" aria-label="Grade mensal"><div class="pj-month-grid">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(label => `<b>${label}</b>`).join('')}${cells.join('')}</div></div></section>`;
+  const monthlyTasks=detailed?projects.flatMap(C.projectTasks).filter(task=>task.day&&monthKey(task.day)===monthKey(first)):[];
+  const completed=monthlyTasks.filter(C.isDone).length;
+  const upcoming=[...entries].filter(([day])=>day>=today()).sort(([a],[b])=>a.localeCompare(b))
+    .flatMap(([day,records])=>records.map(record=>({...record,day}))).slice(0,6);
+  const summary=detailed?`<div class="pj-calendar-summary"><section><h4>Próximos eventos do mês</h4>
+    ${upcoming.length?`<ul>${upcoming.map(({day,id,title,action})=>`<li><time>${esc(fmtShort(day))}</time> <button class="link-plain" data-action="${action}" data-id="${esc(id)}">${esc(title)}</button></li>`).join('')}</ul>`:'<p>Nenhum evento futuro no mês selecionado.</p>'}</section>
+    <section><h4>Visão do mês</h4><div class="pj-tone-metrics"><div data-tone="1"><strong>${monthlyTasks.length}</strong><span>Tarefas</span></div><div data-tone="0"><strong>${completed}</strong><span>Concluídas</span></div><div data-tone="2"><strong>${monthlyTasks.length-completed}</strong><span>Pendentes</span></div></div></section></div>`:'';
+  return `<section><header class="pj-month-nav"><button class="btn sm" data-action="project-month" data-v="-1" aria-label="Mês anterior">←</button><h3>${esc(fmtMonth(first))}</h3><button class="btn sm" data-action="project-month" data-v="1" aria-label="Próximo mês">→</button></header><div class="pj-month-scroll" role="region" aria-label="Grade mensal"><div class="pj-month-grid">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(label => `<b>${label}</b>`).join('')}${cells.join('')}</div></div>${summary}</section>`;
 }
 BINDS['project-portfolio'] = (input, type) => {
   if (type !== 'change') return;

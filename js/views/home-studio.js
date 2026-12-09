@@ -1,3 +1,4 @@
+import { clockPoint, clockArc, agendaClockEvents } from './agenda-clock.js';
 import { S, esc, ACTIONS, FORMS, rerender, fail, toast, uid, today, addDays, daysBetween, fmtDay, hhmm, isoDate, parseDay, icon, openModal, modalShell, closeModal } from '../core.js';
 import { normalizeHexColor, items, byId, dget, sortBy } from '../kinds.js';
 import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
@@ -6,6 +7,7 @@ import { renderHomeStudyHeatmap, renderHomeStudyHeatFields } from './growth.js?v
 import { renderHomeKnowledgeGraph } from './mindvault.js?v=home-study-graph-v3';
 
 const CONNECTED_WIDGETS = {
+  'radial-clock': { label: 'Relógio de agenda', category: 'essentials', description: 'Mostrador de 24 horas com faixas coloridas para os compromissos do dia.' },
   upcoming: { label: 'Próximos compromissos', category: 'essentials', description: 'Agenda dos próximos 14 dias.' },
   countdown: { label: 'Contagem regressiva', category: 'essentials', description: 'Dias até uma data escolhida.' },
   reviews: { label: 'Fila de revisão', category: 'academic', description: 'Flashcards novos e revisões pendentes.' },
@@ -75,10 +77,10 @@ const MAX_TEXT = 4000;
 const MAX_ITEMS = 50;
 
 const PRESET_APPEARANCE = {
-  'my-style': { shadowColor: '#FF9DDD', backgroundColor: '#FFFFFF', titleColor: '#252231', titleFont: 'dm-serif', titleSize: 24 },
+  'my-style': { headerColor: '#BCC2F4', shadowColor: '#8E95DE', backgroundColor: '#FCFAF7', titleColor: '#1C1A1F', titleFont: 'mono', titleSize: 13 },
   'today-focus': { headerColor: '#FF8FC6', shadowColor: '#E4729F', backgroundColor: '#FFFDF9', titleColor: '#1C1A1F', titleFont: 'mono', titleSize: 13 },
 };
-const TITLE_FONTS = {
+export const TITLE_FONTS = {
   'dm-serif': ['DM Serif Display', '"DM Serif Display", Georgia, serif'],
   gloock: ['Gloock', '"Gloock", Georgia, serif'],
   fraunces: ['Fraunces', '"Fraunces", Georgia, serif'],
@@ -87,7 +89,7 @@ const TITLE_FONTS = {
   mono: ['Monoespaçada', 'ui-monospace, SFMono-Regular, Menlo, monospace'],
 };
 
-function presetAppearance(preset, source = D().homeStudioAppearance?.presetStyles?.[preset]) {
+export function presetAppearance(preset, source = D().homeStudioAppearance?.presetStyles?.[preset]) {
   if (!Object.hasOwn(PRESET_APPEARANCE, preset)) return null;
   const defaults = PRESET_APPEARANCE[preset];
   const size = Number(source?.titleSize);
@@ -101,10 +103,9 @@ function presetAppearance(preset, source = D().homeStudioAppearance?.presetStyle
   };
 }
 
-function renderPresetAppearance(preset) {
-  const style = presetAppearance(preset);
+export function renderPresetAppearance(preset, style = presetAppearance(preset), form = 'home-studio-preset-appearance') {
   if (!style) return '';
-  return `<form class="home-preset-appearance-form" data-form="home-studio-preset-appearance" data-preset="${preset}">
+  return `<form class="home-preset-appearance-form" data-form="${esc(form)}" data-preset="${preset}">
     <label>Cor da sombra<input type="color" name="shadowColor" value="${style.shadowColor}"></label>
     <label>Cor de fundo do cartão<input type="color" name="backgroundColor" value="${style.backgroundColor}"></label>
     ${style.headerColor ? `<label>Cor da faixa do título<input type="color" name="headerColor" value="${style.headerColor}"></label>` : ''}
@@ -218,10 +219,44 @@ export function normalizeHomeStudioWidget(widget = {}) {
 
 const textLines = (value) => esc(value).replace(/\r?\n/g, '<br>');
 
+function renderRadialClock(day, preview) {
+  const ringRadius = 73.7;
+  const events = agendaClockEvents(day);
+  const now = new Date();
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const marks = Array.from({ length: 24 }, (_, hour) => {
+    const point = clockPoint(hour * 60 + 360, 107);
+    return `<text class="${hour % 6 === 0 ? 'is-major' : ''}" x="${point.x}" y="${point.y}">${String(hour).padStart(2, '0')}</text>`;
+  }).join('');
+  const bands = events.map(event => {
+    const range = `${event.at}${event.to ? '–' + event.to : ''}`;
+    const title = `<title>${esc(event.t)} · ${esc(range)}</title>`;
+    const path = event.end === null ? '' : clockArc(event.start + 360, event.end + 360, ringRadius);
+    if (path) return `<path class="radial-clock-band" d="${path}" style="--radial-event:${esc(event.color)}">${title}</path>`;
+    const point = clockPoint(event.start + 360, ringRadius);
+    return `<circle class="radial-clock-marker" cx="${point.x}" cy="${point.y}" r="4" style="--radial-event:${esc(event.color)}">${title}</circle>`;
+  }).join('');
+  const colors = new Map(events.map(event => [event.id, event.color]));
+  const schedule = meetingsOn(day).map(event => `<li><span class="radial-clock-key" style="--radial-event:${esc(colors.get(event.id) || 'var(--c1)')}"></span><small>${esc(event.at ? event.at + (event.to ? '–' + event.to : '') : 'Dia inteiro')}</small>${preview ? `<span>${esc(event.t)}</span>` : `<button type="button" class="link-plain" data-action="edit" data-id="${esc(event.id)}">${esc(event.t)}</button>`}</li>`).join('');
+  return `<div class="radial-clock" data-radial-clock data-day="${day}">
+    <div class="radial-clock-dial">
+      <svg viewBox="0 0 240 240" role="img" aria-label="Agenda circular de 24 horas">
+        <circle class="radial-clock-track" cx="120" cy="120" r="${ringRadius}"></circle>${bands}${marks}
+        <line class="radial-clock-hand" data-radial-hand x1="120" y1="128" x2="120" y2="54" transform="rotate(${minute / 4 - 90} 120 120)"></line>
+        <circle class="radial-clock-hub" cx="120" cy="120" r="3.5"></circle>
+        <text class="radial-clock-time" data-clock-time x="120" y="151">${time}</text>
+      </svg>
+    </div>
+    ${schedule ? `<ul class="radial-clock-schedule" aria-label="Compromissos de hoje">${schedule}</ul>` : '<p class="radial-clock-empty">Sem compromissos hoje.</p>'}
+  </div>`;
+}
+
 function renderConnectedWidget(item, preview) {
   const day = today();
   const link = (href, label) => preview ? '' : `<a class="btn sm" href="${href}">${label}</a>`;
   switch (item.type) {
+    case 'radial-clock': return renderRadialClock(day, preview);
     case 'upcoming': {
       const agenda = Array.from({ length: 14 }, (_, index) => addDays(day, index))
         .flatMap(date => meetingsOn(date).map(event => ({ ...event, date }))).slice(0, 6);
@@ -457,7 +492,7 @@ function renderEditor(id) {
   return `<section class="home-studio-editor"><p>Selecione um componente ou crie um widget personalizado.</p></section>`;
 }
 
-export function bindHomeStudioWindow(panel) {
+export function bindHomeStudioWindow(panel, windowKey = 'homeStudioWindow') {
   if (!panel) return;
   const margin = 8;
   const apply = (x, y, width, height) => {
@@ -468,9 +503,9 @@ export function bindHomeStudioWindow(panel) {
     x = Math.max(margin, Math.min(x, maxWidth + margin - width));
     y = Math.max(margin, Math.min(y, maxHeight + margin - height));
     Object.assign(panel.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, right: 'auto', bottom: 'auto', maxHeight: 'none' });
-    S.ui.homeStudioWindow = { x, y, width, height };
+    S.ui[windowKey] = { x, y, width, height };
   };
-  const saved = S.ui.homeStudioWindow;
+  const saved = S.ui[windowKey];
   if (saved) apply(saved.x, saved.y, saved.width, saved.height);
   for (const handle of panel.querySelectorAll('[data-studio-window]')) {
     const resize = handle.dataset.studioWindow === 'resize';
@@ -524,16 +559,19 @@ export function openHomeStudioForBlock(main, block) {
   refreshHomeStudioCatalogStatus(main);
 }
 
+export function studioWindowHeader(section, id, close) {
+  return `    <header><div><p class="label">${esc(section)}</p><h2 id="${esc(id)}">Widget Studio</h2></div><div class="home-studio-window-tools">
+      <button type="button" class="icon-btn" data-studio-window="move" aria-label="Mover Widget Studio" title="Arraste ou use as setas para mover">⠿</button>
+      <button type="button" class="icon-btn" data-studio-window="resize" aria-label="Redimensionar Widget Studio" title="Arraste ou use as setas para redimensionar">⤡</button>
+      <button type="button" class="icon-btn" data-action="${esc(close)}" aria-label="Fechar Widget Studio">×</button></div></header>`;
+}
 export function renderHomeStudioPanel(options = {}) {
   const id = selectedId(options.main, options.selectedWidgetId);
   const categories = [['all', 'Todos'], ['essentials', 'Essenciais'], ['academic', 'Acadêmico'], ['career', 'Carreira'], ['life', 'Vida'], ['decor', 'Decoração'], ['custom', 'Personalizados'], ['favorites', 'Favoritos'], ['recent', 'Recentes']];
   const activeCategory = S.ui.homeStudioCategory || 'all';
   const preset = currentPreset();
   return `<section class="home-studio-panel" aria-labelledby="home-studio-title" data-home-studio-preset="${preset}">
-    <header><div><p class="label">Personalização do Home</p><h2 id="home-studio-title">Widget Studio</h2></div><div class="home-studio-window-tools">
-      <button type="button" class="icon-btn" data-studio-window="move" aria-label="Mover Widget Studio" title="Arraste ou use as setas para mover">⠿</button>
-      <button type="button" class="icon-btn" data-studio-window="resize" aria-label="Redimensionar Widget Studio" title="Arraste ou use as setas para redimensionar">⤡</button>
-      <button type="button" class="icon-btn" data-action="home-studio-close" aria-label="Fechar Widget Studio">×</button></div></header>
+    ${studioWindowHeader('Personalização do Home','home-studio-title','home-studio-close')}
     <form class="home-studio-search" data-form="home-studio-search"><label>Buscar widgets<input class="input" name="query" type="search" value="${esc(S.ui.homeStudioSearch || '')}" placeholder="Ex.: calendário"></label><button type="button" class="btn" data-action="home-studio-search">Buscar</button></form>
     <div class="home-studio-filters" role="group" aria-label="Filtrar por categoria">${categories.map(([value, label]) => `<button type="button" data-action="home-studio-filter" data-category="${value}" aria-pressed="${activeCategory === value}">${label}</button>`).join('')}</div>
     <div class="home-studio-columns">${renderCatalog()}${renderEditor(id)}</div>
