@@ -95,13 +95,21 @@ function requireSecret(request: Request): void {
 }
 
 async function resolveUserId(): Promise<string> {
-  const { data, error } = await admin.auth.admin.getUserByEmail(syncUserEmail);
-  if (error || !data.user) {
-    throw new Error(
-      `Usuario do sincronizador nao encontrado (${syncUserEmail}).`,
-    );
+  // getUserByEmail nao existe na versao do supabase-js resolvida pelo
+  // runtime da Edge Function; listar usuarios e filtrar pelo e-mail.
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({
+      page,
+      perPage: 100,
+    });
+    if (error) throw error;
+    const found = (data.users || []).find((u) => u.email === syncUserEmail);
+    if (found) return found.id;
+    if ((data.users || []).length < 100) break;
   }
-  return data.user.id;
+  throw new Error(
+    `Usuario do sincronizador nao encontrado (${syncUserEmail}).`,
+  );
 }
 
 function cleanRow(
