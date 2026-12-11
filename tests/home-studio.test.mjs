@@ -99,6 +99,8 @@ test('Pomodoro widget renders its circular dial and controls', async () => {
   const markup = renderHomeStudioWidgets();
   assert.match(markup, /class="pomodoro-widget"/);
   assert.match(markup, /class="pomodoro-dial"/);
+  assert.match(markup, /class="pomodoro-wedge" viewBox="0 0 100 100" width="250" height="250"/);
+  assert.match(markup, /<circle cx="50" cy="50" r="46" class="pomodoro-slice"><\/circle>/);
   assert.match(markup, /class="pomodoro-slice"/);
   assert.match(markup, /25:00/);
   assert.match(markup, /Iniciar/);

@@ -284,30 +284,24 @@ function pomodoroTime(ms) {
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function pomodoroEndpoint(fraction) {
-  const angle = (-90 + Math.max(0, Math.min(1, fraction)) * 360) * Math.PI / 180;
-  return `${(50 + 46 * Math.cos(angle)).toFixed(2)},${(50 + 46 * Math.sin(angle)).toFixed(2)}`;
-}
-
-function pomodoroWedge(state) {
-  const fraction = state.durationMs ? pomodoroRemaining(state) / state.durationMs : 0;
-  const end = pomodoroEndpoint(fraction);
-  const largeArc = fraction >= 0.5 ? 1 : 0;
-  return fraction <= 0 ? '' : `<path class="pomodoro-slice" d="M50,50 L50,4 A46,46 0 ${largeArc} 1 ${end} Z"></path>`;
-}
-
 function renderPomodoro(item, preview) {
   const state = pomodoroState(item.id, item.minutes);
   const remaining = pomodoroRemaining(state);
   const ends = state.running ? new Date(state.endAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-  const ticks = Array.from({ length: 12 }, (_, index) => {
-    const angle = index * 30 * Math.PI / 180;
-    const x1 = 50 + 41 * Math.sin(angle);
-    const y1 = 50 - 41 * Math.cos(angle);
-    const x2 = 50 + 46 * Math.sin(angle);
-    const y2 = 50 - 46 * Math.cos(angle);
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="pomodoro-tick"></line>`;
-  }).join('');
+  const ticks = [
+    [50, 9, 50, 4],
+    [70.5, 14.49295844483801, 73, 10.162831425915819],
+    [85.50704155516198, 29.499999999999996, 89.83716857408417, 26.999999999999996],
+    [91, 50, 96, 50],
+    [85.50704155516199, 70.49999999999999, 89.83716857408419, 72.99999999999999],
+    [70.5, 85.50704155516199, 73, 89.83716857408419],
+    [50.00000000000001, 91, 50.00000000000001, 96],
+    [29.499999999999996, 85.50704155516198, 26.999999999999996, 89.83716857408417],
+    [14.492958444838024, 70.50000000000001, 10.162831425915833, 73.00000000000003],
+    [9, 50.00000000000001, 4, 50.00000000000001],
+    [14.492958444838017, 29.499999999999996, 10.162831425915826, 26.999999999999996],
+    [29.499999999999982, 14.492958444838024, 26.99999999999998, 10.162831425915833],
+  ].map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="pomodoro-tick"></line>`).join('');
   const label = preview ? '' : `<input class="input pomodoro-label" data-pomodoro-label="${esc(item.id)}" placeholder="Em que você está trabalhando?" aria-label="Tarefa do Pomodoro" value="${esc(state.label)}">`;
   const presets = preview ? '' : `<div class="pomodoro-presets" role="group" aria-label="Duração do Pomodoro">${POMODORO_PRESETS.map(minutes =>
     `<button type="button" class="btn sm" data-action="home-pomodoro-preset" data-id="${esc(item.id)}" data-minutes="${minutes}" aria-pressed="${state.durationMs === minutes * 60000}">${minutes} min</button>`).join('')}</div>`;
@@ -318,8 +312,8 @@ function renderPomodoro(item, preview) {
   return `<div class="pomodoro-widget" data-pomodoro="${esc(item.id)}" data-duration="${state.durationMs}">
     ${label}
     <div class="pomodoro-dial" role="timer" aria-label="${pomodoroTime(remaining)} restantes">
-      <svg viewBox="0 0 100 100" role="img" aria-label="${pomodoroTime(remaining)} restantes">
-        <circle cx="50" cy="50" r="49" class="pomodoro-face"></circle>${ticks}${pomodoroWedge(state)}
+      <svg class="pomodoro-wedge" viewBox="0 0 100 100" width="250" height="250" role="img" aria-label="${pomodoroTime(remaining)} restantes">
+        <circle cx="50" cy="50" r="49" class="pomodoro-face"></circle>${ticks}<circle cx="50" cy="50" r="46" class="pomodoro-slice"></circle>
         <circle cx="50" cy="50" r="5" class="pomodoro-hub"></circle>
       </svg>
       <div class="pomodoro-time"><b data-pomodoro-time="${esc(item.id)}">${pomodoroTime(remaining)}</b><small data-pomodoro-end="${esc(item.id)}">${ends ? `termina às ${ends}` : 'Foco programado'}</small></div>
@@ -841,12 +835,6 @@ if (typeof window !== 'undefined' && !window.__testHarness) {
       if (end) end.textContent = state.running
         ? `termina às ${new Date(state.endAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
         : 'Foco programado';
-      const slice = dial.querySelector('.pomodoro-slice');
-      const fraction = state.durationMs ? remaining / state.durationMs : 0;
-      if (slice) {
-        const endPoint = pomodoroEndpoint(fraction);
-        slice.setAttribute('d', fraction <= 0 ? '' : `M50,50 L50,4 A46,46 0 ${fraction >= 0.5 ? 1 : 0} 1 ${endPoint} Z`);
-      }
       const timer = dial.querySelector('.pomodoro-dial');
       timer?.setAttribute('aria-label', `${pomodoroTime(remaining)} restantes`);
     });
