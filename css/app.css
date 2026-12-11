@@ -4960,7 +4960,7 @@ dialog#modal:has(.pj-block-sample-calendar) { width:min(1080px,96vw); }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  gap: .35rem;
   width: 420px;
   max-width: 100%;
   height: 420px;
@@ -4971,12 +4971,12 @@ dialog#modal:has(.pj-block-sample-calendar) { width:min(1080px,96vw); }
 .pomodoro-label { width: 400px; max-width: 100%; height: 35px; min-height: 35px; margin-inline: auto; text-align: left; }
 .pomodoro-dial {
   position: relative;
-  width: min(250px, 62vw);
+  width: min(210px, 62vw);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
 }
-.pomodoro-dial svg { width: 250px; height: 250px; max-width: 100%; height: auto; overflow: visible; }
+.pomodoro-dial svg { width: 210px; height: 210px; max-width: 100%; height: auto; overflow: visible; }
 .pomodoro-face { fill: color-mix(in srgb, var(--surface) 92%, var(--accent) 8%); stroke: var(--edge); stroke-width: 1; }
 .pomodoro-tick { stroke: var(--edge); stroke-width: 1.15; stroke-linecap: round; }
 .pomodoro-slice { fill: #C7C9F6; stroke: var(--edge); stroke-width: .8; }
@@ -4986,12 +4986,12 @@ dialog#modal:has(.pj-block-sample-calendar) { width:min(1080px,96vw); }
 .pomodoro-time {
   display: grid;
   place-content: center;
-  min-height: 3.2rem;
-  gap: .15rem;
+  min-height: 2.5rem;
+  gap: .05rem;
   text-align: center;
 }
-.pomodoro-time b { font: 700 clamp(1.55rem, 5vw, 2.35rem)/1 var(--serif); }
-.pomodoro-time small { color: var(--muted); font-size: .78rem; }
+.pomodoro-time b { font: 700 clamp(1.35rem, 4vw, 1.9rem)/1 var(--serif); }
+.pomodoro-time small { color: var(--muted); font-size: .72rem; }
 .pomodoro-presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; width: 400px; max-width: 100%; height: 30px; min-height: 30px; margin-inline: auto; justify-content: center; }
 .pomodoro-presets button { width: 100%; height: 30px; min-height: 30px; padding-block: .3rem; padding-inline: .35rem; white-space: nowrap; }
 .pomodoro-presets button[aria-pressed="true"] { background: #FFD8A8; border-color: var(--edge); }
@@ -5003,6 +5003,11 @@ dialog#modal:has(.pj-block-sample-calendar) { width:min(1080px,96vw); }
   min-width: 460px;
   min-height: 460px;
   box-sizing: border-box;
+}
+.home-studio-widget.home-studio-pomodoro .home-studio-widget-body {
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 :is(.home-studio-widget[data-home-studio-preset="soft-glass"],.pj-dashboard .bento-cell[data-home-studio-preset="soft-glass"]) { background: color-mix(in srgb, var(--surface) 70%, transparent); backdrop-filter: blur(12px); border-radius: 1rem; box-shadow: 0 8px 24px rgb(45 35 55 / .12); }
 :is(.home-studio-widget[data-home-studio-preset="retro"],.pj-dashboard .bento-cell[data-home-studio-preset="retro"]) { background: #fbe1bf; color: #402538; box-shadow: 5px 5px 0 #9c5662; }
