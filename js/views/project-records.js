@@ -1,7 +1,7 @@
 import { photosOf, img } from '../photos.js';
 import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
 import { byId, patch, save, items, DEFS, openEditor, addBtn, dget, normalizeHexColor, planCategories } from '../kinds.js';
-import { widgetHandle } from './home.js?v=home-widget-studio-v35';
+import { widgetHandle } from './home.js?v=home-widget-studio-v36';
 import { projectTasks, isDone, stepPct, taskDay } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
 
