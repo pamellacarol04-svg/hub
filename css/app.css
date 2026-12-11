@@ -4989,7 +4989,7 @@ dialog#modal:has(.pj-block-sample-calendar) { width:min(1080px,96vw); }
 }
 .pomodoro-time b { font: 700 clamp(1.55rem, 5vw, 2.35rem)/1 var(--serif); }
 .pomodoro-time small { color: var(--muted); font-size: .78rem; }
-.pomodoro-presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; width: 100%; }
+.pomodoro-presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; width: min(500px, 100%); max-width: 500px; margin-inline: auto; justify-content: center; }
 .pomodoro-presets button { width: 100%; padding-inline: .35rem; white-space: nowrap; }
 .pomodoro-presets button[aria-pressed="true"] { background: #FFD8A8; border-color: var(--edge); }
 .pomodoro-actions { display: flex; justify-content: center; gap: .55rem; width: 100%; }
