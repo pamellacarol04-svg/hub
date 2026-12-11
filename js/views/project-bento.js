@@ -2,9 +2,9 @@ import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, toast, openModal,
 import { byId, patch, normalizeHexColor } from '../kinds.js';
 import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
 import { photosOf, img } from '../photos.js';
-import { widgetHandle, bindHomeLayoutPropertiesPosition, normalizeLayoutPreferences, renderLayoutPreferences, renderLayoutOrganizeControls, bindLayoutPreferences, applyLayoutPreferences, homeLayoutSnapOptions } from './home.js?v=home-widget-studio-v24';
+import { widgetHandle, bindHomeLayoutPropertiesPosition, normalizeLayoutPreferences, renderLayoutPreferences, renderLayoutOrganizeControls, bindLayoutPreferences, applyLayoutPreferences, homeLayoutSnapOptions } from './home.js?v=home-widget-studio-v25';
 import { snapVisionBoardRect } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { HOME_STUDIO_PRESETS, normalizeHomeStudioPreset, presetAppearance, renderPresetAppearance, TITLE_FONTS, bindHomeStudioWindow, studioWindowHeader, safeHomeStudioHref } from './home-studio.js?v=home-studio-pomodoro-v1';
+import { HOME_STUDIO_PRESETS, normalizeHomeStudioPreset, presetAppearance, renderPresetAppearance, TITLE_FONTS, bindHomeStudioWindow, studioWindowHeader, safeHomeStudioHref } from './home-studio.js?v=home-studio-pomodoro-v2';
 
 
 const defaultGeometry = {

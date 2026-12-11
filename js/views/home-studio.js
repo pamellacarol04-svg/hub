@@ -308,16 +308,15 @@ function renderPomodoro(item, preview) {
     const y2 = 50 - 46 * Math.cos(angle);
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="pomodoro-tick"></line>`;
   }).join('');
-  const controls = preview ? '' : `
-    <input class="input pomodoro-label" data-pomodoro-label="${esc(item.id)}" placeholder="Em que você está trabalhando?" aria-label="Tarefa do Pomodoro" value="${esc(state.label)}">
-    <div class="pomodoro-presets" role="group" aria-label="Duração do Pomodoro">${POMODORO_PRESETS.map(minutes =>
-      `<button type="button" class="btn sm" data-action="home-pomodoro-preset" data-id="${esc(item.id)}" data-minutes="${minutes}" aria-pressed="${state.durationMs === minutes * 60000}">${minutes} min</button>`).join('')}</div>
-    <div class="pomodoro-actions">
-      <button type="button" class="btn solid" data-action="home-pomodoro-toggle" data-id="${esc(item.id)}">${icon(state.running ? 'pause' : 'play')} ${state.running ? 'Pausar' : remaining < state.durationMs ? 'Continuar' : 'Iniciar'}</button>
-      <button type="button" class="btn" data-action="home-pomodoro-reset" data-id="${esc(item.id)}">${icon('repeat')} Resetar</button>
-    </div>`;
+  const label = preview ? '' : `<input class="input pomodoro-label" data-pomodoro-label="${esc(item.id)}" placeholder="Em que você está trabalhando?" aria-label="Tarefa do Pomodoro" value="${esc(state.label)}">`;
+  const presets = preview ? '' : `<div class="pomodoro-presets" role="group" aria-label="Duração do Pomodoro">${POMODORO_PRESETS.map(minutes =>
+    `<button type="button" class="btn sm" data-action="home-pomodoro-preset" data-id="${esc(item.id)}" data-minutes="${minutes}" aria-pressed="${state.durationMs === minutes * 60000}">${minutes} min</button>`).join('')}</div>`;
+  const actions = preview ? '' : `<div class="pomodoro-actions">
+    <button type="button" class="btn solid" data-action="home-pomodoro-toggle" data-id="${esc(item.id)}">${icon(state.running ? 'pause' : 'play')} ${state.running ? 'Pausar' : remaining < state.durationMs ? 'Continuar' : 'Iniciar'}</button>
+    <button type="button" class="btn" data-action="home-pomodoro-reset" data-id="${esc(item.id)}">${icon('repeat')} Resetar</button>
+  </div>`;
   return `<div class="pomodoro-widget" data-pomodoro="${esc(item.id)}" data-duration="${state.durationMs}">
-    ${preview ? '' : controls}
+    ${label}
     <div class="pomodoro-dial" role="timer" aria-label="${pomodoroTime(remaining)} restantes">
       <svg viewBox="0 0 100 100" role="img" aria-label="${pomodoroTime(remaining)} restantes">
         <circle cx="50" cy="50" r="49" class="pomodoro-face"></circle>${ticks}${pomodoroWedge(state)}
@@ -325,6 +324,7 @@ function renderPomodoro(item, preview) {
       </svg>
       <div class="pomodoro-time"><b data-pomodoro-time="${esc(item.id)}">${pomodoroTime(remaining)}</b><small data-pomodoro-end="${esc(item.id)}">${ends ? `termina às ${ends}` : 'Foco programado'}</small></div>
     </div>
+    ${presets}${actions}
   </div>`;
 }
 

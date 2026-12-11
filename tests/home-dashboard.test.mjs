@@ -86,7 +86,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v24'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v25'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -818,7 +818,7 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
-    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-v2/);
+    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-v3/);
     assert.match(homeViewSource, /let dragHandle = block/);
     assert.match(homeViewSource, /dragHandle = block;/);
     assert.match(homeViewSource, /widgetHandle\(dragHandle,/);
