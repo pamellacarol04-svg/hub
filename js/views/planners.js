@@ -3,7 +3,7 @@
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, plural, hhmm } from '../core.js';
 import { items, byId, save, dget, sortBy, addBtn, blockColor } from '../kinds.js';
 import { D, saveData, card, emptyNote, label, pin } from './common.js?v=knowledge-library-removed-v1';
-import { taskRow } from './home.js?v=home-widget-studio-v39';
+import { taskRow } from './home.js?v=home-widget-studio-v40';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
