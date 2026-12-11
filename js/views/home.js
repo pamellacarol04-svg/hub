@@ -898,6 +898,7 @@ export function widgetHandle(handle, begin, save, canStart = () => true, context
   };
   handle.addEventListener('pointerdown', event => {
     if (!enabled() || event.button !== 0 || drag || activeLayoutCancel || !canStart(event)) return;
+    event.preventDefault();
     if (block?.matches('.home-layout-widget') && homeWidgetLayouts?.[block.dataset.homeLayoutId]?.locked) return;
     if (block?.matches('.home-layout-widget, .home-vb-widget, .day-clock') && S.ui.editHomeLayout) {
       selectHomeLayoutWidget(block.closest('.is-editing-home-layout'), block, event, true);
@@ -1325,10 +1326,12 @@ hooks.after.push(() => {
     if (block.matches('a')) {
       const frame = document.createElement('div');
       frame.style.display = 'grid';
+      frame.style.touchAction = 'none';
       block.before(frame);
       frame.append(block);
-      dragHandle = block;
       block = frame;
+      block.querySelector(':scope > a')?.setAttribute('draggable', 'false');
+      dragHandle = block;
     }
     const saved = layouts[id] || {};
     block.classList.add('home-layout-widget');
