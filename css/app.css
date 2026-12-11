@@ -4977,7 +4977,9 @@ dialog#modal:has(.pj-block-sample-calendar) { width:min(1080px,96vw); }
 .pomodoro-face { fill: color-mix(in srgb, var(--surface) 92%, var(--accent) 8%); stroke: var(--edge); stroke-width: 1; }
 .pomodoro-tick { stroke: var(--edge); stroke-width: 1.15; stroke-linecap: round; }
 .pomodoro-slice { fill: #C7C9F6; stroke: var(--edge); stroke-width: .8; }
+.pomodoro-slice { pointer-events: none; }
 .pomodoro-hub { fill: var(--surface); stroke: var(--edge); stroke-width: 1; }
+.pomodoro-hub { pointer-events: none; }
 .pomodoro-time {
   position: absolute;
   inset: 0;
@@ -4986,6 +4988,7 @@ dialog#modal:has(.pj-block-sample-calendar) { width:min(1080px,96vw); }
   gap: .15rem;
   text-align: center;
   pointer-events: none;
+  z-index: 2;
 }
 .pomodoro-time b { font: 700 clamp(1.55rem, 5vw, 2.35rem)/1 var(--serif); }
 .pomodoro-time small { color: var(--muted); font-size: .78rem; }

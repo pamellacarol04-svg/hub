@@ -313,7 +313,7 @@ function renderPomodoro(item, preview) {
     ${label}
     <div class="pomodoro-dial" role="timer" aria-label="${pomodoroTime(remaining)} restantes">
       <svg class="pomodoro-wedge" viewBox="0 0 100 100" width="250" height="250" role="img" aria-label="${pomodoroTime(remaining)} restantes">
-        <circle cx="50" cy="50" r="49" class="pomodoro-face"></circle>${ticks}<circle cx="50" cy="50" r="46" class="pomodoro-slice"></circle>
+        <circle cx="50" cy="50" r="49" class="pomodoro-face"></circle>${ticks}<circle cx="50" cy="50" r="46" class="pomodoro-slice" aria-hidden="true"></circle>
         <circle cx="50" cy="50" r="5" class="pomodoro-hub"></circle>
       </svg>
       <div class="pomodoro-time"><b data-pomodoro-time="${esc(item.id)}">${pomodoroTime(remaining)}</b><small data-pomodoro-end="${esc(item.id)}">${ends ? `termina às ${ends}` : 'Foco programado'}</small></div>

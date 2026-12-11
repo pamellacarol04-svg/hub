@@ -818,7 +818,7 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
-    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-v4/);
+    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-v5/);
     assert.match(homeViewSource, /let dragHandle = block/);
     assert.match(homeViewSource, /dragHandle = block;/);
     assert.match(homeViewSource, /widgetHandle\(dragHandle,/);
