@@ -7,7 +7,7 @@ import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js?v=flashcard-front-textarea-v1';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
-import { VIEWS_HOME } from './views/home.js?v=home-widget-studio-v27';
+import { VIEWS_HOME } from './views/home.js?v=home-widget-studio-v28';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
 import { VIEWS_WORK } from './views/work.js?v=project-task-pastel-v2';
 import { VIEWS_GROWTH } from './views/growth.js?v=home-study-graph-v3';

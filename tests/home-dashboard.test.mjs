@@ -86,7 +86,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v27'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v28'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -818,7 +818,7 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
-    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-v6/);
+    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-clock-v1/);
     assert.match(homeViewSource, /let dragHandle = block/);
     assert.match(homeViewSource, /dragHandle = block;/);
     assert.match(homeViewSource, /widgetHandle\(dragHandle,/);
@@ -1987,6 +1987,12 @@ test('clock SVG keeps pointer capture for its drag and pinch gesture', () => {
     homeViewSource.indexOf("svg.addEventListener('pointermove'"),
   );
   assert.match(pointerDown, /event\.stopPropagation\(\)/);
+});
+
+test('clock message stays within 200 SVG units', () => {
+  assert.match(homeViewSource, /textLength="200"/);
+  assert.match(homeViewSource, /setAgendaClockMessage/);
+  assert.match(homeViewSource, /lengthAdjust', 'spacingAndGlyphs'/);
 });
 
 test('home layout movement applies magnetic snapping to the board and clock', () => {

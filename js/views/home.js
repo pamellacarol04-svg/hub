@@ -13,7 +13,7 @@ import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-studio-pomodoro-v4';
+import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-studio-clock-v1';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -59,6 +59,13 @@ const agendaClockMessage = (minute, events) => {
   const distance = remaining < 60 ? `${remaining} min` : `${Math.floor(remaining / 60)} h${remaining % 60 ? ` ${remaining % 60} min` : ''}`;
   return `${shortClockTitle(next.t)} · em ${distance}`;
 };
+const setAgendaClockMessage = (node, message) => {
+  if (!node) return;
+  node.textContent = message;
+  node.setAttribute('textLength', '200');
+  node.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+  node.setAttribute('title', message);
+};
 let agendaClockInterval = null;
 function updateAgendaClock() {
   const clocks = [...document.querySelectorAll('[data-agenda-clock], [data-radial-clock]')];
@@ -71,7 +78,7 @@ function updateAgendaClock() {
     const timeNode = clock.querySelector('[data-clock-time]');
     const messageNode = clock.querySelector('[data-clock-message]');
     if (timeNode) timeNode.textContent = time;
-    if (messageNode) messageNode.textContent = agendaClockMessage(minute, agendaClockEvents());
+    if (messageNode) setAgendaClockMessage(messageNode, agendaClockMessage(minute, agendaClockEvents()));
     clock.querySelectorAll('[data-clock-minute]').forEach(dot => {
       dot.classList.toggle('is-past', Number(dot.dataset.clockMinute) <= minute);
     });
@@ -1858,7 +1865,7 @@ function agendaClock() {
       <text class="day-clock-hour" x="120" y="181">00h</text><text class="day-clock-hour" x="67" y="123">06h</text>
       <text class="day-clock-now-label" x="120" y="105">AGORA</text>
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
-      <text class="day-clock-message" data-clock-message x="120" y="149">${esc(agendaClockMessage(minute, events))}</text>
+      <text class="day-clock-message" data-clock-message x="120" y="149" textLength="200" lengthAdjust="spacingAndGlyphs">${esc(agendaClockMessage(minute, events))}</text>
     </svg>
     </div>
     <button type="button" class="widget-resize home-widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button>
