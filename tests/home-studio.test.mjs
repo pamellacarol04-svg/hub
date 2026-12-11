@@ -173,3 +173,29 @@ test('agenda clock is addable and renders timed bands and all-day events', async
     S.ui = previousUI;
   }
 });
+
+test('built-in and custom widgets use the same layout management action', async () => {
+  const previousQuerySelector = document.querySelector;
+  const previousLayoutEdit = ACTIONS['home-layout-edit'];
+  try {
+    document.querySelector = (selector) => {
+      if (selector === '.inbox-card') return { dataset: { homeLayoutId: 'inbox' } };
+      if (selector === '[data-home-studio-widget="my-note"]') return { dataset: { homeLayoutId: 'custom-my-note' } };
+      return null;
+    };
+    ACTIONS['home-layout-edit'] = () => { S.ui.editHomeLayout = true; };
+    S.ui = {};
+
+    await ACTIONS['home-studio-layout-edit']({ dataset: { id: 'inbox' } });
+    assert.equal(S.ui.homeLayoutSelectedId, 'inbox');
+    assert.deepEqual(S.ui.homeLayoutSelectedIds, ['inbox']);
+
+    await ACTIONS['home-studio-layout-edit']({ dataset: { id: 'my-note' } });
+    assert.equal(S.ui.homeLayoutSelectedId, 'custom-my-note');
+    assert.deepEqual(S.ui.homeLayoutSelectedIds, ['custom-my-note']);
+  } finally {
+    document.querySelector = previousQuerySelector;
+    if (previousLayoutEdit) ACTIONS['home-layout-edit'] = previousLayoutEdit;
+    else delete ACTIONS['home-layout-edit'];
+  }
+});

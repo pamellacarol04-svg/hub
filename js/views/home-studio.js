@@ -418,13 +418,22 @@ function renderCatalog() {
   const prefs = D().homeStudioLibrary || {};
   const filteredIds = ['favorites', 'recent'].includes(category)
     ? new Set(Array.isArray(prefs[category]) ? prefs[category] : []) : null;
-  const list = HOME_WIDGET_CATALOG.filter((widget) => (filteredIds ? filteredIds.has(widget.id) : category === 'all' || widget.category === category)
+  const builtIn = HOME_WIDGET_CATALOG.filter((widget) => (filteredIds ? filteredIds.has(widget.id) : category === 'all' || widget.category === category)
     && (!query || `${widget.label} ${widget.description} ${widget.category}`.toLowerCase().includes(query)));
-  const custom = customWidgets().filter((widget) => ['all', 'custom'].includes(category) && (!query || `${widget.title} ${widget.type}`.toLowerCase().includes(query)));
+  const custom = customWidgets()
+    .filter((widget) => ['all', 'custom'].includes(category)
+      && (!query || `${widget.title} ${widget.type}`.toLowerCase().includes(query)))
+    .map((widget) => ({
+      ...widget,
+      label: widget.title,
+      description: `Widget personalizado · ${widget.type}`,
+      category: 'custom',
+      availability: 'available',
+      custom: true,
+    }));
+  const list = [...builtIn, ...custom];
   const entryMarkup = (widget) => `<li><button type="button" class="home-studio-catalog-item" data-action="home-studio-select" data-id="${esc(widget.id)}" aria-pressed="${S.ui.homeStudioSelectedWidgetId === widget.id}"><b>${esc(widget.label)}</b><small>${esc(widget.description)}</small>${widget.availability !== 'planned' ? `<span class="home-studio-status" data-home-studio-status="${esc(widget.id)}"${widget.custom ? ' data-custom-widget' : ''}>Disponível</span>` : '<span>Planejado</span>'}</button></li>`;
-  return `<section aria-labelledby="home-studio-catalog-title"><h3 id="home-studio-catalog-title">Catálogo</h3>${list.length ? `<ul class="home-studio-catalog">${list.map(entryMarkup).join('')}</ul>` : '<p>Nenhum componente corresponde à busca.</p>'}
-    <h3>Meus widgets</h3>${custom.length ? `<ul class="home-studio-catalog">${custom.map((widget) => entryMarkup({ ...widget, custom: true, label: widget.title, description: `Widget personalizado · ${widget.type}`, availability: 'available' })).join('')}</ul>` : '<p>Seus widgets personalizados aparecerão aqui.</p>'}
-  </section>`;
+  return `<section aria-labelledby="home-studio-catalog-title"><h3 id="home-studio-catalog-title">Widgets da página</h3>${list.length ? `<ul class="home-studio-catalog">${list.map(entryMarkup).join('')}</ul>` : '<p>Nenhum componente corresponde à busca.</p>'}</section>`;
 }
 
 function renderRecordPicker(widget, records, label, placeholder) {
@@ -439,7 +448,7 @@ function renderEditor(id) {
   if (widget) {
     if (!S.ui.homeStudioEditing) {
       return `<section class="home-studio-editor" aria-labelledby="home-studio-editor-title"><h3 id="home-studio-editor-title">${esc(widget.title)}</h3>${renderWidget(widget)}
-        <div class="home-studio-tools"><button type="button" class="btn solid" data-action="home-studio-edit" data-id="${esc(widget.id)}">Editar</button><button type="button" class="btn" data-action="home-studio-duplicate" data-id="${esc(widget.id)}">Duplicar</button><button type="button" class="btn" data-action="home-studio-delete" data-id="${esc(widget.id)}">Excluir</button></div>
+        <div class="home-studio-tools"><button type="button" class="btn solid" data-action="home-studio-edit" data-id="${esc(widget.id)}">Editar conteúdo</button><button type="button" class="btn" data-action="home-studio-layout-edit" data-id="${esc(widget.id)}">Gerenciar no layout</button><button type="button" class="btn" data-action="home-studio-duplicate" data-id="${esc(widget.id)}">Duplicar</button><button type="button" class="btn" data-action="home-studio-delete" data-id="${esc(widget.id)}">Excluir</button></div>
       </section>`;
     }
     const body = widget.type === 'checklist'
@@ -485,7 +494,7 @@ function renderEditor(id) {
     const available = builtIn.availability === 'available';
     return `<section class="home-studio-editor" aria-labelledby="home-studio-editor-title"><h3 id="home-studio-editor-title">${esc(builtIn.label)}</h3><p>${esc(builtIn.description)}</p>
       <p>${available ? 'Componente existente do Home. O Studio não altera seus dados nem sua implementação.' : 'Este componente está planejado e ainda não está integrado.'}</p>
-      ${available ? `<button type="button" class="btn" data-action="home-studio-restore" data-id="${esc(builtIn.id)}">Restaurar aparência</button>` : ''}
+      ${available ? `<div class="home-studio-tools"><button type="button" class="btn solid" data-action="home-studio-layout-edit" data-id="${esc(builtIn.id)}">Gerenciar no layout</button><button type="button" class="btn" data-action="home-studio-restore" data-id="${esc(builtIn.id)}">Restaurar aparência</button></div>` : ''}
       ${greetingFields}${favoriteButton}
     </section>`;
   }
@@ -688,6 +697,27 @@ ACTIONS['home-studio-select'] = (button) => {
   S.ui.homeStudioSelectedWidgetId = button.dataset.id || null;
   S.ui.homeStudioEditing = false;
   rerender();
+};
+ACTIONS['home-studio-layout-edit'] = (button) => {
+  try {
+    const id = button.dataset?.id;
+    if (!id) throw new Error('Selecione um widget para gerenciar.');
+    const builtIn = catalogEntry(id);
+    const selector = builtIn?.selector
+      || `[data-home-studio-widget="${String(id).replace(/["\\]/g, '\\$&')}"]`;
+    const element = document.querySelector(selector);
+    const layoutId = element?.dataset?.homeLayoutId;
+    if (!layoutId) throw new Error('Este bloco não está disponível no layout atual.');
+    if (typeof ACTIONS['home-layout-edit'] !== 'function') {
+      throw new Error('O editor de layout não está disponível.');
+    }
+    ACTIONS['home-layout-edit']();
+    S.ui.homeStudioSelectedWidgetId = id;
+    S.ui.homeStudioOpen = true;
+    S.ui.homeLayoutSelectedId = layoutId;
+    S.ui.homeLayoutSelectedIds = [layoutId];
+    rerender();
+  } catch (error) { fail(error); }
 };
 ACTIONS['home-studio-search'] = (button) => {
   const form = button.closest?.('form');
