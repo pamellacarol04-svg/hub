@@ -86,7 +86,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v32'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v33'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -818,8 +818,8 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
-    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-size-v2/);
-    assert.match(appCss, /\.pomodoro-widget \{[^}]*width: 420px;[^}]*height: 420px;/);
+    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-card-v1/);
+    assert.match(appCss, /\.home-studio-widget\.home-studio-pomodoro \{[^}]*width: 460px;[^}]*height: 460px;/);
     assert.match(appCss, /\.pomodoro-label \{[^}]*width: 420px;[^}]*height: 42px;/);
     assert.match(appCss, /\.pomodoro-presets \{[^}]*width: min\(500px, 100%\); max-width: 500px; margin-inline: auto;/);
     assert.match(homeViewSource, /let dragHandle = block/);
