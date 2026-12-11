@@ -13,7 +13,7 @@ import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, openHomeStudioForBlock, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-studio-radial-clock-v4';
+import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-studio-radial-clock-v5';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -1267,7 +1267,6 @@ hooks.after.push(() => {
     if (!S.ui.editHomeLayout || event.target.closest('.home-studio-panel, .home-layout-toolbar, .home-layout-properties, button, input, select, textarea, label, form, a, [data-action], [data-bind], [contenteditable="true"]')) return;
     const block = event.target.closest('.home-layout-widget, .home-vb-widget, .day-clock');
     selectHomeLayoutWidget(main, block, event);
-    if (block && !event.shiftKey) openHomeStudioForBlock(main, block);
   });
   main.addEventListener('change', event => {
     const profile = event.target.closest('[data-home-layout-profile]');

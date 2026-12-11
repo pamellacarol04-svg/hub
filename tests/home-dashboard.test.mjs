@@ -818,9 +818,10 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
-    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-home-layout-save-v3/);
+    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-home-layout-save-v4/);
     assert.match(homeViewSource, /homeLayoutProfileSwitcher/);
     assert.match(homeViewSource, /homeLayoutWidgetEntries/);
+    assert.doesNotMatch(homeViewSource, /openHomeStudioForBlock\(main,\s*block\)/);
     assert.doesNotMatch(appCss, /\.is-editing-home-layout \.is-home-widget-hidden/);
     assert.match(appCss, /\.home-grid \.is-home-widget-hidden,[^}]*display: none !important;/);
     assert.match(appCss, /main\.hub \[hidden\]/);
