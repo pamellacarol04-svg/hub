@@ -197,7 +197,7 @@ function renderHomeLayoutProperties(main, layouts) {
     <button type="button" class="btn sm" data-layout-tool="lock">${layout.locked ? 'Desbloquear' : 'Bloquear'}</button>
     <button type="button" class="btn sm" data-layout-tool="lock-x">${layout.lockX ? 'Desbloquear X' : 'Bloquear X'}</button>
     <button type="button" class="btn sm" data-layout-tool="lock-y">${layout.lockY ? 'Desbloquear Y' : 'Bloquear Y'}</button>
-    <button type="button" class="btn sm" data-layout-tool="visibility">${layout.hidden ? 'Mostrar bloco' : 'Ocultar bloco'}</button>`;
+    <button type="button" class="btn sm" data-layout-tool="remove">${layout.hidden ? 'Adicionar ao layout' : 'Excluir do layout'}</button>`;
   const handlePanelAction = event => {
     const tool = event.target.closest('[data-layout-tool]');
     if (tool) {
@@ -511,6 +511,7 @@ function updateHomeLayoutOrganizeMenu(main, layouts) {
 function setHomeBlockVisibility(block, layouts, hidden) {
   const id = block.dataset.homeLayoutId;
   layouts[id] = { ...layouts[id], hidden };
+  block.hidden = hidden;
   block.classList.toggle('is-home-widget-hidden', hidden);
   refreshHomeStudioCatalogStatus(block.closest('main'));
   homeWidgetLayoutsDirty = true;
@@ -518,6 +519,8 @@ function setHomeBlockVisibility(block, layouts, hidden) {
 
 function addHomeBlockVisibilityControl(block, main) {
   if (!S.ui.editHomeLayout || block.hasAttribute('data-home-studio-widget')) return;
+  const current = readHomeWidgetLayouts()[block.dataset.homeLayoutId];
+  if (current?.hidden) return;
   const label = block.dataset.homeLayoutLabel;
   const button = document.createElement('button');
   button.type = 'button';
@@ -545,6 +548,13 @@ function runHomeLayoutTool(tool, main, layouts) {
   const selected = selectedHomeLayoutControllers(main);
   if (!selected.length) return;
   const before = captureHomeLayoutState();
+  if (tool === 'remove') {
+    for (const controller of selected) setHomeBlockVisibility(controller.element, layouts, true);
+    for (const controller of selected) controller.element.querySelector(':scope > .home-block-visibility')?.remove();
+    renderHomeLayoutProperties(main, layouts);
+    recordHomeLayoutHistory(before);
+    return;
+  }
   if (['lock', 'lock-x', 'lock-y', 'visibility'].includes(tool)) {
     const key = tool === 'lock' ? 'locked' : tool === 'lock-x' ? 'lockX' : tool === 'lock-y' ? 'lockY' : 'hidden';
     const shouldLock = selected.some(controller => !layouts[controller.id]?.[key]);
@@ -1502,6 +1512,18 @@ ACTIONS['home-layout-edit'] = button => {
   S.ui.homeLayoutSelectedIds = [];
   document.querySelectorAll('.home-vb-canvas, .day-clock').forEach(block => { block.tabIndex = 0; });
   rerender();
+};
+ACTIONS['home-layout-set-visibility'] = async button => {
+  try {
+    const id = button?.dataset?.id;
+    if (!id) throw new Error('Selecione um bloco válido.');
+    const hidden = button.dataset.hidden === 'true';
+    homeWidgetLayouts = { ...(homeWidgetLayouts || readHomeWidgetLayouts()) };
+    homeWidgetLayouts[id] = { ...homeWidgetLayouts[id], hidden };
+    await persistHomeWidgetLayouts(homeWidgetLayouts);
+    homeWidgetLayoutsDirty = false;
+    rerender();
+  } catch (error) { fail(error); }
 };
 ACTIONS['home-layout-save'] = async button => {
   try {

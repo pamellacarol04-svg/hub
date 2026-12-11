@@ -390,6 +390,27 @@ const customWidgets = () => (Array.isArray(D().homeStudioWidgets) ? D().homeStud
 const selectedWidget = (id) => customWidgets().find((widget) => widget.id === id);
 const catalogEntry = (id) => HOME_WIDGET_CATALOG.find((widget) => widget.id === id);
 const currentPreset = () => normalizeHomeStudioPreset(D().homeStudioAppearance?.preset);
+const builtInLayoutId = (id) => ({
+  greeting: 'greeting',
+  shortcuts: 'shortcuts',
+  focus: 'focus',
+  meetings: 'meetings',
+  top3: 'top',
+  planners: 'planners',
+  daily: 'daily',
+  weekly: 'weekly',
+  monthly: 'monthly',
+  inbox: 'inbox',
+  money: 'money',
+  calendar: 'calendar',
+  'vision-board': 'visionBoard',
+  'day-clock': 'dayClock',
+})[id] || null;
+const customLayoutId = (id) => `custom-${Array.from(String(id)).map(character => character.codePointAt(0).toString(36)).join('-') || 'widget'}`;
+const layoutVisibilityTools = (id) => `<div class="home-studio-tools">
+  <button type="button" class="btn solid" data-action="home-layout-set-visibility" data-id="${esc(id)}" data-hidden="false">Adicionar ao layout</button>
+  <button type="button" class="btn" data-action="home-layout-set-visibility" data-id="${esc(id)}" data-hidden="true">Excluir do layout</button>
+</div>`;
 
 export function refreshHomeStudioCatalogStatus(main) {
   const catalog = main.querySelector('.home-studio-columns');
@@ -449,6 +470,7 @@ function renderEditor(id) {
     if (!S.ui.homeStudioEditing) {
       return `<section class="home-studio-editor" aria-labelledby="home-studio-editor-title"><h3 id="home-studio-editor-title">${esc(widget.title)}</h3>${renderWidget(widget)}
         <div class="home-studio-tools"><button type="button" class="btn solid" data-action="home-studio-edit" data-id="${esc(widget.id)}">Editar conteúdo</button><button type="button" class="btn" data-action="home-studio-layout-edit" data-id="${esc(widget.id)}">Gerenciar no layout</button><button type="button" class="btn" data-action="home-studio-duplicate" data-id="${esc(widget.id)}">Duplicar</button><button type="button" class="btn" data-action="home-studio-delete" data-id="${esc(widget.id)}">Excluir</button></div>
+        ${layoutVisibilityTools(customLayoutId(widget.id))}
       </section>`;
     }
     const body = widget.type === 'checklist'
@@ -492,9 +514,11 @@ function renderEditor(id) {
       <button class="btn solid" type="submit">Salvar saudação</button>
     </form>` : '';
     const available = builtIn.availability === 'available';
+    const layoutId = builtInLayoutId(builtIn.id);
     return `<section class="home-studio-editor" aria-labelledby="home-studio-editor-title"><h3 id="home-studio-editor-title">${esc(builtIn.label)}</h3><p>${esc(builtIn.description)}</p>
       <p>${available ? 'Componente existente do Home. O Studio não altera seus dados nem sua implementação.' : 'Este componente está planejado e ainda não está integrado.'}</p>
       ${available ? `<div class="home-studio-tools"><button type="button" class="btn solid" data-action="home-studio-layout-edit" data-id="${esc(builtIn.id)}">Gerenciar no layout</button><button type="button" class="btn" data-action="home-studio-restore" data-id="${esc(builtIn.id)}">Restaurar aparência</button></div>` : ''}
+      ${available && layoutId ? layoutVisibilityTools(layoutId) : ''}
       ${greetingFields}${favoriteButton}
     </section>`;
   }
