@@ -1321,11 +1321,13 @@ hooks.after.push(() => {
   for (const [selector, id, label] of layoutWidgets) {
     let block = typeof selector === 'string' ? main.querySelector(selector) : selector;
     if (!block) continue;
+    let dragHandle = block;
     if (block.matches('a')) {
       const frame = document.createElement('div');
       frame.style.display = 'grid';
       block.before(frame);
       frame.append(block);
+      dragHandle = block;
       block = frame;
     }
     const saved = layouts[id] || {};
@@ -1407,7 +1409,7 @@ hooks.after.push(() => {
       save,
     };
     homeLayoutControllers.set(id, controller);
-    widgetHandle(block, () => {
+    widgetHandle(dragHandle, () => {
       const bounds = main.getBoundingClientRect();
       const rect = block.getBoundingClientRect();
       const start = { left: rect.left - bounds.left, top: rect.top - bounds.top, width: rect.width, height: rect.height };
