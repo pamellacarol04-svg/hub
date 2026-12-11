@@ -818,7 +818,7 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
-    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-home-layout-save-v7/);
+    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-v1/);
     assert.match(homeViewSource, /let dragHandle = block/);
     assert.match(homeViewSource, /dragHandle = block;/);
     assert.match(homeViewSource, /widgetHandle\(dragHandle,/);
@@ -830,6 +830,8 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.doesNotMatch(appCss, /\.is-editing-home-layout \.is-home-widget-hidden/);
     assert.match(appCss, /\.home-grid \.is-home-widget-hidden,[^}]*display: none !important;/);
     assert.match(appCss, /main\.hub \[hidden\]/);
+    assert.match(appCss, /\.pomodoro-dial\s*\{/);
+    assert.match(appCss, /\.pomodoro-slice\s*\{/);
     assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="ocean"\]/);
     assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="my-style"\][^{]*\{[^}]*border: var\(--bw\) solid #000;[^}]*border-radius: 0;/);
     assert.match(appCss, /\[data-home-studio-preset="my-style"\][^{}]*> h2 \{[^}]*background: var\(--home-widget-header,/);

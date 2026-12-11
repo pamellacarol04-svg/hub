@@ -30,6 +30,7 @@ const { db } = await import('../js/data.js');
 test('catalog names existing widgets and marks unintegrated ideas as planned', () => {
   assert.ok(HOME_WIDGET_CATALOG.some((widget) => widget.id === 'inbox' && widget.selector === '.inbox-card' && widget.availability === 'available'));
   assert.ok(HOME_WIDGET_CATALOG.some((widget) => widget.id === 'academic-progress' && widget.selector === null && widget.availability === 'planned'));
+  assert.ok(HOME_WIDGET_CATALOG.some((widget) => widget.id === 'pomodoro' && widget.availability === 'addable'));
 });
 
 test('normalizes custom widget types and preset identifiers', () => {
@@ -87,6 +88,28 @@ test('link widgets save labels separately from URLs', async () => {
   const markup = renderHomeStudioWidgets();
   assert.match(markup, /<a href="https:\/\/example\.com\/a"[^>]*>Aula 1<\/a>/);
   assert.match(markup, /<a href="#\/plan\?tab=day"[^>]*>Planejamento<\/a>/);
+});
+
+test('Pomodoro widget renders its circular dial and controls', async () => {
+  await db.init();
+  S.settings.data = {
+    homeStudioWidgets: [{ id: 'pomodoro-1', type: 'pomodoro', title: 'Pomodoro', minutes: 25 }],
+  };
+  S.ui = {};
+  const markup = renderHomeStudioWidgets();
+  assert.match(markup, /class="pomodoro-widget"/);
+  assert.match(markup, /class="pomodoro-dial"/);
+  assert.match(markup, /class="pomodoro-slice"/);
+  assert.match(markup, /25:00/);
+  assert.match(markup, /Iniciar/);
+  await ACTIONS['home-pomodoro-preset']({ dataset: { id: 'pomodoro-1', minutes: '10' } });
+  assert.equal(S.ui.homePomodoro['pomodoro-1'].durationMs, 10 * 60000);
+  await ACTIONS['home-pomodoro-toggle']({ dataset: { id: 'pomodoro-1' } });
+  assert.equal(S.ui.homePomodoro['pomodoro-1'].running, true);
+  await ACTIONS['home-pomodoro-toggle']({ dataset: { id: 'pomodoro-1' } });
+  assert.equal(S.ui.homePomodoro['pomodoro-1'].running, false);
+  await ACTIONS['home-pomodoro-reset']({ dataset: { id: 'pomodoro-1' } });
+  assert.equal(S.ui.homePomodoro['pomodoro-1'].remainingMs, 10 * 60000);
 });
 
 test('panel accepts caller selection and custom widget actions add, edit, duplicate, and delete', async () => {

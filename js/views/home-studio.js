@@ -1,5 +1,5 @@
 import { clockPoint, clockArc, agendaClockEvents } from './agenda-clock.js';
-import { S, esc, ACTIONS, FORMS, rerender, fail, toast, uid, today, addDays, daysBetween, fmtDay, hhmm, isoDate, parseDay, icon, openModal, modalShell, closeModal } from '../core.js';
+import { S, esc, ACTIONS, FORMS, BINDS, rerender, fail, toast, uid, today, addDays, daysBetween, fmtDay, hhmm, isoDate, parseDay, icon, openModal, modalShell, closeModal } from '../core.js';
 import { normalizeHexColor, items, byId, dget, sortBy } from '../kinds.js';
 import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
 
@@ -8,6 +8,7 @@ import { renderHomeKnowledgeGraph } from './mindvault.js?v=home-study-graph-v3';
 
 const CONNECTED_WIDGETS = {
   'radial-clock': { label: 'Relógio de agenda', category: 'essentials', description: 'Mostrador de 24 horas com faixas coloridas para os compromissos do dia.' },
+  pomodoro: { label: 'Pomodoro', category: 'academic', description: 'Cronômetro circular de foco com presets e controles de pausa.' },
   upcoming: { label: 'Próximos compromissos', category: 'essentials', description: 'Agenda dos próximos 14 dias.' },
   countdown: { label: 'Contagem regressiva', category: 'essentials', description: 'Dias até uma data escolhida.' },
   reviews: { label: 'Fila de revisão', category: 'academic', description: 'Flashcards novos e revisões pendentes.' },
@@ -195,6 +196,10 @@ export function normalizeHomeStudioWidget(widget = {}) {
     normalized.recordId = cleanText(source.recordId, 100);
   } else if (type === 'study-goal') {
     normalized.minutes = Math.max(1, Math.min(1440, Math.round(Number(source.minutes) || 60)));
+  } else if (type === 'pomodoro') {
+    normalized.minutes = [5, 10, 15, 25, 45, 60].includes(Math.round(Number(source.minutes)))
+      ? Math.round(Number(source.minutes))
+      : 25;
   } else if (type === 'study-activity') {
     const days = Number(source.days);
     normalized.days = Number.isInteger(days) && days >= 7 && days <= 366 ? days : 28;
@@ -252,11 +257,83 @@ function renderRadialClock(day, preview) {
   </div>`;
 }
 
+const POMODORO_PRESETS = [5, 10, 15, 25, 45, 60];
+
+function pomodoroState(id, minutes = 25) {
+  S.ui.homePomodoro ||= Object.create(null);
+  if (!S.ui.homePomodoro[id]) {
+    const duration = POMODORO_PRESETS.includes(minutes) ? minutes : 25;
+    S.ui.homePomodoro[id] = {
+      durationMs: duration * 60000,
+      remainingMs: duration * 60000,
+      endAt: null,
+      running: false,
+      label: '',
+    };
+  }
+  return S.ui.homePomodoro[id];
+}
+
+function pomodoroRemaining(state) {
+  if (!state.running || !state.endAt) return Math.max(0, state.remainingMs);
+  return Math.max(0, state.endAt - Date.now());
+}
+
+function pomodoroTime(ms) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function pomodoroEndpoint(fraction) {
+  const angle = (-90 + Math.max(0, Math.min(1, fraction)) * 360) * Math.PI / 180;
+  return `${(50 + 46 * Math.cos(angle)).toFixed(2)},${(50 + 46 * Math.sin(angle)).toFixed(2)}`;
+}
+
+function pomodoroWedge(state) {
+  const fraction = state.durationMs ? pomodoroRemaining(state) / state.durationMs : 0;
+  const end = pomodoroEndpoint(fraction);
+  const largeArc = fraction >= 0.5 ? 1 : 0;
+  return fraction <= 0 ? '' : `<path class="pomodoro-slice" d="M50,50 L50,4 A46,46 0 ${largeArc} 1 ${end} Z"></path>`;
+}
+
+function renderPomodoro(item, preview) {
+  const state = pomodoroState(item.id, item.minutes);
+  const remaining = pomodoroRemaining(state);
+  const ends = state.running ? new Date(state.endAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  const ticks = Array.from({ length: 12 }, (_, index) => {
+    const angle = index * 30 * Math.PI / 180;
+    const x1 = 50 + 41 * Math.sin(angle);
+    const y1 = 50 - 41 * Math.cos(angle);
+    const x2 = 50 + 46 * Math.sin(angle);
+    const y2 = 50 - 46 * Math.cos(angle);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="pomodoro-tick"></line>`;
+  }).join('');
+  const controls = preview ? '' : `
+    <input class="input pomodoro-label" data-pomodoro-label="${esc(item.id)}" placeholder="Em que você está trabalhando?" aria-label="Tarefa do Pomodoro" value="${esc(state.label)}">
+    <div class="pomodoro-presets" role="group" aria-label="Duração do Pomodoro">${POMODORO_PRESETS.map(minutes =>
+      `<button type="button" class="btn sm" data-action="home-pomodoro-preset" data-id="${esc(item.id)}" data-minutes="${minutes}" aria-pressed="${state.durationMs === minutes * 60000}">${minutes} min</button>`).join('')}</div>
+    <div class="pomodoro-actions">
+      <button type="button" class="btn solid" data-action="home-pomodoro-toggle" data-id="${esc(item.id)}">${icon(state.running ? 'pause' : 'play')} ${state.running ? 'Pausar' : remaining < state.durationMs ? 'Continuar' : 'Iniciar'}</button>
+      <button type="button" class="btn" data-action="home-pomodoro-reset" data-id="${esc(item.id)}">${icon('repeat')} Resetar</button>
+    </div>`;
+  return `<div class="pomodoro-widget" data-pomodoro="${esc(item.id)}" data-duration="${state.durationMs}">
+    ${preview ? '' : controls}
+    <div class="pomodoro-dial" role="timer" aria-label="${pomodoroTime(remaining)} restantes">
+      <svg viewBox="0 0 100 100" role="img" aria-label="${pomodoroTime(remaining)} restantes">
+        <circle cx="50" cy="50" r="49" class="pomodoro-face"></circle>${ticks}${pomodoroWedge(state)}
+        <circle cx="50" cy="50" r="5" class="pomodoro-hub"></circle>
+      </svg>
+      <div class="pomodoro-time"><b data-pomodoro-time="${esc(item.id)}">${pomodoroTime(remaining)}</b><small data-pomodoro-end="${esc(item.id)}">${ends ? `termina às ${ends}` : 'Foco programado'}</small></div>
+    </div>
+  </div>`;
+}
+
 function renderConnectedWidget(item, preview) {
   const day = today();
   const link = (href, label) => preview ? '' : `<a class="btn sm" href="${href}">${label}</a>`;
   switch (item.type) {
     case 'radial-clock': return renderRadialClock(day, preview);
+    case 'pomodoro': return renderPomodoro(item, preview);
     case 'upcoming': {
       const agenda = Array.from({ length: 14 }, (_, index) => addDays(day, index))
         .flatMap(date => meetingsOn(date).map(event => ({ ...event, date }))).slice(0, 6);
@@ -701,6 +778,80 @@ ACTIONS['home-studio-next-card'] = button => {
   offsets[id] = (offsets[id] || 0) + 1;
   rerender();
 };
+
+BINDS['home-pomodoro-label'] = input => {
+  const id = input.dataset.pomodoroLabel;
+  if (!id) return;
+  pomodoroState(id).label = String(input.value || '').slice(0, 200);
+};
+
+ACTIONS['home-pomodoro-preset'] = button => {
+  const id = button.dataset.id;
+  const minutes = POMODORO_PRESETS.includes(Number(button.dataset.minutes)) ? Number(button.dataset.minutes) : 25;
+  if (!id) return;
+  const state = pomodoroState(id, minutes);
+  state.durationMs = minutes * 60000;
+  state.remainingMs = state.durationMs;
+  state.endAt = null;
+  state.running = false;
+  rerender();
+};
+
+ACTIONS['home-pomodoro-toggle'] = button => {
+  const id = button.dataset.id;
+  if (!id) return;
+  const state = pomodoroState(id);
+  if (state.running) {
+    state.remainingMs = pomodoroRemaining(state);
+    state.endAt = null;
+    state.running = false;
+  } else {
+    if (pomodoroRemaining(state) <= 0) state.remainingMs = state.durationMs;
+    state.endAt = Date.now() + pomodoroRemaining(state);
+    state.running = true;
+  }
+  rerender();
+};
+
+ACTIONS['home-pomodoro-reset'] = button => {
+  const id = button.dataset.id;
+  if (!id) return;
+  const state = pomodoroState(id);
+  state.remainingMs = state.durationMs;
+  state.endAt = null;
+  state.running = false;
+  rerender();
+};
+
+if (typeof window !== 'undefined' && !window.__testHarness) {
+  setInterval(() => {
+    document.querySelectorAll('[data-pomodoro]').forEach(dial => {
+      const id = dial.dataset.pomodoro;
+      const state = S.ui.homePomodoro?.[id];
+      if (!state) return;
+      const remaining = pomodoroRemaining(state);
+      if (state.running && remaining <= 0) {
+        state.running = false;
+        state.remainingMs = 0;
+        state.endAt = null;
+      }
+      const readout = dial.querySelector(`[data-pomodoro-time="${CSS.escape(id)}"]`);
+      if (readout) readout.textContent = pomodoroTime(remaining);
+      const end = dial.querySelector(`[data-pomodoro-end="${CSS.escape(id)}"]`);
+      if (end) end.textContent = state.running
+        ? `termina às ${new Date(state.endAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+        : 'Foco programado';
+      const slice = dial.querySelector('.pomodoro-slice');
+      const fraction = state.durationMs ? remaining / state.durationMs : 0;
+      if (slice) {
+        const endPoint = pomodoroEndpoint(fraction);
+        slice.setAttribute('d', fraction <= 0 ? '' : `M50,50 L50,4 A46,46 0 ${fraction >= 0.5 ? 1 : 0} 1 ${endPoint} Z`);
+      }
+      const timer = dial.querySelector('.pomodoro-dial');
+      timer?.setAttribute('aria-label', `${pomodoroTime(remaining)} restantes`);
+    });
+  }, 250);
+}
 
 ACTIONS['home-studio-open'] = () => {
   if (!S.ui.homeStudioSelectedWidgetId && !S.ui.homeLayoutSelectedId) S.ui.homeStudioSelectedWidgetId = 'greeting';

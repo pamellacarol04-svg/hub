@@ -4956,6 +4956,40 @@ dialog#modal:has(.pj-block-sample-calendar) { width:min(1080px,96vw); }
   background: conic-gradient(var(--accent) var(--progress), var(--hair) 0);
 }
 .home-studio-goal strong { display: grid; place-items: center; width: 78%; aspect-ratio: 1; border-radius: 50%; background: var(--surface); color: var(--ink); }
+.pomodoro-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .85rem;
+  width: 100%;
+}
+.pomodoro-label { width: 100%; max-width: 22rem; text-align: center; }
+.pomodoro-dial {
+  position: relative;
+  width: min(250px, 70vw);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.pomodoro-dial svg { width: 100%; height: 100%; overflow: visible; }
+.pomodoro-face { fill: color-mix(in srgb, var(--surface) 92%, var(--accent) 8%); stroke: var(--edge); stroke-width: 1; }
+.pomodoro-tick { stroke: var(--edge); stroke-width: 1; stroke-linecap: round; }
+.pomodoro-slice { fill: #FF9DDD; stroke: var(--edge); stroke-width: .8; }
+.pomodoro-hub { fill: var(--surface); stroke: var(--edge); stroke-width: 1; }
+.pomodoro-time {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: .15rem;
+  text-align: center;
+  pointer-events: none;
+}
+.pomodoro-time b { font: 700 clamp(1.55rem, 5vw, 2.35rem)/1 var(--serif); }
+.pomodoro-time small { color: var(--muted); font-size: .78rem; }
+.pomodoro-presets { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; max-width: 28rem; }
+.pomodoro-presets button[aria-pressed="true"] { background: #FFD8A8; border-color: var(--edge); }
+.pomodoro-actions { display: flex; justify-content: center; gap: .55rem; }
 :is(.home-studio-widget[data-home-studio-preset="soft-glass"],.pj-dashboard .bento-cell[data-home-studio-preset="soft-glass"]) { background: color-mix(in srgb, var(--surface) 70%, transparent); backdrop-filter: blur(12px); border-radius: 1rem; box-shadow: 0 8px 24px rgb(45 35 55 / .12); }
 :is(.home-studio-widget[data-home-studio-preset="retro"],.pj-dashboard .bento-cell[data-home-studio-preset="retro"]) { background: #fbe1bf; color: #402538; box-shadow: 5px 5px 0 #9c5662; }
 :is(.home-studio-widget[data-home-studio-preset="soft-3d"],.pj-dashboard .bento-cell[data-home-studio-preset="soft-3d"]) { border-radius: 1.1rem; background: linear-gradient(145deg, var(--surface), var(--surface2)); box-shadow: 0 10px 22px rgb(45 35 55 / .16), inset 0 2px 0 var(--surface); }
