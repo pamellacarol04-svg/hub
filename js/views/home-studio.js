@@ -284,6 +284,20 @@ function pomodoroTime(ms) {
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+function pomodoroEndpoint(fraction) {
+  const angle = (-90 + Math.max(0, Math.min(1, fraction)) * 360) * Math.PI / 180;
+  return `${(50 + 46 * Math.cos(angle)).toFixed(2)},${(50 + 46 * Math.sin(angle)).toFixed(2)}`;
+}
+
+function pomodoroWedge(state) {
+  const fraction = state.durationMs ? pomodoroRemaining(state) / state.durationMs : 0;
+  if (fraction >= 0.999) return 'M50,50 L50,4 A46,46 0 1 1 49.999,4 Z';
+  if (fraction <= 0) return '';
+  const end = pomodoroEndpoint(fraction);
+  const largeArc = fraction >= 0.5 ? 1 : 0;
+  return `M50,50 L50,4 A46,46 0 ${largeArc} 1 ${end} Z`;
+}
+
 function renderPomodoro(item, preview) {
   const state = pomodoroState(item.id, item.minutes);
   const remaining = pomodoroRemaining(state);
@@ -313,7 +327,7 @@ function renderPomodoro(item, preview) {
     ${label}
     <div class="pomodoro-dial" role="timer" aria-label="${pomodoroTime(remaining)} restantes">
       <svg class="pomodoro-wedge" viewBox="0 0 100 100" width="250" height="250" role="img" aria-label="${pomodoroTime(remaining)} restantes">
-        <circle cx="50" cy="50" r="49" class="pomodoro-face"></circle>${ticks}<circle cx="50" cy="50" r="46" class="pomodoro-slice" aria-hidden="true"></circle>
+        <circle cx="50" cy="50" r="49" class="pomodoro-face"></circle>${ticks}<path class="pomodoro-slice" d="${esc(pomodoroWedge(state))}" aria-hidden="true"></path>
         <circle cx="50" cy="50" r="5" class="pomodoro-hub"></circle>
       </svg>
     </div>
@@ -835,6 +849,8 @@ if (typeof window !== 'undefined' && !window.__testHarness) {
       if (end) end.textContent = state.running
         ? `termina às ${new Date(state.endAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
         : 'Foco programado';
+      const slice = dial.querySelector('.pomodoro-slice');
+      if (slice) slice.setAttribute('d', pomodoroWedge(state));
       const timer = dial.querySelector('.pomodoro-dial');
       timer?.setAttribute('aria-label', `${pomodoroTime(remaining)} restantes`);
     });
