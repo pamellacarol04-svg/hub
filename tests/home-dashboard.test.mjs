@@ -818,10 +818,12 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
-    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-home-layout-save-v6/);
+    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-home-layout-save-v7/);
     assert.match(homeViewSource, /let dragHandle = block/);
     assert.match(homeViewSource, /dragHandle = block;/);
     assert.match(homeViewSource, /widgetHandle\(dragHandle,/);
+    assert.match(homeViewSource, /if \(id === 'calendar'\)/);
+    assert.match(homeViewSource, /calendarHandle\.addEventListener\('pointermove', calendarMove\)/);
     assert.match(homeViewSource, /homeLayoutProfileSwitcher/);
     assert.match(homeViewSource, /homeLayoutWidgetEntries/);
     assert.doesNotMatch(homeViewSource, /openHomeStudioForBlock\(main,\s*block\)/);

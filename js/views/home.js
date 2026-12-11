@@ -1412,7 +1412,77 @@ hooks.after.push(() => {
       save,
     };
     homeLayoutControllers.set(id, controller);
-    widgetHandle(dragHandle, () => {
+    if (id === 'calendar') {
+      let calendarDrag = null;
+      const calendarHandle = dragHandle;
+      const calendarLink = calendarHandle.querySelector?.('a') || null;
+      calendarLink?.addEventListener('click', event => {
+        if (S.ui.editHomeLayout) event.preventDefault();
+      });
+      calendarHandle.addEventListener('pointerdown', event => {
+        if (!S.ui.editHomeLayout || event.button !== 0 || layouts[id]?.locked) return;
+        if (event.target.closest('button, input, select, textarea, label, form, [data-action], [data-bind], [contenteditable="true"]')) return;
+        event.preventDefault();
+        selectHomeLayoutWidget(main, block, event, true);
+        clearLayoutGuides();
+        const bounds = main.getBoundingClientRect();
+        const rect = block.getBoundingClientRect();
+        const start = { left: rect.left - bounds.left, top: rect.top - bounds.top, width: rect.width, height: rect.height };
+        calendarDrag = {
+          id: event.pointerId,
+          x: event.pageX,
+          y: event.pageY,
+          startX: x,
+          startY: y,
+          start,
+          peers: peerRects(),
+          moved: false,
+          historyBefore: captureHomeLayoutState(),
+        };
+        calendarHandle.setPointerCapture(event.pointerId);
+        block.classList.add('is-layout-dragging');
+      });
+      const calendarMove = event => {
+        if (!calendarDrag || calendarDrag.id !== event.pointerId) return;
+        if (event.buttons === 0) return;
+        const dx = event.pageX - calendarDrag.x;
+        const dy = event.pageY - calendarDrag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 3) calendarDrag.moved = true;
+        if (!calendarDrag.moved) return;
+        event.preventDefault();
+        const preferences = homeLayoutPreferences();
+        const candidate = {
+          ...calendarDrag.start,
+          left: calendarDrag.start.left + dx,
+          top: calendarDrag.start.top + dy,
+        };
+        const snappedResult = snapVisionBoardRect(candidate, calendarDrag.peers, homeLayoutSnapOptions(main, preferences));
+        const snapped = preferences.snapping && !event.altKey ? snappedResult.rect : candidate;
+        const deltaX = snapped.left - calendarDrag.start.left;
+        const deltaY = snapped.top - calendarDrag.start.top;
+        controller.move(calendarDrag.startX + deltaX, calendarDrag.startY + deltaY);
+        showLayoutGuides(block, event.altKey || !preferences.snapping ? [] : snappedResult.guides);
+      };
+      calendarHandle.addEventListener('pointermove', calendarMove);
+      const finishCalendarDrag = event => {
+        if (!calendarDrag || (event?.pointerId !== undefined && calendarDrag.id !== event.pointerId)) return;
+        const finished = calendarDrag;
+        calendarDrag = null;
+        if (calendarHandle.hasPointerCapture(finished.id)) calendarHandle.releasePointerCapture(finished.id);
+        block.classList.remove('is-layout-dragging');
+        clearLayoutGuides();
+        if (finished.moved) {
+          controller.save();
+          recordHomeLayoutHistory(finished.historyBefore);
+          suppressedLayoutClick = block;
+          clearTimeout(suppressedLayoutClickTimer);
+          suppressedLayoutClickTimer = setTimeout(() => { suppressedLayoutClick = null; }, 0);
+        }
+      };
+      calendarHandle.addEventListener('pointerup', finishCalendarDrag);
+      calendarHandle.addEventListener('pointercancel', finishCalendarDrag);
+    } else {
+      widgetHandle(dragHandle, () => {
       const bounds = main.getBoundingClientRect();
       const rect = block.getBoundingClientRect();
       const start = { left: rect.left - bounds.left, top: rect.top - bounds.top, width: rect.width, height: rect.height };
@@ -1446,6 +1516,7 @@ hooks.after.push(() => {
       return update;
     }, save, event => !layouts[id]?.locked && event.target.closest('.home-layout-widget') === block &&
       !event.target.closest('button, input, select, textarea, label, form, [data-action], [data-bind], [contenteditable="true"]'));
+    }
     const control = (action, className, glyph) => {
       const button = document.createElement('button');
       button.type = 'button';
