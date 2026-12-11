@@ -316,8 +316,8 @@ function renderPomodoro(item, preview) {
         <circle cx="50" cy="50" r="49" class="pomodoro-face"></circle>${ticks}<circle cx="50" cy="50" r="46" class="pomodoro-slice" aria-hidden="true"></circle>
         <circle cx="50" cy="50" r="5" class="pomodoro-hub"></circle>
       </svg>
-      <div class="pomodoro-time"><b data-pomodoro-time="${esc(item.id)}">${pomodoroTime(remaining)}</b><small data-pomodoro-end="${esc(item.id)}">${ends ? `termina às ${ends}` : 'Foco programado'}</small></div>
     </div>
+    <div class="pomodoro-time"><b data-pomodoro-time="${esc(item.id)}">${pomodoroTime(remaining)}</b><small data-pomodoro-end="${esc(item.id)}">${ends ? `termina às ${ends}` : 'Foco programado'}</small></div>
     ${presets}${actions}
   </div>`;
 }

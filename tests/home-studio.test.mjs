@@ -103,6 +103,7 @@ test('Pomodoro widget renders its circular dial and controls', async () => {
   assert.match(markup, /<circle cx="50" cy="50" r="46" class="pomodoro-slice"[^>]*><\/circle>/);
   assert.match(markup, /class="pomodoro-slice"/);
   assert.match(markup, /25:00/);
+  assert.match(markup, /<\/div>\s*<div class="pomodoro-time"><b data-pomodoro-time="pomodoro-1">25:00<\/b>/);
   assert.match(markup, /Iniciar/);
   await ACTIONS['home-pomodoro-preset']({ dataset: { id: 'pomodoro-1', minutes: '10' } });
   assert.equal(S.ui.homePomodoro['pomodoro-1'].durationMs, 10 * 60000);
