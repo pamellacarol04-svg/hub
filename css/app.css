@@ -5602,8 +5602,11 @@ main:not(.is-editing-home-layout) .home-studio-widgets .home-knowledge-graph {
 .hub-head .hub-stamp { display: flex; align-items: center; gap: .45rem; margin-bottom: 1rem; }
 .page-learn, .side-link[href="#/learn"] { --learn-pink: #FFBDE8; }
 .with-side .side-link[href="#/learn"][aria-current="page"],
-.page-learn .hub-stamp .nb-stamp { background-color: var(--learn-pink); }
-.page-learn .hub-stamp .spk { width: 28px; height: 28px; fill: var(--reference-yellow); }
+.hub-head .hub-stamp .nb-stamp { background-color: var(--learn-pink, #FFBDE8); }
+.hub-head .hub-stamp .spk { width: 28px; height: 28px; fill: var(--reference-yellow); }
+.tab-body .tab-spark { width: 21px; height: 21px; fill: var(--reference-yellow); margin-inline-end: .45rem; vertical-align: middle; }
+.nb-heading .tab-spark + .nb-stamp { vertical-align: middle; }
+.tab-body > .tab-page-title { margin: 1.5rem 0 1rem; font: 400 clamp(26px, 3vw, 36px)/1.15 "Gloock", Georgia, serif; }
 .page-learn .hh-title { line-height: 1.15; }
 .note-board {
   --nb-ink: #242138;
