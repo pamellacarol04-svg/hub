@@ -86,13 +86,17 @@ test('knowledge tag manager lists attached and standalone tags with item links a
     const html = VIEWS_VAULT.knowledge({ tab: 'tags', params: new URLSearchParams() });
     assert.match(html, /Gestão de etiquetas/);
     assert.doesNotMatch(html, /Capturar nota|data-action="quick" data-v="note"/);
-    assert.match(html, /data-form="knowledge-tag-create"/);
+    assert.match(html, /group=ungrouped/);
+    const folder = VIEWS_VAULT.knowledge({ tab: 'tags', params: new URLSearchParams('group=ungrouped') });
+    assert.match(folder, /data-form="knowledge-tag-create"/);
+    assert.match(folder, /tag=solta/);
+    const detail = VIEWS_VAULT.knowledge({ tab: 'tags', params: new URLSearchParams('group=ungrouped&tag=biologia') });
+    assert.match(detail, /<h1>#biologia<\/h1>/);
     assert.match(html, /data-bind="knowledge-tag-search"/);
-    assert.match(html, /<strong>#biologia<\/strong>/);
-    assert.match(html, /data-action="knowledge-tag-open" data-id="zettel-manager"/);
-    assert.match(html, /data-action="knowledge-tag-open" data-id="flash-manager"/);
-    assert.match(html, /data-tag="solta"/);
-    assert.match(html, /data-bind="knowledge-tag-manager-color"/);
+    assert.match(folder, /<strong>#biologia<\/strong>/);
+    assert.match(detail, /data-action="knowledge-tag-open" data-id="zettel-manager"/);
+    assert.match(detail, /data-action="knowledge-tag-open" data-id="flash-manager"/);
+    assert.match(detail, /data-bind="knowledge-tag-manager-color"/);
 
     const map = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
     assert.match(map, /data-id="knowledge-tag:solta"/);
@@ -104,6 +108,7 @@ test('knowledge tag manager lists attached and standalone tags with item links a
 });
 
 test('knowledge tag manager creates standalone tags and renames or removes tags across items', async () => {
+  const originalHash = location.hash;
   const originalItems = S.items;
   const originalSettings = S.settings;
   const originalUi = S.ui;
@@ -129,7 +134,7 @@ test('knowledge tag manager creates standalone tags and renames or removes tags 
   };
   globalThis.setTimeout = () => 0;
   S.items = [
-    { id: 'zettel-rename', kind: 'zettel', title: 'Nota', data: { tags: ['antiga', 'nova'] } },
+    { id: 'zettel-rename', kind: 'zettel', title: 'Nota', data: { tags: ['antiga'] } },
     { id: 'flash-rename', kind: 'flash', title: 'Cartão', data: { tags: ['antiga'] } },
   ];
   S.settings = { ...originalSettings, data: { ...(originalSettings.data || {}), knowledgeTags: ['antiga', 'independente'] } };
@@ -139,10 +144,15 @@ test('knowledge tag manager creates standalone tags and renames or removes tags 
   hooks.rerender = () => {};
 
   try {
-    await FORMS['knowledge-tag-create']({ elements: { tag: { value: 'Etiqueta solta' } } });
+    await FORMS['knowledge-tag-create']({ dataset: { group: 'ungrouped' }, elements: { tag: { value: 'Etiqueta solta' } } });
     assert.ok(S.settings.data.knowledgeTags.includes('etiqueta solta'));
 
-    await FORMS['knowledge-tag-rename']({ dataset: { tag: 'antiga' }, elements: { tag: { value: 'NOVA' } } });
+    await FORMS['knowledge-tag-rename']({ dataset: { group: 'ungrouped', tag: 'antiga' }, elements: { tag: { value: 'INDEPENDENTE' } } });
+    assert.match(toasts.at(-1).innerHTML, /Essa etiqueta já existe/);
+    assert.deepEqual(S.items.map(item => item.data.tags), [['antiga'], ['antiga']]);
+    assert.equal(S.ui.kmapSelected, 'knowledge-tag:antiga');
+
+    await FORMS['knowledge-tag-rename']({ dataset: { group: 'ungrouped', tag: 'antiga' }, elements: { tag: { value: 'NOVA' } } });
     assert.deepEqual(S.items[0].data.tags, ['nova']);
     assert.deepEqual(S.items[1].data.tags, ['nova']);
     assert.deepEqual(S.settings.data.knowledgeTags, ['etiqueta solta', 'independente', 'nova']);
@@ -151,7 +161,7 @@ test('knowledge tag manager creates standalone tags and renames or removes tags 
     assert.equal(JSON.parse(stored.get('hub-knowledge-map-tag-colors-v1'))['tag:nova'], '#123456');
     assert.deepEqual(JSON.parse(stored.get('hub-knowledge-map-tag-positions-v1'))['knowledge-tag:nova'], { x: 120, y: 80 });
 
-    const button = { dataset: { tag: 'nova' }, innerHTML: 'Remover', isConnected: false };
+    const button = { dataset: { group: 'ungrouped', tag: 'nova' }, innerHTML: 'Remover', isConnected: false };
     ACTIONS['knowledge-tag-delete'](button);
     await ACTIONS['knowledge-tag-delete'](button);
     assert.deepEqual(S.items[0].data.tags, []);
@@ -163,6 +173,7 @@ test('knowledge tag manager creates standalone tags and renames or removes tags 
     assert.equal(JSON.parse(stored.get('hub-knowledge-map-tag-positions-v1'))['knowledge-tag:nova'], undefined);
     assert.ok(toasts.length >= 3);
   } finally {
+    location.hash = originalHash;
     S.items = originalItems;
     S.settings = originalSettings;
     S.ui = originalUi;
@@ -422,8 +433,8 @@ test('knowledge network omits the tag graph and its explanatory text', () => {
   S.ui = {};
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'network', params: new URLSearchParams() });
-    assert.match(html, /class="knowledge-tag-network"/);
-    assert.match(html, /A rede de <em>etiquetas<\/em>/);
+    assert.match(html, /class="note-board"/);
+    assert.match(html, /id="note-results"/);
     assert.doesNotMatch(html, /<svg class="net"/);
     assert.doesNotMatch(html, /Círculos maiores indicam etiquetas mais usadas/);
     assert.doesNotMatch(html, /<section class="card[^"]*">[\s\S]*class="net"/);
@@ -433,46 +444,36 @@ test('knowledge network omits the tag graph and its explanatory text', () => {
   }
 });
 
-test('knowledge network groups notes by course and supports unassigned notes', () => {
+test('notes wall and reader show course names and support unassigned notes', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
-  const originalRerender = hooks.rerender;
   S.items = [
     { id: 'course-biology', kind: 'course', title: 'Biologia' },
-    { id: 'course-writing', kind: 'course', title: 'Escrita' },
     { id: 'zettel-biology', kind: 'zettel', title: 'Célula', body: 'Biologia celular.', parent_id: 'course-biology', created_at: '2026-04-06T12:00:00Z', data: { tags: ['estudo'] } },
     { id: 'zettel-free', kind: 'zettel', title: 'Ideia livre', body: 'Sem curso.', created_at: '2026-04-07T12:00:00Z', data: { tags: [] } },
     { id: 'zettel-orphan', kind: 'zettel', title: 'Curso removido', body: '', parent_id: 'course-deleted', data: { tags: [] } },
   ];
-  S.ui = { zet: 'zettel-biology' };
-  hooks.rerender = () => {};
+  S.ui = {};
   try {
-    const html = VIEWS_VAULT.knowledge({ tab: 'network', params: new URLSearchParams() });
+    const render = query => VIEWS_VAULT.knowledge({ tab: 'network', params: new URLSearchParams(query) });
+    const wall = render('');
     assert.ok(DEFS.zettel.fields.some(field => field.k === 'parent_id' && field.type === 'select'));
-    assert.match(html, /data-action="z-course-toggle" data-group="course-biology" aria-expanded="true"/);
-    assert.match(html, /data-action="z-course-toggle" data-group="course-writing" aria-expanded="false"/);
-    assert.match(html, /data-action="z-open" data-group="course-biology" data-id="zettel-biology"/);
-    assert.match(html, /<header class="card-head"><span class="kick">Biologia · 6 abr 2026<\/span><h2>Célula<\/h2><\/header>/);
-    assert.ok(html.indexOf('<h4>Referenciado por</h4>') < html.indexOf('<h4>ETIQUETAS</h4>'));
-    assert.ok(html.indexOf('<h4>ETIQUETAS</h4>') < html.indexOf('<p class="tags"><button class="tg" data-action="tag" data-v="estudo">#estudo</button></p>'));
-    assert.match(html, /<b>Sem curso<\/b>/);
-    assert.match(html, /data-id="zettel-free"/);
-    assert.match(html, /data-id="zettel-orphan"/);
-
-    S.ui.zet = 'zettel-free';
-    const unassignedHtml = VIEWS_VAULT.knowledge({ tab: 'network', params: new URLSearchParams() });
-    assert.match(unassignedHtml, /<header class="card-head"><span class="kick">Sem curso · 7 abr 2026<\/span><h2>Ideia livre<\/h2><\/header>/);
-
-    ACTIONS['z-course-toggle']({ dataset: { group: 'course-writing' } });
-    assert.ok(S.ui.zettelOpenCourses.includes('course-writing'));
-
-    ACTIONS['z-open']({ dataset: { group: 'course-biology', id: 'zettel-biology' } });
-    assert.equal(S.ui.zet, 'zettel-biology');
-    assert.ok(S.ui.zettelOpenCourses.includes('course-biology'));
+    assert.match(wall, /<small>Biologia<\/small>/);
+    for (const id of ['zettel-biology', 'zettel-free', 'zettel-orphan']) {
+      assert.ok(wall.includes(`href="#/learn?tab=network&amp;note=${id}"`));
+      const reader = render('note=' + id);
+      assert.ok(reader.includes(`<h1 id="nb-title">${S.items.find(item => item.id === id).title}</h1>`));
+      if (id === 'zettel-biology') {
+        assert.match(reader, /Curso · Biologia/);
+        assert.match(reader, /data-action="tag" data-v="estudo">#estudo/);
+        assert.match(reader, /Referências recebidas · 0/);
+      } else {
+        assert.doesNotMatch(reader, /Curso · /);
+      }
+    }
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
-    hooks.rerender = originalRerender;
   }
 });
 

@@ -2020,17 +2020,18 @@ main.hub .day-clock.card.is-moved { background: transparent !important; border: 
 .day-clock-svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; }
 .is-editing-home-layout .day-clock-svg { touch-action: none; cursor: grab; }
 .day-clock.is-adjusting .day-clock-svg { cursor: grabbing; }
-.day-clock-track { fill: none; stroke: var(--clock-track, #e0e0e0); stroke-width: 6; }
+.day-clock-track { fill: none; stroke: var(--clock-track, #e0e0e0); stroke-width: 9; }
 .day-clock-dot { fill: var(--clock-dot, #fdddec); transition: fill .2s; }
 .day-clock-dot.is-past { fill: var(--clock-past, #E9FBA7); }
 .day-clock-event-arc { fill: none; stroke: var(--clock-event, var(--clock-event-color)); stroke-width: 10; stroke-linecap: round; opacity: 1; }
-.day-clock-event-marker > circle:first-of-type { fill: var(--clock-marker, var(--surface)); stroke: var(--clock-event, var(--clock-event-color)); stroke-width: 2.5; }
+.day-clock-event-marker > circle:first-of-type { fill: var(--clock-marker, var(--surface)); stroke: var(--clock-event, var(--clock-event-color)); stroke-width: 1.8; }
 .day-clock-event-marker .day-clock-event-center { fill: var(--clock-event, var(--clock-event-color)); stroke: none; }
 .day-clock-svg text { text-anchor: middle; user-select: none; }
 .day-clock-hour { fill: var(--clock-hour, var(--muted)); font: 600 12px Fraunces, var(--serif); }
-.day-clock-now-label { fill: var(--clock-now, var(--muted)); font: 700 7px var(--sans); letter-spacing: 1.2px; }
+.day-clock-now-label, .day-clock-message { font: 700 7px var(--sans); letter-spacing: 1.2px; }
+.day-clock-now-label { fill: var(--clock-now, var(--muted)); }
 .day-clock-time { fill: var(--clock-time, var(--ink)); font: 600 20px var(--serif); }
-.day-clock-message { fill: var(--clock-message, var(--ink2)); font: 500 9px var(--sans); }
+.day-clock-message { color: var(--clock-message, var(--ink2)); line-height: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-cal { display: block; padding: 1.2rem 1.3rem 1.25rem; color: var(--ink); text-decoration: none; }
 .w-cal .label { display: block; margin-bottom: .3rem; }
 .wc-m { display: block; margin: 0 0 .7rem; font: 600 1.4rem/1.1 var(--serif); letter-spacing: -.015em; color: var(--ink); }
@@ -4989,7 +4990,7 @@ main:not(.is-editing-home-layout) .home-studio-widgets .home-knowledge-graph {
   height: 400px;
   min-height: 400px;
   margin-inline: auto;
-  padding: 0;
+  padding: 12px 0 0;
 }
 .pomodoro-label { width: 410px; max-width: 100%; height: 35px; min-height: 35px; margin-inline: auto; text-align: left; }
 .pomodoro-dial {
@@ -5000,7 +5001,7 @@ main:not(.is-editing-home-layout) .home-studio-widgets .home-knowledge-graph {
   place-items: center;
 }
 .pomodoro-dial svg { width: 200px; height: 200px; max-width: 100%; overflow: visible; }
-.pomodoro-face { fill: color-mix(in srgb, var(--surface) 92%, var(--accent) 8%); stroke: var(--edge); stroke-width: 1; }
+.pomodoro-face { fill: #fff; stroke: var(--edge); stroke-width: 1; }
 .pomodoro-tick { stroke: var(--edge); stroke-width: 1.15; stroke-linecap: round; }
 .pomodoro-slice { fill: #C7C9F6; stroke: var(--edge); stroke-width: .8; }
 .pomodoro-slice { pointer-events: none; }
@@ -5517,6 +5518,15 @@ main:not(.is-editing-home-layout) .home-studio-widgets .home-knowledge-graph {
   .pj-pastel-task-priority,.pj-pastel-task .pj-task-priority { grid-column:2; }
   .pj-pastel-task-progress { grid-column:2/-1; }
 }
+
+.topbar .home-profile-switcher { align-items: center; margin: 0; }
+.topbar .home-profile-switcher > label { display: flex; align-items: center; gap: .4rem; }
+@media (max-width: 1200px) {
+  .topbar:has(.home-profile-switcher) { height: auto; flex-wrap: wrap; padding-block: .4rem; }
+  .topbar .home-profile-switcher { order: 1; width: 100%; flex-wrap: wrap; }
+  .topbar .home-profile-switcher select { min-width: 0; }
+}
+
 .cornell.faart {
   min-width: 0;
   container-type: inline-size;

@@ -7,7 +7,7 @@ import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js?v=flashcard-front-textarea-v1';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
-import { VIEWS_HOME } from './views/home.js?v=home-widget-studio-v40';
+import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-widget-studio-v40';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
 import { VIEWS_WORK } from './views/work.js?v=project-task-pastel-v2';
 import { VIEWS_GROWTH } from './views/growth.js?v=learn-headings-v1';
@@ -58,6 +58,7 @@ function header(cur) {
     <button class="tb-btn side-open" data-action="side-toggle" aria-controls="side" aria-expanded="false" aria-label="Abrir barra lateral" title="Abrir barra lateral (Ctrl + \\)">${icon('sidebar')}</button>
     <a class="tb-brand" href="#/home" aria-label="Início">${mark()}</a>
     <nav class="crumbs" aria-label="Navegação">${cur !== 'home' ? `<a class="cr-home" href="#/home">${icon('house')}<span>Início</span></a><span class="cr-sep">/</span><span class="cr-here">${esc(pageLabel(cur))}</span>` : `<a class="cr-home cr-home-current" href="#/home" aria-current="page">${icon('house')}<span>Início</span></a>`}</nav>
+    ${cur === 'home' ? homeLayoutProfileSwitcher() : ''}
     <div class="tb-tools">
       ${cur === "home" ? `<div class="topbar-home-actions"><button type="button" class="btn sm topbar-refresh" data-action="home-refresh">${icon('repeat')} Atualizar</button>${S.ui.editHomeLayout ? '' : '<button type="button" class="btn sm topbar-layout" data-action="home-layout-edit">Editar layout</button>'}<button type="button" class="btn sm topbar-layout topbar-studio" data-action="home-studio-toggle" aria-pressed="${Boolean(S.ui.homeStudioOpen)}">Widget Studio</button></div>` : `<button type="button" class="btn sm topbar-refresh" data-action="home-refresh">${icon('repeat')} Atualizar</button>`}
       <div class="search"><label class="sr-only" for="q">Pesquisar no HUB</label>${icon('search')}<input id="q" data-bind="search" placeholder="Pesquisar" autocomplete="off" value="${esc(S.ui.q || '')}"><div class="search-res" id="search-res" role="listbox" aria-label="Resultados da pesquisa"></div></div>

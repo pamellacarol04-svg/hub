@@ -62,8 +62,6 @@ const agendaClockMessage = (minute, events) => {
 const setAgendaClockMessage = (node, message) => {
   if (!node) return;
   node.textContent = message;
-  node.setAttribute('textLength', '200');
-  node.setAttribute('lengthAdjust', 'spacingAndGlyphs');
   node.setAttribute('title', message);
 };
 let agendaClockInterval = null;
@@ -1276,7 +1274,7 @@ hooks.after.push(() => {
     const block = event.target.closest('.home-layout-widget, .home-vb-widget, .day-clock');
     selectHomeLayoutWidget(main, block, event);
   });
-  main.addEventListener('change', event => {
+  document.querySelector('.topbar .home-profile-switcher')?.addEventListener('change', event => {
     const profile = event.target.closest('[data-home-layout-profile]');
     if (profile) activateHomeLayoutProfile(profile.value);
     const importInput = event.target.closest('[data-home-profile-import]');
@@ -1844,6 +1842,7 @@ function agendaClock() {
   const colors = Object.entries(readClockColors()).map(([key, value]) => '--clock-' + key + ':' + value).join(';');
   const now = new Date(); const minute = now.getHours() * 60 + now.getMinutes();
   const events = agendaClockEvents();
+  const message = esc(agendaClockMessage(minute, events));
   const arcs = events.filter(event => event.end !== null).map(event => {
     const end = event.end;
     const path = clockArc(event.start, end, 76);
@@ -1865,7 +1864,7 @@ function agendaClock() {
       <text class="day-clock-hour" x="120" y="181">00h</text><text class="day-clock-hour" x="67" y="123">06h</text>
       <text class="day-clock-now-label" x="120" y="105">AGORA</text>
       <text class="day-clock-time" data-clock-time x="120" y="128"></text>
-      <text class="day-clock-message" data-clock-message x="120" y="149" textLength="200" lengthAdjust="spacingAndGlyphs">${esc(agendaClockMessage(minute, events))}</text>
+      <foreignObject x="58" y="141" width="124" height="13"><div class="day-clock-message" data-clock-message title="${message}">${message}</div></foreignObject>
     </svg>
     </div>
     <button type="button" class="widget-resize home-widget-resize" data-clock-resize aria-label="Redimensionar relógio" title="Arraste ou use as setas para redimensionar"></button>
@@ -2081,7 +2080,7 @@ function greetRow() {
   </div>`;
 }
 
-function homeLayoutProfileSwitcher() {
+export function homeLayoutProfileSwitcher() {
   const profiles = homeLayoutProfiles();
   const active = activeHomeLayoutProfileId(profiles);
   const disabled = S.ui.editHomeLayout ? 'disabled' : '';
@@ -2103,7 +2102,6 @@ function homeLayoutProfileSwitcher() {
 function viewHome(r) {
   const customWidgets = renderHomeStudioWidgets();
   return `${greetRow()}
-    ${homeLayoutProfileSwitcher()}
     <div class="home-acts"><button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button><button class="btn sm" data-action="quick" data-v="task">${icon('checkCircle')} Tarefa</button><button class="btn sm" data-action="quick" data-v="block">${icon('clock')} Reunião</button><button class="btn sm" data-action="quick" data-v="txn">${icon('wallet')} Dinheiro</button></div>
     ${visionBand()}
     <div class="home-grid">

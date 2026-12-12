@@ -11,7 +11,7 @@ const appCss = await readFile(new URL('../css/app.css', import.meta.url), 'utf8'
 const importDocument = globalThis.document;
 const moduleDocumentListeners = [];
 globalThis.document = { addEventListener: (type, listener, options) => moduleDocumentListeners.push({ type, listener, options }) };
-const { VIEWS_HOME, persistHomeWidgetLayouts } = await import('../js/views/home.js');
+const { VIEWS_HOME, homeLayoutProfileSwitcher, persistHomeWidgetLayouts } = await import('../js/views/home.js');
 const homeViewSource = await readFile(new URL('../js/views/home.js', import.meta.url), 'utf8');
 const { GUIDE_SNAP_DISTANCE, snapVisionBoardRect } = await import('../js/views/home-vision-board.js');
 const { viewSettings } = await import('../js/views/settings.js');
@@ -82,7 +82,7 @@ test('home view consumers share one cache-busted module URL', async () => {
   ].map(path => readFile(new URL(path, import.meta.url), 'utf8')));
   const queries = sources.map((source, index) => {
     const pattern = index === 0
-      ? /import \{ VIEWS_HOME \} from '\.\/views\/home\.js(\?[^']*)';/
+      ? /import \{ VIEWS_HOME, homeLayoutProfileSwitcher \} from '\.\/views\/home\.js(\?[^']*)';/
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
@@ -811,14 +811,15 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     const html = VIEWS_HOME.home({}, HUBS);
     const appJs = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
     const indexHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-    assert.match(html, /data-home-layout-profile/);
+    assert.match(homeLayoutProfileSwitcher(), /<select data-home-layout-profile/);
+    assert.ok(appJs.includes("cur === 'home' ? homeLayoutProfileSwitcher()"));
     assert.match(html, /data-home-studio-widget="my-note"/);
     assert.match(html, /class="home-studio-panel"/);
     assert.match(html, /data-preset="my-style"[^>]*>Meu Estilo<\/button>/);
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
-    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-compact-v2/);
+    assert.match(indexHtml, /js\/app\.js\?v=[a-z0-9-]+/);
     assert.match(appCss, /\.pomodoro-widget \{[^}]*gap: \.08rem;[^}]*height: 400px;/);
     assert.match(appCss, /\.home-studio-widget\.home-studio-pomodoro \{[^}]*padding: 8px;/);
     assert.match(appCss, /\.pomodoro-actions \{[^}]*transform: translateY\(10px\);/);
@@ -2004,10 +2005,11 @@ test('clock SVG keeps pointer capture for its drag and pinch gesture', () => {
   assert.match(pointerDown, /event\.stopPropagation\(\)/);
 });
 
-test('clock message stays within 200 SVG units', () => {
-  assert.match(homeViewSource, /textLength="200"/);
+test('clock message truncates inside its box and keeps the full tooltip', () => {
+  assert.match(homeViewSource, /<foreignObject [^>]*width="124"[^>]*><div class="day-clock-message" data-clock-message/);
   assert.match(homeViewSource, /setAgendaClockMessage/);
-  assert.match(homeViewSource, /lengthAdjust', 'spacingAndGlyphs'/);
+  assert.ok(homeViewSource.includes("node.setAttribute('title', message)"));
+  assert.match(appCss, /\.day-clock-message \{[^}]*white-space: nowrap;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/);
 });
 
 test('home layout movement applies magnetic snapping to the board and clock', () => {

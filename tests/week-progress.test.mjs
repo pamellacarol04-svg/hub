@@ -31,6 +31,16 @@ test('this week button returns to the four-day block containing today', () => {
   }
 });
 
+function assertDayCompleted(html, day) {
+  const progress = html.split('class="week-progress-main">').slice(1)
+    .map(part => part.split('</section>')[0])
+    .find(part => part.includes(`data-action="week-task-filter" data-day="${day}"`));
+  assert.ok(progress, `Missing progress on ${day}`);
+  assert.match(progress, /role="img" aria-label="Progresso diário: 100%"/);
+  assert.match(progress, /<b>100%<\/b>/);
+  assert.match(progress, /<p>1 de 1 concluída<\/p>/);
+}
+
 test('completed date-pinned weekly tasks count toward progress on their original day', () => {
   const originalItems = S.items;
   const originalWeekPage = S.ui.weekPage;
@@ -49,7 +59,7 @@ test('completed date-pinned weekly tasks count toward progress on their original
 
   try {
     const html = VIEWS_VISION.plan({ tab: 'week' });
-    assert.match(html, /class="week-progress-main"><span class="ring c[1-5]" role="img" aria-label="Progresso diário: 100%">[\s\S]*?<\/span><dl><div class="week-stat-done"><dt>Concluídas<\/dt><dd>1<\/dd><\/div><div class="week-stat-pending"><dt>Pendentes<\/dt><dd>0<\/dd><\/div><div class="week-stat-total"><dt>Total<\/dt><dd>1<\/dd><\/div>/);
+    assertDayCompleted(html, day);
   } finally {
     S.items = originalItems;
     S.ui.weekPage = originalWeekPage;
@@ -75,7 +85,7 @@ test('completed weekly tasks without a fixed-date flag stay on their original da
 
   try {
     const html = VIEWS_VISION.plan({ tab: 'week' });
-    assert.match(html, /class="week-progress-main"><span class="ring c[1-5]" role="img" aria-label="Progresso diário: 100%">[\s\S]*?<\/span><dl><div class="week-stat-done"><dt>Concluídas<\/dt><dd>1<\/dd><\/div><div class="week-stat-pending"><dt>Pendentes<\/dt><dd>0<\/dd><\/div><div class="week-stat-total"><dt>Total<\/dt><dd>1<\/dd><\/div>/);
+    assertDayCompleted(html, day);
   } finally {
     S.items = originalItems;
     S.ui.weekPage = originalWeekPage;
@@ -106,14 +116,14 @@ test('weekly cards show circular progress and styled schedule entries', () => {
 
   try {
     const html = VIEWS_VISION.plan({ tab: 'week' });
-    assert.match(html, /class="ring c[1-5]" role="img" aria-label="Progresso diário: 0%"/);
-    assert.match(html, /r="38\.63793" class="r-bg"/);
-    assert.match(html, /r="38\.63793" class="r-fg"/);
+    assert.match(html, /class="ring[^"]*" role="img" aria-label="Progresso diário: 0%"/);
+    assert.match(html, /r="27" class="r-bg"/);
+    assert.match(html, /r="27" class="r-fg"/);
     assert.match(html, /--week-header-color:#123ABC/);
     assert.doesNotMatch(html, /week-day-color|data-bind="week-day-color"/);
     assert.doesNotMatch(html, /style="--block-color:#ABCDEF"/);
     assert.match(html, /class="week-block-time">9:00 AM–9:30 AM<\/span>/);
-    assert.match(html, /class="week-block-category">Pessoal<\/span>/);
+    assert.match(html, /class="week-block-category"[^>]*>Pessoal<\/span>/);
     assert.match(html, /class="week-event"[^>]*>[\s\S]*Adicionar à agenda/);
   } finally {
     S.items = originalItems;
