@@ -14,6 +14,6 @@ const headings = {
 
 export function learnHeading(tab, actions = '') {
   const [stamp, title, topic, description] = headings[tab];
-  return `<header class="nb-heading"><div><span class="nb-stamp">${stamp}</span>
+  return `<header class="nb-heading" data-learn-tab="${tab}"><div><span class="nb-stamp">${stamp}</span>
     <h2>${title} <mark>${topic}</mark></h2><p>${description}</p></div>${actions}</header>`;
 }

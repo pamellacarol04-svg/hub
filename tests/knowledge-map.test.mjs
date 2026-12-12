@@ -146,6 +146,20 @@ test('knowledge tag manager creates standalone tags and renames or removes tags 
   try {
     await FORMS['knowledge-tag-create']({ dataset: { group: 'ungrouped' }, elements: { tag: { value: 'Etiqueta solta' } } });
     assert.ok(S.settings.data.knowledgeTags.includes('etiqueta solta'));
+    const connect = (tag, value) => FORMS['kt-connect']({ dataset: { tag }, elements: { targetTag: { value } } });
+    await connect('antiga', 'antiga');
+    await connect('antiga', 'independente');
+    await connect('independente', 'antiga');
+    assert.deepEqual(S.settings.data.knowledgeTagLinks, [['antiga', 'independente']]);
+    const detail = VIEWS_VAULT.knowledge({ tab: 'tags', params: new URLSearchParams('group=ungrouped&tag=independente') });
+    assert.match(detail, /Desconectar #antiga e #independente/);
+    S.ui.kmapCategory = '';
+    const graph = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
+    assert.match(graph, /Conexão direta entre etiquetas/);
+    S.ui.kmapCategory = 'tag:antiga';
+    await ACTIONS['kt-disconnect']({ dataset: { a: 'independente', b: 'antiga' } });
+    assert.deepEqual(S.settings.data.knowledgeTagLinks, []);
+    await connect('antiga', 'independente');
 
     await FORMS['knowledge-tag-rename']({ dataset: { group: 'ungrouped', tag: 'antiga' }, elements: { tag: { value: 'INDEPENDENTE' } } });
     assert.match(toasts.at(-1).innerHTML, /Essa etiqueta já existe/);
@@ -156,6 +170,7 @@ test('knowledge tag manager creates standalone tags and renames or removes tags 
     assert.deepEqual(S.items[0].data.tags, ['nova']);
     assert.deepEqual(S.items[1].data.tags, ['nova']);
     assert.deepEqual(S.settings.data.knowledgeTags, ['etiqueta solta', 'independente', 'nova']);
+    assert.deepEqual(S.settings.data.knowledgeTagLinks, [['nova', 'independente']]);
     assert.equal(S.ui.kmapCategory, 'tag:nova');
     assert.equal(S.ui.kmapSelected, 'knowledge-tag:nova');
     assert.equal(JSON.parse(stored.get('hub-knowledge-map-tag-colors-v1'))['tag:nova'], '#123456');
@@ -166,6 +181,7 @@ test('knowledge tag manager creates standalone tags and renames or removes tags 
     await ACTIONS['knowledge-tag-delete'](button);
     assert.deepEqual(S.items[0].data.tags, []);
     assert.deepEqual(S.items[1].data.tags, []);
+    assert.deepEqual(S.settings.data.knowledgeTagLinks, []);
     assert.deepEqual(S.settings.data.knowledgeTags, ['etiqueta solta', 'independente']);
     assert.equal(S.ui.kmapCategory, '');
     assert.equal(S.ui.kmapSelected, null);

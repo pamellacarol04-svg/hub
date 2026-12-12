@@ -1,12 +1,13 @@
 import { clockPoint, clockArc, agendaClockEvents } from './agenda-clock.js';
 import { S, esc, ACTIONS, FORMS, BINDS, rerender, fail, toast, uid, today, addDays, daysBetween, fmtDay, hhmm, isoDate, parseDay, icon, openModal, modalShell, closeModal } from '../core.js';
-import { normalizeHexColor, items, byId, dget, sortBy } from '../kinds.js';
+import { PRIORITIES, normalizeHexColor, items, byId, dget, sortBy } from '../kinds.js';
 import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
 
-import { renderHomeStudyHeatmap, renderHomeStudyHeatFields } from './growth.js?v=learn-headings-v1';
-import { renderHomeKnowledgeGraph } from './mindvault.js?v=learn-headings-v1';
+import { renderHomeStudyHeatmap, renderHomeStudyHeatFields } from './growth.js?v=tag-links-v2';
+import { renderHomeKnowledgeGraph } from './mindvault.js?v=tag-links-v2';
 
 const CONNECTED_WIDGETS = {
+  'today-list': { label: 'Lista de Hoje', category: 'essentials', description: 'Caderno de tarefas do dia com progresso e agrupamento por prioridade.' },
   'radial-clock': { label: 'Relógio de agenda', category: 'essentials', description: 'Mostrador de 24 horas com faixas coloridas para os compromissos do dia.' },
   pomodoro: { label: 'Pomodoro', category: 'academic', description: 'Cronômetro circular de foco com presets e controles de pausa.' },
   upcoming: { label: 'Próximos compromissos', category: 'essentials', description: 'Agenda dos próximos 14 dias.' },
@@ -20,7 +21,7 @@ const CONNECTED_WIDGETS = {
   projects: { label: 'Projetos ativos', category: 'career', description: 'Progresso e prazos dos seus projetos.' },
 };
 
-import { dueCards, studyMinutesByDay, projectProgress, meetingsOn, habits, habitsDone, habitStreak, projectTasks, isDone } from '../hub.js';
+import { dueCards, studyMinutesByDay, projectProgress, meetingsOn, habits, habitsDone, habitStreak, projectTasks, isDone, tasks, tasksOn } from '../hub.js';
 import { photosOf, img } from '../photos.js';
 
 const DATA_WIDGETS = {
@@ -406,12 +407,57 @@ function renderConnectedWidget(item, preview) {
   return '';
 }
 
+const dayGroups = [['high', 'Agora'], ['med', 'Depois'], ['low', 'Mais Tarde']];
+
+ACTIONS['today-list-group'] = button => {
+  const id = button.dataset.id;
+  const grouped = S.ui.todayListGrouped ??= new Set();
+  if (grouped.has(id)) grouped.delete(id);
+  else grouped.add(id);
+  rerender();
+};
+
+function todayNotebook(item, preview) {
+  const day = today();
+  const list = tasksOn(day);
+  // A carried task stops rolling forward once completed.
+  const rows = [...list, ...tasks().filter(t => isDone(t) && dget(t, 'doneOn') === day && t.day !== day)];
+  const grouped = !preview && S.ui.todayListGrouped?.has(item.id);
+  const disabled = preview ? 'disabled' : '';
+  const priority = t => t.cat === 'high' || t.cat === 'low' ? t.cat : 'med';
+  const row = t => {
+    const done = isDone(t), level = priority(t);
+    const minutes = Number(dget(t, 'minutes'));
+    return `<li>
+      <button class="today-check" type="button" data-action="task-done" data-id="${esc(t.id)}" aria-label="${done ? 'Reabrir' : 'Concluir'}: ${esc(t.title)}" aria-pressed="${done}" ${disabled}>${done ? icon('check') : ''}</button>
+      <button class="today-task" type="button" data-action="edit" data-id="${esc(t.id)}" ${disabled}>${esc(t.title)}</button>
+      <span class="today-level ${level}" aria-label="Prioridade ${PRIORITIES[level]}">${PRIORITIES[level]}</span>
+      ${minutes > 0 && Number.isFinite(minutes) ? `<small>${minutes} min</small>` : ''}
+    </li>`;
+  };
+  const header = `<div class="today-rings" aria-hidden="true">${'<i></i>'.repeat(10)}</div>
+    <header class="today-heading"><div><small>Hoje · ${rows.filter(isDone).length}/${rows.length} concluídas</small>
+      <h2>${esc(item.title)}</h2></div>
+      <button type="button" data-action="today-list-group" data-id="${esc(item.id)}" aria-pressed="${!!grouped}" ${disabled}>${grouped ? 'Lista única' : 'Agora · Depois · Mais Tarde'}</button>
+    </header>`;
+  let content = '<p>Nenhuma tarefa para hoje.</p>';
+  if (rows.length) content = grouped ? dayGroups.map(([level, label]) => {
+    const group = rows.filter(t => priority(t) === level);
+    return group.length ? `<strong>${label}</strong><ul>${group.map(row).join('')}</ul>` : '';
+  }).join('') : `<ul>${rows.map(row).join('')}</ul>`;
+  else if (!preview) content += '<a href="#/plan?tab=day">Planejar meu dia</a>';
+  return { header, content };
+}
+
 function renderWidget(widget, onHome = false) {
   const item = normalizeHomeStudioWidget(widget);
   const title = esc(item.title);
   let content = '';
+  let header = `<h2>${title}</h2>`;
   const data = dataWidget(item.type);
-  if (data) {
+  if (item.type === 'today-list') {
+    ({ header, content } = todayNotebook(item, !onHome));
+  } else if (data) {
     const markup = data.render(item, onHome);
     content = item.type === 'study-activity'
       ? `<div class="home-study-heat-body" tabindex="0" aria-label="Histórico de estudo">${markup}</div>`
@@ -454,7 +500,7 @@ function renderWidget(widget, onHome = false) {
   const body = onHome && !['study-activity', 'knowledge-graph'].includes(item.type)
     ? `<div class="home-studio-widget-body" tabindex="0" aria-label="Conteúdo do widget">${subtitle}${content}</div>`
     : `${subtitle}${content}`;
-  return `<article class="home-studio-widget home-studio-${item.type}"${onHome ? ` data-home-studio-widget="${esc(item.id)}" data-home-studio-type="${item.type}"` : ''} data-home-studio-preset="${item.preset}"${vars}><h2>${title}</h2>${remove}${body}</article>`;
+  return `<article class="home-studio-widget home-studio-${item.type}"${onHome ? ` data-home-studio-widget="${esc(item.id)}" data-home-studio-type="${item.type}"` : ''} data-home-studio-preset="${item.preset}"${vars}>${header}${remove}${body}</article>`;
 }
 
 export function renderHomeStudioWidgets() {
@@ -586,6 +632,7 @@ function renderEditor(id) {
   if (builtIn?.availability === 'addable') {
     const existing = customWidgets().find(widget => widget.type === id);
     return `<section class="home-studio-editor"><h3>${esc(builtIn.label)}</h3><p>${esc(builtIn.description)}</p>
+      ${id === 'today-list' ? renderWidget({id:'today-preview', type:id}) : ''}
       ${existing
         ? `<button type="button" class="btn" data-action="home-studio-select" data-id="${esc(existing.id)}">Ver meu card</button>`
         : `<button type="button" class="btn solid" data-action="home-studio-add" data-type="${id}">Adicionar à Home</button>`} ${favoriteButton}

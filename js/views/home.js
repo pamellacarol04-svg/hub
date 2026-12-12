@@ -13,7 +13,7 @@ import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-studio-pomodoro-compact-v2';
+import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=today-notebook-v1';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------

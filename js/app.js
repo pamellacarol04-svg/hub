@@ -1,3 +1,4 @@
+import { titleCaseNode } from './title-case.js';
 // App shell: the sidebar notebook with every hub and the capture box, the top bar, the drawer and tab bar,
 // search, quick capture, routing, uploads and pasting, keyboard shortcuts, sign-in and start-up.
 import { db } from './data.js';
@@ -10,10 +11,10 @@ import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
 import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-widget-studio-v40';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
 import { VIEWS_WORK } from './views/work.js?v=project-task-pastel-v2';
-import { VIEWS_GROWTH } from './views/growth.js?v=learn-headings-v1';
+import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
-import { VIEWS_VAULT } from './views/mindvault.js?v=learn-headings-v1';
+import { VIEWS_VAULT } from './views/mindvault.js?v=tag-links-v2';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { HUBS } from './hubs.js?v=faart-heat-v1';
 import { processRecurringTransactions } from './hub.js';
@@ -26,7 +27,7 @@ const KNOWLEDGE_TAB_IDS = new Set(['estimate', 'network', 'tags', 'map']);
 const VIEWS = {
   settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
   ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,
-  learn: (r) => `${hubHead(null, 'Seu segundo cérebro', 'Aprendizado <mark>Acadêmico</mark>', 'Cursos com grade curricular para acompanhar, flashcards que voltam antes de você esquecer, notas FAART, tempo de estudo e certificados conquistados.', '', { stamp: true })}${KNOWLEDGE_TAB_IDS.has(r.tab) ? viewKnowledge(r) : VIEWS_GROWTH.learn(r)}`
+  learn: (r) => `${hubHead(null, 'Seu segundo cérebro', 'Aprendizado <mark>Acadêmico</mark>', 'Cursos com grade curricular para acompanhar, flashcards que voltam antes de você esquecer, notas FAART, tempo de estudo e certificados conquistados.')}${KNOWLEDGE_TAB_IDS.has(r.tab) ? viewKnowledge(r) : VIEWS_GROWTH.learn(r)}`
 };
 const pageLabel = (r) => (HUBS.find(x => x[0] === r) || [, { settings: 'Configurações', guide: 'Guia' }[r] || APP])[1];
 const known = (n) => Boolean(VIEWS[n]);
@@ -92,6 +93,26 @@ function drawer(cur) {
         <nav>${NAV_HUBS.map(([id, label, ic], i) => `<a href="#/${id}" class="dr-link t${i % 5}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>
     <div class="dr-foot"><a href="#/settings">${icon('settings')} Configurações</a><a href="#/guide">${icon('tutorial')} Guia</a></div></div><div class="scrim" data-action="nav-close"></div>`;
 }
+// Keep navigation labels and nested card headings free of decorative icons.
+function decorateTabHeading(main) {
+  const active = main.querySelector(':scope > .ftabs [aria-current="page"] span');
+  const body = main.querySelector(':scope > .tab-body');
+  if (!active || !body) return;
+  const stamp = body.querySelector('.nb-heading .nb-stamp');
+  if (stamp) {
+    stamp.insertAdjacentHTML('beforebegin', sparkle('tab-spark'));
+    return;
+  }
+  let heading = body.querySelector(':scope > h2');
+  if (!heading) {
+    heading = document.createElement('h2');
+    heading.textContent = active.textContent;
+    heading.className = 'tab-page-title';
+    body.prepend(heading);
+  }
+  heading.insertAdjacentHTML('afterbegin', sparkle('tab-spark'));
+}
+
 function renderShell() {
   const r = route();
   if (r.name === 'focus') {
@@ -120,6 +141,7 @@ function renderShell() {
       <a href="#/learn?tab=estimate" ${cur === 'learn' && r.tab === 'estimate' ? 'aria-current="page"' : ''}>${icon('timer')}<span>Foco</span></a>
       <button data-action="nav-open" ${['home', 'plan'].includes(cur) || (cur === 'learn' && r.tab === 'estimate') ? '' : 'aria-current="page"'}>${icon('menu')}<span>Hubs</span></button>
     </nav>`;
+  decorateTabHeading($('#main'));
   setSide(sideCollapsed(), false);
   document.title = `${pageLabel(cur)} · ${APP}`;
   for (const fn of hooks.after) { try { fn(r); } catch (e) { console.error(e); } }
@@ -137,28 +159,8 @@ hooks.rerender = () => {
   if (key && !modal().open) { const el = active.id ? document.getElementById(active.id) : $(key); el?.focus({ preventScroll: true }); }
 };
 hooks.after.push(() => { const a = $('.hubnav [aria-current="page"]'); const n = $('.hubnav'); if (a && n && !n.dataset.scrolled) { n.scrollLeft = a.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2; } });
-const titleConnectors = new Set(['a','ao','aos','às','com','da','das','de','do','dos','e','em','na','nas','no','nos','o','os','ou','para','pela','pelas','pelo','pelos','por','sem']);
-function titleCaseNode(el) {
-  if (!el || el.closest('.note-board, .nb-heading') || el.textContent === 'FAART') return;
-  let first = true;
-  const visit = (node) => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      node.textContent = node.textContent.replace(/\S+/g, (word) => {
-        const match = word.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}][\p{L}\p{N}’'_-]*)([^\p{L}\p{N}]*)$/u);
-        if (!match) { first = false; return word; }
-        const [, leading, core, trailing] = match;
-        const lower = core.toLocaleLowerCase('pt-BR');
-        const keep = !first && titleConnectors.has(lower);
-        const formatted = keep ? lower : lower ? lower[0].toLocaleUpperCase('pt-BR') + lower.slice(1) : lower;
-        first = false;
-        return leading + formatted + trailing;
-      }).replace(/^\s+/, ' ');
-    } else node.childNodes.forEach(visit);
-  };
-  visit(el);
-}
 hooks.after.push(() => {
-  document.querySelectorAll('h1, h2, .sec-head h2, .card-head h2, .hub-head h1, .pj-card-title h4, .deck-face h3, .ftab span').forEach(titleCaseNode);
+  document.querySelectorAll('h1, h2, h3, h4, h5, h6, .ftab span, .home-studio-subtitle').forEach(titleCaseNode);
 });
 
 // ---------------------------------------------------------------------

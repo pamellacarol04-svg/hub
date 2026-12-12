@@ -1,7 +1,7 @@
 // Shared pieces for every hub, in the atelier style: a sparkle pill and a big serif title on every
 // page, section tabs along the top, folder cards with an ink outline and a hard shadow, framed
 // photos, tags, little rewards, and the quick-capture pop-up.
-import { S, esc, icon, ACTIONS, FORMS, rerender, route, fail, toast, today, moneyWhole, pop, buzz, openModal, closeModal, plural, calm, sparkle } from '../core.js';
+import { S, esc, icon, ACTIONS, FORMS, rerender, fail, toast, today, moneyWhole, pop, buzz, openModal, closeModal, plural, calm, sparkle } from '../core.js';
 import { saveSettings, confetti, chime } from '../ui.js';
 import { HUBS, HUB_TABS } from '../hubs.js?v=knowledge-library-removed-v1';
 import { items, save, patch, remove, sortBy, byId, dget, addBtn, EXP_CATS, INC_CATS, PRIORITIES, planCategories, APPOINTMENT_TYPES } from '../kinds.js';
@@ -34,11 +34,9 @@ export const badge = (id, cls = '') => { const h = HUBS.find(x => x[0] === id); 
 /** Kept for older call sites: a hub badge stands in for the folder. */
 export const macFolder = (cls = '') => `<span class="hbadge t1 ${cls}" aria-hidden="true">${icon('sparkle')}</span>`;
 
-/** A page header, atelier-style: a sparkle pill with the kicker, a big serif title with one word in
- * italic colour, the description underneath, and the page's main buttons on the right. */
-export const hubHead = (n, kicker, title, lede = '', actions = '', { stamp = false } = {}) => {
-  const h = HUBS.find(x => x[0] === route().name); const tone = h ? TONES[h[4]] || 't2' : 't2';
-  return `<header class="hub-head page-head"><div class="ph-text">${stamp ? `<span class="hub-stamp">${sparkle()}<span class="nb-stamp">${esc(kicker)}</span></span>` : `<span class="kicker ${tone}">${sparkle()}${n ? `<b>No. ${String(n).padStart(2, '0')}</b><i aria-hidden="true">·</i>` : ''}<span>${esc(kicker)}</span></span>`}
+/** Shared section heading. Keep the former number argument for existing callers. */
+export const hubHead = (_n, kicker, title, lede = '', actions = '') => {
+  return `<header class="hub-head page-head"><div class="ph-text"><span class="hub-stamp">${sparkle()}<span class="nb-stamp">${esc(kicker)}</span></span>
     <h1 class="hh-title">${title}</h1>${lede ? `<p class="hh-lede">${lede}</p>` : ''}</div>${actions ? `<div class="hh-actions">${actions}</div>` : ''}</header>`;
 };
 /** Section tabs: a row of underlined tabs, like the pages of a pillar. */

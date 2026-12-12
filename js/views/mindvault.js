@@ -1,4 +1,5 @@
-import { learnHeading } from './learn-heading.js';
+import { titleCase } from '../title-case.js';
+import { learnHeading } from './learn-heading.js?v=tag-links-v2';
 // 13 · The Knowledge Vault: a tag network, linked notes and a knowledge map.
 // 14 · Focus: a timer with a personal estimator.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, dayOf, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $, confirmButton } from '../core.js';
@@ -28,8 +29,8 @@ function standaloneKnowledgeTags() {
 function allKnowledgeTagNames(taggedItems = knowledgeTagItems()) {
   return [...new Set([...taggedItems.flatMap(C.tagsOf), ...standaloneKnowledgeTags()])].sort((a, b) => a.localeCompare(b));
 }
-async function saveStandaloneKnowledgeTags(tags, knowledgeTagGroups = groupList()) {
-  const data = { ...D(), knowledgeTagGroups, knowledgeTags: [...new Set(tags.map(normalizeKnowledgeTag).filter(Boolean))].sort((a, b) => a.localeCompare(b)) };
+async function saveStandaloneKnowledgeTags(tags, knowledgeTagGroups = groupList(), knowledgeTagLinks = tagConnections()) {
+  const data = { ...D(), knowledgeTagGroups, knowledgeTagLinks, knowledgeTags: [...new Set(tags.map(normalizeKnowledgeTag).filter(Boolean))].sort((a, b) => a.localeCompare(b)) };
   const saved = await db.saveSettings({ data });
   S.settings = { ...S.settings, ...saved, data: saved?.data ?? data };
 }
@@ -143,7 +144,7 @@ function noteResults(notes, state = wallState()) {
     const preview = (z.body || '').replace(/^- \[[ xX]\] |\*\*|==/gm, '').replace(/\[\[([^\]]+)\]\]/g, '→ $1').slice(0, 360);
     return `<a class="nb-paper nb-${kind}${z.data?.pinned ? ' is-pinned' : ''}" href="${noteUrl(z.id)}">
       <span class="nb-symbol" title="${NOTE_TYPES[kind]}">${noteIcons[kind]}</span>
-      <strong>${esc(z.title)}</strong><span class="nb-preview">${esc(preview)}</span>
+      <strong>${esc(titleCase(z.title || ''))}</strong><span class="nb-preview">${esc(preview)}</span>
       <span class="nb-meta"><span class="nb-dots" title="${NOTE_STAGES[stage]}" aria-label="${NOTE_STAGES[stage]}">${Object.keys(NOTE_STAGES).map((key,i) => `<i class="${i <= Object.keys(NOTE_STAGES).indexOf(stage) ? 'filled' : ''}"></i>`).join('')}</span>
       ${links ? `<span>${icon('link')}${links}</span>` : ''}<small>${esc(subtitle)}</small></span></a>`;
   }).join('')}</div>`;
@@ -628,6 +629,9 @@ function knowledgeGraph() {
     if (node.kind === 'zettel') {
       for (const title of C.linksIn(node.item.body)) addEdge(node, byTitle.get(title.trim().toLowerCase()), 'wikilink', 'Referência');
     }
+  }
+  for (const [a, b] of tagConnections()) {
+    addEdge(tagNodes.get(a), tagNodes.get(b), 'tag', 'Conexão direta entre etiquetas.');
   }
   const tagged = new Map();
   for (const node of contentNodes) for (const tag of node.tags) {
@@ -1198,7 +1202,7 @@ function tagFolders() {
     const preview = group.tags.map(t => '#' + t).join('  ') || group.description || 'Nenhuma etiqueta';
     cards.push(`<a class="kt-folder" href="${esc(groupUrl(group.id))}" style="--folder-color:${esc(group.color)}">
       <span class="kt-tab">Grupo</span>
-      <span class="kt-name"><span aria-hidden="true">${esc(group.emoji)}</span> ${esc(group.name)}</span>
+      <span class="kt-name"><span aria-hidden="true">${esc(group.emoji)}</span> ${esc(titleCase(group.name))}</span>
       <span class="kt-preview">${esc(preview)}</span>
       <span class="kt-counts"><span>${icon('tag')} ${plural(group.tags.length, 'etiqueta')}</span><span>${icon('note')} ${plural(notes,'nota')}</span></span>
     </a>`);
@@ -1259,7 +1263,7 @@ function tagGroupPage(group) {
 }
 ACTIONS['kt-toggle'] = button => {
   const target = document.getElementById(button.dataset.v), show = target.hidden;
-  document.querySelectorAll('.knowledge-tag-manager form').forEach(f => { f.hidden = true; });
+  document.querySelectorAll('.knowledge-tag-manager form[id]').forEach(f => { f.hidden = true; });
   if (show) { target.hidden = false; target.querySelector('input,select')?.focus(); }
 };
 FORMS['kt-note'] = f => openEditor('zettel', { kind:'zettel', data:{ tags:[f.elements.tag.value] } });
@@ -1292,6 +1296,56 @@ ACTIONS['kt-map'] = b => {
   S.ui.kmapFilters = {};
   location.hash = '#/learn?tab=map';
 };
+function tagConnections() {
+  const links = D().knowledgeTagLinks;
+  return Array.isArray(links) ? links.filter(pair => Array.isArray(pair) && pair.length === 2
+    && pair.every(t => typeof t === 'string' && t) && pair[0] !== pair[1]) : [];
+}
+
+function tagConnectionPanel(tag = '') {
+  const groups = tagGroups();
+  const names = allKnowledgeTagNames();
+  const links = tagConnections().filter(pair => !tag || pair.includes(tag));
+  const options = names.filter(t => t !== tag).map(t => `<option value="${esc(t)}">#${esc(t)}</option>`).join('');
+  const tagLink = t => {
+    const group = groups.find(g => g.tags.includes(t));
+    return group ? `<a href="${esc(groupUrl(group.id))}&amp;tag=${encodeURIComponent(t)}">#${esc(t)}</a>` : '#' + esc(t);
+  };
+  return `<details class="kt-links" ${tag ? 'open' : ''}>
+    <summary>Conexões entre Etiquetas (${links.length})</summary>
+    ${names.length < 2 ? '<p>Crie pelo menos duas etiquetas para conectá-las.</p>' : `
+      <form data-form="kt-connect" data-tag="${esc(tag)}">
+        ${tag ? `<strong>#${esc(tag)}</strong>` : `<select class="input" name="source" aria-label="Primeira etiqueta" required><option value="">Escolha uma etiqueta</option>${options}</select>`}
+        <span aria-hidden="true">↔</span>
+        <select class="input" name="targetTag" aria-label="Etiqueta para conectar" required><option value="">Conectar com…</option>${options}</select>
+        <button class="btn nb-new" type="submit">${icon('link')} Conectar</button>
+      </form>`}
+    ${links.map(([a,b]) => `<div>${tagLink(a)} ↔ ${tagLink(b)}
+      <button type="button" data-action="kt-disconnect" data-a="${esc(a)}" data-b="${esc(b)}" aria-label="Desconectar #${esc(a)} e #${esc(b)}">Desconectar</button></div>`).join('')}
+  </details>`;
+}
+
+async function changeTagConnection(a, b, remove) {
+  const links = tagConnections();
+  const remaining = links.filter(pair => !(pair.includes(a) && pair.includes(b)));
+  if (!remove) {
+    const names = allKnowledgeTagNames();
+    if (!names.includes(a) || !names.includes(b) || a === b) return toast('Escolha duas etiquetas diferentes.', { error: true });
+    if (remaining.length !== links.length) return toast('Essas etiquetas já estão conectadas.');
+    remaining.push([a, b]);
+  }
+  try {
+    await saveStandaloneKnowledgeTags([...standaloneKnowledgeTags(), a, b], groupList(), remaining);
+    S.ui.kmapRevealSignature = null;
+    rerender();
+    const panel = document.querySelector?.('.knowledge-tag-manager .kt-links');
+    if (panel) panel.open = true;
+    toast(remove ? 'Conexão removida.' : 'Etiquetas conectadas.');
+  } catch (error) { fail(error); }
+}
+FORMS['kt-connect'] = f => changeTagConnection(f.dataset.tag || f.elements.source.value, f.elements.targetTag.value, false);
+ACTIONS['kt-disconnect'] = b => changeTagConnection(b.dataset.a, b.dataset.b, true);
+
 function tagDetails(tag, group) {
   const linked = knowledgeTagItems().filter(item => C.tagsOf(item).includes(tag));
   const color = knowledgeColor('tag:' + tag);
@@ -1308,6 +1362,7 @@ function tagDetails(tag, group) {
       </div>
       <div class="kt-actions">${addBtn('zettel','Nova nota',{preset:{data:{tags:[tag]}}})}
         <button data-action="kt-map" data-tag="${esc(tag)}">${icon('link')} Ver no mapa</button></div>
+      ${tagConnectionPanel(tag)}
       <section class="knowledge-tag-associated"><strong>${plural(linked.length, 'item associado', 'itens associados')}</strong>
         <ul>${linked.map(item => `<li><button type="button" data-action="knowledge-tag-open" data-id="${esc(item.id)}"><span>${esc(item.title || 'Sem título')}</span><small>${esc(knowledgeTagItemType(item))}</small></button></li>`).join('')}</ul>
       </section>
@@ -1322,6 +1377,7 @@ function tabTagManager(r) {
   return `<section class="note-board knowledge-tag-manager">
     ${learnHeading('tags', `<button class="btn nb-new" data-action="kt-toggle" data-v="kt-editor">${icon('plus')} Nova pasta</button>`)}
     ${groupEditor()}
+    ${tagConnectionPanel()}
     <div class="nb-tools"><label class="knowledge-tag-search">${icon('search')}<input id="knowledge-tag-search" type="search" aria-label="Pesquisar pastas, etiquetas ou itens" value="${esc(S.ui.knowledgeTagSearch || '')}" placeholder="Pesquisar pastas, etiquetas ou itens" data-bind="knowledge-tag-search"></label>
     <span class="kt-total" aria-live="polite">${plural(folders.count,'pasta')}</span></div>
     <div class="kt-grid">${folders.html}</div>
@@ -1355,7 +1411,8 @@ FORMS['knowledge-tag-rename'] = async form => {
     const standalone = standaloneKnowledgeTags();
     if (standalone.includes(from)) {
       const groups = groupList().map(g => ({ ...g, tags:g.tags.map(t => t === from ? to : t) }));
-      await saveStandaloneKnowledgeTags(standalone.map(tag => tag === from ? to : tag), groups);
+      const rename = t => t === from ? to : t;
+      await saveStandaloneKnowledgeTags(standalone.map(rename), groups, tagConnections().map(pair => pair.map(rename)));
     }
     moveKnowledgeTagMetadata(from, to);
     location.hash = groupUrl(form.dataset.group) + '&tag=' + encodeURIComponent(to);
@@ -1375,7 +1432,7 @@ ACTIONS['knowledge-tag-delete'] = button => confirmButton(button, 'Toque novamen
     const standalone = standaloneKnowledgeTags();
     if (standalone.includes(tag)) {
       const groups = groupList().map(g => ({ ...g, tags:g.tags.filter(t => t !== tag) }));
-      await saveStandaloneKnowledgeTags(standalone.filter(current => current !== tag), groups);
+      await saveStandaloneKnowledgeTags(standalone.filter(current => current !== tag), groups, tagConnections().filter(pair => !pair.includes(tag)));
     }
     removeKnowledgeTagMetadata(tag);
     location.hash = groupUrl(button.dataset.group);

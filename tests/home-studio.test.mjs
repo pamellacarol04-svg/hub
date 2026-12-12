@@ -225,3 +225,23 @@ test('built-in and custom widgets use the same layout management action', async 
     else delete ACTIONS['home-layout-edit'];
   }
 });
+
+test('Lista de Hoje includes completed carryovers and uses the shared task actions', () => {
+  const previous = { items: S.items, settings: S.settings, ui: S.ui };
+  try {
+    S.settings = { data: { homeStudioWidgets: [{ id: 'book', type: 'today-list' }] } };
+    S.ui = { todayListGrouped: new Set(['book']) };
+    S.items = [
+      { kind: 'task', id: 'open', title: 'Aula <1>', day: today(), cat: 'high', data: { minutes: 15 } },
+      { kind: 'task', id: 'past', title: 'Revisão', day: '2001-01-01', status: 'done', cat: 'low', data: { doneOn: today() } },
+      { kind: 'task', id: 'later', title: 'Futura', day: '2099-01-01' },
+    ];
+    const html = renderHomeStudioWidgets();
+    assert.match(html, /Hoje · 1\/2 concluídas/);
+    assert.match(html, /data-action="task-done" data-id="open"/);
+    assert.match(html, /Aula &lt;1&gt;/);
+    assert.match(html, /15 min/);
+    assert.match(html, /Mais Tarde/);
+    assert.doesNotMatch(html, /Futura/);
+  } finally { Object.assign(S, previous); }
+});

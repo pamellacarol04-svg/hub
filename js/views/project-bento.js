@@ -4,7 +4,7 @@ import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
 import { photosOf, img } from '../photos.js';
 import { widgetHandle, bindHomeLayoutPropertiesPosition, normalizeLayoutPreferences, renderLayoutPreferences, renderLayoutOrganizeControls, bindLayoutPreferences, applyLayoutPreferences, homeLayoutSnapOptions } from './home.js?v=home-widget-studio-v40';
 import { snapVisionBoardRect } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { HOME_STUDIO_PRESETS, normalizeHomeStudioPreset, presetAppearance, renderPresetAppearance, TITLE_FONTS, bindHomeStudioWindow, studioWindowHeader, safeHomeStudioHref } from './home-studio.js?v=home-studio-pomodoro-v4';
+import { HOME_STUDIO_PRESETS, normalizeHomeStudioPreset, presetAppearance, renderPresetAppearance, TITLE_FONTS, bindHomeStudioWindow, studioWindowHeader, safeHomeStudioHref } from './home-studio.js?v=today-notebook-v1';
 
 
 const defaultGeometry = {

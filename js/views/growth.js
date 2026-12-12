@@ -1,4 +1,4 @@
-import { learnHeading } from './learn-heading.js';
+import { learnHeading } from './learn-heading.js?v=tag-links-v2';
 // 5 · Academic & Learning: courses with a syllabus tracker, spaced-repetition flashcards, Cornell
 // notes and a certificate archive.  6 · Health & Fitness: a progressive-overload lift logger, cardio,
 // a macro and calorie tracker, body measurements, a step counter and a private progress gallery.
