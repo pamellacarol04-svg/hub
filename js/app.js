@@ -26,7 +26,7 @@ const KNOWLEDGE_TAB_IDS = new Set(['estimate', 'network', 'tags', 'map']);
 const VIEWS = {
   settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
   ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,
-  learn: (r) => `${hubHead(null, 'Seu segundo cérebro', 'Aprendizado <mark>Acadêmico</mark>', 'Cursos com grade curricular para acompanhar, flashcards que voltam antes de você esquecer, notas FAART, tempo de estudo e certificados conquistados.', '', { stamp: true })}${KNOWLEDGE_TAB_IDS.has(r.tab) ? viewKnowledge(r) : VIEWS_GROWTH.learn(r)}`
+  learn: (r) => `${hubHead(null, 'Seu segundo cérebro', 'Aprendizado <mark>Acadêmico</mark>', 'Cursos com grade curricular para acompanhar, flashcards que voltam antes de você esquecer, notas FAART, tempo de estudo e certificados conquistados.')}${KNOWLEDGE_TAB_IDS.has(r.tab) ? viewKnowledge(r) : VIEWS_GROWTH.learn(r)}`
 };
 const pageLabel = (r) => (HUBS.find(x => x[0] === r) || [, { settings: 'Configurações', guide: 'Guia' }[r] || APP])[1];
 const known = (n) => Boolean(VIEWS[n]);
@@ -120,6 +120,7 @@ function renderShell() {
       <a href="#/learn?tab=estimate" ${cur === 'learn' && r.tab === 'estimate' ? 'aria-current="page"' : ''}>${icon('timer')}<span>Foco</span></a>
       <button data-action="nav-open" ${['home', 'plan'].includes(cur) || (cur === 'learn' && r.tab === 'estimate') ? '' : 'aria-current="page"'}>${icon('menu')}<span>Hubs</span></button>
     </nav>`;
+  decorateTabHeading($('#main'));
   setSide(sideCollapsed(), false);
   document.title = `${pageLabel(cur)} · ${APP}`;
   for (const fn of hooks.after) { try { fn(r); } catch (e) { console.error(e); } }
@@ -138,6 +139,26 @@ hooks.rerender = () => {
 };
 hooks.after.push(() => { const a = $('.hubnav [aria-current="page"]'); const n = $('.hubnav'); if (a && n && !n.dataset.scrolled) { n.scrollLeft = a.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2; } });
 const titleConnectors = new Set(['a','ao','aos','às','com','da','das','de','do','dos','e','em','na','nas','no','nos','o','os','ou','para','pela','pelas','pelo','pelos','por','sem']);
+// Keep navigation labels and nested card headings free of decorative icons.
+function decorateTabHeading(main) {
+  const active = main.querySelector(':scope > .ftabs [aria-current="page"] span');
+  const body = main.querySelector(':scope > .tab-body');
+  if (!active || !body) return;
+  const stamp = body.querySelector('.nb-heading .nb-stamp');
+  if (stamp) {
+    stamp.insertAdjacentHTML('beforebegin', sparkle('tab-spark'));
+    return;
+  }
+  let heading = body.querySelector(':scope > h2');
+  if (!heading) {
+    heading = document.createElement('h2');
+    heading.textContent = active.textContent;
+    heading.className = 'tab-page-title';
+    body.prepend(heading);
+  }
+  heading.insertAdjacentHTML('afterbegin', sparkle('tab-spark'));
+}
+
 function titleCaseNode(el) {
   if (!el || el.closest('.note-board, .nb-heading') || el.textContent === 'FAART') return;
   let first = true;
