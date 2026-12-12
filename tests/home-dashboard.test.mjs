@@ -168,7 +168,8 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(html, /<h2 class="pj-heading">Projetos<\/h2>/);
     assert.ok(html.indexOf('class="pj-heading"') < html.indexOf('class="pj-toolbar-actions"'));
     assert.ok(html.indexOf('class="pj-toolbar-actions"') < html.indexOf('class="pj-metrics"'));
-    assert.match(appCss, /\.pj-heading \{ margin: 0 0 \.75rem; font: 400 30px\/1\.15 "Gloock", serif; \}/);
+    assert.match(appCss, /\.pj-heading \{ margin: 0 0 \.75rem; \}/);
+    assert.match(appCss, /\.tab-body > h2\.tab-page-title, \.nb-heading h2 \{\s*font: 400 46px\/1\.15 "Gloock", Georgia, serif;/);
     assert.match(html, /class="pj-metrics"/);
     assert.match(html, /placeholder="Pesquisar projetos"/);
     assert.match(html, /data-action="project-filter"/);

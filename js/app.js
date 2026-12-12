@@ -10,7 +10,7 @@ import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
 import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-widget-studio-v40';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
-import { VIEWS_WORK } from './views/work.js?v=project-task-pastel-v2';
+import { VIEWS_WORK } from './views/work.js?v=money-tickets-v4';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
@@ -93,8 +93,21 @@ function drawer(cur) {
         <nav>${NAV_HUBS.map(([id, label, ic], i) => `<a href="#/${id}" class="dr-link t${i % 5}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>
     <div class="dr-foot"><a href="#/settings">${icon('settings')} Configurações</a><a href="#/guide">${icon('tutorial')} Guia</a></div></div><div class="scrim" data-action="nav-close"></div>`;
 }
+const tabStamps = {
+  vision: { board: 'Inspiração', identity: 'Autoconhecimento', manifest: 'Conquistas' },
+  plan: { day: 'Rotina', week: 'Prioridades', month: 'Agenda', dump: 'Ideias', twelve: 'Metas', okr: 'Resultados' },
+  money: { flow: 'Fluxo de caixa', subs: 'Recorrências', debt: 'Quitação', worth: 'Balanço', wish: 'Objetivos', cards: 'Faturas' },
+  career: { projects: 'Gestão', crm: 'Relacionamentos', meetings: 'Registros', portfolio: 'Trajetória', network: 'Conexões' },
+  learn: { courses: 'Formação', network: 'Ideias', tags: 'Organização' },
+  mind: { mood: 'Emoções', triggers: 'Padrões', therapy: 'Reflexões' },
+  travel: { map: 'Exploração', trips: 'Roteiros', bucket: 'Destinos', diary: 'Memórias' },
+  health: { train: 'Movimento', food: 'Nutrição', body: 'Medidas', gallery: 'Evolução' },
+  kitchen: { recipes: 'Sabores', plan: 'Cardápio', grocery: 'Despensa' },
+  house: { chores: 'Rotina', plants: 'Cultivo', inventory: 'Organização', vault: 'Documentos', rooms: 'Decoração' },
+};
+
 // Keep navigation labels and nested card headings free of decorative icons.
-function decorateTabHeading(main) {
+function decorateTabHeading(main, section) {
   const active = main.querySelector(':scope > .ftabs [aria-current="page"] span');
   const body = main.querySelector(':scope > .tab-body');
   if (!active || !body) return;
@@ -107,10 +120,13 @@ function decorateTabHeading(main) {
   if (!heading) {
     heading = document.createElement('h2');
     heading.textContent = active.textContent;
-    heading.className = 'tab-page-title';
     body.prepend(heading);
   }
-  heading.insertAdjacentHTML('afterbegin', sparkle('tab-spark'));
+  const tab = new URLSearchParams(active.closest('a').hash.split('?')[1]).get('tab');
+  const label = tabStamps[section]?.[tab] || pageLabel(section);
+  heading.classList.add('tab-page-title');
+  heading.insertAdjacentHTML('beforebegin',
+    `<div class="tab-page-stamp">${sparkle('tab-spark')}<span class="nb-stamp">${esc(label)}</span></div>`);
 }
 
 function renderShell() {
@@ -141,7 +157,7 @@ function renderShell() {
       <a href="#/learn?tab=estimate" ${cur === 'learn' && r.tab === 'estimate' ? 'aria-current="page"' : ''}>${icon('timer')}<span>Foco</span></a>
       <button data-action="nav-open" ${['home', 'plan'].includes(cur) || (cur === 'learn' && r.tab === 'estimate') ? '' : 'aria-current="page"'}>${icon('menu')}<span>Hubs</span></button>
     </nav>`;
-  decorateTabHeading($('#main'));
+  decorateTabHeading($('#main'), cur);
   setSide(sideCollapsed(), false);
   document.title = `${pageLabel(cur)} · ${APP}`;
   for (const fn of hooks.after) { try { fn(r); } catch (e) { console.error(e); } }
