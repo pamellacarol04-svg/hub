@@ -40,8 +40,8 @@ test('focus estimator is available under learning and knowledge and renders an e
   assert.deepEqual(HUB_TABS.learn.find(([tab]) => tab === 'estimate'), ['estimate', 'Temporizador de foco']);
   assert.equal('focus' in VIEWS_VAULT, false);
   assert.match(html, /data-form="focus-clock-start"/);
-  assert.match(html, /class="script-kicker">Adivinhe, depois confira<\/span>/);
-  assert.match(html, /<em>foco<\/em> <span class="sticker"/);
+  assert.match(html, /class="nb-stamp">Planejamento<\/span>/);
+  assert.match(html, /<h2>Temporizador de <mark>foco<\/mark><\/h2>/);
   assert.match(html, /name="task"/);
   assert.match(html, /Seu palpite/);
   assert.match(html, /Sem histórico por enquanto/);

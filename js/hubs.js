@@ -16,7 +16,7 @@ export const HUB_TABS = {
   plan: [['day', 'Diário'], ['week', 'Semanal'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs']],
   money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos']],
   career: [['projects', 'Projetos'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo'], ['network', 'Network']],
-  learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'Notas Cornell'], ['certs', 'Certificados'], ['study', 'Tempo de estudo'], ['estimate', 'Temporizador de foco'], ['network', 'Notas'], ['tags', 'Gestão de etiquetas'], ['map', 'Mapa do Conhecimento']],
+  learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'FAART'], ['certs', 'Certificados'], ['study', 'Tempo de estudo'], ['estimate', 'Temporizador de foco'], ['network', 'Notas'], ['tags', 'Gestão de etiquetas'], ['map', 'Mapa do Conhecimento']],
   mind: [['mood', 'Humor'], ['triggers', 'Gatilhos'], ['therapy', 'Notas de terapia']],
   travel: [['map', 'Mapa mundial'], ['trips', 'Viagens'], ['bucket', 'Lista de desejos'], ['diary', 'Diário de viagem']],
 };

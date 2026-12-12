@@ -1,14 +1,15 @@
+import { learnHeading } from './learn-heading.js';
 // 13 · The Knowledge Vault: a tag network, linked notes and a knowledge map.
 // 14 · Focus: a timer with a personal estimator.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, dayOf, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $, confirmButton } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, CLIP_KINDS } from '../kinds.js';
+import { items, allItems, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, NOTE_TYPES, NOTE_STAGES, CLIP_KINDS } from '../kinds.js';
 import { db } from '../data.js';
 import { photosOf, img } from '../photos.js';
 import { barChart, lineChart } from '../ui.js';
 import { GROUPS } from './lightbox.js';
-import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol } from './common.js?v=knowledge-library-removed-v1';
+import { D, saveData, card, folderTabs, pickTab, emptyNote, label, meter, sparkleWin, bigWin, seg, pin, binder, tape, twoCol } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
-import { HUB_TABS } from '../hubs.js?v=focus-moved-to-learn-v1';
+import { HUB_TABS } from '../hubs.js?v=faart-heat-v1';
 import { addKnowledgeSimulationNodes, createKnowledgeSimulation, dragKnowledgeNode, getKnowledgePhysicsPreset, KNOWLEDGE_MAP_HEIGHT, KNOWLEDGE_MAP_WIDTH, KNOWLEDGE_PHYSICS_DEFAULTS, KNOWLEDGE_PHYSICS_PRESETS, normalizeKnowledgePhysics, pinKnowledgeNode, reheatKnowledgeSimulation, releaseKnowledgeNode, setKnowledgeSimulationBounds, stepKnowledgeSimulation } from '../knowledge-graph-physics.js?v=knowledge-graph-physics-v11';
 import { connectionEndpoints, connectionPath, knowledgeConnectionForceWeight, knowledgeConnectionKey, normalizeKnowledgeConnectionConfig, resolveKnowledgeConnection, updateKnowledgeConnectionConfig, weightedConnectionStyle } from '../knowledge-graph-connections.js?v=knowledge-graph-connections-v1';
 
@@ -22,44 +23,147 @@ const knowledgeTagItems = () => KNOWLEDGE_TAG_ITEM_KINDS.flatMap(items);
 const normalizeKnowledgeTag = value => String(value ?? '').trim().toLowerCase();
 function standaloneKnowledgeTags() {
   const tags = D().knowledgeTags;
-  return Array.isArray(tags) ? [...new Set(tags.map(normalizeKnowledgeTag).filter(Boolean))] : [];
+  return [...new Set([...(Array.isArray(tags) ? tags : []), ...groupList().flatMap(g => g.tags)].map(normalizeKnowledgeTag).filter(Boolean))];
 }
 function allKnowledgeTagNames(taggedItems = knowledgeTagItems()) {
   return [...new Set([...taggedItems.flatMap(C.tagsOf), ...standaloneKnowledgeTags()])].sort((a, b) => a.localeCompare(b));
 }
-async function saveStandaloneKnowledgeTags(tags) {
-  const data = { ...D(), knowledgeTags: [...new Set(tags.map(normalizeKnowledgeTag).filter(Boolean))].sort((a, b) => a.localeCompare(b)) };
+async function saveStandaloneKnowledgeTags(tags, knowledgeTagGroups = groupList()) {
+  const data = { ...D(), knowledgeTagGroups, knowledgeTags: [...new Set(tags.map(normalizeKnowledgeTag).filter(Boolean))].sort((a, b) => a.localeCompare(b)) };
   const saved = await db.saveSettings({ data });
   S.settings = { ...S.settings, ...saved, data: saved?.data ?? data };
 }
-const zettelGroupKey = (zettel) => zettel.parent_id && byId(zettel.parent_id)?.kind === 'course' ? zettel.parent_id : 'uncategorized';
-ACTIONS['tag'] = (b) => { S.ui.kmapSearch = b.dataset.v; location.hash = '#/learn?tab=map'; };
-ACTIONS['z-open'] = (b) => { const z = b.dataset.id ? byId(b.dataset.id) : items('zettel').find(x => x.title.toLowerCase() === String(b.dataset.v).toLowerCase()); if (z) { S.ui.zet = z.id; const expanded = new Set(S.ui.zettelOpenCourses || []); expanded.add(b.dataset.group || zettelGroupKey(z)); S.ui.zettelOpenCourses = [...expanded]; rerender(); } else openEditor('zettel', { kind: 'zettel', title: b.dataset.v, data: { tags: [] } }); };
-ACTIONS['z-course-toggle'] = (b) => { const expanded = new Set(S.ui.zettelOpenCourses || []); if (expanded.has(b.dataset.group)) expanded.delete(b.dataset.group); else expanded.add(b.dataset.group); S.ui.zettelOpenCourses = [...expanded]; rerender(); };
-const linkify = (body) => esc(body || '').replace(/\[\[([^\]]{1,120})\]\]/g, (_, t) => `<button class="zlink" data-action="z-open" data-v="${t}">${t}</button>`).replace(/\n/g, '<br>');
-function tabNetwork() {
-  const hasTags = C.tagGraph().nodes.length > 0; const zs = sortBy(items('zettel'), z => z.updated_at || z.created_at, -1); const courses = sortBy(items('course'), course => course.title || '');
-  const courseIds = new Set(courses.map(course => course.id));
-  const noteGroups = courses.map(course => ({ key: course.id, title: course.title, notes: zs.filter(z => z.parent_id === course.id) }));
-  const unlinkedNotes = zs.filter(z => !courseIds.has(z.parent_id));
-  if (unlinkedNotes.length) noteGroups.push({ key: 'uncategorized', title: 'Sem curso', notes: unlinkedNotes });
-  const open = (S.ui.zet && byId(S.ui.zet)) || zs[0];
-  const openCourse = open?.parent_id ? byId(open.parent_id) : null;
-  const createdAt = open?.created_at && new Date(open.created_at);
-  const openDate = createdAt && Number.isFinite(createdAt.getTime()) ? fmtLong(dayOf(open.created_at)) : '';
-  const headerLabel = [openCourse?.kind === 'course' ? openCourse.title || 'Sem curso' : 'Sem curso', openDate].filter(Boolean).join(' · ');
-  const expandedCourses = new Set(S.ui.zettelOpenCourses ?? (open ? [zettelGroupKey(open)] : []));
-  const noteGroupsHtml = noteGroups.map(group => {
-    const expanded = expandedCourses.has(group.key); const groupId = `zettel-course-${esc(group.key)}`;
-    const notes = group.notes.map(z => `<li><button class="nl ${open?.id === z.id ? 'on' : ''}" data-action="z-open" data-group="${esc(group.key)}" data-id="${esc(z.id)}" aria-pressed="${open?.id === z.id}"><b>${esc(z.title)}</b><small>${C.linksIn(z.body).length} links · ${C.backlinks(z).length} referências</small></button></li>`).join('');
-    return `<li class="cn-course-group"><button class="cn-course-toggle" data-action="z-course-toggle" data-group="${esc(group.key)}" aria-expanded="${expanded}" aria-controls="${groupId}"><b>${esc(group.title)}</b><small>${plural(group.notes.length, 'nota', 'notas')}</small><span aria-hidden="true">${expanded ? '−' : '+'}</span></button><ul class="cn-course-items" id="${groupId}"${expanded ? '' : ' hidden'}>${notes || '<li class="small muted cn-course-empty">Nenhuma nota neste curso.</li>'}</ul></li>`;
+const noteBase = '#/learn?tab=network';
+const noteUrl = id => noteBase + '&amp;note=' + encodeURIComponent(id);
+const noteIcons = { note: '📝', idea: '💡', quote: '❝', meeting: '☕', guide: '🧭', reflection: '🌙', list: '☑' };
+const noteType = z => Object.hasOwn(NOTE_TYPES, z.data?.noteType) ? z.data.noteType : 'note';
+const noteStage = z => Object.hasOwn(NOTE_STAGES, z.data?.stage) ? z.data.stage : 'captured';
+const noteCourse = z => z.parent_id && byId(z.parent_id)?.kind === 'course' ? byId(z.parent_id).title : '';
+const wallState = () => S.ui.notesWall ||= { query: '', type: '', order: 'updated', view: 'wall' };
+const normalizeNote = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+ACTIONS['tag'] = b => { S.ui.kmapSearch = b.dataset.v; location.hash = '#/learn?tab=map'; };
+ACTIONS['z-open'] = b => {
+  const title = b.dataset.v.trim();
+  const note = allItems('zettel').find(z => z.title.trim().toLowerCase() === title.toLowerCase());
+  if (note) location.hash = noteBase + '&note=' + encodeURIComponent(note.id);
+  else openEditor('zettel', { kind: 'zettel', title, data: { tags: [] } });
+};
+ACTIONS['wall-option'] = b => {
+  const state = wallState();
+  if (b.dataset.option === 'dismiss') state.dismissed = true;
+  else if (b.dataset.option === 'archive') {
+    state.archive = !state.archive;
+    state.query = state.type = '';
+  } else state[b.dataset.option] = b.dataset.v;
+  rerender();
+};
+BINDS['wall-query'] = input => {
+  wallState().query = input.value;
+  $('#note-results').innerHTML = noteResults(allItems('zettel'));
+};
+BINDS['wall-order'] = (input, event) => {
+  if (event !== 'change') return;
+  wallState().order = input.value;
+  $('#note-results').innerHTML = noteResults(allItems('zettel'));
+};
+function noteLink(title) {
+  return `<button class="nb-link" data-action="z-open" data-v="${esc(title)}">${esc(title)}</button>`;
+}
+function noteText(body) {
+  return (body || '').split(/\r?\n/).map((line, i) => {
+    const check = line.match(/^- \[([ xX])\] /);
+    const text = esc(check ? line.slice(check[0].length) : line).replace(
+      /\[\[([^\]]{1,120})\]\]|\*\*(.+?)\*\*|==(.+?)==/g,
+      (_, title, bold, highlight) => title ? `<button class="nb-link" data-action="z-open" data-v="${title}">${title}</button>`
+        : bold ? `<strong>${bold}</strong>` : `<mark>${highlight}</mark>`);
+    if (!check) return `<div>${text || '<br>'}</div>`;
+    const done = check[1] !== ' ';
+    return `<div class="nb-task"><input type="checkbox" aria-label="${esc(line.slice(check[0].length))}" data-action="note-check" data-line="${i}" ${done ? 'checked' : ''}><span>${text}</span></div>`;
   }).join('');
-  return `<section class="knowledge-tag-network"><header><h2>A rede de <em>etiquetas</em></h2></header>${hasTags ? '' : emptyNote('Marque seus recortes e notas e a rede será criada.')}</section>
-  </section>
-  <div class="notes-layout knowledge-notes-layout"><aside class="note-list">${addBtn('zettel', 'Nota', { cls: 'sm', preset: { data: { tags: [] } } })}<ul class="cn-course-list">${noteGroupsHtml}</ul></aside>
-    ${open ? `<article class="zettel card lined">${binder()}<header class="card-head"><span class="kick">${esc(headerLabel)}</span><h2>${esc(open.title)}</h2></header><p class="z-body">${linkify(open.body)}</p>
-      <h4>Referenciado por</h4>${C.backlinks(open).length ? `<p>${C.backlinks(open).map(z => `<button class="zlink" data-action="z-open" data-id="${esc(z.id)}">${esc(z.title)}</button>`).join(' ')}</p>` : '<p class="small muted">Nenhuma nota referencia esta ainda. Escreva [[' + esc(open.title) + ']] em outra nota.</p>'}
-      <h4>ETIQUETAS</h4><p class="tags">${C.tagsOf(open).map(t => `<button class="tg" data-action="tag" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}</p><footer class="zettel-actions"><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></footer></article>` : emptyNote('Uma ideia por nota. Vincule-as com [[colchetes duplos]].')}</div>`;
+}
+function noteReader(z) {
+  const type = noteType(z), stage = Object.keys(NOTE_STAGES).indexOf(noteStage(z));
+  const links = [...new Set(C.linksIn(z.body))], refs = C.backlinks(z);
+  const days = z.created_at ? daysBetween(dayOf(z.created_at), today()) : null;
+  const date = days === 0 ? 'Hoje' : days === 1 ? 'Ontem' : days > 1 ? 'Há ' + days + ' dias' : '';
+  const { pinned, archived, summary } = z.data || {};
+  const course = noteCourse(z);
+  return `<section class="note-board nb-page" aria-labelledby="nb-title" data-id="${esc(z.id)}">
+      <header class="nb-actions"><a href="${noteBase}">${icon('back')} ${wallState().archive ? 'Voltar às arquivadas' : 'Voltar ao mural'}</a>
+        <button data-action="note-archive">${icon('archive')} ${archived ? 'Restaurar' : 'Arquivar'}</button>
+        <button data-action="note-pin">${icon('pin')} ${pinned ? 'Desafixar' : 'Fixar'}</button>
+        <button class="nb-edit" data-action="edit" data-id="${esc(z.id)}">${icon('edit')} Editar</button></header>
+      <article class="nb-reader nb-${type}">
+        <div class="nb-labels"><span>${noteIcons[type]} ${NOTE_TYPES[type]}</span>
+          ${course ? `<span>Curso · ${esc(course)}</span>` : ''}${date ? `<time datetime="${esc(z.created_at)}">Escrita ${date.toLowerCase()}</time>` : ''}
+          ${pinned ? '<span>📌 Fixada</span>' : ''}${archived ? '<span>Arquivada</span>' : ''}</div>
+        <h1 id="nb-title">${esc(z.title)}</h1>
+        <ol class="nb-progress">${Object.values(NOTE_STAGES).map((label,i) => `<li class="${i <= stage ? 'done' : ''}" ${i === stage ? 'aria-current="step"' : ''}><b>${i+1}</b> ${label}</li>`).join('')}</ol>
+        <div class="nb-body">${noteText(z.body)}</div>
+        <div class="nb-tags">${C.tagsOf(z).map(t => `<button data-action="tag" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}</div>
+        <section class="nb-summary"><h3>Com minhas palavras</h3>${summary ? esc(summary) : `<button data-action="edit" data-id="${esc(z.id)}">+ Adicionar resumo</button>`}</section>
+        <div class="nb-connections"><section><h3>Links para</h3>${links.map(noteLink).join('') || 'Nenhum link'}</section>
+          <section><h3>Referências recebidas · ${refs.length}</h3>${refs.map(n => `<a href="${noteUrl(n.id)}">${esc(n.title)}</a>`).join('') || 'Nenhuma referência'}</section></div>
+      </article>
+    </section>`;
+}
+async function updateReader(button, change) {
+  const page = button.closest('.nb-page'), z = byId(page.dataset.id);
+  if (!z || page.hasAttribute('aria-busy')) return;
+  page.setAttribute('aria-busy', 'true');
+  try {
+    await patch(z, change(z));
+    if (!page.isConnected) return;
+    if (button.dataset.action === 'note-archive') location.hash = noteBase;
+    else rerender();
+  } catch (error) {
+    page.removeAttribute('aria-busy');
+    if (button.type === 'checkbox') button.checked = !button.checked;
+    fail(error);
+  }
+}
+ACTIONS['note-pin'] = b => updateReader(b, z => ({ data: { pinned: !z.data?.pinned } }));
+ACTIONS['note-archive'] = b => updateReader(b, z => ({ data: { archived: !z.data?.archived } }));
+ACTIONS['note-check'] = b => updateReader(b, z => {
+  const lines = z.body.split('\n'), i = Number(b.dataset.line);
+  lines[i] = lines[i].replace(/^- \[[ xX]\]/, b.checked ? '- [x]' : '- [ ]');
+  return { body: lines.join('\n') };
+});
+function noteResults(notes, state = wallState()) {
+  const { query, type, order, view } = state;
+  const term = normalizeNote(query.trim());
+  const filtered = notes.filter(z => !!z.data?.archived === !!state.archive && (!type || noteType(z) === type) && (!term ||
+    normalizeNote([z.title, z.body, z.data?.summary, noteCourse(z), ...C.tagsOf(z).map(t => '#' + t)].join(' ')).includes(term)));
+  const date = z => (order === 'updated' && z.updated_at) || z.created_at || '';
+  filtered.sort((a,b) => Number(!!b.data?.pinned) - Number(!!a.data?.pinned) || (order === 'title' ? a.title.localeCompare(b.title, 'pt-BR') : date(b).localeCompare(date(a))));
+  if (!filtered.length) return `<p class="nb-empty">${notes.length ? 'Nenhuma nota encontrada. Tente outro filtro ou termo de busca.' : 'Escolha “Nova nota” para começar seu mural.'}</p>`;
+  return `<div class="nb-grid ${view === 'list' ? 'nb-as-list' : ''}">${filtered.map(z => {
+    const kind = noteType(z), links = C.linksIn(z.body).length, stage = noteStage(z);
+    const subtitle = noteCourse(z) || C.tagsOf(z).map(t => '#' + t).join(' ');
+    const preview = (z.body || '').replace(/^- \[[ xX]\] |\*\*|==/gm, '').replace(/\[\[([^\]]+)\]\]/g, '→ $1').slice(0, 360);
+    return `<a class="nb-paper nb-${kind}${z.data?.pinned ? ' is-pinned' : ''}" href="${noteUrl(z.id)}">
+      <span class="nb-symbol" title="${NOTE_TYPES[kind]}">${noteIcons[kind]}</span>
+      <strong>${esc(z.title)}</strong><span class="nb-preview">${esc(preview)}</span>
+      <span class="nb-meta"><span class="nb-dots" title="${NOTE_STAGES[stage]}" aria-label="${NOTE_STAGES[stage]}">${Object.keys(NOTE_STAGES).map((key,i) => `<i class="${i <= Object.keys(NOTE_STAGES).indexOf(stage) ? 'filled' : ''}"></i>`).join('')}</span>
+      ${links ? `<span>${icon('link')}${links}</span>` : ''}<small>${esc(subtitle)}</small></span></a>`;
+  }).join('')}</div>`;
+}
+function tabNetwork(r) {
+  const notes = allItems('zettel'), open = notes.find(n => n.id === r.params.get('note'));
+  if (open) return noteReader(open);
+  const state = wallState();
+  const option = (key, value, label) => `<button data-action="wall-option" data-option="${key}" data-v="${value}" aria-pressed="${state[key] === value}">${label}</button>`;
+  return `<section class="note-board">
+    ${learnHeading(state.archive ? 'archive' : 'network', addBtn('zettel', 'Nova nota', { cls: 'nb-new', preset: { data: { tags: [], noteType: state.type || 'note', stage: 'captured' } } }))}
+    ${state.dismissed ? '' : `<aside class="nb-tip"><span aria-hidden="true">✧</span><div><b>Como funciona</b>
+    <p>Use [[colchetes duplos]] para ligar notas e adicione etiquetas para encontrá-las. Os quatro quadradinhos indicam a etapa que você escolheu no editor, da captura ao resumo.</p></div>
+    <button data-action="wall-option" data-option="dismiss">Entendi</button></aside>`}
+    <div class="nb-tools"><label>${icon('search')}<input type="search" aria-label="Pesquisar notas" placeholder="Pesquisar em ${plural(notes.filter(n => !!n.data?.archived === !!state.archive).length,'nota','notas')}…" value="${esc(state.query)}" data-bind="wall-query"></label>
+    <select aria-label="Ordenar notas" data-bind="wall-order">${Object.entries({updated:'Editadas recentemente', created:'Mais recentes', title:'Título de A a Z'}).map(([v,l]) => `<option value="${v}" ${state.order === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <div class="nb-switch">${option('view','wall','Mural')}${option('view','list','Lista')}</div></div>
+    <div class="nb-filters">${option('type','','Todas')}${Object.entries(NOTE_TYPES).map(([v,l]) => option('type',v,noteIcons[v] + ' ' + l)).join('')}
+      <button class="nb-archive" data-action="wall-option" data-option="archive" aria-pressed="${!!state.archive}">${icon('archive')} ${state.archive ? 'Voltar ao mural' : 'Arquivadas'}</button></div>
+    <div id="note-results" aria-live="polite">${noteResults(notes)}</div></section>`;
 }
 const KNOWLEDGE_COLORS = ['#D8C9E8', '#F6C8DC', '#C8DAFA', '#C9EEDB', '#FFF1AD', '#FFD6BC'];
 const KNOWLEDGE_MAP_BASE_LABEL_SIZE = 15;
@@ -148,7 +252,8 @@ const KNOWLEDGE_PHYSICS_KEY = 'hub-knowledge-map-physics-v1';
 let knowledgeSimulation = null;
 let knowledgeSimulationFrame = null;
 let knowledgeSimulationSvg = null;
-let knowledgeMapTimelapse = null;
+const graphTimelapses = new WeakMap();
+const homeGraphControllers = new WeakMap();
 const KNOWLEDGE_TIMELAPSE_FADE_MS = 240;
 const KNOWLEDGE_TIMELAPSE_NODE_INTERVAL_MS = 150;
 const KNOWLEDGE_TIMELAPSE_HIDE_STAGGER_MS = 18;
@@ -252,6 +357,10 @@ function paintKnowledgeEdge(group, from, to, settings) {
   const doubleOffset = settings.style === 'double' ? Math.max(1.5, weightStyle.width * 1.15) : 0;
   for (const [index, path] of paths.entries()) {
     const offset = (index === 0 ? 1 : -1) * doubleOffset;
+    if (group.dataset.previewEdge !== undefined) {
+      path.setAttribute('d', connectionPath(from, to, settings, offset));
+      continue;
+    }
     path.style.display = settings.style === 'double' ? '' : index === 0 ? '' : 'none';
     path.setAttribute('d', connectionPath(from, to, settings, offset));
     path.style.stroke = settings.color;
@@ -269,6 +378,7 @@ function paintKnowledgeEdge(group, from, to, settings) {
     if (index === 0 && settings.direction !== 'none') path.setAttribute('marker-end', `url(#${group.dataset.markerEnd})`);
     else path.removeAttribute('marker-end');
   }
+  if (group.dataset.previewEdge !== undefined) return;
   const hitPath = group.querySelector('.knowledge-edge-hit');
   if (hitPath) hitPath.setAttribute('d', connectionPath(from, to, settings));
   for (const marker of group.querySelectorAll('marker')) {
@@ -345,6 +455,7 @@ function renderKnowledgeSimulation(svg, state) {
     }
   }
   paintKnowledgeEdges(svg, positions);
+  if (svg.classList?.contains('home-knowledge-graph')) return;
   const runtimePositions = { ...(S.ui.kmapPhysicsPositions || {}) };
   for (const node of state.nodes) runtimePositions[node.id] = { x: node.x, y: node.y };
   S.ui.kmapPhysicsPositions = runtimePositions;
@@ -368,6 +479,17 @@ function knowledgeMapVisibleBounds(svg) {
     maxY: Math.max(...points.map(point => point.y)),
   };
 }
+// Fit the settled graph, including labels, without overriding manual navigation.
+function fitSettledKnowledgeMap(svg) {
+  if (S.ui.kmapPan || (S.ui.kmapZoom || 1) !== 1) return;
+  const content = svg.querySelector?.('.knowledge-map-content');
+  const box = content?.getBBox?.();
+  if (!box?.width || !box.height) return;
+  const padding = 32;
+  const scale = Math.min(2, (KNOWLEDGE_MAP_WIDTH - padding * 2) / box.width,
+    (KNOWLEDGE_MAP_HEIGHT - padding * 2) / box.height);
+  content.setAttribute('transform', `translate(${KNOWLEDGE_MAP_WIDTH / 2} ${KNOWLEDGE_MAP_HEIGHT / 2}) scale(${scale}) translate(${-box.x - box.width / 2} ${-box.y - box.height / 2})`);
+}
 function queueKnowledgeSimulationFrame(svg, state) {
   if (knowledgeSimulationFrame != null || typeof requestAnimationFrame !== 'function') return;
   const tick = () => {
@@ -376,6 +498,7 @@ function queueKnowledgeSimulationFrame(svg, state) {
     if (!stepKnowledgeSimulation(state)) {
       renderKnowledgeSimulation(svg, state);
       finishKnowledgeMapTimelapse(svg, state);
+      if (!graphTimelapses.has(svg)) fitSettledKnowledgeMap(svg);
       return;
     }
     renderKnowledgeSimulation(svg, state);
@@ -416,9 +539,11 @@ function startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree
       weight: knowledgeConnectionForceWeight(settings),
     };
   });
-  const state = createKnowledgeSimulation(simulationNodes, simulationEdges, knowledgePhysicsSettings(), knowledgeSimulation);
+  const isWidget = svg.classList?.contains('home-knowledge-graph');
+  const state = createKnowledgeSimulation(simulationNodes, simulationEdges, knowledgePhysicsSettings(), isWidget ? null : knowledgeSimulation);
   setKnowledgeSimulationBounds(state, knowledgeMapVisibleBounds(svg));
-  replaceKnowledgeSimulation(svg, state);
+  if (isWidget) bindHomeGraph(svg, state);
+  else replaceKnowledgeSimulation(svg, state);
 }
 function initializeKnowledgeSimulationFromSvg(svg) {
   const graph = knowledgeGraph();
@@ -519,24 +644,138 @@ function knowledgeGraph() {
   }
   return { nodes, edges: [...edges.values()], tagCounts };
 }
+function bindGraphPan(svg, rememberPosition) {
+  let pan = null;
+  svg.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary || event.target !== svg) return;
+    const view = svg.viewBox.baseVal;
+    const scale = svg.getScreenCTM()?.a;
+    if (!scale) return;
+    pan = { id: event.pointerId, x: event.clientX, y: event.clientY, left: view.x, top: view.y, scale };
+    svg.setPointerCapture(event.pointerId);
+    svg.classList.add('is-panning');
+    event.preventDefault();
+  });
+  svg.addEventListener('pointermove', event => {
+    if (pan?.id !== event.pointerId) return;
+    const view = svg.viewBox.baseVal;
+    view.x = pan.left - (event.clientX - pan.x) / pan.scale;
+    view.y = pan.top - (event.clientY - pan.y) / pan.scale;
+    rememberPosition?.({ x: view.x, y: view.y });
+  });
+  svg.addEventListener('lostpointercapture', event => {
+    if (pan?.id !== event.pointerId) return;
+    pan = null;
+    svg.classList.remove('is-panning');
+  });
+}
+
+hooks.after.push(() => {
+  const map = document.querySelector('.knowledge-map-svg');
+  if (map) bindGraphPan(map, position => { S.ui.kmapPan = position; });
+  for (const svg of document.querySelectorAll('.home-studio-widgets .home-knowledge-graph')) {
+    initializeKnowledgeSimulationFromSvg(svg);
+  }
+});
+
+function bindHomeGraph(svg, state) {
+  let frame = null;
+  let drag = null;
+  const tick = () => {
+    frame = null;
+    if (!svg.isConnected) return;
+    const moving = stepKnowledgeSimulation(state);
+    renderKnowledgeSimulation(svg, state);
+    if (moving) frame = requestAnimationFrame(tick);
+    else finishKnowledgeMapTimelapse(svg, state);
+  };
+  const resume = () => {
+    if (frame === null) frame = requestAnimationFrame(tick);
+  };
+  homeGraphControllers.set(svg, {
+    resume,
+    restart(nextState) {
+      state = nextState;
+      resume();
+    },
+    reheat() {
+      if (reheatKnowledgeSimulation(state)) resume();
+    },
+  });
+  resume();
+  if (S.ui.editHomeLayout) return;
+
+  bindGraphPan(svg);
+  svg.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary || drag) return;
+    const node = event.target.closest('.knowledge-node');
+    if (!node) return;
+    const point = knowledgePointerPoint(svg, event);
+    if (!point) return;
+    drag = { node, pointerId: event.pointerId };
+    svg.setPointerCapture(event.pointerId);
+    node.classList.add('is-dragging');
+    dragKnowledgeNode(state, node.dataset.id, point);
+    resume();
+    event.preventDefault();
+  });
+  svg.addEventListener('pointermove', event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    const point = knowledgePointerPoint(svg, event);
+    if (point) dragKnowledgeNode(state, drag.node.dataset.id, point);
+    resume();
+  });
+  svg.addEventListener('lostpointercapture', event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    drag.node.classList.remove('is-dragging');
+    releaseKnowledgeNode(state, drag.node.dataset.id);
+    resume();
+    drag = null;
+  });
+  svg.addEventListener('wheel', event => {
+    if (!event.ctrlKey) return;
+    event.preventDefault();
+    zoomHomeGraph(svg, Math.max(-20, Math.min(20, -event.deltaY)));
+  }, { passive: false });
+}
+
 function homeGraphViewBox(zoom) {
   const width = KNOWLEDGE_MAP_WIDTH / zoom;
   const height = KNOWLEDGE_MAP_HEIGHT / zoom;
   return `${(KNOWLEDGE_MAP_WIDTH - width) / 2} ${(KNOWLEDGE_MAP_HEIGHT - height) / 2} ${width} ${height}`;
 }
 
+ACTIONS['home-knowledge-reorganize'] = button => {
+  const svg = button.closest('.home-studio-knowledge-graph')?.querySelector('.home-knowledge-graph');
+  if (!svg) return;
+  if (!homeGraphControllers.has(svg)) initializeKnowledgeSimulationFromSvg(svg);
+  startKnowledgeMapTimelapse(svg);
+};
+
 ACTIONS['home-knowledge-zoom'] = button => {
   const card = button.closest('.home-studio-knowledge-graph');
   const graph = card?.querySelector('.home-knowledge-graph');
   if (!graph) return;
+  zoomHomeGraph(graph, button.dataset.v === 'reset' ? null : Number(button.dataset.v));
+};
+
+function zoomHomeGraph(graph, delta) {
+  const card = graph.closest('.home-studio-knowledge-graph');
   const zoomLevels = S.ui.homeGraphZoom ||= new Map();
   const key = graph.dataset.zoomKey;
   const previous = zoomLevels.get(key) || 100;
-  const zoom = button.dataset.v === 'reset' ? 100 : Math.max(50, Math.min(250, previous + Number(button.dataset.v)));
+  const zoom = delta === null ? 100 : Math.max(50, Math.min(250, Math.round(previous + delta)));
   zoomLevels.set(key, zoom);
+  const view = graph.viewBox.baseVal;
+  const centerX = view.x + view.width / 2;
+  const centerY = view.y + view.height / 2;
   graph.setAttribute('viewBox', homeGraphViewBox(zoom / 100));
+  if (delta !== null) {
+    view.x = centerX - view.width / 2;
+    view.y = centerY - view.height / 2;
+  }
   card.querySelector('[data-home-graph-zoom-label]').textContent = `${zoom}%`;
-};
+}
 
 export function renderHomeKnowledgeGraph(widget, onHome) {
   const { nodes, edges } = knowledgeGraph();
@@ -563,17 +802,18 @@ export function renderHomeKnowledgeGraph(widget, onHome) {
   const dots = visible.map(node => {
     const { x, y } = positions[node.id];
     const color = knowledgeColor(node.tags.length ? `tag:${node.tags[0]}` : node.category, tagColors);
-    return `<g class="knowledge-node" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" style="--knowledge-node:${color}">${knowledgeNodeGlyph(node, radius(node.id), knowledgeMapLabelSize(1))}<title>${esc(node.title)}</title></g>`;
+    return `<g class="knowledge-node" data-id="${esc(node.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" style="--knowledge-node:${color}">${knowledgeNodeGlyph(node, radius(node.id), knowledgeMapLabelSize(1))}<title>${esc(node.title)}</title></g>`;
   }).join('');
   const zoomKey = `${widget.id}:${onHome ? 'home' : 'studio'}`;
   const zoom = S.ui.homeGraphZoom?.get(zoomKey) || 100;
-  return `<svg class="home-knowledge-graph" data-zoom-key="${esc(zoomKey)}" viewBox="${homeGraphViewBox(zoom / 100)}" role="img" aria-label="Prévia do grafo do mapa do conhecimento"><g transform="${transform}">${links}${dots}</g></svg>
+  return `<svg class="home-knowledge-graph" data-zoom-key="${esc(zoomKey)}" viewBox="${homeGraphViewBox(zoom / 100)}" role="img" aria-label="Prévia do grafo do mapa do conhecimento"><g class="knowledge-map-content" transform="${transform}">${links}${dots}</g></svg>
     <div class="home-knowledge-actions">
       <div class="home-knowledge-zoom" role="group" aria-label="Zoom do grafo">
         <button type="button" data-action="home-knowledge-zoom" data-v="-25" aria-label="Diminuir zoom do grafo">−</button>
         <span data-home-graph-zoom-label aria-live="polite">${zoom}%</span>
         <button type="button" data-action="home-knowledge-zoom" data-v="25" aria-label="Aumentar zoom do grafo">+</button>
         <button type="button" data-action="home-knowledge-zoom" data-v="reset" aria-label="Ajustar grafo à janela" title="Ajustar grafo à janela">◎</button>
+        <button type="button" data-action="home-knowledge-reorganize" aria-label="Reorganizar grafo" title="Reorganizar grafo">${icon('magic')}</button>
       </div>
       <p class="home-knowledge-count">${nodes.length > visible.length ? `${visible.length} de ` : ''}${plural(nodes.length, 'nó', 'nós')} · ${plural(activeEdges.length, 'conexão', 'conexões')}</p>
       ${openMap}
@@ -662,7 +902,7 @@ function setKnowledgeMapHover(svg, nodeId) {
 function updateKnowledgeMapHover(event, entering) {
   const node = event.target.closest?.('.knowledge-node[data-id]');
   const svg = node?.ownerSVGElement;
-  if (!node || !svg?.classList?.contains('knowledge-map-svg')) return;
+  if (!node || (!svg?.classList?.contains('knowledge-map-svg') && !svg?.classList?.contains('home-knowledge-graph'))) return;
   const nextNode = event.relatedTarget?.closest?.('.knowledge-node[data-id]');
   if (nextNode === node) return;
   setKnowledgeMapHover(svg, entering ? node.dataset.id : nextNode?.ownerSVGElement === svg ? nextNode.dataset.id : null);
@@ -677,7 +917,7 @@ function knowledgeRevealSchedule(nodeCount, edgeCount) {
   };
 }
 function finishKnowledgeMapTimelapse(svg, state) {
-  const run = knowledgeMapTimelapse;
+  const run = graphTimelapses.get(svg);
   if (!run || run.svg !== svg || run.state !== state || run.nextIndex < run.nodes.length) return;
   if (run.timer != null) clearTimeout(run.timer);
   for (const { element } of run.nodes) {
@@ -689,14 +929,14 @@ function finishKnowledgeMapTimelapse(svg, state) {
     element.style.removeProperty('--knowledge-timelapse-delay');
   }
   svg.removeAttribute('data-timelapse');
-  knowledgeMapTimelapse = null;
+  graphTimelapses.delete(run.svg);
 }
 function scheduleKnowledgeMapTimelapse(run, delay, callback) {
   run.timer = setTimeout(() => {
     run.timer = null;
-    if (knowledgeMapTimelapse !== run) return;
+    if (graphTimelapses.get(run.svg) !== run) return;
     if (!run.svg.isConnected) {
-      knowledgeMapTimelapse = null;
+      graphTimelapses.delete(run.svg);
       return;
     }
     callback();
@@ -707,7 +947,7 @@ function revealKnowledgeTimelapseElement(element) {
   element.classList.remove('is-timelapse-hidden');
 }
 function addNextKnowledgeTimelapseNode(run) {
-  if (knowledgeMapTimelapse !== run) return;
+  if (graphTimelapses.get(run.svg) !== run) return;
   const record = run.nodes[run.nextIndex];
   if (!record) {
     finishKnowledgeMapTimelapse(run.svg, run.state);
@@ -731,7 +971,8 @@ function addNextKnowledgeTimelapseNode(run) {
     revealKnowledgeTimelapseElement(edge.element);
   }
   run.nextIndex++;
-  queueKnowledgeSimulationFrame(run.svg, run.state);
+  if (run.controller) run.controller.resume();
+  else queueKnowledgeSimulationFrame(run.svg, run.state);
   if (run.nextIndex < run.nodes.length) {
     scheduleKnowledgeMapTimelapse(run, run.nodeInterval, () => addNextKnowledgeTimelapseNode(run));
   } else if (typeof requestAnimationFrame !== 'function' || run.state.alpha < 0.012) {
@@ -746,7 +987,8 @@ function beginKnowledgeMapTimelapse(run) {
   run.state = createKnowledgeSimulation([first.simulation], [], knowledgePhysicsSettings(), null);
   setKnowledgeSimulationBounds(run.state, knowledgeMapVisibleBounds(run.svg));
   revealKnowledgeTimelapseElement(first.element);
-  replaceKnowledgeSimulation(run.svg, run.state, false);
+  if (run.controller) run.controller.restart(run.state);
+  else replaceKnowledgeSimulation(run.svg, run.state, false);
   if (run.nodes.length > 1) {
     scheduleKnowledgeMapTimelapse(run, run.nodeInterval, () => addNextKnowledgeTimelapseNode(run));
   } else if (typeof requestAnimationFrame !== 'function' || run.state.alpha < 0.012) {
@@ -795,9 +1037,11 @@ function startKnowledgeMapTimelapse(svg) {
         },
       };
     });
-  if (knowledgeMapTimelapse?.timer != null) clearTimeout(knowledgeMapTimelapse.timer);
+  const previous = graphTimelapses.get(svg);
+  if (previous?.timer != null) clearTimeout(previous.timer);
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const run = {
+    controller: homeGraphControllers.get(svg),
     svg,
     nodes,
     edges,
@@ -808,9 +1052,20 @@ function startKnowledgeMapTimelapse(svg) {
     visibleIds: new Set(),
     visibleEdgeKeys: new Set(),
   };
-  knowledgeMapTimelapse = run;
+  graphTimelapses.set(svg, run);
   svg.removeAttribute('data-revealing');
   svg.setAttribute('data-timelapse', 'true');
+  // The full map starts at the first node. Keep the home widget's exit animation.
+  if (!run.controller) {
+    for (const { element } of [...nodes, ...edges]) {
+      element.classList.remove('is-revealing');
+      element.classList.add('is-timelapse-hidden');
+    }
+    // Commit the hidden state before transitioning the first node in.
+    svg.getBoundingClientRect();
+    beginKnowledgeMapTimelapse(run);
+    return;
+  }
   svg.getBoundingClientRect();
   const nodeOrder = new Map(nodes.map((record, index) => [record.node.id, index]));
   let maxHideDelay = 0;
@@ -829,17 +1084,7 @@ function startKnowledgeMapTimelapse(svg) {
     edge.element.style.setProperty('--knowledge-timelapse-delay', `${delay}ms`);
     edge.element.classList.add('is-timelapse-hidden');
   }
-  if (!knowledgeSimulation || knowledgeSimulationSvg !== svg) {
-    const state = createKnowledgeSimulation(
-      nodes.map(record => record.simulation),
-      edges.map(({ element, ...edge }) => edge),
-      knowledgePhysicsSettings(),
-      null,
-    );
-    setKnowledgeSimulationBounds(state, knowledgeMapVisibleBounds(svg));
-    replaceKnowledgeSimulation(svg, state, false);
-  }
-  if (reheatKnowledgeSimulation(knowledgeSimulation)) queueKnowledgeSimulationFrame(svg, knowledgeSimulation);
+  run.controller.reheat();
   scheduleKnowledgeMapTimelapse(run, maxHideDelay + (reducedMotion ? 0 : KNOWLEDGE_TIMELAPSE_FADE_MS) + 32, () => beginKnowledgeMapTimelapse(run));
 }
 document.addEventListener('animationend', event => {
@@ -858,7 +1103,7 @@ document.addEventListener('focusin', event => updateKnowledgeMapHover(event, tru
 document.addEventListener('focusout', event => updateKnowledgeMapHover(event, false));
 document.addEventListener('pointerdown', event => {
   const node = event.target.closest?.('.knowledge-node[data-id]');
-  if (!node || event.button !== 0) return;
+  if (!node || event.button !== 0 || node.ownerSVGElement?.classList?.contains('home-knowledge-graph')) return;
   const point = knowledgePointerPoint(node.ownerSVGElement, event);
   if (point && (knowledgeSimulationSvg !== node.ownerSVGElement || !knowledgeSimulation?.nodes.some(item => item.id === node.dataset.id))) {
     initializeKnowledgeSimulationFromSvg(node.ownerSVGElement);
@@ -929,50 +1174,166 @@ function knowledgeTagItemType(item) {
   if (item.kind === 'clip') return CLIP_KINDS[item.cat] || 'Recorte';
   return ({ zettel: 'Nota', swipe: 'Recorte', cnote: 'Nota Cornell', flash: 'Flashcard' })[item.kind] || 'Conteúdo';
 }
-function tabTagManager() {
-  const taggedItems = knowledgeTagItems();
-  const query = String(S.ui.knowledgeTagSearch || '').trim().toLowerCase();
-  const tags = allKnowledgeTagNames(taggedItems);
-  const tagColors = knowledgeTagColors();
-  const rows = tags.map(tag => {
-    const linkedItems = taggedItems.filter(item => C.tagsOf(item).includes(tag));
-    const matchingItems = query && !tag.includes(query)
-      ? linkedItems.filter(item => String(item.title || '').toLowerCase().includes(query))
-      : linkedItems;
-    return { tag, count: linkedItems.length, items: matchingItems };
-  }).filter(row => !query || row.tag.includes(query) || row.items.length);
-  return `<section class="knowledge-tag-manager">
-    <p class="small muted">Crie etiquetas independentes, encontre onde são usadas e atualize seus nomes e cores em um só lugar. Remover uma etiqueta também a retira de todos os itens associados.</p>
-    <form class="knowledge-tag-create" data-form="knowledge-tag-create">
-      <label class="field"><span>Nova etiqueta</span><input class="input" name="tag" maxlength="80" required placeholder="Ex.: farmacologia"></label>
-      <button class="btn sm solid" type="submit">Criar etiqueta</button>
-    </form>
-    <label class="sr-only" for="knowledge-tag-search">Pesquisar etiquetas ou itens</label>
-    <input id="knowledge-tag-search" class="input knowledge-tag-search" value="${esc(S.ui.knowledgeTagSearch || '')}" placeholder="Pesquisar etiquetas ou itens" data-bind="knowledge-tag-search">
-    <p class="knowledge-tag-result-count">${plural(rows.length, 'etiqueta encontrada', 'etiquetas encontradas')}</p>
-    <div class="knowledge-tag-list">${rows.map(({ tag, count, items: linkedItems }) => `<article class="knowledge-tag-card">
-      <header class="knowledge-tag-card-head"><strong>#${esc(tag)}</strong><label class="knowledge-tag-color"><span>Cor no mapa</span><input type="color" value="${knowledgeColor(`tag:${tag}`, tagColors)}" data-bind="knowledge-tag-manager-color" data-tag="${esc(tag)}" aria-label="Cor da etiqueta ${esc(tag)} no mapa"></label></header>
+const tagBase = '#/learn?tab=tags';
+const groupUrl = id => tagBase + '&group=' + encodeURIComponent(id);
+const groupList = () => D().knowledgeTagGroups || [];
+const ungrouped = { id: 'ungrouped', name: 'Sem grupo', emoji: '📂', color: '#D8C9E8', description: 'Etiquetas que ainda não foram incluídas em uma pasta.' };
+function tagGroups() {
+  const groups = groupList(), assigned = new Set(groups.flatMap(g => g.tags));
+  const tags = allKnowledgeTagNames().filter(t => !assigned.has(t));
+  return [...groups, { ...ungrouped, tags }];
+}
+function groupItems(group, content = knowledgeTagItems()) {
+  const tags = new Set(group.tags);
+  return content.filter(item => C.tagsOf(item).some(t => tags.has(t)));
+}
+function tagFolders() {
+  const query = normalizeNote((S.ui.knowledgeTagSearch || '').trim().replace(/^#/, ''));
+  const content = knowledgeTagItems();
+  const cards = [];
+  for (const group of tagGroups()) {
+    const linked = groupItems(group, content);
+    if (query && !normalizeNote([group.name, group.description, ...group.tags, ...linked.map(i => i.title)].join(' ')).includes(query)) continue;
+    const notes = linked.filter(item => ['zettel','cnote'].includes(item.kind)).length;
+    const preview = group.tags.map(t => '#' + t).join('  ') || group.description || 'Nenhuma etiqueta';
+    cards.push(`<a class="kt-folder" href="${esc(groupUrl(group.id))}" style="--folder-color:${esc(group.color)}">
+      <span class="kt-tab">Grupo</span>
+      <span class="kt-name"><span aria-hidden="true">${esc(group.emoji)}</span> ${esc(group.name)}</span>
+      <span class="kt-preview">${esc(preview)}</span>
+      <span class="kt-counts"><span>${icon('tag')} ${plural(group.tags.length, 'etiqueta')}</span><span>${icon('note')} ${plural(notes,'nota')}</span></span>
+    </a>`);
+  }
+  return { count: cards.length, html: cards.join('') || '<p class="nb-empty">Nenhuma pasta encontrada.</p>' };
+}
+function groupEditor(group) {
+  const names = allKnowledgeTagNames();
+  const owners = new Map(groupList().flatMap(g => g.tags.map(t => [t,g.name])));
+  return `<form class="kt-editor" data-form="kt-group" data-id="${esc(group?.id)}" id="kt-editor" hidden>
+    <label>Nome da pasta<input class="input" name="title" maxlength="70" required value="${esc(group?.name)}" placeholder="Ex.: Clínica Médica"></label>
+    <label>Ícone<input class="input" name="emoji" maxlength="10" value="${esc(group?.emoji || '📚')}"></label>
+    <label>Cor<input type="color" name="color" value="${esc(group?.color || '#D8C9E8')}"></label>
+    <label class="kt-wide">Descrição<input class="input" name="description" maxlength="180" value="${esc(group?.description)}"></label>
+    <fieldset class="kt-wide"><legend>Etiquetas da pasta</legend>
+    <small>As selecionadas serão movidas para cá. As desmarcadas ficarão em “Sem grupo”.</small>
+    <div class="kt-options">${names.map(t => {
+      const checked = group?.tags.includes(t);
+      return `<label><input type="checkbox" name="included" value="${esc(t)}" ${checked ? 'checked' : ''}> #${esc(t)} ${!checked && owners.has(t) ? `<small>(${esc(owners.get(t))})</small>` : ''}</label>`;
+    }).join('')}</div></fieldset>
+    <div class="kt-actions kt-wide"><button class="btn nb-new" type="submit">Salvar pasta</button>
+    <button type="button" data-action="kt-toggle" data-v="kt-editor">Cancelar</button>
+    ${group ? '<button type="button" data-action="kt-remove">Excluir pasta e manter etiquetas</button>' : ''}</div></form>`;
+}
+function tagGroupPage(group) {
+  const editable = group.id !== ungrouped.id;
+  const content = groupItems(group);
+  const notes = content.filter(i => i.kind === 'zettel');
+  const cards = group.tags.map(tag => {
+    const linked = content.filter(x => C.tagsOf(x).includes(tag));
+    const count = linked.filter(x => ['zettel','cnote'].includes(x.kind)).length;
+    return `<a class="kt-book" href="${esc(groupUrl(group.id))}&amp;tag=${encodeURIComponent(tag)}">
+      <span style="--stripe:${knowledgeColor('tag:' + tag)}">${icon('tag')}</span>
+      <div><strong>#${esc(tag)}</strong><small>${plural(count,'nota')} · ${plural(linked.length-count,'outro item','outros itens')}</small>
+      <em>${icon('link')} ${plural(linked.length,'vínculo')}</em></div></a>`;
+  }).join('');
+  return `<section class="note-board knowledge-tag-manager">
+    <a class="kt-back" href="${tagBase}">${icon('back')} Todas as pastas</a>
+    <header class="kt-banner" style="--folder-color:${esc(group.color)}">
+      <span>${esc(group.emoji)}</span><div><small>Grupo de etiquetas</small><h1>${esc(group.name)}</h1>
+      <p>${esc(group.description || plural(group.tags.length,'etiqueta'))}</p></div></header>
+    <div class="kt-actions">
+      ${editable ? `<button data-action="kt-toggle" data-v="kt-editor">${icon('edit')} Editar pasta</button>` : ''}
+      <button data-action="kt-toggle" data-v="kt-create">${icon('plus')} Nova etiqueta</button>
+      ${group.tags.length ? `<button data-action="kt-toggle" data-v="kt-note">${icon('plus')} Nova nota</button>` : ''}
+    </div>
+    ${editable ? groupEditor(group) : ''}
+    <form id="kt-create" class="knowledge-tag-create" data-form="knowledge-tag-create" data-group="${esc(group.id)}" hidden>
+      <label class="field"><span>Nome da etiqueta</span><input class="input" name="tag" maxlength="80" required placeholder="Ex.: farmacologia"></label>
+      <button class="btn sm solid" type="submit">Criar etiqueta</button></form>
+    <form id="kt-note" class="knowledge-tag-create" data-form="kt-note" hidden>
+      <label class="field"><span>Etiqueta da nota</span><select name="tag" class="input">${group.tags.map(t => `<option value="${esc(t)}">#${esc(t)}</option>`).join('')}</select></label>
+      <button class="btn sm solid" type="submit">Continuar</button></form>
+    ${notes.length ? noteResults(notes, { query:'', type:'', order:'updated', view:'wall', archive:false }) : ''}
+    <h2 class="kt-subtitle">Etiquetas da pasta</h2>
+    <div class="kt-library">${cards || '<p>Crie uma etiqueta para começar a vincular notas.</p>'}</div>
+  </section>`;
+}
+ACTIONS['kt-toggle'] = button => {
+  const target = document.getElementById(button.dataset.v), show = target.hidden;
+  document.querySelectorAll('.knowledge-tag-manager form').forEach(f => { f.hidden = true; });
+  if (show) { target.hidden = false; target.querySelector('input,select')?.focus(); }
+};
+FORMS['kt-note'] = f => openEditor('zettel', { kind:'zettel', data:{ tags:[f.elements.tag.value] } });
+FORMS['kt-group'] = async f => {
+  const fields = new FormData(f), name = fields.get('title').trim();
+  const id = f.dataset.id || crypto.randomUUID();
+  if (!name || groupList().some(g => g.id !== id && normalizeNote(g.name) === normalizeNote(name)) || normalizeNote(name) === 'sem grupo') {
+    toast('Escolha um nome diferente para a pasta.', { error:true }); return;
+  }
+  const tags = fields.getAll('included');
+  const group = { id, name, emoji: fields.get('emoji').trim() || '📚', color: fields.get('color'), description: fields.get('description').trim(), tags };
+  const groups = groupList().map(g => g.id === id ? group : { ...g, tags:g.tags.filter(t => !tags.includes(t)) });
+  if (!f.dataset.id) groups.push(group);
+  try {
+    await saveStandaloneKnowledgeTags([...standaloneKnowledgeTags(), ...tags], groups);
+    S.ui.knowledgeTagSearch = '';
+    if (f.dataset.id) rerender(); else location.hash = groupUrl(id);
+  } catch (e) { fail(e); }
+};
+ACTIONS['kt-remove'] = b => confirmButton(b, 'Confirmar exclusão da pasta', async () => {
+  const id = b.form.dataset.id;
+  try {
+    await saveStandaloneKnowledgeTags(standaloneKnowledgeTags(), groupList().filter(g => g.id !== id));
+    location.hash = tagBase;
+  } catch(e) { fail(e); }
+});
+ACTIONS['kt-map'] = b => {
+  S.ui.kmapSelected = 'knowledge-tag:' + encodeURIComponent(b.dataset.tag);
+  S.ui.kmapSearch = ''; S.ui.kmapCategory = ''; S.ui.kmapMode = 'local';
+  S.ui.kmapFilters = {};
+  location.hash = '#/learn?tab=map';
+};
+function tagDetails(tag, group) {
+  const linked = knowledgeTagItems().filter(item => C.tagsOf(item).includes(tag));
+  const color = knowledgeColor('tag:' + tag);
+  return `<section class="note-board knowledge-tag-manager">
+    <a class="kt-back" href="${esc(groupUrl(group.id))}">${icon('back')} ${esc(group.name)}</a>
+    <article class="kt-details" style="--folder-color:${color}">
+      <header class="knowledge-tag-card-head"><h1>#${esc(tag)}</h1><label class="knowledge-tag-color">Cor no mapa<input type="color" value="${color}" data-bind="knowledge-tag-manager-color" data-tag="${esc(tag)}" aria-label="Cor da etiqueta ${esc(tag)} no mapa"></label></header>
       <div class="knowledge-tag-card-actions">
-        <form class="knowledge-tag-rename" data-form="knowledge-tag-rename" data-tag="${esc(tag)}">
-          <label class="sr-only" for="knowledge-tag-name-${encodeURIComponent(tag)}">Novo nome para ${esc(tag)}</label>
-          <input class="input" id="knowledge-tag-name-${encodeURIComponent(tag)}" name="tag" value="${esc(tag)}" maxlength="80" required>
+        <form class="knowledge-tag-rename" data-form="knowledge-tag-rename" data-group="${esc(group.id)}" data-tag="${esc(tag)}">
+          <input class="input" aria-label="Novo nome para ${esc(tag)}" name="tag" value="${esc(tag)}" maxlength="80" required>
           <button class="btn sm ghost" type="submit">Renomear</button>
         </form>
-        <button type="button" class="btn sm ghost danger" data-action="knowledge-tag-delete" data-tag="${esc(tag)}">Remover</button>
+        <button type="button" class="btn sm ghost danger" data-action="knowledge-tag-delete" data-group="${esc(group.id)}" data-tag="${esc(tag)}">Remover</button>
       </div>
-      <details class="knowledge-tag-associated">
-        <summary>${plural(count, 'item associado', 'itens associados')}</summary>
-        ${linkedItems.length ? `<ul>${linkedItems.map(item => `<li><button type="button" data-action="knowledge-tag-open" data-id="${esc(item.id)}"><span>${esc(item.title || 'Sem título')}</span><small>${esc(knowledgeTagItemType(item))}</small></button></li>`).join('')}</ul>` : '<p class="small muted">Esta etiqueta ainda não está associada a nenhum item.</p>'}
-      </details>
-    </article>`).join('') || '<p class="small muted">Nenhuma etiqueta encontrada. Crie uma etiqueta para começar.</p>'}</div>
+      <div class="kt-actions">${addBtn('zettel','Nova nota',{preset:{data:{tags:[tag]}}})}
+        <button data-action="kt-map" data-tag="${esc(tag)}">${icon('link')} Ver no mapa</button></div>
+      <section class="knowledge-tag-associated"><strong>${plural(linked.length, 'item associado', 'itens associados')}</strong>
+        <ul>${linked.map(item => `<li><button type="button" data-action="knowledge-tag-open" data-id="${esc(item.id)}"><span>${esc(item.title || 'Sem título')}</span><small>${esc(knowledgeTagItemType(item))}</small></button></li>`).join('')}</ul>
+      </section>
+      <small>Remover a etiqueta também a retira dos itens associados.</small>
+    </article></section>`;
+}
+function tabTagManager(r) {
+  const group = tagGroups().find(g => g.id === r.params.get('group'));
+  const tag = r.params.get('tag');
+  if (group) return group.tags.includes(tag) ? tagDetails(tag, group) : tagGroupPage(group);
+  const folders = tagFolders();
+  return `<section class="note-board knowledge-tag-manager">
+    ${learnHeading('tags', `<button class="btn nb-new" data-action="kt-toggle" data-v="kt-editor">${icon('plus')} Nova pasta</button>`)}
+    ${groupEditor()}
+    <div class="nb-tools"><label class="knowledge-tag-search">${icon('search')}<input id="knowledge-tag-search" type="search" aria-label="Pesquisar pastas, etiquetas ou itens" value="${esc(S.ui.knowledgeTagSearch || '')}" placeholder="Pesquisar pastas, etiquetas ou itens" data-bind="knowledge-tag-search"></label>
+    <span class="kt-total" aria-live="polite">${plural(folders.count,'pasta')}</span></div>
+    <div class="kt-grid">${folders.html}</div>
   </section>`;
 }
 FORMS['knowledge-tag-create'] = async form => {
-  const tag = normalizeKnowledgeTag(form.elements.tag.value);
-  if (!tag || tag.length > 80) { toast('Informe uma etiqueta com até 80 caracteres.', { error: true }); return; }
+  const tag = normalizeKnowledgeTag(form.elements.tag.value).replace(/^#/, '').trim();
+  if (!tag || tag.includes(',') || tag.length > 80) { toast('Informe uma etiqueta com até 80 caracteres.', { error: true }); return; }
   if (allKnowledgeTagNames().includes(tag)) { toast('Essa etiqueta já existe.', { error: true }); return; }
   try {
-    await saveStandaloneKnowledgeTags([...standaloneKnowledgeTags(), tag]);
+    const groups = groupList().map(g => g.id === form.dataset.group ? { ...g, tags: [...g.tags, tag] } : g);
+    await saveStandaloneKnowledgeTags([...standaloneKnowledgeTags(), tag], groups);
     S.ui.knowledgeTagSearch = '';
     rerender();
     toast('Etiqueta criada.');
@@ -980,9 +1341,10 @@ FORMS['knowledge-tag-create'] = async form => {
 };
 FORMS['knowledge-tag-rename'] = async form => {
   const from = normalizeKnowledgeTag(form.dataset.tag);
-  const to = normalizeKnowledgeTag(form.elements.tag.value);
-  if (!from || !to || to.length > 80) { toast('Informe um nome válido com até 80 caracteres.', { error: true }); return; }
+  const to = normalizeKnowledgeTag(form.elements.tag.value).replace(/^#/, '').trim();
+  if (!from || !to || to.includes(',') || to.length > 80) { toast('Informe um nome válido com até 80 caracteres.', { error: true }); return; }
   if (from === to) { toast('O nome da etiqueta não foi alterado.'); return; }
+  if (allKnowledgeTagNames().includes(to)) { toast('Essa etiqueta já existe.', { error: true }); return; }
   if (!allKnowledgeTagNames().includes(from)) { toast('Essa etiqueta não está mais disponível.', { error: true }); return; }
   try {
     const affectedItems = knowledgeTagItems().filter(item => C.tagsOf(item).includes(from));
@@ -992,9 +1354,12 @@ FORMS['knowledge-tag-rename'] = async form => {
     }
     const standalone = standaloneKnowledgeTags();
     if (standalone.includes(from)) {
-      await saveStandaloneKnowledgeTags(standalone.map(tag => tag === from ? to : tag));
+      const groups = groupList().map(g => ({ ...g, tags:g.tags.map(t => t === from ? to : t) }));
+      await saveStandaloneKnowledgeTags(standalone.map(tag => tag === from ? to : tag), groups);
     }
     moveKnowledgeTagMetadata(from, to);
+    location.hash = groupUrl(form.dataset.group) + '&tag=' + encodeURIComponent(to);
+    S.ui.knowledgeTagSearch = '';
     S.ui.kmapRevealSignature = null;
     rerender();
     toast(`Etiqueta renomeada para #${to}.`);
@@ -1008,8 +1373,12 @@ ACTIONS['knowledge-tag-delete'] = button => confirmButton(button, 'Toque novamen
       await patch(item, { data: { tags: [...new Set(C.tagsOf(item).filter(current => current !== tag))] } });
     }
     const standalone = standaloneKnowledgeTags();
-    if (standalone.includes(tag)) await saveStandaloneKnowledgeTags(standalone.filter(current => current !== tag));
+    if (standalone.includes(tag)) {
+      const groups = groupList().map(g => ({ ...g, tags:g.tags.filter(t => t !== tag) }));
+      await saveStandaloneKnowledgeTags(standalone.filter(current => current !== tag), groups);
+    }
     removeKnowledgeTagMetadata(tag);
+    location.hash = groupUrl(button.dataset.group);
     S.ui.kmapRevealSignature = null;
     rerender();
     toast(`Etiqueta #${tag} removida${affectedItems.length ? ` de ${plural(affectedItems.length, 'item', 'itens')}` : ''}.`);
@@ -1018,16 +1387,14 @@ ACTIONS['knowledge-tag-delete'] = button => confirmButton(button, 'Toque novamen
 ACTIONS['knowledge-tag-open'] = button => {
   const item = byId(button.dataset.id);
   if (!item) { toast('Este item não está mais disponível.', { error: true }); return; }
-  openEditor(item.kind, item);
+  if (item.kind === 'zettel') location.hash = noteBase + '&note=' + encodeURIComponent(item.id);
+  else openEditor(item.kind, item);
 };
 BINDS['knowledge-tag-search'] = input => {
   S.ui.knowledgeTagSearch = input.value;
-  clearTimeout(BINDS['knowledge-tag-search'].timer);
-  BINDS['knowledge-tag-search'].timer = setTimeout(() => {
-    rerender();
-    const search = $('#knowledge-tag-search');
-    if (search) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
-  }, 200);
+  const folders = tagFolders();
+  $('.kt-grid').innerHTML = folders.html;
+  $('.kt-total').textContent = plural(folders.count, 'pasta');
 };
 BINDS['knowledge-tag-manager-color'] = (input, type) => {
   if (type !== 'change') return;
@@ -1074,7 +1441,7 @@ function connectionMarkup(edge, from, to, nodesById, config, selectedKey, fromRa
     const inline = `stroke:${settings.color};stroke-width:${width};opacity:${style.opacity};--knowledge-edge-base-width:${width};--knowledge-edge-highlight:${settings.highlight};stroke-dasharray:${dashArray};stroke-linecap:${settings.style === 'dotted' ? 'round' : 'butt'}${visible ? '' : ';display:none'}`;
     return `<path class="knowledge-edge ${esc(edge.type)}" data-offset="${index ? -1 : 1}" d="${d}" style="${inline}"${!index && settings.direction === 'both' ? ` marker-start="url(#${markerId}-start)"` : ''}${!index && settings.direction !== 'none' ? ` marker-end="url(#${markerId}-end)"` : ''}/>`;
   }).join('');
-  if (previewPrefix) return `<g class="knowledge-edge-group">${marker}${paths}<title>${esc(title)}</title></g>`;
+  if (previewPrefix) return `<g class="knowledge-edge-group" data-preview-edge data-edge-key="${esc(key)}" data-from="${esc(edge.a)}" data-to="${esc(edge.b)}" data-type="${esc(edge.type)}" data-from-radius="${fromRadius}" data-to-radius="${toRadius}">${marker}${paths}<title>${esc(title)}</title></g>`;
   const hitPath = `<path class="knowledge-edge-hit" d="${connectionPath(from, to, settings)}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>`;
   const reveal = revealDelay == null ? '' : ' is-revealing';
   const revealStyle = revealDelay == null ? '' : ` style="--knowledge-reveal-delay:${revealDelay}ms"`;
@@ -1216,7 +1583,7 @@ function tabKnowledgeMap() {
   const radiusOfNode = id => knowledgeNodeRadius(degrees.get(id), maxDegree);
   const displayRadiusOfNode = id => zoomAdjustedMinimum(radiusOfNode(id), 5, zoom);
   const contentTransform = visibleNodes.length ? knowledgeMapContentTransform(visibleNodes, positions, radiusOfNode, zoom) : '';
-  const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="0 0 ${KNOWLEDGE_MAP_WIDTH} ${KNOWLEDGE_MAP_HEIGHT}" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"${reveal ? ' data-revealing="true"' : ''}><g class="knowledge-map-content" transform="${contentTransform}">
+  const svg = visibleNodes.length ? `<svg class="knowledge-map-svg" viewBox="${S.ui.kmapPan?.x ?? 0} ${S.ui.kmapPan?.y ?? 0} ${KNOWLEDGE_MAP_WIDTH} ${KNOWLEDGE_MAP_HEIGHT}" role="group" aria-label="Grafo com ${visibleNodes.length} ${visibleNodes.length === 1 ? 'nó' : 'nós'} e ${visibleEdges.length} ${visibleEdges.length === 1 ? 'conexão' : 'conexões'}"${reveal ? ' data-revealing="true"' : ''}><g class="knowledge-map-content" transform="${contentTransform}">
     ${visibleEdges.map((edge, index) => {
       const a = positions[edge.a], b = positions[edge.b];
       const delay = reveal ? revealSchedule.edgeDelay(index) : null;
@@ -1236,11 +1603,9 @@ function tabKnowledgeMap() {
     requestAnimationFrame(() => startKnowledgeSimulation(visibleNodes, visibleEdges, degrees, maxDegree));
   }
   return `<section class="knowledge-map">
-    <header class="knowledge-map-toolbar">
-      <div class="knowledge-map-title"><h2>Knowledge <em>Graph</em></h2></div>
-      <label class="sr-only" for="knowledge-map-search">Pesquisar conhecimento</label><input id="knowledge-map-search" class="input knowledge-map-search" placeholder="Pesquisar conhecimento" value="${esc(S.ui.kmapSearch || '')}" data-bind="knowledge-map-search">
-    </header>
+    ${learnHeading('map')}
     <div class="knowledge-map-layout">
+      <label class="sr-only" for="knowledge-map-search">Pesquisar conhecimento</label><input id="knowledge-map-search" class="input knowledge-map-search" placeholder="Pesquisar conhecimento" value="${esc(S.ui.kmapSearch || '')}" data-bind="knowledge-map-search">
       <section class="knowledge-map-canvas" aria-label="Mapa interativo">
         <div class="knowledge-map-viewport"><div class="knowledge-map-graph">${svg}</div></div>
         <div class="knowledge-map-zoom"><button type="button" data-action="knowledge-map-zoom" data-v="-1" aria-label="Diminuir zoom">−</button><span>${Math.round((S.ui.kmapZoom || 1) * 100)}%</span><button type="button" data-action="knowledge-map-zoom" data-v="1" aria-label="Aumentar zoom">+</button><button type="button" data-action="knowledge-map-fit" aria-label="Ajustar mapa à tela" title="Ajustar mapa">◎</button><button type="button" data-action="knowledge-map-reorganize" aria-label="Reorganizar grafo" title="Reorganizar grafo">${icon('magic')}</button></div>
@@ -1344,7 +1709,11 @@ ACTIONS['knowledge-map-connection-delete'] = button => {
   rerender();
 };
 ACTIONS['knowledge-map-zoom'] = button => { S.ui.kmapZoom = Math.max(.55, Math.min(1.8, (Number(S.ui.kmapZoom) || 1) + Number(button.dataset.v) * .15)); rerender(); };
-ACTIONS['knowledge-map-fit'] = () => { S.ui.kmapZoom = 1; rerender(); };
+ACTIONS['knowledge-map-fit'] = () => {
+  S.ui.kmapZoom = 1;
+  delete S.ui.kmapPan;
+  rerender();
+};
 ACTIONS['knowledge-map-reorganize'] = () => {
   const svg = globalThis.document?.querySelector?.('.knowledge-map-svg') || knowledgeSimulationSvg;
   if (!svg) return;
@@ -1440,7 +1809,8 @@ BINDS['knowledge-map-connection-setting'] = (input, type) => {
 GROUPS.swipe = () => items('swipe').flatMap(x => photosOf(x.id));
 function viewKnowledge(r) {
   const tab = KNOWLEDGE_TAB_IDS.has(r.tab) ? r.tab : 'map';
-  return `${hubHead(5, 'O Cérebro Externo', 'O Cofre de <em>Conhecimento</em>', 'Organize, etiquete, vincule e encontre novamente o que você lê e pensa.')}${folderTabs('learn', KTABS, tab)}<div class="tab-body">${{ estimate: tabFocusEstimator, network: tabNetwork, tags: tabTagManager, map: tabKnowledgeMap }[tab]()}</div>`;
+  const renderTab = { network: tabNetwork, tags: tabTagManager, estimate: tabFocusEstimator, map: tabKnowledgeMap }[tab];
+  return `${folderTabs('learn', KTABS, tab)}<div class="tab-body">${renderTab(r)}</div>`;
 }
 
 // =====================================================================
@@ -1605,7 +1975,7 @@ function tabFocusEstimator() {
     return `<li><span class="focus-score ${scoreClass}"${scoreStyle}>${item.score}</span><span class="focus-session-copy"><button class="link-plain" data-action="edit" data-id="${esc(item.session.id)}"><b>${esc(item.session.title)}</b></button><small>${esc(fmtShort(item.session.day))} · estimou ${esc(dur(item.guess))} · levou ${esc(dur(item.actual))} · ${comparison}</small></span><button class="icon-btn sm" data-action="focus-session-delete" data-id="${esc(item.session.id)}" aria-label="Excluir sessão: ${esc(item.session.title)}">${icon('trash')}</button></li>`;
   }).join('')}</ul>` : emptyNote('As sessões concluídas aqui formarão seu histórico de foco.');
   return `<section class="focus-estimator">
-    <header class="focus-estimator-head"><span class="script-kicker">Adivinhe, depois confira</span><h2>Seu relógio de <em>foco</em> <span class="sticker" aria-hidden="true">SEM PRESSA</span></h2><p class="lede">Estime o tempo, acompanhe a tarefa e compare com a realidade. Com algumas sessões, você descobre seu multiplicador pessoal — sem pressão e sem julgamentos.</p></header>
+    ${learnHeading('estimate')}
     <div class="focus-estimator-grid"><section class="card focus-clock-card timer-card${running ? ' is-running' : active ? ' is-paused' : ''}" aria-label="Temporizador de foco">${timerPanel}</section>
       <div class="focus-estimator-insights"><div class="focus-estimator-stats"><div class="focus-stat t2"><b class="num">${stats.score == null ? '—' : stats.score}</b><span>precisão média</span></div><div class="focus-stat t5"><b class="num">${focusMultiplierText(stats.multiplier)}</b><span>seu multiplicador</span></div><div class="focus-stat t3"><b class="num">${metrics.length}</b><span>sessões medidas</span></div></div><p class="focus-estimator-trend">${esc(trend)}</p>
         ${card(`Sua cola de <em>tempo</em>`, cheatSheet, { cls: 'focus-cheat-card' })}</div>

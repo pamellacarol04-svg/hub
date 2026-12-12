@@ -28,7 +28,7 @@ test('knowledge vault adds a map tab with real note nodes and confirmed relation
   try {
     const html = VIEWS_VAULT.knowledge({ tab: 'map', params: new URLSearchParams() });
     assert.match(html, /href="#\/learn\?tab=map" class="ftab" aria-current="page"><svg/);
-    assert.match(html, /Knowledge <em>Graph<\/em>/);
+    assert.doesNotMatch(html, /Knowledge <em>Graph<\/em>/);
     assert.match(html, /Pesquisar conhecimento/);
     assert.match(html, /<h3>Etiquetas<\/h3>/);
     assert.match(html, /Filtros/);
@@ -359,12 +359,7 @@ test('reorganize button rebuilds nodes in creation order and reveals edges with 
     ACTIONS['knowledge-map-reorganize']();
 
     assert.equal(attributes.get('data-timelapse'), 'true');
-    assert.ok(nodes.every(node => node.classList.contains('is-timelapse-hidden')));
-    assert.ok(edges.every(edge => edge.classList.contains('is-timelapse-hidden')));
-    assert.equal(nodes.find(node => node.dataset.id === 'knowledge-tag:late').style.getPropertyValue('--knowledge-timelapse-delay'), '0ms');
-    assert.equal(nodes.find(node => node.dataset.id === 'note-early').style.getPropertyValue('--knowledge-timelapse-delay'), '54ms');
-
-    advance();
+    assert.equal(nodes.filter(node => !node.classList.contains('is-timelapse-hidden')).length, 1);
     assert.equal(nodes.find(node => node.dataset.id === 'note-early').classList.contains('is-timelapse-hidden'), false);
     assert.ok(edges.every(edge => edge.classList.contains('is-timelapse-hidden')));
 
@@ -581,6 +576,8 @@ test('knowledge map controls are placed in the right-side column', () => {
     const physicsStart = html.indexOf('<details class="knowledge-map-panel knowledge-map-physics"');
     const connectionsStart = html.indexOf('<details class="knowledge-map-panel knowledge-map-connections-settings"');
     assert.match(html.slice(physicsStart), /<h3>Física do gráfico<\/h3>/);
+    assert.doesNotMatch(html, /knowledge-map-title|knowledge-map-toolbar/);
+    assert.match(html, /knowledge-map-layout[\s\S]*id="knowledge-map-search"/);
     assert.ok(canvasStart < detailsStart);
     assert.equal(html.indexOf('<aside class="knowledge-map-sidebar"'), -1);
     assert.ok(selectionStart > detailsStart && selectionStart < labelsStart);

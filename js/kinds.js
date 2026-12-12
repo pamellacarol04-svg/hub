@@ -163,7 +163,23 @@ const F = {
 const sel = (k, label, o, x = {}) => ({ k, label, type: 'select', options: typeof o === 'function' ? o : opts(o), ...x });
 const planCategoryOptions = () => opts(planCategories());
 const num = (name, label, x = {}) => F.d(name, label, 'number', x);
+export const NOTE_TYPES = { note: 'Nota', idea: 'Ideia', quote: 'Citação', meeting: 'Reunião', guide: 'Guia', reflection: 'Reflexão', list: 'Lista' };
+export const NOTE_STAGES = { captured: 'Capturada', bold: 'Em negrito', highlighted: 'Destacada', summarized: 'Resumida' };
 const tags = (label = 'Tags (comma separated)', ph = 'e.g. focus, habits, writing') => ({ k: 'd.tags', label, type: 'csv', wide: true, ph });
+export const faartSections = [
+  { k: 'body', label: 'Fundamentos', ph: 'Defina a condição e explique suas causas e mecanismos.' },
+  { k: 'd.presentation', label: 'Apresentação clínica', ph: 'Descreva os sintomas, os sinais e os achados do exame físico.' },
+  { k: 'd.assessment', label: 'Avaliação diagnóstica', ph: 'Liste os critérios, os exames e os diagnósticos diferenciais.' },
+  { k: 'd.management', label: 'Rastreamento / Conduta', ph: 'Indique quem rastrear, como tratar e quando reavaliar.' },
+  { k: 'd.takeaways', label: 'Takeaways', ph: 'Anote os pontos-chave e as pegadinhas de prova, um por linha.' },
+];
+export const faartFields = [
+  F.title('Tema', 'Tema da nota'), F.d('discipline', 'Subtema'), F.day('Data', true),
+  F.ref('parent_id', 'course', 'Curso', 'Sem curso'),
+  ...faartSections.map(section => ({ ...section, type: 'textarea', rows: 3 })),
+  tags('Etiquetas', 'Separe por vírgulas'),
+];
+
 
 export const DEFS = {
   // Home
@@ -235,7 +251,7 @@ export const DEFS = {
   // 13 Knowledge Vault
   clip:     { label: 'Recorte', fields: [F.title('Título', ''), F.url('Link'), F.cat('Tipo', CLIP_KINDS), F.status('Status', CLIP_STATUS), tags(), F.body('Trechos importantes e por que isso importa', '', 4)] },
   swipe:    { label: 'Arquivo inspirador', fields: [{ k: 'title', label: 'Por que é bom', type: 'text', max: 200, wide: true }, F.url('Fonte'), tags()], photos: 'one', photoLabel: 'Adicionar captura de tela' },
-  zettel:   { label: 'Nota', fields: [F.title('Ideia (uma por nota)', 'Ex.: Hábitos vencem metas'), sel('parent_id', 'Curso', refOpts('course', 'Sem curso')), { ...F.body('Nota. Vincule outras notas com [[Título da nota]]', '', 6), wikilinks: true }, tags()] },
+  zettel:   { label: 'Nota', fields: [F.title('Título', 'Ex.: Hábitos vencem metas'), sel('d.noteType', 'Tipo de nota', NOTE_TYPES), sel('d.stage', 'Etapa', NOTE_STAGES), sel('parent_id', 'Curso', refOpts('course', 'Sem curso')), { ...F.body('Nota. Vincule outras notas com [[Título da nota]]', '**Negrito**, ==destaque== ou - [ ] para tarefas', 6), wikilinks: true }, F.d('summary', 'Com minhas palavras', 'textarea', { rows: 3, wide: true, ph: 'Escreva seu resumo' }), tags('Etiquetas', 'Separe por vírgulas')] },
   // 14 Time-Boxing & Deep Work
   session:  { label: 'Sessão de foco', fields: [F.title('No que trabalhei', ''), F.day('Data', true), { k: 'num', label: 'Minutos', type: 'number', req: true, min: 1, max: 600 }, F.cat('Tipo', SESSION_KINDS), sel('parent_id', 'Tarefa', refOpts('task', 'Sem tarefa'))] },
   study:    { label: 'Sessão de estudo', fields: [F.title('O que estudei', 'Ex.: Revisão de flashcards'), F.day('Data', true), { k: 'num', label: 'Minutos', type: 'number', req: true, min: 1, max: 1440 }, F.ref('parent_id', 'course', 'Curso', 'Estudo livre')] },
@@ -389,7 +405,8 @@ let editAfter = null;
 export function openEditor(kind, x = null, opts = {}) {
   const def = DEFS[kind]; const isNew = !x?.id; const base = { ...(x || {}), kind: kindOf(kind) };
   pending = []; editAfter = opts.after || null;
-  const fields = opts.fields || def.fields;
+  const faart = kind === 'cnote' && base.data?.format === 'faart';
+  const fields = opts.fields || (faart ? faartFields : def.fields);
   const displayBase = kind === 'block' && !base.data?.appointmentType && base.data?.meet
     ? { ...base, data: { ...base.data, appointmentType: 'reuniao' } }
     : base;
@@ -407,7 +424,7 @@ export function openEditor(kind, x = null, opts = {}) {
     <div class="ed-photos" id="ed-photos">${photos.map(p => `<figure class="ed-ph">${img(p)}<button type="button" class="icon-btn" data-action="ed-photo-del" data-id="${esc(p.id)}" aria-label="Remover foto">${icon('close')}</button></figure>`).join('')}
     ${def.photos === 'one' && photos.length ? '' : `<label class="ed-add">${icon('camera')}<span>${esc(def.photoLabel || (def.photos === 'one' ? 'Adicionar foto' : 'Adicionar fotos'))}</span><input type="file" accept="${def.files ? ACCEPT_FILES : 'image/*'}" ${def.photos === 'many' ? 'multiple' : ''} class="sr-only" data-bind="ed-files"></label>`}</div>
     <p class="small muted" id="ed-pending" style="margin:.3rem 0 0"></p></div>` : '';
-  openModal(modalShell(opts.title || (isNew ? `Adicionar ${def.label.toLowerCase()}` : `Editar ${def.label.toLowerCase()}`),
+  openModal(modalShell(opts.title || (faart ? 'Editar nota FAART' : isNew ? `Adicionar ${def.label.toLowerCase()}` : `Editar ${def.label.toLowerCase()}`),
     `<div class="form-grid">${editorFields}${photoBox}${opts.extra || ''}</div>`,
     `${!isNew && !opts.noDelete ? `<button type="button" class="btn ghost danger" data-action="ed-del" data-id="${esc(base.id)}">${icon('trash')} Excluir</button>` : '<span></span>'}
      <div class="right"><button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">${isNew ? 'Adicionar' : 'Salvar'}</button></div>`,

@@ -1,13 +1,14 @@
+import { learnHeading } from './learn-heading.js';
 // 5 · Academic & Learning: courses with a syllabus tracker, spaced-repetition flashcards, Cornell
 // notes and a certificate archive.  6 · Health & Fitness: a progressive-overload lift logger, cardio,
 // a macro and calorie tracker, body measurements, a step counter and a private progress gallery.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, MONTHS, fmtShort, fmtLong, daysBetween, plural, round2 } from '../core.js';
-import { items, byId, save, saveMany, patch, dget, sortBy, addBtn, CARDIO_KINDS, MEAL_SLOTS, ANGLES, normalizeHexColor } from '../kinds.js';
+import { faartSections, faartFields, readForm, items, byId, save, saveMany, patch, dget, sortBy, addBtn, CARDIO_KINDS, MEAL_SLOTS, ANGLES, normalizeHexColor } from '../kinds.js';
 import { photosOf, img, isPdf } from '../photos.js';
 import { barChart, lineChart, ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, polaroid } from './common.js?v=knowledge-library-removed-v1';
-import { HUB_TABS } from '../hubs.js?v=knowledge-library-removed-v1';
+import { HUB_TABS } from '../hubs.js?v=faart-heat-v1';
 import * as C from '../hub.js';
 
 // =====================================================================
@@ -77,7 +78,7 @@ const COURSE_BUTTON_COLORS = { Cirurgia: '#FFD5BB', Clínica: '#F4FEC1', GO: '#F
 const courseButtonColor = course => COURSE_BUTTON_COLORS[course.title] || courseShadowColor(course);
 function tabCourses() {
   const l = sortBy(items('course'), c => (C.syllabusPct(c) >= 1 ? 1 : 0) * 1e9 + (c.day ? daysBetween(today(), c.day) : 9e8));
-  return `<div class="okr-bar">${addBtn('course', 'Curso', { cls: 'sm' })}<span class="small muted">${plural(l.filter(c => C.syllabusPct(c) < 1).length, 'curso')} em andamento</span><a class="btn sm ghost" href="./course-syllabus-template.json" download>Baixar modelo JSON</a></div>
+  return `${learnHeading('courses')}<div class="okr-bar">${addBtn('course', 'Curso', { cls: 'sm' })}<span class="small muted">${plural(l.filter(c => C.syllabusPct(c) < 1).length, 'curso')} em andamento</span><a class="btn sm ghost" href="./course-syllabus-template.json" download>Baixar modelo JSON</a></div>
   <div class="course-grid">${l.map(c => { const st = C.stepsOf(c); const p = C.syllabusPct(c); const notes = items('cnote').filter(n => n.parent_id === c.id).length; const decks = items('deck').filter(d => d.parent_id === c.id); const due = decks.reduce((a, d) => a + C.dueCards(d.id).length, 0); const color = normalizeHexColor(dget(c, 'color')); const shadow = courseShadowColor(c); const buttonColor = courseButtonColor(c);
     return `<article class="course card lined" style="--course-shadow:${shadow};--course-button-color:${buttonColor}${color ? `;--course-color:${color}` : ''}"><a class="course-card-link" href="#/learn?tab=courses&amp;course=${encodeURIComponent(c.id)}" aria-label="Abrir curso: ${esc(c.title)}"></a>${binder()}<header><span class="kick">${esc(dget(c, 'code') || 'Curso')}${dget(c, 'teacher') ? ` · ${esc(dget(c, 'teacher'))}` : ''}</span><h3>${esc(c.title)}</h3></header>
       <div class="reset-row">${meter(p, 'c1', 'Grade curricular')}<small>${Math.round(p * 100)}%</small></div><ol class="syllabus">${st.map((s, i) => `<li><button class="cb ${s.done ? 'on' : ''}" data-action="syl-step" data-id="${esc(c.id)}" data-i="${i}" aria-pressed="${s.done}">${icon('check')}<span>${esc(s.t)}</span></button>${syllabusTimerControls(c, s, i)}</li>`).join('')}</ol>
@@ -92,12 +93,15 @@ function coursePage(course) {
   const sessionRows = sessions.length
     ? `<ul class="rows">${sessions.map(session => `<li><span class="r-t"><button class="link-plain" data-action="edit" data-id="${esc(session.id)}"><b>${esc(session.title || 'Estudo livre')}</b></button><small>${esc(session.day ? fmtLong(session.day) : 'Data não informada')}</small></span><b class="num">${esc(studyTimeText(session.num))}</b></li>`).join('')}</ul>`
     : emptyNote('Ainda não há sessões de estudo vinculadas a este curso.');
-  return `${hubHead(5, 'Página do curso', `${esc(course.title)} <em>em foco</em>`, [dget(course, 'code'), dget(course, 'teacher'), course.day ? `Termina em ${fmtLong(course.day)}` : ''].filter(Boolean).map(esc).join(' · '), `<button class="btn sm ghost" data-action="edit" data-id="${esc(course.id)}">${icon('edit')} Editar curso</button>`)}
-    ${folderTabs('learn', LTABS, 'courses')}
+  return `${folderTabs('learn', LTABS, 'courses')}
     <div class="tab-body">
-      <div class="wk-bar"><a class="btn sm ghost" href="#/learn?tab=courses">${icon('back')} Todos os cursos</a></div>
+      <div class="wk-bar"><a class="btn sm ghost" href="#/learn?tab=courses">${icon('back')} Todos os cursos</a>
+        <h2>${esc(course.title)} <em>em foco</em></h2>
+        <span class="muted">${[dget(course, 'code'), dget(course, 'teacher'), course.day ? `Termina em ${fmtLong(course.day)}` : ''].filter(Boolean).map(esc).join(' · ')}</span>
+        <div class="right inline"><button class="btn sm ghost" data-action="edit" data-id="${esc(course.id)}">${icon('edit')} Editar curso</button>${addBtn('study', 'Registrar sessão', { cls: 'sm ghost', preset: { day: today(), parent_id: course.id } })}</div>
+      </div>
       <div class="tickets"><div class="ticket c1"><span class="kick">Sessões</span><b class="num">${sessions.length}</b></div><div class="ticket c4"><span class="kick">Tempo estudado</span><b class="num">${esc(studyTimeText(totalMinutes))}</b></div><div class="ticket c3"><span class="kick">Grade curricular</span><b class="num">${Math.round(progress * 100)}%</b></div></div>
-      ${twoCol(card(`Grade <em>curricular</em>`, `<div class="reset-row">${meter(progress, 'c1', 'Grade curricular', courseShadowColor(course))}<small>${Math.round(progress * 100)}%</small></div><ol class="syllabus">${steps.map((step, index) => `<li><button class="cb ${step.done ? 'on' : ''}" data-action="syl-step" data-id="${esc(course.id)}" data-i="${index}" aria-pressed="${step.done}">${icon('check')}<span>${esc(step.t)}</span></button>${syllabusTimerControls(course, step, index)}</li>`).join('') || '<li class="small muted">Nenhuma etapa cadastrada.</li>'}</ol><button class="btn sm ghost" data-action="syllabus-import-open" data-id="${esc(course.id)}">Importar grade</button>`, { cls: 'lined' }), card(`Sessões <em>de estudo</em>`, sessionRows, { cls: 'lined', link: addBtn('study', 'Registrar sessão', { cls: 'sm ghost', preset: { day: today(), parent_id: course.id } }) }))}
+      ${twoCol(card(`Grade <em>curricular</em>`, `<div class="reset-row course-progress">${meter(progress, 'c1', 'Grade curricular', courseShadowColor(course))}<small>${Math.round(progress * 100)}%</small></div><ol class="syllabus">${steps.map((step, index) => `<li><button class="cb ${step.done ? 'on' : ''}" data-action="syl-step" data-id="${esc(course.id)}" data-i="${index}" aria-pressed="${step.done}">${icon('check')}<span>${esc(step.t)}</span></button>${syllabusTimerControls(course, step, index)}</li>`).join('') || '<li class="small muted">Nenhuma etapa cadastrada.</li>'}</ol><button class="btn sm ghost" data-action="syllabus-import-open" data-id="${esc(course.id)}">Importar grade</button>`, { cls: 'lined' }), card(`Sessões <em>de estudo</em>`, sessionRows, { cls: 'lined' }))}
     </div>`;
 }
 // Flashcards (Leitner boxes)
@@ -284,7 +288,7 @@ function tabCards() {
   const boxes = [1, 2, 3, 4, 5].map(b => flashCards.filter(c => (Number(dget(c, 'box')) || 1) === b).length);
   const selectedBox = Number(S.ui.flashBox) || 0;
   const boxCards = selectedBox ? flashCards.filter(c => (Number(dget(c, 'box')) || 1) === selectedBox) : [];
-  return `<div class="okr-bar"><button class="btn sm solid" data-action="study" data-v="all" ${C.dueCards().length ? '' : 'disabled'}>${icon('brain')} Estudar tudo pendente (${C.dueCards().length})</button>${addBtn('deck', 'Baralho', { cls: 'sm ghost' })}${addBtn('flash', 'Cartão', { cls: 'sm ghost' })}<a class="btn sm ghost" href="./flashcard-import-template.json" download>Baixar modelo JSON</a></div>
+  return `${learnHeading('cards')}<div class="okr-bar"><button class="btn sm solid" data-action="study" data-v="all" ${C.dueCards().length ? '' : 'disabled'}>${icon('brain')} Estudar tudo pendente (${C.dueCards().length})</button>${addBtn('deck', 'Baralho', { cls: 'sm ghost' })}${addBtn('flash', 'Cartão', { cls: 'sm ghost' })}<a class="btn sm ghost" href="./flashcard-import-template.json" download>Baixar modelo JSON</a></div>
   <p class="small muted evergreen">${icon('repeat')} Repetição espaçada: um cartão que você sabe avança de caixa e volta mais tarde (1, 2, 4, 8 e 16 dias). Quando erra, volta para a caixa 1.</p>
   <div class="boxes">${boxes.map((n, i) => `<button type="button" class="lbox b${i + 1}" data-action="flash-box" data-v="${i + 1}" aria-pressed="${selectedBox === i + 1}"><b class="num">${n}</b><small>Box ${i + 1}</small><small>${plural(n, 'carta', 'cartas')}</small></button>`).join('')}</div>
   ${selectedBox ? `<div class="box-cards">${boxCards.map(c => {
@@ -319,6 +323,58 @@ const noteTopics = (body) => String(body || '').split(/\r?\n/)
   .map(topic => topic.replace(/^\s*[-*•]\s*/, '').trim())
   .filter(Boolean);
 
+ACTIONS['faart-new'] = () => {
+  S.ui.cnote = null;
+  rerender();
+  document.querySelector('.faart-title input')?.focus();
+};
+
+BINDS['faart-draft'] = input => {
+  S.ui.faartDraft = Object.fromEntries(new FormData(input.form));
+};
+
+FORMS.faart = async form => {
+  const { row, error } = readForm(form, faartFields, { kind: 'cnote', data: { format: 'faart' } });
+  if (error) return toast('Preencha o tema e a data.', { error: true });
+  try {
+    const saved = await save(row);
+    delete S.ui.faartDraft;
+    S.ui.cnote = saved.id;
+    S.ui.cnOpenCourses = [...new Set([...(S.ui.cnOpenCourses || []), saved.parent_id || 'uncategorized'])];
+    rerender();
+  } catch (error) { fail(error); }
+};
+
+function faartNote(note, courses) {
+  const draft = S.ui.faartDraft || {};
+  const course = courses.find(item => item.id === note?.parent_id);
+  const rows = faartSections.map(({ k, label, ph }) => {
+    const name = k.replace('.', '__');
+    const value = k === 'body' ? note?.body : note?.data?.[k.slice(2)];
+    const lines = (value || '').split(/\r?\n/).map(line => line.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean);
+    const list = lines.map(line => `<li>${esc(line)}</li>`).join('');
+    return `<div class="faart-row">
+      <div class="cn-cues"><h3>${label}</h3><small id="faart-tip-${name}">${esc(ph)}</small></div>
+      ${note ? `<div class="cn-notes"><ul>${list || '<li class="muted">—</li>'}</ul></div>` :
+        `<textarea name="${name}" aria-label="${label}" data-bind="faart-draft" rows="3" maxlength="20000" aria-describedby="faart-tip-${name}">${esc(draft[name] || '')}</textarea>`}
+    </div>`;
+  }).join('');
+  const heading = note
+    ? `<span>${esc(note.data.discipline || course?.title || '')}</span><time>${esc(fmtLong(note.day))}</time>`
+    : `<input name="d__discipline" data-bind="faart-draft" aria-label="Subtema" placeholder="Subtema" maxlength="300" value="${esc(draft.d__discipline || '')}">
+       <input name="day" data-bind="faart-draft" type="date" aria-label="Data" required value="${esc(draft.day ?? today())}">`;
+  const footer = note
+    ? `<div class="tags">${C.tagsOf(note).map(tag => `<a class="tag cn-tag-link" href="#/learn?tab=map">${esc(tag)}</a>`).join('')}</div>
+       <button type="button" class="btn sm" data-action="edit" data-id="${esc(note.id)}">${icon('edit')} Editar</button>`
+    : `<select name="parent_id" aria-label="Curso" data-bind="faart-draft"><option value="">Sem curso</option>${courses.map(c => `<option value="${esc(c.id)}" ${draft.parent_id === c.id ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select>
+       <input name="d__tags" aria-label="Etiquetas" data-bind="faart-draft" placeholder="Etiquetas separadas por vírgulas" maxlength="400" value="${esc(draft.d__tags || '')}">
+       <button class="btn sm solid" type="submit">Salvar nota</button>`;
+  const content = `<header><span class="kick">Nota FAART</span>${heading}</header>
+    <h2 class="faart-title">${note ? esc(note.title) : `<input name="title" data-bind="faart-draft" aria-label="Tema" placeholder="Tema da nota" required maxlength="300" value="${esc(draft.title || '')}">`}</h2>
+    ${rows}<footer>${footer}</footer>`;
+  return `<article class="cornell faart" aria-label="Nota FAART">${binder()}${note ? content : `<form data-form="faart">${content}</form>`}</article>`;
+}
+
 function tabNotes() {
   const l = sortBy(items('cnote'), n => n.day || '', -1); const courses = sortBy(items('course'), c => c.title || ''); const courseIds = new Set(courses.map(c => c.id));
   const noteGroups = courses.map(course => ({ key: course.id, title: course.title, notes: l.filter(n => n.parent_id === course.id) }));
@@ -328,23 +384,21 @@ function tabNotes() {
   const noteTags = open ? C.tagsOf(open) : [];
   const topics = open ? noteTopics(open.body) : [];
   const summaryTopics = open ? noteTopics(dget(open, 'summary') || 'Resuma em duas linhas, com suas próprias palavras.') : [];
-  return `<div class="notes-layout"><aside class="note-list">${addBtn('cnote', 'Nota Cornell', { cls: 'sm', preset: { day: today() } })}<ul class="cn-course-list">${noteGroups.map(group => {
+  return `${learnHeading('notes')}<div class="notes-layout"><aside class="note-list"><div class="inline"><button class="btn sm solid" data-action="faart-new">${icon('plus')} Nota FAART</button>${addBtn('cnote', 'Cornell', { cls: 'sm', preset: { day: today() } })}</div><ul class="cn-course-list">${noteGroups.map(group => {
     const expanded = expandedCourses.has(group.key); const groupId = `cn-course-${esc(group.key)}`;
     const notes = group.notes.map(n => { const c = n.parent_id && byId(n.parent_id); return `<li><button class="nl ${open?.id === n.id ? 'on' : ''}" data-action="cn-open" data-group="${esc(group.key)}" data-id="${esc(n.id)}"><b>${esc(n.title)}</b><small>${esc(c ? c.title : '')}${n.day ? ` · ${esc(fmtShort(n.day))}` : ''}</small></button></li>`; }).join('');
     return `<li class="cn-course-group"><button class="cn-course-toggle" data-action="cn-course-toggle" data-group="${esc(group.key)}" aria-expanded="${expanded}" aria-controls="${groupId}"><b>${esc(group.title)}</b><small>${plural(group.notes.length, 'nota', 'notas')}</small><span aria-hidden="true">${expanded ? '−' : '+'}</span></button><ul class="cn-course-items" id="${groupId}"${expanded ? '' : ' hidden'}>${notes || '<li class="small muted cn-course-empty">Nenhuma nota neste curso.</li>'}</ul></li>`;
   }).join('')}</ul></aside>
-  ${open ? `<article class="cornell">${binder()}<header><span class="kick">${esc((open.parent_id && byId(open.parent_id)?.title) || 'Notas')} · ${esc(open.day ? fmtLong(open.day) : '')}</span><h2>${esc(open.title)}</h2></header>
+  ${!open || open.data?.format === 'faart' ? faartNote(open, courses) : `<article class="cornell">${binder()}<header><span class="kick">${esc((open.parent_id && byId(open.parent_id)?.title) || 'Notas')} · ${esc(open.day ? fmtLong(open.day) : '')}</span><h2>${esc(open.title)}</h2></header>
     <div class="cn-grid"><div class="cn-cues"><h3>Perguntas-chave</h3><ul>${(dget(open, 'cues') || []).map(q => `<li>${esc(q)}</li>`).join('') || '<li class="muted">Perguntas vão aqui</li>'}</ul></div><div class="cn-notes"><h3>Anotações</h3><ul>${topics.map(topic => `<li>${esc(topic)}</li>`).join('') || '<li class="muted">Adicione tópicos, um por linha.</li>'}</ul></div></div>
     <div class="cn-sum"><h3>Resumo</h3><ul>${summaryTopics.map(topic => `<li>${esc(topic)}</li>`).join('')}</ul></div>
     <section class="cn-tags" aria-label="Etiquetas"><h3>Etiquetas</h3>${noteTags.length ? `<p class="tags">${noteTags.map(tag => `<a class="tag cn-tag-link" href="#/learn?tab=map" title="Abrir no Mapa do Conhecimento" aria-label="Abrir Mapa do Conhecimento pela etiqueta ${esc(tag)}">${esc(tag)}</a>`).join('')}</p>` : '<p class="small muted">Adicione etiquetas ao editar a nota.</p>'}</section>
-    <footer class="cn-actions"><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></footer></article>` : `<article class="cornell" aria-label="Nota Cornell em branco">${binder()}<header><span class="kick">Nota Cornell</span></header>
-    <div class="cn-grid"><div class="cn-cues"><h3>Perguntas-chave</h3><ul></ul></div><div class="cn-notes"><h3>Anotações</h3><ul></ul></div></div>
-    <div class="cn-sum"><h3>Resumo</h3><ul></ul></div></article>`}</div>`;
+    <footer class="cn-actions"><button class="btn sm ghost" data-action="edit" data-id="${esc(open.id)}">${icon('edit')} Editar</button></footer></article>`}</div>`;
 }
 GROUPS.cert = () => items('cert').flatMap(c => photosOf(c.id)).filter(p => !isPdf(p));
 function tabCerts() {
   const l = sortBy(items('cert'), c => c.day || '', -1);
-  return `<div class="okr-bar">${addBtn('cert', 'Certificado', { cls: 'sm' })}<span class="small muted">${plural(l.length, 'certificado', 'certificados')} conquistados</span></div>
+  return `${learnHeading('certs')}<div class="okr-bar">${addBtn('cert', 'Certificado', { cls: 'sm' })}<span class="small muted">${plural(l.length, 'certificado', 'certificados')} conquistados</span></div>
   <div class="cert-grid">${l.map((c, i) => { const p = photosOf(c.id)[0]; return `<article class="cert">${p && isPdf(p) ? `<button class="cert-pdf" data-action="photo-view" data-id="${esc(p.id)}">${img(p)}</button>` : polaroid(p, '', { group: 'cert', tilt: i % 2 ? 1.5 : -1.5, empty: photoDrop({ item: c.id, label: 'Adicionar certificado', icon: 'medal' }) })}<div class="cert-b"><h3><button class="link-plain" data-action="edit" data-id="${esc(c.id)}">${esc(c.title)}</button></h3><small class="muted">${esc(dget(c, 'issuer') || '')}${c.day ? ` · ${esc(fmtLong(c.day))}` : ''}</small>${c.url ? `<a class="small" href="${esc(c.url)}" target="_blank" rel="noopener">${icon('sealCheck')} Verificar</a>` : ''}</div></article>`; }).join('') || emptyNote('Todos os certificados, medalhas e diplomas em um só lugar.')}</div>`;
 }
 const studyHeatLevel = minutes => minutes >= 240 ? 6 : minutes >= 180 ? 5 : minutes >= 120 ? 4 : minutes >= 60 ? 3 : minutes >= 30 ? 2 : minutes > 0 ? 1 : 0;
@@ -419,21 +473,27 @@ function tabStudy() {
       : `<label class="field"><span>Curso (opcional)</span><select class="input" id="study-course"><option value="">Estudo livre</option>${items('course').map(course => `<option value="${esc(course.id)}">${esc(course.title)}</option>`).join('')}</select></label>
       <button class="btn solid" data-action="study-timer" data-v="start">${icon('play')} Iniciar estudo</button>`}`;
   const yearNav = `<div class="wk-bar study-year-bar"><button class="icon-btn" data-action="study-year" data-v="-1" aria-label="Ano anterior">${icon('back')}</button><b>${y}</b><button class="icon-btn" data-action="study-year" data-v="1" aria-label="Próximo ano">${icon('fwd')}</button>${y !== C.year() ? `<button class="btn sm ghost" data-action="study-year" data-v="0">Este ano</button>` : ''}${addBtn('study', 'Registrar sessão', { cls: 'sm ghost' })}<button class="btn sm ghost" data-action="study-import-open">Importar dados</button><a class="btn sm ghost" href="./study-heatmap-template.json" download>Baixar modelo JSON</a><input class="sr-only" type="file" id="study-import-file" accept=".json,application/json" data-bind="study-import-file" tabindex="-1"></div>`;
-  return `${yearNav}<div class="tickets"><div class="ticket c1"><span class="kick">Tempo estudado</span><b class="num">${esc(studyTimeText(totalMinutes))}</b></div><div class="ticket c4"><span class="kick">Dias com estudo</span><b class="num">${activeDays}</b></div><div class="ticket c3"><span class="kick">Sessões</span><b class="num">${sessions.length}</b></div></div>
-    ${twoCol(card(`Cronômetro de <em>estudo</em>`, timerPanel, { cls: 'lined study-timer-card' }),
-      card(`Consistência em <em>${y}</em>`, `<div class="heat-wrap" ${heatColorVars ? `style="${heatColorVars}"` : ''}><div class="heat-months" aria-hidden="true">${monthLabels}</div><div class="heat-g" role="img" aria-label="Minutos de estudo por dia em ${y}">${heatCells}</div><div class="heat-key" aria-label="Escala de minutos estudados">Menos${heatColorPickers}Mais</div></div><p class="small muted">Cada quadrado representa um dia. Passe o cursor para ver o tempo registrado.</p>`, { cls: 'lined study-heatmap-card' }))}
-    ${card(`Sessões <em>registradas</em>`, sessions.length ? `<ul class="rows">${sessions.slice(0, 12).map(session => { const courseName = session.parent_id ? byId(session.parent_id)?.title : dget(session, 'importedCourse'); return `<li><span class="r-t"><button class="link-plain" data-action="edit" data-id="${esc(session.id)}"><b>${esc(session.title || 'Estudo livre')}</b></button><small>${esc(fmtLong(session.day))}${courseName ? ` · ${esc(courseName)}${session.parent_id ? '' : ' (sem vínculo)'}` : ''}</small></span><b class="num">${esc(studyTimeText(session.num))}</b></li>`; }).join('')}</ul>` : emptyNote('Registre uma sessão ou inicie o cronômetro para adicionar seu primeiro estudo.'), { cls: 'lined' })}`;
+  return `<div class="study-dashboard">
+    ${learnHeading('study')}
+    ${yearNav}
+    <div class="study-panels">
+      <div class="tickets study-stats"><div class="ticket c1"><span class="kick">Tempo estudado</span><b class="num">${esc(studyTimeText(totalMinutes))}</b></div><div class="ticket c4"><span class="kick">Dias com estudo</span><b class="num">${activeDays}</b></div><div class="ticket c3"><span class="kick">Sessões</span><b class="num">${sessions.length}</b></div></div>
+      ${card(`Cronômetro de <em>estudo</em>`, timerPanel, { cls: 'lined study-timer-card' })}
+      ${card(`Sessões <em>registradas</em>`, sessions.length ? `<ul class="rows">${sessions.slice(0, 12).map(session => { const courseName = session.parent_id ? byId(session.parent_id)?.title : dget(session, 'importedCourse'); return `<li><span class="r-t"><button class="link-plain" data-action="edit" data-id="${esc(session.id)}"><b>${esc(session.title || 'Estudo livre')}</b></button><small>${esc(fmtLong(session.day))}${courseName ? ` · ${esc(courseName)}${session.parent_id ? '' : ' (sem vínculo)'}` : ''}</small></span><b class="num">${esc(studyTimeText(session.num))}</b></li>`; }).join('')}</ul>` : emptyNote('Registre uma sessão ou inicie o cronômetro para adicionar seu primeiro estudo.'), { cls: 'lined study-sessions-card' })}
+      ${card(`Consistência em <em>${y}</em>`, `<div class="heat-wrap" style="--study-weeks:${Math.ceil(cells.length / 7)};${heatColorVars}"><div class="heat-months" aria-hidden="true">${monthLabels}</div><div class="heat-g" role="img" aria-label="Minutos de estudo por dia em ${y}">${heatCells}</div><div class="heat-key" aria-label="Escala de minutos estudados">Menos${heatColorPickers}Mais</div></div><p class="small muted">Cada quadrado representa um dia. Passe o cursor para ver o tempo registrado.</p>`, { cls: 'lined study-heatmap-card' })}
+    </div>
+  </div>`;
 }
 function viewLearn(r) {
   const tab = pickTab(LTABS, r.tab);
   if (tab === 'courses' && r.params?.has('course')) {
     const course = byId(r.params.get('course'));
     if (!course || course.kind !== 'course') {
-      return `${hubHead(5, 'Cursos', 'Curso <em>não encontrado</em>', 'Este curso não está disponível ou foi removido.')}${folderTabs('learn', LTABS, 'courses')}<div class="tab-body"><a class="btn sm ghost" href="#/learn?tab=courses">${icon('back')} Todos os cursos</a></div>`;
+      return `${folderTabs('learn', LTABS, 'courses')}<div class="tab-body"><h2>Curso não encontrado</h2><p>Este curso não está disponível ou foi removido.</p><a class="btn sm ghost" href="#/learn?tab=courses">${icon('back')} Todos os cursos</a></div>`;
     }
     return coursePage(course);
   }
-  return `${hubHead(5, 'Sempre Aprendendo', 'Aprendizado <em>Acadêmico</em>', 'Cursos com grade curricular para acompanhar, flashcards que voltam antes de você esquecer, notas Cornell, tempo de estudo e certificados conquistados.')}${folderTabs('learn', LTABS, tab)}<div class="tab-body">${{ courses: tabCourses, cards: tabCards, notes: tabNotes, certs: tabCerts, study: tabStudy }[tab]()}</div>`;
+  return `${folderTabs('learn', LTABS, tab)}<div class="tab-body">${{ courses: tabCourses, cards: tabCards, notes: tabNotes, certs: tabCerts, study: tabStudy }[tab]()}</div>`;
 }
 
 // =====================================================================

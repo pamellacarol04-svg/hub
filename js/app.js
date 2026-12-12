@@ -10,12 +10,12 @@ import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
 import { VIEWS_HOME } from './views/home.js?v=home-widget-studio-v40';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
 import { VIEWS_WORK } from './views/work.js?v=project-task-pastel-v2';
-import { VIEWS_GROWTH } from './views/growth.js?v=home-study-graph-v3';
+import { VIEWS_GROWTH } from './views/growth.js?v=learn-headings-v1';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
-import { VIEWS_VAULT } from './views/mindvault.js?v=home-study-graph-v3';
-import { openQuick, capture, badge } from './views/common.js?v=knowledge-library-removed-v1';
-import { HUBS } from './hubs.js?v=focus-moved-to-learn-v1';
+import { VIEWS_VAULT } from './views/mindvault.js?v=learn-headings-v1';
+import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
+import { HUBS } from './hubs.js?v=faart-heat-v1';
 import { processRecurringTransactions } from './hub.js';
 import { completeWikilinkBrackets } from './wikilinks.js?v=selected-wikilink-wrap-v1';
 
@@ -26,7 +26,7 @@ const KNOWLEDGE_TAB_IDS = new Set(['estimate', 'network', 'tags', 'map']);
 const VIEWS = {
   settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
   ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,
-  learn: (r) => KNOWLEDGE_TAB_IDS.has(r.tab) ? viewKnowledge(r) : VIEWS_GROWTH.learn(r)
+  learn: (r) => `${hubHead(null, 'Seu segundo cérebro', 'Aprendizado <mark>Acadêmico</mark>', 'Cursos com grade curricular para acompanhar, flashcards que voltam antes de você esquecer, notas FAART, tempo de estudo e certificados conquistados.', '', { stamp: true })}${KNOWLEDGE_TAB_IDS.has(r.tab) ? viewKnowledge(r) : VIEWS_GROWTH.learn(r)}`
 };
 const pageLabel = (r) => (HUBS.find(x => x[0] === r) || [, { settings: 'Configurações', guide: 'Guia' }[r] || APP])[1];
 const known = (n) => Boolean(VIEWS[n]);
@@ -138,7 +138,7 @@ hooks.rerender = () => {
 hooks.after.push(() => { const a = $('.hubnav [aria-current="page"]'); const n = $('.hubnav'); if (a && n && !n.dataset.scrolled) { n.scrollLeft = a.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2; } });
 const titleConnectors = new Set(['a','ao','aos','às','com','da','das','de','do','dos','e','em','na','nas','no','nos','o','os','ou','para','pela','pelas','pelo','pelos','por','sem']);
 function titleCaseNode(el) {
-  if (!el) return;
+  if (!el || el.closest('.note-board, .nb-heading') || el.textContent === 'FAART') return;
   let first = true;
   const visit = (node) => {
     if (node.nodeType === Node.TEXT_NODE) {

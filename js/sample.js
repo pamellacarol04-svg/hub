@@ -175,8 +175,16 @@ export function sampleData({ homeShowcase = false } = {}) {
   // ---------------- 13 Knowledge Vault ----------------
   [['Hand-set type in a cafe menu', ['typography', 'design'], 'tr-tiles'], ['A poster that does one thing', ['print', 'design'], 'poster-salt'], ['Email that feels like a letter', ['writing', 'email'], 'poster-orbit'], ['Packaging with a story', ['branding', 'packaging'], 'ceramics']]
     .forEach(([t, tags, p]) => { const x = add({ kind: 'swipe', title: t, data: { tags } }); pic(x, p); });
-  [['Habits beat goals', 'Goals set direction, habits do the work. See [[Small steps compound]] and [[Systems over willpower]].', ['habits', 'focus']], ['Small steps compound', 'One percent a day is 37x in a year. The math is kind to patience.', ['habits']], ['Systems over willpower', 'Design the room, not the resolve. Put the book on the pillow. Linked to [[Habits beat goals]].', ['habits', 'design']], ['Price the outcome', 'Clients buy results. Anchor high, offer three options. From [[How I price]].', ['pricing', 'business']], ['How I price', 'Day rate x days, then a value check. Never discount, add scope instead. See [[Price the outcome]].', ['pricing']]]
-    .forEach(([t, b, tags], i) => add({ kind: 'zettel', title: t, body: b, created_at: ts(-i * 4), data: { tags } }));
+  [
+    ['Como criar um hábito', '**Meu plano para começar**\n- [x] Escolher uma ação simples\n- [x] Definir um horário\n- [ ] Revisar o progresso no domingo\n\nO primeiro passo é facilitar o começo. ==Deixe o material à vista.==\nVeja [[Pequenos passos]] e [[Ambiente de estudo]].', ['hábitos', 'foco'], 'guide', 'summarized', 'Ler uma página depois do café é uma meta pequena que consigo repetir todos os dias.'],
+    ['Pequenos passos', 'Uma página por dia ainda é uma página a mais. O importante é voltar amanhã.', ['hábitos'], 'quote', 'captured'],
+    ['Ambiente de estudo', 'E se eu deixasse o livro aberto na próxima página? Uma ideia para testar em [[Como criar um hábito]].', ['hábitos', 'estudo'], 'idea', 'bold'],
+    ['Revisão de domingo', 'Rever as questões que errei e escolher três assuntos para a semana. Ver [[Plano de estudos]].', ['revisão'], 'note', 'highlighted'],
+    ['Plano de estudos', 'Separar as aulas por tema e reservar um bloco para a [[Revisão de domingo]].', ['estudo'], 'reflection', 'bold'],
+    ['Grupo de estudos', 'Na quinta, cada pessoa traz uma questão e explica como chegou à resposta.', ['grupo'], 'meeting', 'captured'],
+    ['Diário de aprendizagem', 'Hoje consegui explicar um conceito sem olhar as anotações. Quero repetir esse exercício amanhã.', ['estudo'], 'note', 'bold'],
+    ['Antes da aula', 'Conferir o tema, separar o material e anotar as dúvidas da última aula.', ['aulas'], 'list', 'highlighted']
+  ].forEach(([t, b, tags, noteType, stage, summary], i) => add({ kind: 'zettel', title: t, body: b, created_at: ts(-i * 4), data: { tags, noteType, stage, summary, pinned: i === 0 } }));
 
   // ---------------- 14 Focus ----------------
   for (let i = 0; i <= 14; i++) { const d = day(-i); if ([0, 6].includes(dayAt(-i).getDay()) && chance(.6)) continue; const k = i === 0 ? 2 : ri(2, 6); for (let j = 0; j < k; j++) add({ kind: 'session', title: ['Juniper logo', 'Portfolio case study', 'Newsletter draft', 'Oakline research', 'UX course'][ri(0, 4)], day: d, num: j % 3 === 2 ? 50 : 25, cat: j % 3 === 2 ? 'deep' : 'pomodoro', created_at: ts(-i, 9 + j) }); }
@@ -187,6 +195,12 @@ export function sampleData({ homeShowcase = false } = {}) {
   const settings = { display_name: 'Maya Torres', theme: 'hub', calm: false, decor: true, sound: true, currency: 'USD', week_start: 1, board_year: null,
     data: { habitsDone, mood, feelings, moodNote, steps: steps2, stepGoal: 8000, energy, themes: { [Y]: { word: 'Rooted', line: 'Fewer, deeper: clients, friendships, habits.' } }, qPlan: { [`${Y}-Q${Math.floor(M / 3) + 1}`]: { focus: 'Ship the portfolio, launch the letter, rest on Sundays', pri: ['Portfolio site live', 'Newsletter issue #2 out', 'Kyoto, fully offline'], done: [] } }, dayNotes: { [day(0)]: 'Call Nonna after lunch. Bring the sketchbook to the café.' }, netWorth, debtMethod: 'snowball', debtExtra: 200,
       mealPlan: { [wk]: plan, [day(mondayOff - 7)]: plan2 }, groceryDone: { [wk]: ['rolled oats', 'honey'] }, macros: { cal: 2000, protein: 120, carbs: 220, fat: 65 }, visited, wishCountries, packed: { [kyo.id]: ['Passport', 'Notebook'] }, resume, pomoMins: 25, textSize: 1 } };
+  settings.data.knowledgeTagGroups = [
+    { id:'rotina', name:'Hábitos e foco', description:'Ideias para construir uma rotina de estudos.', emoji:'🌱', color:'#D8C9E8', tags:['hábitos','foco'] },
+    { id:'estudos', name:'Estudos', description:'Aulas, revisões e anotações em grupo.', emoji:'📚', color:'#C9EEDB', tags:['estudo','aulas','revisão','grupo'] },
+    { id:'design', name:'Inspiração visual', description:'Identidade visual, cores e tipografia.', emoji:'🎨', color:'#C8DAFA', tags:['branding','design','typography','packaging','print'] },
+    { id:'escrita', name:'Escrita', description:'Referências para escrever e comunicar ideias.', emoji:'✍️', color:'#FFD6BC', tags:['writing','email'] }
+  ];
   if (homeShowcase) {
     for (let i = 0; i < 56; i += 2) {
       add({ kind: 'study', day: day(-i), title: 'Sessão de estudo de exemplo', num: [25, 50, 90, 125, 185, 240][(i / 2) % 6] });

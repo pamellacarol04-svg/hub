@@ -36,9 +36,9 @@ export const macFolder = (cls = '') => `<span class="hbadge t1 ${cls}" aria-hidd
 
 /** A page header, atelier-style: a sparkle pill with the kicker, a big serif title with one word in
  * italic colour, the description underneath, and the page's main buttons on the right. */
-export const hubHead = (n, kicker, title, lede = '', actions = '') => {
+export const hubHead = (n, kicker, title, lede = '', actions = '', { stamp = false } = {}) => {
   const h = HUBS.find(x => x[0] === route().name); const tone = h ? TONES[h[4]] || 't2' : 't2';
-  return `<header class="hub-head page-head"><div class="ph-text"><span class="kicker ${tone}">${sparkle()}${n ? `<b>No. ${String(n).padStart(2, '0')}</b><i aria-hidden="true">·</i>` : ''}<span>${esc(kicker)}</span></span>
+  return `<header class="hub-head page-head"><div class="ph-text">${stamp ? `<span class="hub-stamp">${sparkle()}<span class="nb-stamp">${esc(kicker)}</span></span>` : `<span class="kicker ${tone}">${sparkle()}${n ? `<b>No. ${String(n).padStart(2, '0')}</b><i aria-hidden="true">·</i>` : ''}<span>${esc(kicker)}</span></span>`}
     <h1 class="hh-title">${title}</h1>${lede ? `<p class="hh-lede">${lede}</p>` : ''}</div>${actions ? `<div class="hh-actions">${actions}</div>` : ''}</header>`;
 };
 /** Section tabs: a row of underlined tabs, like the pages of a pillar. */

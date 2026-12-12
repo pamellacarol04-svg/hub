@@ -3,8 +3,8 @@ import { S, esc, ACTIONS, FORMS, BINDS, rerender, fail, toast, uid, today, addDa
 import { normalizeHexColor, items, byId, dget, sortBy } from '../kinds.js';
 import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
 
-import { renderHomeStudyHeatmap, renderHomeStudyHeatFields } from './growth.js?v=home-study-graph-v3';
-import { renderHomeKnowledgeGraph } from './mindvault.js?v=home-study-graph-v3';
+import { renderHomeStudyHeatmap, renderHomeStudyHeatFields } from './growth.js?v=learn-headings-v1';
+import { renderHomeKnowledgeGraph } from './mindvault.js?v=learn-headings-v1';
 
 const CONNECTED_WIDGETS = {
   'radial-clock': { label: 'Relógio de agenda', category: 'essentials', description: 'Mostrador de 24 horas com faixas coloridas para os compromissos do dia.' },
