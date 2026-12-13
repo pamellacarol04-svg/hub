@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+globalThis.location = {hash:'#/mind?tab=wheel',search:'?demo',pathname:'/'};
+globalThis.document = { addEventListener(){}, createElement:()=>({remove(){}}), querySelector:()=>({appendChild(){}}) };
+const { VIEWS_LIFE } = await import('../js/views/life.js');
+const { S, ACTIONS, BINDS } = await import('../js/core.js');
+const { db } = await import('../js/data.js');
+const render = () => VIEWS_LIFE.mind({tab:'wheel'});
+test('wheel updates the average, priorities and dated snapshots independently', async t => {
+  t.mock.method(db,'save',async (_,row)=>({...row,id:crypto.randomUUID(),created_at:new Date().toISOString()}));
+  t.mock.method(globalThis,'setTimeout',()=>0);
+  const html = render();
+  assert.equal((html.match(/data-bind="wheel-score"/g)||[]).length,12);
+  assert.equal((html.match(/data-action="wheel-goal"/g)||[]).length,3);
+  const change = (id,value) => BINDS['wheel-score']({dataset:{area:id},value,nextElementSibling:{},closest:()=>({classList:{toggle(){}}})},'input');
+  change('health',1);
+  assert.match(render(),/wheel-low"><article[^>]*><h4>Saúde física/);
+  await ACTIONS['wheel-save']({});
+  change('health',10);
+  assert.equal(S.items[0].data.scores.health,1);
+  assert.match(render(),/Histórico de avaliações/);
+  S.ui={};
+  assert.match(render(),/value="1" data-bind="wheel-score" data-area="health"/);
+  for (const id in S.ui.wheel.scores) change(id,10);
+  assert.match(render(),/Média das 12 áreas/);
+  assert.match(render(),/10,0/);
+});

@@ -181,6 +181,7 @@ export const faartFields = [
 ];
 
 
+export const TRIP_FOLDERS = { flight: 'Voos', stay: 'Hospedagem', insurance: 'Seguro', ticket: 'Ingressos', identity: 'Identidade e passaporte', car: 'Transporte', other: 'Outros' };
 export const DOCUMENT_CATEGORIES = {
   identity: 'Identidade e passaporte', health: 'Saúde', home: 'Casa e aluguel',
   car: 'Veículos', warranty: 'Garantias e recibos', other: 'Outros',
@@ -249,7 +250,13 @@ export const DEFS = {
   room:     { label: 'Quadro de ambiente', fields: [F.title('Quadro', 'Ex.: Um quarto mais tranquilo'), F.cat('Ambiente', ROOMS), F.d('palette', 'Paleta', 'text', { ph: 'Ex.: areia, verde-menta, madeira clara' }), F.body('A visão', '', 2)], photos: 'many', photoLabel: 'Adicionar inspiração' },
   // 10 Travel & Adventure
   trip:     { label: 'Viagem', fields: [F.title('Viagem', 'Ex.: Kyoto na primavera'), F.day('Saída', true), F.d('back', 'Retorno', 'date'), F.d('place', 'Destino', 'text', { ph: 'Ex.: Kyoto, Japão' }), F.d('country', 'País', 'country'), F.lines('packing', 'Lista de bagagem (um item por linha)')] },
-  stop:     { label: 'Parada no roteiro', fields: [F.title('O que fazer', 'Ex.: Fushimi Inari ao nascer do sol'), sel('parent_id', 'Viagem', refOpts('trip', 'Escolha uma viagem')), F.day('Dia', true), F.d('time', 'Hora', 'time'), F.cat('Tipo', STOP_KINDS), F.amount('Custo'), F.url('Link ou reserva')] },
+  tripDoc: { label: 'Documento de viagem', fields: [
+    F.title('Documento', 'Ex.: Confirmação do hotel'), sel('parent_id', 'Viagem', refOpts('trip', 'Escolha uma viagem'), { req: true }),
+    F.cat('Pasta', TRIP_FOLDERS), F.d('code', 'Código de reserva'), F.day('Data'),
+    F.body('Instruções ou observações', 'Ex.: Retire as chaves na recepção.'),
+    F.check('private', 'Privado · ocultar detalhes e excluir da impressão'),
+  ], photos: 'many', files: true, photoLabel: 'Anexar fotos ou PDFs (até 8 MB por PDF)' },
+  stop:     { label: 'Parada no roteiro', fields: [F.title('O que fazer', 'Ex.: Fushimi Inari ao nascer do sol'), sel('parent_id', 'Viagem', refOpts('trip', 'Escolha uma viagem')), F.day('Dia', true), F.d('time', 'Hora', 'time'), F.cat('Tipo', STOP_KINDS), F.amount('Custo'), F.url('Link ou reserva'), F.d('code', 'Código de reserva'), F.check('private', 'Excluir reserva do cofre e da impressão')] },
   bucket:   { label: 'Lista de desejos', fields: [F.title('Sonho', 'Ex.: Ver a aurora boreal'), F.status('Status', BUCKET_STATUS), F.day('Concluído em')] },
   tdiary:   { label: 'Registro de viagem', fields: [F.title('Lugar', 'Ex.: Lisboa'), F.day('Data', true), F.d('country', 'País', 'country'), F.body('O que quero lembrar', '', 4)], photos: 'many', photoLabel: 'Adicionar foto principal' },
   // 12 Relationship & Social
@@ -413,7 +420,7 @@ let pending = []; // files chosen before a new item is saved
 let editAfter = null;
 export function openEditor(kind, x = null, opts = {}) {
   const def = DEFS[kind]; const isNew = !x?.id; const base = { ...(x || {}), kind: kindOf(kind) };
-  pending = []; editAfter = opts.after || null;
+  pending = opts.files ? [...opts.files] : []; editAfter = opts.after || null;
   const faart = kind === 'cnote' && base.data?.format === 'faart';
   const fields = opts.fields || (faart ? faartFields : def.fields);
   const displayBase = kind === 'block' && !base.data?.appointmentType && base.data?.meet
@@ -432,7 +439,7 @@ export function openEditor(kind, x = null, opts = {}) {
   const photoBox = def.photos && !opts.fields ? `<div class="field wide"><span>${def.files ? 'Arquivos' : def.photos === 'one' ? 'Foto' : 'Fotos'}</span>
     <div class="ed-photos" id="ed-photos">${photos.map(p => `<figure class="ed-ph">${img(p)}<button type="button" class="icon-btn" data-action="ed-photo-del" data-id="${esc(p.id)}" aria-label="Remover arquivo">${icon('close')}</button></figure>`).join('')}
     ${def.photos === 'one' && photos.length ? '' : `<label class="ed-add">${icon(def.files ? 'paperclip' : 'camera')}<span>${esc(def.photoLabel || (def.photos === 'one' ? 'Adicionar foto' : 'Adicionar fotos'))}</span><input type="file" accept="${def.files ? ACCEPT_FILES : 'image/*'}" ${def.photos === 'many' ? 'multiple' : ''} class="sr-only" data-bind="ed-files"></label>`}</div>
-    <p class="small muted" id="ed-pending" style="margin:.3rem 0 0"></p></div>` : '';
+    <p class="small muted" id="ed-pending" style="margin:.3rem 0 0">${pending.length ? esc(pending.map(file => file.name).join(", ")) : ""}</p></div>` : '';
   openModal(modalShell(opts.title || (faart ? 'Editar nota FAART' : isNew ? `Adicionar ${def.label.toLowerCase()}` : `Editar ${def.label.toLowerCase()}`),
     `<div class="form-grid">${editorFields}${photoBox}${opts.extra || ''}</div>`,
     `${!isNew && !opts.noDelete ? `<button type="button" class="btn ghost danger" data-action="ed-del" data-id="${esc(base.id)}">${icon('trash')} Excluir</button>` : '<span></span>'}

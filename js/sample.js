@@ -245,5 +245,14 @@ export function sampleData({ homeShowcase = false } = {}) {
   add({ kind: 'document', title: 'Contrato de aluguel', cat: 'home', day: day(240) });
   add({ kind: 'document', title: 'Seguro do carro', cat: 'car', day: day(115) });
   add({ kind: 'document', title: 'Garantia do notebook', cat: 'warranty', day: day(310), data: { reference: 'SN 7F3K-22' } });
+  for (const [cat, title, body, code] of [
+    ['flight', 'Voo para Kansai', 'Apresente o cartão de embarque no terminal 1.', 'KIX72A'],
+    ['stay', 'Ryokan em Kyoto', 'Entrada a partir das 13h. Deixe as malas na recepção.', 'KY042'],
+    ['stay', 'Chaves da hospedagem', 'O cofre fica ao lado da porta de entrada.'],
+    ['insurance', 'Seguro internacional', 'Consulte a apólice antes de ligar para a assistência.'],
+    ['ticket', 'Oficina de cerâmica', 'Chegue 15 minutos antes da aula.', 'ART92'],
+    ['identity', 'Cópia do passaporte', 'Página de identificação.'],
+  ]) add({ kind: 'tripDoc', parent_id: kyo.id, cat, title, body, data: { code, private: cat === 'identity' } });
+  items.find(x => x.kind === 'stop' && x.parent_id === kyo.id).data.code = 'KIX72A';
   return { items, photos, settings };
 }

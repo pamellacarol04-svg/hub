@@ -10,11 +10,13 @@ import { lineChart, barChart } from '../ui.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, polaroid, faces, FACE_WORDS, amt, itemsFromFiles } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
+import { HUB_TABS } from '../hubs.js?v=wheel-v1';
+import { viewWheel } from './life-wheel.js';
 
 // =====================================================================
 // 7 · Mental Wellness
 // =====================================================================
-const WTABS = [['mood', 'Humor'], ['triggers', 'Gatilhos'], ['therapy', 'Notas de terapia']];
+const WTABS = HUB_TABS.mind;
 const validMindDay = (day) => {
   if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day > today()) return false;
   const parsed = parseDay(day);
@@ -65,7 +67,7 @@ function tabTherapy() {
 }
 function viewMind(r) {
   const tab = pickTab(WTABS, r.tab);
-  const pages = { mood: tabMood, triggers: tabTriggers, therapy: tabTherapy };
+  const pages = { mood: tabMood, triggers: tabTriggers, therapy: tabTherapy, wheel: viewWheel };
   return `${hubHead(7, 'Com Cuidado, Sempre', 'Bem-estar <em>Mental</em>', 'Faça uma pausa, observe os padrões, guarde o que aprende na terapia. Privado para você.')}${folderTabs('mind', WTABS, tab)}<div class="tab-body">${pages[tab]()}</div>`;
 }
 

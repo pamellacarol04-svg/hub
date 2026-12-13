@@ -11,7 +11,9 @@ import * as C from '../hub.js';
 // =====================================================================
 // 10 · Travel & Adventure
 // =====================================================================
-const TTABS = [['map', 'Mapa mundial'], ['trips', 'Viagens'], ['bucket', 'Lista de desejos'], ['diary', 'Diário de viagem']];
+import { HUB_TABS } from '../hubs.js?v=tripvault-v1';
+import { tripVault } from './trip-vault.js';
+const TTABS = HUB_TABS.travel;
 /** Countries you've been to: ones you tapped, plus past trips and diary entries. */
 export const visited = () => { const s = new Set(D().visited || []); for (const t of items('trip')) if (dget(t, 'country') && t.day <= today()) s.add(dget(t, 'country')); for (const x of items('tdiary')) if (dget(x, 'country')) s.add(dget(x, 'country')); return s; };
 const wanted = () => new Set(D().wishCountries || []);
@@ -55,7 +57,7 @@ function tabDiary() {
 }
 function viewTravel(r) {
   const tab = pickTab(TTABS, r.tab);
-  return `${hubHead(10, 'Viaje Bem', 'Viagens e <em>Aventuras</em>', 'Pinte o mapa, planeje cada dia da próxima viagem, acompanhe o orçamento e preserve as memórias.', addBtn('trip', 'Viagem', { cls: 'sm' }))}${folderTabs('travel', TTABS, tab)}<div class="tab-body">${{ map: tabMap, trips: tabTrips, bucket: tabBucket, diary: tabDiary }[tab]()}</div>`;
+  return `${hubHead(10, 'Viaje Bem', 'Viagens e <em>Aventuras</em>', 'Pinte o mapa, planeje cada dia da próxima viagem, acompanhe o orçamento e preserve as memórias.', addBtn('trip', 'Viagem', { cls: 'sm' }))}${folderTabs('travel', TTABS, tab)}<div class="tab-body">${{ map: tabMap, trips: tabTrips, tripvault: tripVault, bucket: tabBucket, diary: tabDiary }[tab]()}</div>`;
 }
 
 export const VIEWS_WORLD = { travel: viewTravel };

@@ -12,12 +12,12 @@ import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-wi
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
 import { VIEWS_WORK } from './views/work.js?v=contact-tone-v1';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
-import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
-import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
+import { VIEWS_LIFE } from './views/life.js?v=wheel-v1';
+import { VIEWS_WORLD } from './views/world.js?v=tripvault-v1';
 import { VIEWS_VAULT } from './views/mindvault.js?v=focus-restore-v1';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { saveSettings } from './ui.js';
-import { HUBS, HUB_TABS } from './hubs.js?v=passwords-v1';
+import { HUBS, HUB_TABS } from './hubs.js?v=tripvault-v1';
 import { viewPasswords, clearVault } from './views/passwords.js?v=archive-header-v1';
 import { folderTabs } from './views/common.js?v=knowledge-library-removed-v1';
 import { viewDocuments } from './views/documents.js?v=archive-header-v1';
@@ -99,13 +99,13 @@ const menuLabels = {
     home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', documents: 'Documents', travel: 'Travel and adventures',
     day: 'Daily', week: 'Weekly', month: 'Monthly calendar', flow: 'Income and expenses', subs: 'Subscriptions', debt: 'Debt payoff', worth: 'Net worth', wish: 'Wishlist', 'money.cards': 'Credit cards',
     projects: 'Projects', crm: 'Contacts', meetings: 'Meeting notes', portfolio: 'Portfolio and résumé', courses: 'Courses', certs: 'Certificates', study: 'Study time', estimate: 'Focus timer', 'learn.network': 'Notes', tags: 'Tags', 'learn.map': 'Knowledge map',
-    mood: 'Mood', triggers: 'Triggers', therapy: 'Therapy notes', map: 'World map', trips: 'Trips', bucket: 'Bucket list', diary: 'Travel journal',
+    mood: 'Mood', triggers: 'Triggers', therapy: 'Therapy notes', wheel: 'Wheel of Life', map: 'World map', trips: 'Trips', tripvault: 'Document vault', bucket: 'Bucket list', diary: 'Travel journal',
   },
   es: {
     home: 'Inicio', plan: 'Planificación', money: 'Finanzas', career: 'Carrera y negocios', learn: 'Aprendizaje', mind: 'Bienestar mental', travel: 'Viajes y aventuras',
     day: 'Diario', week: 'Semanal', month: 'Calendario mensual', flow: 'Ingresos y gastos', subs: 'Suscripciones', debt: 'Pago de deudas', worth: 'Patrimonio neto', wish: 'Lista de deseos', 'money.cards': 'Tarjetas de crédito',
     projects: 'Proyectos', crm: 'Contactos', meetings: 'Notas de reuniones', portfolio: 'Portafolio y currículum', courses: 'Cursos', certs: 'Certificados', study: 'Tiempo de estudio', estimate: 'Temporizador de enfoque', 'learn.network': 'Notas', tags: 'Etiquetas', 'learn.map': 'Mapa de conocimiento',
-    mood: 'Ánimo', triggers: 'Desencadenantes', therapy: 'Notas de terapia', map: 'Mapa mundial', trips: 'Viajes', bucket: 'Lista de deseos', diary: 'Diario de viaje',
+    mood: 'Ánimo', triggers: 'Desencadenantes', therapy: 'Notas de terapia', wheel: 'Rueda de la vida', map: 'Mapa mundial', trips: 'Viajes', tripvault: 'Documentos de viaje', bucket: 'Lista de deseos', diary: 'Diario de viaje',
   },
 };
 let menuPref = 'pt';
@@ -193,8 +193,8 @@ const tabStamps = {
   money: { flow: 'Fluxo de caixa', subs: 'Recorrências', debt: 'Quitação', worth: 'Balanço', wish: 'Objetivos', cards: 'Faturas' },
   career: { projects: 'Gestão', crm: 'Relacionamentos', meetings: 'Registros', portfolio: 'Trajetória', network: 'Conexões' },
   learn: { courses: 'Formação', network: 'Ideias', tags: 'Organização' },
-  mind: { mood: 'Emoções', triggers: 'Padrões', therapy: 'Reflexões' },
-  travel: { map: 'Exploração', trips: 'Roteiros', bucket: 'Destinos', diary: 'Memórias' },
+  mind: { mood: 'Emoções', triggers: 'Padrões', therapy: 'Reflexões', wheel: 'Equilíbrio' },
+  travel: { map: 'Exploração', trips: 'Roteiros', tripvault: 'Antes de viajar', bucket: 'Destinos', diary: 'Memórias' },
   health: { train: 'Movimento', food: 'Nutrição', body: 'Medidas', gallery: 'Evolução' },
   kitchen: { recipes: 'Sabores', plan: 'Cardápio', grocery: 'Despensa' },
   house: { chores: 'Rotina', plants: 'Cultivo', inventory: 'Organização', vault: 'Documentos', rooms: 'Decoração' },
