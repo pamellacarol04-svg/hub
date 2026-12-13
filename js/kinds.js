@@ -181,7 +181,16 @@ export const faartFields = [
 ];
 
 
+export const DOCUMENT_CATEGORIES = {
+  identity: 'Identidade e passaporte', health: 'Saúde', home: 'Casa e aluguel',
+  car: 'Veículos', warranty: 'Garantias e recibos', other: 'Outros',
+};
 export const DEFS = {
+  document: { label: 'Documento', fields: [
+    F.title('Nome do documento', 'Ex.: Passaporte'), F.cat('Categoria', DOCUMENT_CATEGORIES),
+    F.day('Vencimento (opcional)'), F.d('reference', 'Referência', 'text', { ph: 'Ex.: Nº da apólice', wide: true }),
+    F.body('Observações', 'Ex.: Onde está o original?', 2),
+  ], photos: 'many', files: true, photoLabel: 'Anexar imagem ou PDF (até 8 MB por PDF)' },
   // Home
   cover:    { label: 'Banner de capa', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 120, wide: true }], photos: 'one', photoLabel: 'Adicionar foto de capa' },
   vibe:     { label: 'Vibe atual', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 140, wide: true, ph: 'Ex.: manhãs tranquilas, grandes planos' }, F.day('Mês', true)], photos: 'one', photoLabel: 'Adicionar foto da vibe ou quadro de visão' },
@@ -420,9 +429,9 @@ export function openEditor(kind, x = null, opts = {}) {
     const picker = `<label class="field deck-course-color"><span>Cor do curso</span><input class="deck-course-color-picker" type="color" value="${color}" data-bind="deck-course-color" aria-label="Cor do curso" ${course?.kind === 'course' ? '' : 'disabled'}></label>`;
     return `${picker}${field}`;
   }).join('');
-  const photoBox = def.photos && !opts.fields ? `<div class="field wide"><span>${def.photos === 'one' ? 'Foto' : 'Fotos'}</span>
-    <div class="ed-photos" id="ed-photos">${photos.map(p => `<figure class="ed-ph">${img(p)}<button type="button" class="icon-btn" data-action="ed-photo-del" data-id="${esc(p.id)}" aria-label="Remover foto">${icon('close')}</button></figure>`).join('')}
-    ${def.photos === 'one' && photos.length ? '' : `<label class="ed-add">${icon('camera')}<span>${esc(def.photoLabel || (def.photos === 'one' ? 'Adicionar foto' : 'Adicionar fotos'))}</span><input type="file" accept="${def.files ? ACCEPT_FILES : 'image/*'}" ${def.photos === 'many' ? 'multiple' : ''} class="sr-only" data-bind="ed-files"></label>`}</div>
+  const photoBox = def.photos && !opts.fields ? `<div class="field wide"><span>${def.files ? 'Arquivos' : def.photos === 'one' ? 'Foto' : 'Fotos'}</span>
+    <div class="ed-photos" id="ed-photos">${photos.map(p => `<figure class="ed-ph">${img(p)}<button type="button" class="icon-btn" data-action="ed-photo-del" data-id="${esc(p.id)}" aria-label="Remover arquivo">${icon('close')}</button></figure>`).join('')}
+    ${def.photos === 'one' && photos.length ? '' : `<label class="ed-add">${icon(def.files ? 'paperclip' : 'camera')}<span>${esc(def.photoLabel || (def.photos === 'one' ? 'Adicionar foto' : 'Adicionar fotos'))}</span><input type="file" accept="${def.files ? ACCEPT_FILES : 'image/*'}" ${def.photos === 'many' ? 'multiple' : ''} class="sr-only" data-bind="ed-files"></label>`}</div>
     <p class="small muted" id="ed-pending" style="margin:.3rem 0 0"></p></div>` : '';
   openModal(modalShell(opts.title || (faart ? 'Editar nota FAART' : isNew ? `Adicionar ${def.label.toLowerCase()}` : `Editar ${def.label.toLowerCase()}`),
     `<div class="form-grid">${editorFields}${photoBox}${opts.extra || ''}</div>`,
@@ -435,13 +444,13 @@ BINDS['ed-files'] = async (t, type) => {
   if (type !== 'change') return;
   const f = t.closest('form'); const id = f.dataset.id; const files = [...t.files]; t.value = '';
   if (!files.length) return;
-  if (id) { // already saved: upload now
+  if (id && f.dataset.kind !== 'document') { // Documents wait for Save so unsaved edits survive file selection.
     const label = t.closest('.ed-add'); label.classList.add('busy'); label.querySelector('span').textContent = 'Adding…';
     await addPhotos(id, DEFS[f.dataset.kind].photos === 'one' ? files.slice(0, 1) : files);
     const x = byId(id); const keepOpen = S.ui.editFields; openEditor(f.dataset.kind, x, { fields: keepOpen, after: editAfter }); rerender();
   } else {
     pending = DEFS[f.dataset.kind].photos === 'one' ? files.slice(0, 1) : [...pending, ...files];
-    $('#ed-pending').textContent = `${pending.length} ${pending.length === 1 ? 'photo' : 'photos'} will be added when you save.`;
+    $('#ed-pending').textContent = `${pending.length} ${pending.length === 1 ? 'arquivo selecionado' : 'arquivos selecionados'}. Salve para anexar.`;
   }
 };
 ACTIONS['ed-photo-del'] = async (b) => {

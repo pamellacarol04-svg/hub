@@ -1874,7 +1874,35 @@ function viewKnowledge(r) {
 // 14 · Time-Boxing & Deep Work
 // =====================================================================
 const FOCUS_GUESS_PRESETS = [5, 10, 15, 25, 45, 60, 90];
-const focusClock = () => (S.ui.focusClock ||= { title: '', guessMin: 25, elapsedMs: 0, startedAt: null, paused: false, taskId: null, savedSessionId: null, saving: false });
+// Keep only the current tab's unfinished timer. The start timestamp includes reload time.
+function focusClock() {
+  const key = `hub:focus:v1:${db.mode}:${S.me}`;
+  if (S.ui.focusClock && (!S.ui.focusClock.key || S.ui.focusClock.key === key)) return S.ui.focusClock;
+  const timer = S.ui.focusClock = { key, title: '', guessMin: 25, elapsedMs: 0, startedAt: null, paused: false, taskId: null, savedSessionId: null, saving: false };
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key));
+    if (saved && typeof saved.title === 'string' && saved.title.trim()
+        && Number.isInteger(saved.guessMin) && saved.guessMin >= 1 && saved.guessMin <= 600
+        && Number.isFinite(saved.elapsedMs) && saved.elapsedMs >= 0
+        && (saved.startedAt === null || (Number.isFinite(saved.startedAt) && saved.startedAt > 0))) {
+      timer.title = saved.title;
+      timer.guessMin = saved.guessMin;
+      timer.elapsedMs = saved.elapsedMs;
+      timer.startedAt = saved.startedAt;
+      timer.paused = saved.startedAt === null;
+      timer.taskId = typeof saved.taskId === 'string' ? saved.taskId : null;
+      timer.savedSessionId = typeof saved.savedSessionId === 'string' ? saved.savedSessionId : null;
+    }
+  } catch { /* Storage may be disabled or contain an invalid snapshot. */ }
+  return timer;
+}
+function rememberFocusClock(timer) {
+  const { key, title, guessMin, elapsedMs, startedAt, taskId, savedSessionId } = timer;
+  try {
+    if (!focusClockActive(timer)) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, JSON.stringify({ title, guessMin, elapsedMs, startedAt, taskId, savedSessionId }));
+  } catch { /* Keep the timer usable in memory when storage is unavailable. */ }
+}
 const focusElapsed = (t = focusClock()) => Math.max(0, (Number(t.elapsedMs) || 0) + (t.startedAt ? Date.now() - t.startedAt : 0));
 const focusClockText = (ms) => {
   const total = Math.floor(ms / 1000), hours = Math.floor(total / 3600), minutes = Math.floor(total / 60) % 60, seconds = total % 60;
@@ -1942,7 +1970,7 @@ FORMS['focus-clock-start'] = (form) => {
   if (focusClockActive(timer)) { toast('Conclua ou pause a sessão atual antes de iniciar outra.', { error: true }); return; }
   const task = C.tasks().find(item => item.status !== 'done' && String(item.title || '').trim().toLowerCase() === title.toLowerCase());
   Object.assign(timer, { title, guessMin: guess, elapsedMs: 0, startedAt: Date.now(), paused: false, taskId: task?.id || null, savedSessionId: null, saving: false });
-  runFocusClock(); toast('Cronômetro iniciado.'); rerender();
+  rememberFocusClock(timer); runFocusClock(); toast('Cronômetro iniciado.'); rerender();
 };
 async function saveFocusClock() {
   const timer = focusClock();
@@ -1950,12 +1978,14 @@ async function saveFocusClock() {
   const elapsed = focusElapsed(timer);
   if (elapsed < 1000) { toast('Deixe o cronômetro rodar por pelo menos um segundo.', { error: true }); return; }
   timer.elapsedMs = elapsed; timer.startedAt = null; timer.paused = true; timer.saving = true;
+  rememberFocusClock(timer);
   clearInterval(focusClockTick); focusClockTick = null; rerender();
   const minutes = Math.max(1, Math.round(elapsed / 60000));
   try {
     if (!timer.savedSessionId) {
       const session = await save({ kind: 'session', title: timer.title, day: today(), num: minutes, cat: 'deep', parent_id: timer.taskId, data: { focusTimer: true, guessMin: timer.guessMin } });
       timer.savedSessionId = session.id;
+      rememberFocusClock(timer);
     } else if (!byId(timer.savedSessionId)) {
       throw new Error('A sessão salva não foi encontrada para concluir a tarefa vinculada.');
     }
@@ -1966,6 +1996,7 @@ async function saveFocusClock() {
     }
     const completedTask = Boolean(timer.taskId);
     Object.assign(timer, { title: '', elapsedMs: 0, startedAt: null, paused: false, taskId: null, savedSessionId: null, saving: false });
+    rememberFocusClock(timer);
     toast(completedTask ? 'Sessão salva e tarefa concluída.' : `Sessão registrada: ${dur(minutes)} de foco.`); rerender();
   } catch (e) { timer.saving = false; fail(e); rerender(); }
 }
@@ -1973,9 +2004,10 @@ ACTIONS['focus-clock-control'] = async (button) => {
   const timer = focusClock();
   if (button.dataset.v === 'pause' && timer.startedAt) {
     timer.elapsedMs = focusElapsed(timer); timer.startedAt = null; timer.paused = true;
+    rememberFocusClock(timer);
     clearInterval(focusClockTick); focusClockTick = null; rerender();
   } else if (button.dataset.v === 'resume' && timer.paused && !timer.saving) {
-    timer.startedAt = Date.now(); timer.paused = false; runFocusClock(); rerender();
+    timer.startedAt = Date.now(); timer.paused = false; rememberFocusClock(timer); runFocusClock(); rerender();
   } else if (button.dataset.v === 'finish') await saveFocusClock();
 };
 ACTIONS['focus-session-delete'] = async (button) => {

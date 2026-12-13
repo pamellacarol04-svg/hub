@@ -9,7 +9,7 @@ const { VIEWS_WORK } = await import('../js/views/work.js');
 if (previousDocument === undefined) delete globalThis.document;
 else globalThis.document = previousDocument;
 
-test('contact cards present relationship status and family sheet access in the new layout', () => {
+test('contact cards present relationship category and family sheet access in the new layout', () => {
   const previousItems = S.items;
   S.items = [{
     id: 'contact-layout-test',
@@ -28,10 +28,10 @@ test('contact cards present relationship status and family sheet access in the n
   try {
     const crm = VIEWS_WORK.career({ tab: 'crm' });
 
-    assert.match(crm, /class="contact late"/);
+    assert.match(crm, /class="contact"/);
     assert.match(crm, /class="contact-cover"/);
     assert.match(crm, /class="contact-tag">Mentor<\/span>/);
-    assert.match(crm, /class="contact-tag contact-status is-late">Retorno atrasado<\/span>/);
+    assert.doesNotMatch(crm, /contact-status|nudge-line|Retorno atrasado|para retornar/);
     assert.match(crm, /Designer, Juniper Studio/);
     assert.doesNotMatch(crm, /contact-meta|Conversamos hoje/);
     assert.ok(crm.includes('#/career?tab=crm&contact=contact-layout-test'));
@@ -42,7 +42,7 @@ test('contact cards present relationship status and family sheet access in the n
   }
 });
 
-test('contact without a planned return clearly shows that the date is unset', () => {
+test('contact cover uses validated HEX colors and omits return labels', () => {
   const previousItems = S.items;
   S.items = [{
     id: 'contact-no-return-test',
@@ -55,7 +55,12 @@ test('contact without a planned return clearly shows that the date is unset', ()
   try {
     const crm = VIEWS_WORK.career({ tab: 'crm' });
 
-    assert.match(crm, /class="contact-tag contact-status">Sem retorno<\/span>/);
+    assert.doesNotMatch(crm, /contact-status|Sem retorno/);
+    assert.match(crm, /data-action="contact-color" data-id="contact-no-return-test"/);
+    S.items[0].data.coverColor = 'ffbde8';
+    assert.match(VIEWS_WORK.career({ tab: 'crm' }), /style="--tone:#FFBDE8"/);
+    S.items[0].data.coverColor = '#000000;display:none';
+    assert.doesNotMatch(VIEWS_WORK.career({ tab: 'crm' }), /style="--tone:/);
   } finally {
     S.items = previousItems;
   }

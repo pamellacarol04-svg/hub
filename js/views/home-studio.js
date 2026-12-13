@@ -4,7 +4,7 @@ import { PRIORITIES, normalizeHexColor, items, byId, dget, sortBy } from '../kin
 import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
 
 import { renderHomeStudyHeatmap, renderHomeStudyHeatFields } from './growth.js?v=tag-links-v2';
-import { renderHomeKnowledgeGraph } from './mindvault.js?v=tag-links-v2';
+import { renderHomeKnowledgeGraph } from './mindvault.js?v=focus-restore-v1';
 
 const CONNECTED_WIDGETS = {
   'today-list': { label: 'Lista de Hoje', category: 'essentials', description: 'Caderno de tarefas do dia com progresso e agrupamento por prioridade.' },

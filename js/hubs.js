@@ -7,11 +7,13 @@ export const HUBS = [
   ['career', 'Carreira e Negócios', 'briefcase', 'projetos, pessoas e portfólio', 'blue'],
   ['learn', 'Aprendizado e Conhecimento', 'graduation', 'cursos, notas, foco e mapa de conhecimento', 'brown'],
   ['mind', 'Bem-estar Mental', 'heartbeat', 'humor, gatilhos e terapia', 'pink'],
+  ['documents', 'Documentos', 'folder', 'arquivos e vencimentos', 'pink'],
   ['travel', 'Viagens e Aventuras', 'airplane', 'mapa, viagens e diário', 'blue'],
 ];
 
 /** Each hub's pages, shown under it in the sidebar and as tabs on the page. */
 export const HUB_TABS = {
+  documents: [['files', 'Documentos'], ['passwords', 'Senhas']],
   vision: [['board', 'Quadro de visão']],
   plan: [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['dump', 'Brain Dump']],
   money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos'], ['cards', 'Cartões de crédito']],

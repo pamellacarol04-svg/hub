@@ -2,7 +2,7 @@
 // when they charge next, a debt snowball calculator, net worth over time, and a wish list you save
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get
 // done, a networking CRM, meeting notes whose action items become tasks, a portfolio and résumé.
-import { S, esc, icon, openModal, modalShell, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, MONTHS, MONTHS_LONG, fmtShort, fmtLong, fmtDay, daysBetween, plural, moneyWhole, money, round2, monthKey, fmtMonth, relDay } from '../core.js';
+import { S, esc, icon, openModal, closeModal, modalShell, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, MONTHS, MONTHS_LONG, fmtShort, fmtLong, fmtDay, daysBetween, plural, moneyWhole, money, round2, monthKey, fmtMonth, relDay } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, normalizeHexColor, RECURRENCE_CYCLES, SUB_CYCLES, SUB_STATUS, ACCOUNT_KINDS, WISH_STATUS, PROJECT_STAGES, CONTACT_KINDS, FOLIO_KINDS, EXP_CATS, INC_CATS, BEFORE, AFTER, DEFS, openEditor } from '../kinds.js';
 import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
 import { donut, lineChart, groupBars, dragCards } from '../ui.js';
@@ -783,17 +783,60 @@ function tabProjects(r, resultsOnly = false) {
   return `<h2 class="pj-heading">Projetos</h2><div class="pj-toolbar"><div class="pj-toolbar-actions">${tools}<button class="btn sm solid" data-action="proj-add">${icon('plus')} Novo projeto</button></div>${['templates', 'archived'].includes(view) ? '' : metricsHtml}</div><div class="pj-results" data-view="${view}">${content}</div>`;
 }
 ACTIONS['crm-f'] = (b) => { S.ui.crmF = b.dataset.v || null; rerender(); };
+ACTIONS['contact-color'] = (button) => {
+  const card = button.closest('.contact');
+  const color = normalizeHexColor(getComputedStyle(card).getPropertyValue('--tone'));
+  openModal(modalShell('Cor do degradê', `
+    <div class="contact-cover contact-preview" style="--tone:${color}"><span class="contact-stars" aria-hidden="true">✦</span></div>
+    <label class="field">Código HEX
+      <span class="hex-wrap">
+        <input type="color" value="${color}" data-bind="hex-color-picker" aria-label="Escolher cor">
+        <input type="text" class="input" name="hex" value="${color}" data-bind="hex-color-input" placeholder="#FFBDE8" autofocus>
+      </span>
+    </label>`, `
+    <button type="button" class="btn sm" data-action="contact-default">Usar cor da categoria</button>
+    <button type="button" class="btn sm" data-action="close-modal">Cancelar</button>
+    <button type="submit" class="btn sm">Salvar</button>`,
+    { form: 'contact-color', attrs: `data-id="${esc(button.dataset.id)}"` }));
+  const form = document.querySelector('form[data-form="contact-color"]');
+  form.addEventListener('input', (e) => {
+    const tone = normalizeHexColor(e.target.value);
+    if (tone) form.querySelector('.contact-preview').style.setProperty('--tone', tone);
+  });
+};
+async function saveContactColor(form, color) {
+  const contact = byId(form.dataset.id);
+  if (!contact || contact.kind !== 'contact') return;
+  try {
+    await patch(contact, { data: { coverColor: color } });
+    if (form.isConnected) closeModal();
+    rerender();
+  } catch (error) { fail(error); }
+}
+ACTIONS['contact-default'] = (button) => saveContactColor(button.form, null);
+FORMS['contact-color'] = (form) => {
+  const color = normalizeHexColor(form.elements.hex.value);
+  if (!color) {
+    form.elements.hex.focus();
+    return toast('Use seis dígitos, como #FFBDE8.');
+  }
+  return saveContactColor(form, color);
+};
 function tabCrm() {
-  const f = S.ui.crmF; const l = sortBy(items('contact').filter(c => !f || c.cat === f), c => dget(c, 'next') || '9999'); const due = items('contact').filter(c => dget(c, 'next') && dget(c, 'next') <= today());
+  const f = S.ui.crmF; const l = sortBy(items('contact').filter(c => !f || c.cat === f), c => dget(c, 'next') || '9999');
   return `<div class="okr-bar"><div class="chips"><button class="chip" data-action="crm-f" data-v="" aria-pressed="${!f}">Todos</button>${Object.entries(CONTACT_KINDS).map(([k, l2]) => `<button class="chip" data-action="crm-f" data-v="${k}" aria-pressed="${f === k}">${esc(l2)}</button>`).join('')}</div>${addBtn('contact', 'Contato', { cls: 'sm right' })}</div>
-  ${due.length ? `<p class="nudge-line">${icon('bell')} ${plural(due.length, 'contato')} para retornar: ${due.map(c => esc(c.title)).join(', ')}.</p>` : ''}
   <div class="contact-grid">${l.map(c => {
-    const n = dget(c, 'next'); const late = n && n <= today();
+    const color = normalizeHexColor(dget(c, 'coverColor'));
     const kind = CONTACT_KINDS[c.cat] || 'Outro';
     const initials = String(c.title || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('');
     const role = [dget(c, 'role'), dget(c, 'company')].filter(Boolean).join(', ');
-    return `<article class="contact ${late ? 'late' : ''}"><div class="contact-cover" aria-hidden="true"><span class="c-av">${esc(initials)}</span></div><div class="c-b">
-      <div class="contact-tags"><span class="contact-tag">${esc(kind)}</span>${c.cat === 'family' ? '' : `<span class="contact-tag contact-status${late ? ' is-late' : ''}">${late ? 'Retorno atrasado' : n ? 'Em dia' : 'Sem retorno'}</span>`}</div>
+    return `<article class="contact" data-kind="${esc(c.cat || 'other')}"${color ? ` style="--tone:${color}"` : ''}>
+      <div class="contact-cover">
+        <span class="contact-stars" aria-hidden="true">✦</span>
+        <button type="button" class="contact-color" data-action="contact-color" data-id="${esc(c.id)}" aria-label="Cor do degradê de ${esc(c.title)}" title="Editar cor do degradê"><span aria-hidden="true"></span> HEX</button>
+      </div>
+      <div class="c-b">
+      <div class="contact-tags"><span class="contact-tag">${esc(kind)}</span><span class="c-av" aria-hidden="true">${esc(initials)}</span></div>
       <h3><button class="link-plain" data-action="edit" data-id="${esc(c.id)}">${esc(c.title)}</button></h3>${role ? `<small class="c-role">${esc(role)}</small>` : ''}
       ${c.body ? `<p class="small muted">${esc(c.body)}</p>` : ''}
       <div class="inline contact-actions">

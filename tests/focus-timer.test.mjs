@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/learn?tab=estimate', pathname: '/', search: '?demo' };
-const { S, ACTIONS, hooks, today } = await import('../js/core.js');
+const { S, ACTIONS, FORMS, hooks, today } = await import('../js/core.js');
 const { HUB_TABS } = await import('../js/hubs.js?v=focus-moved-to-learn-v1');
 const { db } = await import('../js/data.js');
 const { byId } = await import('../js/kinds.js');
@@ -203,4 +203,51 @@ test('finishing a focus timer completes its linked task without duplicating a sa
     S.items = previousItems;
     S.ui = previousUi;
   }
+});
+
+test('focus clock survives refresh while running, paused and resumed and clears after completion', async (t) => {
+  const storage = new Map();
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  const { me, ui, items } = S;
+  const doc = globalThis.document;
+  t.after(() => {
+    Object.assign(S, { me, ui, items });
+    globalThis.document = doc;
+    if (prior) Object.defineProperty(globalThis, 'sessionStorage', prior);
+    else delete globalThis.sessionStorage;
+  });
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    setItem: (k, v) => storage.set(k, v), getItem: k => storage.get(k) ?? null, removeItem: k => storage.delete(k),
+  } });
+  globalThis.document = { createElement: () => ({ remove() {} }), querySelector: () => ({ appendChild() {} }) };
+  t.mock.method(hooks, 'rerender', () => {});
+  t.mock.method(globalThis, 'setTimeout', () => 0);
+  t.mock.method(globalThis, 'setInterval', () => 1);
+  t.mock.method(db, 'save', async (_, row) => ({ ...row, id: row.id || 'focus-session' }));
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const task = { id: 'study', title: 'Revisar', kind: 'task', status: 'todo', data: {} };
+  S.me = 'one';
+  renderEstimator([task]);
+  FORMS['focus-clock-start']({ elements: { task: { value: task.title }, guessMin: { value: '45' } } });
+  now += 32000;
+  assert.match(renderEstimator([task]), /00:32/);
+  assert.equal(S.ui.focusClock.guessMin, 45);
+  assert.equal(S.ui.focusClock.taskId, task.id);
+  const control = v => ACTIONS['focus-clock-control']({ dataset: { v } });
+  await control('pause');
+  now += 60000;
+  assert.match(renderEstimator([task]), /00:32/);
+  assert.equal(S.ui.focusClock.paused, true);
+  await control('resume');
+  now += 5000;
+  assert.match(renderEstimator([task]), /00:37/);
+  S.me = 'two';
+  assert.equal(S.ui.focusClock.title, 'Revisar');
+  assert.doesNotMatch(VIEWS_VAULT.knowledge({ tab: 'estimate' }), /00:37/);
+  S.me = 'one';
+  assert.match(renderEstimator([task]), /00:37/);
+  await control('finish');
+  assert.equal(storage.size, 0);
+  assert.match(renderEstimator(), /focus-clock-start/);
 });

@@ -239,5 +239,11 @@ export function sampleData({ homeShowcase = false } = {}) {
     const idea=add({kind:'projectIdea',title,cat,body,parent_id:oak.id,data:{project:oak.id}});
     images?.forEach(name=>pic(idea,name));
   }
+  // Append demo documents without changing the IDs of existing records.
+  add({ kind: 'document', title: 'Passaporte', cat: 'identity', day: day(37), body: 'Original na pasta de viagem.' });
+  add({ kind: 'document', title: 'Carteira de vacinação', cat: 'health' });
+  add({ kind: 'document', title: 'Contrato de aluguel', cat: 'home', day: day(240) });
+  add({ kind: 'document', title: 'Seguro do carro', cat: 'car', day: day(115) });
+  add({ kind: 'document', title: 'Garantia do notebook', cat: 'warranty', day: day(310), data: { reference: 'SN 7F3K-22' } });
   return { items, photos, settings };
 }

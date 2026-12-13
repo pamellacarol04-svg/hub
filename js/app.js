@@ -5,19 +5,22 @@ import { db } from './data.js';
 import { S, $, esc, icon, CURRENCIES, APP, ACTIONS, FORMS, BINDS, hooks, route, toast, modal, closeModal, openModal, modalShell, applyTheme, rerender, fail, today, fmtDay, sparkle, DEMO, demoGate, buyLink, firstName, DAYS_LONG, MONTHS, MONTHS_LONG, parseDay } from './core.js';
 import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-window-v4';
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
-import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js?v=family-sheet-v1';
+import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
 import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-widget-studio-v40';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
-import { VIEWS_WORK } from './views/work.js?v=family-sheet-v1';
+import { VIEWS_WORK } from './views/work.js?v=contact-tone-v1';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
-import { VIEWS_VAULT } from './views/mindvault.js?v=tag-links-v2';
+import { VIEWS_VAULT } from './views/mindvault.js?v=focus-restore-v1';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { saveSettings } from './ui.js';
-import { HUBS, HUB_TABS } from './hubs.js?v=menu-v1';
+import { HUBS, HUB_TABS } from './hubs.js?v=passwords-v1';
+import { viewPasswords, clearVault } from './views/passwords.js?v=archive-header-v1';
+import { folderTabs } from './views/common.js?v=knowledge-library-removed-v1';
+import { viewDocuments } from './views/documents.js?v=archive-header-v1';
 import { processRecurringTransactions } from './hub.js';
 import { completeWikilinkBrackets } from './wikilinks.js?v=selected-wikilink-wrap-v1';
 
@@ -26,6 +29,11 @@ const NAV_HUBS = HUBS.filter(([id]) => id !== 'vision');
 const { knowledge: viewKnowledge, ...VIEWS_VAULT_PAGES } = VIEWS_VAULT;
 const KNOWLEDGE_TAB_IDS = new Set(['estimate', 'network', 'tags', 'map']);
 const VIEWS = {
+  documents: r => {
+    const passwords = r.tab === 'passwords';
+    const tabs = folderTabs('documents', HUB_TABS.documents, passwords ? 'passwords' : 'files');
+    return passwords ? viewPasswords(tabs) : viewDocuments(tabs);
+  },
   settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
   ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,
   learn: (r) => `${hubHead(null, 'Seu segundo cérebro', 'Aprendizado <mark>Acadêmico</mark>', 'Cursos com grade curricular para acompanhar, flashcards que voltam antes de você esquecer, notas FAART, tempo de estudo e certificados conquistados.')}${KNOWLEDGE_TAB_IDS.has(r.tab) ? viewKnowledge(r) : VIEWS_GROWTH.learn(r)}`
@@ -88,7 +96,7 @@ const menuTexts = {
 const menuLabels = {
   pt: { plan: 'Planejamento', learn: 'Aprendizado' },
   en: {
-    home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', travel: 'Travel and adventures',
+    home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', documents: 'Documents', travel: 'Travel and adventures',
     day: 'Daily', week: 'Weekly', month: 'Monthly calendar', flow: 'Income and expenses', subs: 'Subscriptions', debt: 'Debt payoff', worth: 'Net worth', wish: 'Wishlist', 'money.cards': 'Credit cards',
     projects: 'Projects', crm: 'Contacts', meetings: 'Meeting notes', portfolio: 'Portfolio and résumé', courses: 'Courses', certs: 'Certificates', study: 'Study time', estimate: 'Focus timer', 'learn.network': 'Notes', tags: 'Tags', 'learn.map': 'Knowledge map',
     mood: 'Mood', triggers: 'Triggers', therapy: 'Therapy notes', map: 'World map', trips: 'Trips', bucket: 'Bucket list', diary: 'Travel journal',
@@ -217,6 +225,7 @@ function decorateTabHeading(main, section) {
 
 function renderShell() {
   const r = route();
+  if (r.name === 'passwords') { location.replace('#/documents?tab=passwords'); return; }
   if (r.name === 'focus') {
     location.hash = '#/learn?tab=estimate';
     return;
@@ -245,7 +254,7 @@ function renderShell() {
     </nav>`;
   decorateTabHeading($('#main'), cur);
   setSide(sideCollapsed(), false);
-  document.title = `${pageLabel(cur)} · ${APP}`;
+  document.title = `${cur === 'documents' && r.tab === 'passwords' ? 'Senhas' : pageLabel(cur)} · ${APP}`;
   for (const fn of hooks.after) { try { fn(r); } catch (e) { console.error(e); } }
 }
 function render() {
@@ -268,7 +277,7 @@ hooks.after.push(() => {
 // ---------------------------------------------------------------------
 // Search across every hub
 // ---------------------------------------------------------------------
-const SEARCH_KINDS = { task: 'Tarefa', project: 'Projeto', block: 'Reunião', meeting: 'Notas de reunião', capture: 'Caixa de entrada', vpin: 'Quadro de visão', value: 'Valor', antigoal: 'Antiobjetivo', manifest: 'Manifestação', objective: 'Objetivo', goal: 'Meta anual', sprint: 'Ano de 12 semanas', tactic: 'Tática', qreview: 'Revisão trimestral', txn: 'Finanças', sub: 'Assinatura', debt: 'Dívida', account: 'Conta', wish: 'Lista de desejos', contact: 'Contato', folio: 'Portfólio', role: 'Experiência', course: 'Curso', deck: 'Baralho', flash: 'Flashcard', cnote: 'Nota Cornell', cert: 'Certificado', lift: 'Musculação', cardio: 'Cardio', meal: 'Alimentação', trigger: 'Gatilho', therapy: 'Terapia', recipe: 'Receita', chore: 'Tarefa doméstica', plant: 'Planta', belonging: 'Inventário', warranty: 'Garantia', room: 'Ambiente', trip: 'Viagem', stop: 'Itinerário', bucket: 'Lista de desejos', tdiary: 'Diário de viagem', person: 'Pessoa', gift: 'Presente', event: 'Evento', conflict: 'Diário de conflitos', clip: 'Clipping', swipe: 'Arquivo inspirador', zettel: 'Nota', session: 'Foco', study: 'Estudo', waste: 'Perda de tempo', habit: 'Hábito' };
+const SEARCH_KINDS = { document: 'Documento', task: 'Tarefa', project: 'Projeto', block: 'Reunião', meeting: 'Notas de reunião', capture: 'Caixa de entrada', vpin: 'Quadro de visão', value: 'Valor', antigoal: 'Antiobjetivo', manifest: 'Manifestação', objective: 'Objetivo', goal: 'Meta anual', sprint: 'Ano de 12 semanas', tactic: 'Tática', qreview: 'Revisão trimestral', txn: 'Finanças', sub: 'Assinatura', debt: 'Dívida', account: 'Conta', wish: 'Lista de desejos', contact: 'Contato', folio: 'Portfólio', role: 'Experiência', course: 'Curso', deck: 'Baralho', flash: 'Flashcard', cnote: 'Nota Cornell', cert: 'Certificado', lift: 'Musculação', cardio: 'Cardio', meal: 'Alimentação', trigger: 'Gatilho', therapy: 'Terapia', recipe: 'Receita', chore: 'Tarefa doméstica', plant: 'Planta', belonging: 'Inventário', warranty: 'Garantia', room: 'Ambiente', trip: 'Viagem', stop: 'Itinerário', bucket: 'Lista de desejos', tdiary: 'Diário de viagem', person: 'Pessoa', gift: 'Presente', event: 'Evento', conflict: 'Diário de conflitos', clip: 'Clipping', swipe: 'Arquivo inspirador', zettel: 'Nota', session: 'Foco', study: 'Estudo', waste: 'Perda de tempo', habit: 'Hábito' };
 function searchResults(q) {
   const t = q.trim().toLowerCase(); if (t.length < 2) return [];
   return S.items.filter(x => SEARCH_KINDS[x.kind] && `${x.title} ${x.body || ''} ${dget(x, 'author') || ''} ${dget(x, 'company') || ''} ${dget(x, 'show') || ''} ${(dget(x, 'tags') || []).join(' ')}`.toLowerCase().includes(t)).slice(0, 10);
@@ -287,7 +296,7 @@ ACTIONS['close-modal'] = () => closeModal();
 ACTIONS['auth-view'] = (t) => { S.authView = t.dataset.v; S.authErr = ''; S.authMsg = ''; renderAuth(); };
 ACTIONS['nav-open'] = () => { document.body.classList.add('nav-on'); $('#drawer')?.querySelector('a, button')?.focus(); };
 ACTIONS['nav-close'] = () => document.body.classList.remove('nav-on');
-ACTIONS['sign-out'] = async () => { await db.signOut?.(); Object.assign(S, { session: null, unlocked: false, authView: 'login', authErr: '', authMsg: '', items: [], photos: [] }); render(); };
+ACTIONS['sign-out'] = async () => { clearVault(); await db.signOut?.(); Object.assign(S, { session: null, unlocked: false, authView: 'login', authErr: '', authMsg: '', items: [], photos: [] }); render(); };
 BINDS['photo-pick'] = async (t, type) => {
   if (type !== 'change' || !t.files.length) return;
   const files = [...t.files]; t.value = '';
@@ -369,7 +378,7 @@ async function afterLogin() {
   }
   render();
 }
-window.addEventListener('hashchange', () => { closeModal(); document.body.classList.remove('nav-on'); if (S.session && S.unlocked) { renderShell(); window.scrollTo(0, 0); } });
+window.addEventListener('hashchange', () => { clearVault(); closeModal(); document.body.classList.remove('nav-on'); if (S.session && S.unlocked) { renderShell(); window.scrollTo(0, 0); } });
 (async function start() {
   try {
     await db.init();
@@ -377,7 +386,7 @@ window.addEventListener('hashchange', () => { closeModal(); document.body.classL
       db.onAuthChange(async (event, session) => {
         if (event === 'PASSWORD_RECOVERY') { S.session = null; S.authView = 'reset'; renderAuth(); S.session = session; return; }
         if (event === 'SIGNED_IN' && !S.session) { S.session = session; await afterLogin(); }
-        if (event === 'SIGNED_OUT') { S.session = null; S.unlocked = false; render(); }
+        if (event === 'SIGNED_OUT') { clearVault(); S.session = null; S.unlocked = false; render(); }
         if (event === 'TOKEN_REFRESHED') S.session = session;
       });
     }
