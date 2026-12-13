@@ -6,7 +6,7 @@ import { photosOf, pickButton, PICK_HOOKS } from '../photos.js';
 const symbols = { all:'folder', flight:'airplane', stay:'key', insurance:'shield', ticket:'ticket', identity:'passport', car:'car', other:'folder' };
 const selected = () => trips().find(t => t.id === S.ui.trip) || nextTrip() || trips().at(-1);
 const documents = trip => items('tripDoc').filter(d => d.parent_id === trip.id);
-const reservations = trip => items('stop').filter(s => s.parent_id === trip.id && !dget(s,'private') && (dget(s,'code') || safeUrl(s.url)))
+const reservations = trip => [...items('stop'), ...items('flight')].filter(s => s.parent_id === trip.id && !dget(s,'private') && (dget(s,'code') || safeUrl(s.url)))
   .sort((a,b) => String(a.day).localeCompare(String(b.day)));
 const preset = trip => ({ parent_id:trip.id, cat:S.ui.tripFolder || 'other', data:{ private:S.ui.tripFolder === 'identity' } });
 

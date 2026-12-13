@@ -254,5 +254,22 @@ export function sampleData({ homeShowcase = false } = {}) {
     ['identity', 'Cópia do passaporte', 'Página de identificação.'],
   ]) add({ kind: 'tripDoc', parent_id: kyo.id, cat, title, body, data: { code, private: cat === 'identity' } });
   items.find(x => x.kind === 'stop' && x.parent_id === kyo.id).data.code = 'KIX72A';
+  const garden = add({kind:'memoryPlace',parent_id:kyo.id,title:'Jardim Botânico de Kyoto',day:day(25),data:{lat:35.0486,lng:135.7637}});
+  const studio = add({kind:'memoryPlace',parent_id:kyo.id,title:'Kiyomizu',day:day(26),data:{lat:34.9955,lng:135.779}});
+  for (const [place,author,image,body] of [[garden,'Maya','flowers','As flores do jardim'],[studio,'Leo','ceramics','Aula de cerâmica']]) {
+    const album = add({kind:'memoryAlbum',parent_id:place.id,day:place.day,body,data:{author}});
+    pic(album,image);
+    const photo = photos.at(-1);
+    photo.path = photo.thumb;
+    photo.day = album.day;
+  }
+  lis.data.zone = 'Europe/Lisbon';
+  kyo.data.zone = 'Asia/Tokyo';
+  for (const [passenger,title,from,zone,time,arrival,legs] of [
+    ['Maya','JL 60','LAX','America/Los_Angeles','14:00','18:10',1],
+    ['Leo','EK 316','DXB','Asia/Dubai','23:30','14:15',1],
+    ['Priya','SQ 618','SIN','Asia/Singapore','23:55','07:25',1],
+    ['Jo','QR 802','DOH','Asia/Qatar','20:10','16:05',2]
+  ]) add({kind:'flight',parent_id:kyo.id,title,day:day(23),data:{passenger,from,to:'KIX',zone,time,arrivalDay:day(24),arrival,arrivalZone:'Asia/Tokyo',legs}});
   return { items, photos, settings };
 }

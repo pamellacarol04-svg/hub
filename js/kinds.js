@@ -125,6 +125,8 @@ export const ROOMS = { kitchen: 'Kitchen', living: 'Living room', bedroom: 'Bedr
 export const CHORE_FREQ = { daily: 'Daily', weekly: 'Weekly', fortnightly: 'Fortnightly', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' };
 export const LIGHT = { bright: 'Bright, indirect', direct: 'Direct sun', medium: 'Medium', low: 'Low light' };
 // 10 Travel
+export const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+export const zoneOptions = () => [...new Set(['America/Sao_Paulo',localZone(),'UTC','Europe/Lisbon','Asia/Tokyo',...(Intl.supportedValuesOf?.('timeZone') || [])])].map(z => [z,z.replaceAll('_',' ')]);
 export const STOP_KINDS = { sight: 'Visitar', food: 'Comer', stay: 'Hospedar', move: 'Deslocamento', do: 'Fazer' };
 export const BUCKET_STATUS = { dream: 'Sonhando', planned: 'Planejado', done: 'Concluído' };
 // 12 Social
@@ -249,14 +251,32 @@ export const DEFS = {
   warranty: { label: 'Garantia ou manual', fields: [F.title('Produto', 'Ex.: Cafeteira'), F.day('Comprado em'), F.d('ends', 'Garantia termina em', 'date'), F.amount('Preço'), F.d('store', 'Comprado em', 'text'), F.url('Link do manual ou suporte')], photos: 'many', files: true, photoLabel: 'Adicionar recibo, garantia ou manual' },
   room:     { label: 'Quadro de ambiente', fields: [F.title('Quadro', 'Ex.: Um quarto mais tranquilo'), F.cat('Ambiente', ROOMS), F.d('palette', 'Paleta', 'text', { ph: 'Ex.: areia, verde-menta, madeira clara' }), F.body('A visão', '', 2)], photos: 'many', photoLabel: 'Adicionar inspiração' },
   // 10 Travel & Adventure
-  trip:     { label: 'Viagem', fields: [F.title('Viagem', 'Ex.: Kyoto na primavera'), F.day('Saída', true), F.d('back', 'Retorno', 'date'), F.d('place', 'Destino', 'text', { ph: 'Ex.: Kyoto, Japão' }), F.d('country', 'País', 'country'), F.lines('packing', 'Lista de bagagem (um item por linha)')] },
+  trip:     { label: 'Viagem', fields: [F.title('Viagem', 'Ex.: Kyoto na primavera'), F.day('Saída', true), F.d('back', 'Retorno', 'date'), sel('d.zone','Fuso da viagem',()=>[['','Escolher fuso'],...zoneOptions()]), F.d('place', 'Destino', 'text', { ph: 'Ex.: Kyoto, Japão' }), F.d('country', 'País', 'country'), F.lines('packing', 'Lista de bagagem (um item por linha)')] },
+  memoryPlace: { label: 'Lugar', fields: [
+    F.title('Lugar', 'Ex.: Jardim Botânico'), F.day('Dia da visita', true),
+    F.d('lat', 'Latitude', 'number', {min:-85,max:85,req:true}), F.d('lng', 'Longitude', 'number', {min:-180,max:180,req:true}),
+    F.body('O que quero lembrar', '', 2)
+  ] },
+  memoryAlbum: { label: 'Fotos', fields: [
+    sel('parent_id', 'Lugar', () => items('memoryPlace').filter(p => p.parent_id === S.ui.memoryTrip).map(p => [p.id,p.title]), {req:true}),
+    F.day('Data das fotos', true), F.d('author', 'Quem fotografou?', 'text', {ph:'Eu'}), F.body('Legenda', '', 2)
+  ], photos:'many', photoLabel:'Escolher fotos' },
   tripDoc: { label: 'Documento de viagem', fields: [
     F.title('Documento', 'Ex.: Confirmação do hotel'), sel('parent_id', 'Viagem', refOpts('trip', 'Escolha uma viagem'), { req: true }),
     F.cat('Pasta', TRIP_FOLDERS), F.d('code', 'Código de reserva'), F.day('Data'),
     F.body('Instruções ou observações', 'Ex.: Retire as chaves na recepção.'),
     F.check('private', 'Privado · ocultar detalhes e excluir da impressão'),
   ], photos: 'many', files: true, photoLabel: 'Anexar fotos ou PDFs (até 8 MB por PDF)' },
-  stop:     { label: 'Parada no roteiro', fields: [F.title('O que fazer', 'Ex.: Fushimi Inari ao nascer do sol'), sel('parent_id', 'Viagem', refOpts('trip', 'Escolha uma viagem')), F.day('Dia', true), F.d('time', 'Hora', 'time'), F.cat('Tipo', STOP_KINDS), F.amount('Custo'), F.url('Link ou reserva'), F.d('code', 'Código de reserva'), F.check('private', 'Excluir reserva do cofre e da impressão')] },
+  flight: { label:'Voo', fields:[
+    F.title('Número do voo','Ex.: TP 104'), F.d('passenger','Passageiro','text',{req:true}), F.d('legs','Trechos','number',{min:1,step:1}),
+    F.d('from','Origem','text',{req:true}), F.d('to','Destino','text',{req:true}),
+    F.day('Data de partida',true), F.d('time','Horário de partida','time',{req:true}),
+    sel('d.zone','Fuso da partida',zoneOptions,{wide:true,req:true}),
+    F.d('arrivalDay','Data de chegada','date',{req:true}), F.d('arrival','Horário de chegada','time',{req:true}),
+    sel('d.arrivalZone','Fuso da chegada',zoneOptions,{wide:true,req:true}),
+    F.d('code','Código de reserva'), F.check('private','Excluir reserva do cofre e da impressão'), F.body('Observações','',2)
+  ] },
+  stop:     { label: 'Parada no roteiro', fields: [F.title('O que fazer', 'Ex.: Fushimi Inari ao nascer do sol'), sel('parent_id', 'Viagem', refOpts('trip', 'Escolha uma viagem')), F.day('Dia', true), F.d('time', 'Hora', 'time'), sel('d.zone','Fuso do compromisso',()=>[['','Usar fuso da viagem'],...zoneOptions()]), F.cat('Tipo', STOP_KINDS), F.amount('Custo'), F.url('Link ou reserva'), F.d('code', 'Código de reserva'), F.check('private', 'Excluir reserva do cofre e da impressão')] },
   bucket:   { label: 'Lista de desejos', fields: [F.title('Sonho', 'Ex.: Ver a aurora boreal'), F.status('Status', BUCKET_STATUS), F.day('Concluído em')] },
   tdiary:   { label: 'Registro de viagem', fields: [F.title('Lugar', 'Ex.: Lisboa'), F.day('Data', true), F.d('country', 'País', 'country'), F.body('O que quero lembrar', '', 4)], photos: 'many', photoLabel: 'Adicionar foto principal' },
   // 12 Relationship & Social
@@ -451,7 +471,7 @@ BINDS['ed-files'] = async (t, type) => {
   if (type !== 'change') return;
   const f = t.closest('form'); const id = f.dataset.id; const files = [...t.files]; t.value = '';
   if (!files.length) return;
-  if (id && f.dataset.kind !== 'document') { // Documents wait for Save so unsaved edits survive file selection.
+  if (id && !['document','memoryAlbum'].includes(f.dataset.kind)) { // Documents wait for Save so unsaved edits survive file selection.
     const label = t.closest('.ed-add'); label.classList.add('busy'); label.querySelector('span').textContent = 'Adding…';
     await addPhotos(id, DEFS[f.dataset.kind].photos === 'one' ? files.slice(0, 1) : files);
     const x = byId(id); const keepOpen = S.ui.editFields; openEditor(f.dataset.kind, x, { fields: keepOpen, after: editAfter }); rerender();
@@ -466,9 +486,12 @@ ACTIONS['ed-photo-del'] = async (b) => {
 };
 FORMS.item = async (f) => {
   const ek = f.dataset.kind; const kind = kindOf(ek); const old = f.dataset.id ? byId(f.dataset.id) : null;
+  if (ek === 'memoryAlbum' && !old && !pending.length) return toast('Escolha pelo menos uma foto.');
   const nb = { ...(S.ui.editBase || {}) }; delete nb.__default;
   const { row, error } = readForm(f, S.ui.editFields || DEFS[ek].fields, old || { ...nb, kind, parent_id: f.dataset.parent || nb.parent_id || null });
   if (error) { toast(error, { error: true }); return; }
+  const issue = DEFS[ek].validate?.(row);
+  if (issue) return toast(issue, { error: true });
   BEFORE[ek]?.(row, old);
   try {
     const saved = await save(row);

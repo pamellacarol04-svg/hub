@@ -11,7 +11,9 @@ import * as C from '../hub.js';
 // =====================================================================
 // 10 · Travel & Adventure
 // =====================================================================
-import { HUB_TABS } from '../hubs.js?v=tripvault-v1';
+import { HUB_TABS } from '../hubs.js?v=itinerary-v1';
+import { memoryMap } from './memory-map.js';
+import { itinerary } from './itinerary.js';
 import { tripVault } from './trip-vault.js';
 const TTABS = HUB_TABS.travel;
 /** Countries you've been to: ones you tapped, plus past trips and diary entries. */
@@ -57,7 +59,7 @@ function tabDiary() {
 }
 function viewTravel(r) {
   const tab = pickTab(TTABS, r.tab);
-  return `${hubHead(10, 'Viaje Bem', 'Viagens e <em>Aventuras</em>', 'Pinte o mapa, planeje cada dia da próxima viagem, acompanhe o orçamento e preserve as memórias.', addBtn('trip', 'Viagem', { cls: 'sm' }))}${folderTabs('travel', TTABS, tab)}<div class="tab-body">${{ map: tabMap, trips: tabTrips, tripvault: tripVault, bucket: tabBucket, diary: tabDiary }[tab]()}</div>`;
+  return `${hubHead(10, 'Viaje Bem', 'Viagens e <em>Aventuras</em>', 'Pinte o mapa, planeje cada dia da próxima viagem, acompanhe o orçamento e preserve as memórias.', addBtn('trip', 'Viagem', { cls: 'sm' }))}${folderTabs('travel', TTABS, tab)}<div class="tab-body">${{ map: tabMap, memories: memoryMap, trips: tabTrips, itinerary, tripvault: tripVault, bucket: tabBucket, diary: tabDiary }[tab]()}</div>`;
 }
 
 export const VIEWS_WORLD = { travel: viewTravel };
