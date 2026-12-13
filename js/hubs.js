@@ -13,8 +13,8 @@ export const HUBS = [
 /** Each hub's pages, shown under it in the sidebar and as tabs on the page. */
 export const HUB_TABS = {
   vision: [['board', 'Quadro de visão']],
-  plan: [['day', 'Diário'], ['week', 'Semanal'], ['twelve', 'Ano de 12 semanas'], ['okr', 'OKRs']],
-  money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos']],
+  plan: [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['dump', 'Brain Dump']],
+  money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos'], ['cards', 'Cartões de crédito']],
   career: [['projects', 'Projetos'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo'], ['network', 'Network']],
   learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'FAART'], ['certs', 'Certificados'], ['study', 'Tempo de estudo'], ['estimate', 'Temporizador de foco'], ['network', 'Notas'], ['tags', 'Gestão de etiquetas'], ['map', 'Mapa do Conhecimento']],
   mind: [['mood', 'Humor'], ['triggers', 'Gatilhos'], ['therapy', 'Notas de terapia']],

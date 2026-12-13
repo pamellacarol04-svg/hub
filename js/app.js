@@ -2,21 +2,22 @@ import { titleCaseNode } from './title-case.js';
 // App shell: the sidebar notebook with every hub and the capture box, the top bar, the drawer and tab bar,
 // search, quick capture, routing, uploads and pasting, keyboard shortcuts, sign-in and start-up.
 import { db } from './data.js';
-import { S, $, esc, icon, APP, ACTIONS, FORMS, BINDS, hooks, route, toast, modal, closeModal, openModal, modalShell, applyTheme, rerender, fail, today, fmtDay, sparkle, DEMO, demoGate, buyLink, firstName, DAYS_LONG, MONTHS, MONTHS_LONG, parseDay } from './core.js';
+import { S, $, esc, icon, CURRENCIES, APP, ACTIONS, FORMS, BINDS, hooks, route, toast, modal, closeModal, openModal, modalShell, applyTheme, rerender, fail, today, fmtDay, sparkle, DEMO, demoGate, buyLink, firstName, DAYS_LONG, MONTHS, MONTHS_LONG, parseDay } from './core.js';
 import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-window-v4';
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
-import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js?v=flashcard-front-textarea-v1';
+import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js?v=family-sheet-v1';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
 import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-widget-studio-v40';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
-import { VIEWS_WORK } from './views/work.js?v=money-tickets-v4';
+import { VIEWS_WORK } from './views/work.js?v=family-sheet-v1';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
 import { VIEWS_LIFE } from './views/life.js?gratitude-tab-removed-v1';
 import { VIEWS_WORLD } from './views/world.js?v=relationships-page-removed-v1';
 import { VIEWS_VAULT } from './views/mindvault.js?v=tag-links-v2';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
-import { HUBS } from './hubs.js?v=faart-heat-v1';
+import { saveSettings } from './ui.js';
+import { HUBS, HUB_TABS } from './hubs.js?v=menu-v1';
 import { processRecurringTransactions } from './hub.js';
 import { completeWikilinkBrackets } from './wikilinks.js?v=selected-wikilink-wrap-v1';
 
@@ -79,19 +80,104 @@ function setSide(collapsed, store = true) {
 }
 ACTIONS['side-toggle'] = () => { const c = !document.body.classList.contains('side-off'); setSide(c); (c ? $('.side-open') : $('.side-toggle'))?.focus(); };
 /** The sidebar: the logo, a capture box (it lands in the inbox on Home), and each hub. */
+const menuTexts = {
+  pt: ['Idioma do menu', 'Automático', 'Moeda', 'Todas as páginas', 'Guia', 'Configurações', 'Prévia sem salvamento', 'Entrar ou criar conta'],
+  en: ['Menu language', 'Automatic', 'Currency', 'All pages', 'Guide', 'Settings', 'Unsaved preview', 'Log in or sign up'],
+  es: ['Idioma del menú', 'Automático', 'Moneda', 'Todas las páginas', 'Guía', 'Configuración', 'Vista previa sin guardar', 'Entrar o crear cuenta'],
+};
+const menuLabels = {
+  pt: { plan: 'Planejamento', learn: 'Aprendizado' },
+  en: {
+    home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', travel: 'Travel and adventures',
+    day: 'Daily', week: 'Weekly', month: 'Monthly calendar', flow: 'Income and expenses', subs: 'Subscriptions', debt: 'Debt payoff', worth: 'Net worth', wish: 'Wishlist', 'money.cards': 'Credit cards',
+    projects: 'Projects', crm: 'Contacts', meetings: 'Meeting notes', portfolio: 'Portfolio and résumé', courses: 'Courses', certs: 'Certificates', study: 'Study time', estimate: 'Focus timer', 'learn.network': 'Notes', tags: 'Tags', 'learn.map': 'Knowledge map',
+    mood: 'Mood', triggers: 'Triggers', therapy: 'Therapy notes', map: 'World map', trips: 'Trips', bucket: 'Bucket list', diary: 'Travel journal',
+  },
+  es: {
+    home: 'Inicio', plan: 'Planificación', money: 'Finanzas', career: 'Carrera y negocios', learn: 'Aprendizaje', mind: 'Bienestar mental', travel: 'Viajes y aventuras',
+    day: 'Diario', week: 'Semanal', month: 'Calendario mensual', flow: 'Ingresos y gastos', subs: 'Suscripciones', debt: 'Pago de deudas', worth: 'Patrimonio neto', wish: 'Lista de deseos', 'money.cards': 'Tarjetas de crédito',
+    projects: 'Proyectos', crm: 'Contactos', meetings: 'Notas de reuniones', portfolio: 'Portafolio y currículum', courses: 'Cursos', certs: 'Certificados', study: 'Tiempo de estudio', estimate: 'Temporizador de enfoque', 'learn.network': 'Notas', tags: 'Etiquetas', 'learn.map': 'Mapa de conocimiento',
+    mood: 'Ánimo', triggers: 'Desencadenantes', therapy: 'Notas de terapia', map: 'Mapa mundial', trips: 'Viajes', bucket: 'Lista de deseos', diary: 'Diario de viaje',
+  },
+};
+let menuPref = 'pt';
+try { menuPref = localStorage.getItem('hub-menu-language') || 'pt'; } catch {}
+function menuLang() {
+  const code = menuPref === 'auto' ? navigator.language.split('-')[0] : menuPref;
+  return ['en', 'es'].includes(code) ? code : 'pt';
+}
+function menuLabel(id, label, hub) {
+  const words = menuLabels[menuLang()];
+  return esc(words?.[hub + '.' + id] || words?.[id] || label);
+}
+function menuFooter(cur) {
+  const [language, auto, currency, pages, guide, settings, status, login] = menuTexts[menuLang()];
+  const options = (list, selected) => list.map(([key, name]) => `<option value="${key}" ${selected === key ? 'selected' : ''}>${esc(name)}</option>`).join('');
+  return `<div class="side-foot" lang="${menuLang()}">
+    <label class="side-pref">${icon('globe')}<span>${language}</span><select data-bind="menu-language">${options([['auto', auto], ['pt', 'Português'], ['en', 'English'], ['es', 'Español']], menuPref)}</select></label>
+    <label class="side-pref">${icon('wallet')}<span>${currency}</span><select data-bind="menu-currency">${options(CURRENCIES.map(([code]) => [code, code]), S.settings.currency || 'USD')}</select></label>
+    <details class="side-pages"><summary class="side-link">${icon('gridFour')}${pages}</summary>
+      <div>${NAV_HUBS.map(([id, label]) => `<a href="#/${id}"><b>${menuLabel(id, label)}</b></a>${(HUB_TABS[id] || []).map(([tab, name]) => `<a href="#/${id}?tab=${tab}">${menuLabel(tab, name, id)}</a>`).join('')}`).join('')}</div>
+    </details>
+    <a href="#/guide" class="side-link" ${cur === 'guide' ? 'aria-current="page"' : ''}>${icon('tutorial')}<span>${guide}</span></a>
+    <a href="#/settings" class="side-link" ${cur === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}<span>${settings}</span></a>
+    ${db.mode === 'demo' ? `<small class="side-status">${status}</small><a class="side-login" href="${esc(location.pathname)}">${login}<span aria-hidden="true">›</span></a>` : ''}
+  </div>`;
+}
+BINDS['menu-language'] = (t, type) => {
+  if (type !== 'change') return;
+  menuPref = t.value;
+  try { localStorage.setItem('hub-menu-language', menuPref); } catch {}
+  rerender();
+};
+BINDS['menu-currency'] = async (t, type) => {
+  if (type !== 'change') return;
+  await saveSettings({ currency: t.value });
+  rerender();
+};
+const expandedHubs = new Set();
+function hubNavigation(cur, prefix) {
+  const activeTab = route().tab;
+  return `<nav class="side-nav" aria-label="Hubs" lang="${menuLang()}">${NAV_HUBS.map(([id, label, ic]) => {
+    const name = menuLabel(id, label);
+    const tabs = HUB_TABS[id] || [];
+    const open = expandedHubs.has(id);
+    const target = prefix + '-pages-' + id;
+    return `<div class="hub-group" data-hub="${id}">
+      <div class="hub-row${cur === id ? ' is-current' : ''}">
+        <a href="#/${id}" ${cur === id ? 'aria-current="page"' : ''}><span class="hub-badge">${icon(ic)}</span>${name}</a>
+        ${tabs.length ? `<button type="button" data-action="hub-expand" data-id="${id}" aria-label="${name}" aria-controls="${target}" aria-expanded="${open}">${icon('down')}</button>` : ''}
+      </div>
+      ${tabs.length ? `<div class="hub-children" id="${target}" ${open ? '' : 'hidden'}>
+        ${tabs.map(([tab, title]) => `<a href="#/${id}?tab=${tab}" ${cur === id && (activeTab || tabs[0][0]) === tab ? 'aria-current="page"' : ''}>${menuLabel(tab, title, id)}</a>`).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('')}</nav>`;
+}
+ACTIONS['hub-expand'] = (button) => {
+  const id = button.dataset.id;
+  const open = !expandedHubs.has(id);
+  if (open) expandedHubs.add(id);
+  else expandedHubs.delete(id);
+  for (const toggle of document.querySelectorAll('[data-action="hub-expand"]')) {
+    if (toggle.dataset.id !== id) continue;
+    toggle.setAttribute('aria-expanded', String(open));
+    document.getElementById(toggle.getAttribute('aria-controls')).hidden = !open;
+  }
+};
 function sidebar(cur) {
   return `<aside class="side" id="side" aria-label="Hubs">
     <div class="side-top"><a class="side-brand" href="#/home" aria-label="shift: início"><b>shift<span class="side-brand-dot">.</span></b>${LOGO}</a><small class="side-tag">${esc(firstName() ? `cérebro externo de ${firstName()}` : 'seu cérebro externo')}</small><button class="side-toggle" data-action="side-toggle" aria-controls="side" aria-expanded="true" aria-label="Recolher barra lateral" title="Recolher barra lateral (Ctrl + \\)">${icon('sidebar')}</button></div>
     <form class="side-dump dumpbox" data-form="side-dump" autocomplete="off"><label class="sr-only" for="side-dump">Capturar na caixa de entrada</label><input id="side-dump" name="t" maxlength="300" placeholder="Despeje aqui… (pressione D)"><button class="sd-go" aria-label="Adicionar à caixa de entrada">${icon('plus')}</button></form>
-    <nav class="side-nav" aria-label="Hubs">${NAV_HUBS.map(([id, label, ic]) => `<a href="#/${id}" class="side-link" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>
-    <div class="side-foot"><a href="#/guide" class="side-link" ${cur === 'guide' ? 'aria-current="page"' : ''}>${icon('tutorial')}<span>Guia</span></a><a href="#/settings" class="side-link" ${cur === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Configurações</span></a></div>
+    ${hubNavigation(cur, 'side')}
+    ${menuFooter(cur)}
   </aside>`;
 }
 FORMS['side-dump'] = async (f) => { const t = f.elements.t.value.trim(); if (!t) return; try { await capture(t); f.reset(); toast('In the inbox. Sort it on Home.'); rerender(); } catch (e) { fail(e); } };
 function drawer(cur) {
   return `<div class="drawer" id="drawer" role="dialog" aria-label="Todos os hubs"><div class="dr-head">${mark()}<button class="icon-btn" data-action="nav-close" aria-label="Fechar">${icon('close')}</button></div>
-        <nav>${NAV_HUBS.map(([id, label, ic], i) => `<a href="#/${id}" class="dr-link t${i % 5}" ${cur === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>
-    <div class="dr-foot"><a href="#/settings">${icon('settings')} Configurações</a><a href="#/guide">${icon('tutorial')} Guia</a></div></div><div class="scrim" data-action="nav-close"></div>`;
+        ${hubNavigation(cur, 'drawer')}
+    ${menuFooter(cur)}</div><div class="scrim" data-action="nav-close"></div>`;
 }
 const tabStamps = {
   vision: { board: 'Inspiração', identity: 'Autoconhecimento', manifest: 'Conquistas' },

@@ -10,6 +10,7 @@ import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, masonry, label, meter, sparkleWin, bigWin, seg, pin, binder, twoCol, amt, polaroid } from './common.js?v=knowledge-library-removed-v1';
 import { taskRow } from './home.js?v=home-widget-studio-v40';
 import * as C from '../hub.js';
+import { familySheet } from './family-sheet.js';
 
 import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=project-task-pastel-v2';
 import { focusPanel, taskPanel, projectTasksView, dependenciesPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, ideaQuickActions, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=project-task-records-pastel-v2';
@@ -781,7 +782,6 @@ function tabProjects(r, resultsOnly = false) {
   if (resultsOnly) return content;
   return `<h2 class="pj-heading">Projetos</h2><div class="pj-toolbar"><div class="pj-toolbar-actions">${tools}<button class="btn sm solid" data-action="proj-add">${icon('plus')} Novo projeto</button></div>${['templates', 'archived'].includes(view) ? '' : metricsHtml}</div><div class="pj-results" data-view="${view}">${content}</div>`;
 }
-ACTIONS['talked'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; try { await patch(x, { day: today(), data: { next: addDays(today(), 30) } }); toast(`Registrado. Reencaminhe ${x.title} daqui a um mês.`); rerender(); } catch (e) { fail(e); } };
 ACTIONS['crm-f'] = (b) => { S.ui.crmF = b.dataset.v || null; rerender(); };
 function tabCrm() {
   const f = S.ui.crmF; const l = sortBy(items('contact').filter(c => !f || c.cat === f), c => dget(c, 'next') || '9999'); const due = items('contact').filter(c => dget(c, 'next') && dget(c, 'next') <= today());
@@ -792,12 +792,13 @@ function tabCrm() {
     const kind = CONTACT_KINDS[c.cat] || 'Outro';
     const initials = String(c.title || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('');
     const role = [dget(c, 'role'), dget(c, 'company')].filter(Boolean).join(', ');
-    const lastContact = c.day ? `${daysBetween(c.day, today())} dias atrás` : '—';
     return `<article class="contact ${late ? 'late' : ''}"><div class="contact-cover" aria-hidden="true"><span class="c-av">${esc(initials)}</span></div><div class="c-b">
-      <div class="contact-tags"><span class="contact-tag">${esc(kind)}</span><span class="contact-tag contact-status${late ? ' is-late' : ''}">${late ? 'Retorno atrasado' : n ? 'Em dia' : 'Sem retorno'}</span></div>
-      <h3><button class="link-plain" data-action="edit" data-id="${esc(c.id)}">${esc(c.title)}</button></h3><small class="c-role">${esc(role || 'Sem cargo ou empresa registrados')}</small>
-      <dl class="contact-meta"><div><dt>Último contato</dt><dd>${esc(lastContact)}</dd></div><div><dt>Retorno</dt><dd class="${late ? 'bad' : ''}">${n ? esc(relDay(n)) : '—'}</dd></div></dl>${c.body ? `<p class="small muted">${esc(c.body)}</p>` : ''}
-      <div class="inline contact-actions"><button class="btn sm" data-action="talked" data-id="${esc(c.id)}">${icon('chat')} Conversamos hoje</button>${c.url ? `<a class="btn sm ghost" href="${esc(c.url)}" target="_blank" rel="noopener">${icon('external')}</a>` : ''}</div></div></article>`;
+      <div class="contact-tags"><span class="contact-tag">${esc(kind)}</span>${c.cat === 'family' ? '' : `<span class="contact-tag contact-status${late ? ' is-late' : ''}">${late ? 'Retorno atrasado' : n ? 'Em dia' : 'Sem retorno'}</span>`}</div>
+      <h3><button class="link-plain" data-action="edit" data-id="${esc(c.id)}">${esc(c.title)}</button></h3>${role ? `<small class="c-role">${esc(role)}</small>` : ''}
+      ${c.body ? `<p class="small muted">${esc(c.body)}</p>` : ''}
+      <div class="inline contact-actions">
+        <a class="btn sm" href="#/career?tab=crm&contact=${encodeURIComponent(c.id)}">${icon('folder')} Abrir ficha</a>
+        <button type="button" class="btn sm contact-edit" data-action="edit" data-id="${esc(c.id)}" aria-label="Editar contato ${esc(c.title)}" title="Editar contato">${icon('edit')}</button></div></div></article>`;
   }).join('') || emptyNote('Sua rede de contatos também é parte do seu patrimônio.')}</div>`;
 }
 ACTIONS['act-task'] = async (b) => { const m = byId(b.dataset.id); if (!m) return; const a = (dget(m, 'actions') || [])[Number(b.dataset.i)]; if (!a) return; try { await save({ kind: 'task', title: a, day: today(), cat: 'med', status: 'todo', parent_id: dget(m, 'project') || null, data: { from: m.id } }); await patch(m, { data: { sent: [...(dget(m, 'sent') || []), Number(b.dataset.i)] } }); toast(dget(m, 'project') ? 'Agora é uma tarefa do projeto.' : 'Agora é uma tarefa para hoje.'); rerender(); } catch (e) { fail(e); } };
@@ -827,6 +828,7 @@ function tabPortfolio() {
 const tabNetwork = () => '';
 function viewCareer(r) {
   const tab = pickTab(CTABS, r.tab);
+  if (tab === 'crm' && r.params?.has('contact')) return familySheet(r.params.get('contact'));
   if(tab==='projects'&&r.params?.get('project'))return tabProjects(r);
   return `${hubHead(4, 'Construa Algo', 'Carreira e <em>Negócios</em>', 'Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha.')}${folderTabs('career', CTABS, tab)}<div class="tab-body">${{ projects: tabProjects, crm: tabCrm, meetings: tabMeetings, portfolio: tabPortfolio, network: tabNetwork }[tab](r)}</div>`;
 }
