@@ -1,3 +1,4 @@
+import { ganttPage } from './gantt.js?v=gantt-controls3';
 // 3 · Finance: money in and out with a spending pie, subscriptions that know if they're active and
 // when they charge next, a debt snowball calculator, net worth over time, and a wish list you save
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get
@@ -13,7 +14,7 @@ import * as C from '../hub.js';
 import { familySheet } from './family-sheet.js';
 
 import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=project-task-pastel-v2';
-import { focusPanel, taskPanel, projectTasksView, dependenciesPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, ideaQuickActions, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=project-task-records-pastel-v2';
+import { focusPanel, taskPanel, projectTasksView, dependenciesPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, ideaQuickActions, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=hours1';
 
 // =====================================================================
 // 3 · Finance
@@ -145,7 +146,7 @@ function viewMoney(r) {
 // =====================================================================
 // 4 · Career & Business
 // =====================================================================
-const CTABS = [['projects', 'Projetos'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo'], ['network', 'Network']];
+const CTABS = [['projects', 'Projetos'], ['gantt', 'Gantt & Timeline'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']];
 const STAGES = Object.keys(PROJECT_STAGES);
 ACTIONS['proj-open'] = (b) => { location.hash = `#/career?tab=projects&project=${encodeURIComponent(b.dataset.id)}&projectTab=overview`; };
 ACTIONS['proj-move'] = async (b) => { const x = byId(b.dataset.id); const i = STAGES.indexOf(x ? projectStage(x) : STAGES[0]) + Number(b.dataset.v); if (!x || i < 0 || i >= STAGES.length) return; try { await patch(x, { status: STAGES[i] }); if (STAGES[i] === 'done') bigWin('Projeto concluído.'); rerender(); } catch (e) { fail(e); } };
@@ -783,45 +784,6 @@ function tabProjects(r, resultsOnly = false) {
   return `<h2 class="pj-heading">Projetos</h2><div class="pj-toolbar"><div class="pj-toolbar-actions">${tools}<button class="btn sm solid" data-action="proj-add">${icon('plus')} Novo projeto</button></div>${['templates', 'archived'].includes(view) ? '' : metricsHtml}</div><div class="pj-results" data-view="${view}">${content}</div>`;
 }
 ACTIONS['crm-f'] = (b) => { S.ui.crmF = b.dataset.v || null; rerender(); };
-ACTIONS['contact-color'] = (button) => {
-  const card = button.closest('.contact');
-  const color = normalizeHexColor(getComputedStyle(card).getPropertyValue('--tone'));
-  openModal(modalShell('Cor do degradê', `
-    <div class="contact-cover contact-preview" style="--tone:${color}"><span class="contact-stars" aria-hidden="true">✦</span></div>
-    <label class="field">Código HEX
-      <span class="hex-wrap">
-        <input type="color" value="${color}" data-bind="hex-color-picker" aria-label="Escolher cor">
-        <input type="text" class="input" name="hex" value="${color}" data-bind="hex-color-input" placeholder="#FFBDE8" autofocus>
-      </span>
-    </label>`, `
-    <button type="button" class="btn sm" data-action="contact-default">Usar cor da categoria</button>
-    <button type="button" class="btn sm" data-action="close-modal">Cancelar</button>
-    <button type="submit" class="btn sm">Salvar</button>`,
-    { form: 'contact-color', attrs: `data-id="${esc(button.dataset.id)}"` }));
-  const form = document.querySelector('form[data-form="contact-color"]');
-  form.addEventListener('input', (e) => {
-    const tone = normalizeHexColor(e.target.value);
-    if (tone) form.querySelector('.contact-preview').style.setProperty('--tone', tone);
-  });
-};
-async function saveContactColor(form, color) {
-  const contact = byId(form.dataset.id);
-  if (!contact || contact.kind !== 'contact') return;
-  try {
-    await patch(contact, { data: { coverColor: color } });
-    if (form.isConnected) closeModal();
-    rerender();
-  } catch (error) { fail(error); }
-}
-ACTIONS['contact-default'] = (button) => saveContactColor(button.form, null);
-FORMS['contact-color'] = (form) => {
-  const color = normalizeHexColor(form.elements.hex.value);
-  if (!color) {
-    form.elements.hex.focus();
-    return toast('Use seis dígitos, como #FFBDE8.');
-  }
-  return saveContactColor(form, color);
-};
 function tabCrm() {
   const f = S.ui.crmF; const l = sortBy(items('contact').filter(c => !f || c.cat === f), c => dget(c, 'next') || '9999');
   return `<div class="okr-bar"><div class="chips"><button class="chip" data-action="crm-f" data-v="" aria-pressed="${!f}">Todos</button>${Object.entries(CONTACT_KINDS).map(([k, l2]) => `<button class="chip" data-action="crm-f" data-v="${k}" aria-pressed="${f === k}">${esc(l2)}</button>`).join('')}</div>${addBtn('contact', 'Contato', { cls: 'sm right' })}</div>
@@ -833,7 +795,6 @@ function tabCrm() {
     return `<article class="contact" data-kind="${esc(c.cat || 'other')}"${color ? ` style="--tone:${color}"` : ''}>
       <div class="contact-cover">
         <span class="contact-stars" aria-hidden="true">✦</span>
-        <button type="button" class="contact-color" data-action="contact-color" data-id="${esc(c.id)}" aria-label="Cor do degradê de ${esc(c.title)}" title="Editar cor do degradê"><span aria-hidden="true"></span> HEX</button>
       </div>
       <div class="c-b">
       <div class="contact-tags"><span class="contact-tag">${esc(kind)}</span><span class="c-av" aria-hidden="true">${esc(initials)}</span></div>
@@ -868,11 +829,10 @@ function tabPortfolio() {
   <section class="sec-head"><h2>O <em>portfólio</em></h2>${addBtn('folio', 'Projeto', { cls: 'sm' })}</section>
   <div class="folio-grid">${sortBy(items('folio'), f => f.day || '', -1).map(f => { const ps = photosOf(f.id); return `<article class="folio card">${ps[0] ? `<button class="folio-ph" data-action="photo-view" data-id="${esc(ps[0].id)}" data-group="folio">${img(ps[0], { ratio: false, alt: f.title })}</button>` : ''}<span class="kick">${esc(FOLIO_KINDS[f.cat] || '')}${f.day ? ` · ${esc(String(f.day).slice(0, 4))}` : ''}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(f.id)}">${esc(f.title)}</button></h3>${f.body ? `<p class="small">${esc(f.body)}</p>` : ''}${ps.length > 1 ? `<small class="muted">${icon('images')} ${ps.length} imagens</small>` : ''}${f.url ? `<a class="small" href="${esc(f.url)}" target="_blank" rel="noopener">${icon('external')} Ver projeto</a>` : ''}</article>`; }).join('') || emptyNote('Seu melhor trabalho, com a história por trás dele.')}</div>`;
 }
-const tabNetwork = () => '';
 function viewCareer(r) {
-  const tab = pickTab(CTABS, r.tab);
+  const tab = pickTab(CTABS, r.tab === 'network' ? 'crm' : r.tab);
   if (tab === 'crm' && r.params?.has('contact')) return familySheet(r.params.get('contact'));
   if(tab==='projects'&&r.params?.get('project'))return tabProjects(r);
-  return `${hubHead(4, 'Construa Algo', 'Carreira e <em>Negócios</em>', 'Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha.')}${folderTabs('career', CTABS, tab)}<div class="tab-body">${{ projects: tabProjects, crm: tabCrm, meetings: tabMeetings, portfolio: tabPortfolio, network: tabNetwork }[tab](r)}</div>`;
+  return `${hubHead(4, 'Construa Algo', 'Carreira e <em>Negócios</em>', 'Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha.')}${folderTabs('career', CTABS, tab)}<div class="tab-body">${{ projects: tabProjects, gantt: ganttPage, crm: tabCrm, meetings: tabMeetings, portfolio: tabPortfolio }[tab](r)}</div>`;
 }
 export const VIEWS_WORK = { money: viewMoney, career: viewCareer };

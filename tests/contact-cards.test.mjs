@@ -56,7 +56,7 @@ test('contact cover uses validated HEX colors and omits return labels', () => {
     const crm = VIEWS_WORK.career({ tab: 'crm' });
 
     assert.doesNotMatch(crm, /contact-status|Sem retorno/);
-    assert.match(crm, /data-action="contact-color" data-id="contact-no-return-test"/);
+    assert.doesNotMatch(crm, /contact-color|> HEX/);
     S.items[0].data.coverColor = 'ffbde8';
     assert.match(VIEWS_WORK.career({ tab: 'crm' }), /style="--tone:#FFBDE8"/);
     S.items[0].data.coverColor = '#000000;display:none';
@@ -85,7 +85,7 @@ test('legacy vault protects document numbers and binds them to the contact', asy
   const { row } = readForm(form, DEFS.contact.fields, old);
   assert.equal(row.day, old.day);
   assert.deepEqual(row.data, old.data);
-  assert.deepEqual(DEFS.contact.fields.map(f=>f.k), ['title','cat','body']);
+  assert.deepEqual(DEFS.contact.fields.map(f=>f.k), ['title','cat','d.coverColor','body']);
 });
 
 test('contact route shows family data and attachments for the selected contact without a password', async () => {
@@ -134,4 +134,14 @@ test('saving a family sheet only updates that person and keeps previous contact 
   assert.match(familySheet('one'), /Studio/);
   assert.doesNotMatch(familySheet('two'), /Rua de teste|Prima/);
   assert.deepEqual(S.items[1].data, {});
+});
+
+test('contact editor validates custom colors and restores category defaults',async()=>{
+  const { DEFS, readForm, fieldHtml } = await import('../js/kinds.js');
+  const field=DEFS.contact.fields.find(f=>f.k==='d.coverColor');
+  assert.match(fieldHtml(field,{data:{coverColor:'#abc123'}}), /value="#ABC123"/);
+  const read=value=>readForm({elements:{d__coverColor:{value}}},[field],{kind:'contact',data:{coverColor:'#123456'}});
+  assert.equal(read('abc123').row.data.coverColor,'#ABC123');
+  assert.equal(read('').row.data.coverColor,null);
+  assert.ok(read('oops').error);
 });

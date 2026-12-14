@@ -7,17 +7,17 @@ import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-win
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
-import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
+import { viewGuide } from './views/guide.js?v=travel12';
 import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-widget-studio-v40';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
-import { VIEWS_WORK } from './views/work.js?v=contact-tone-v1';
+import { VIEWS_WORK } from './views/work.js?v=gantt-controls3';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
 import { VIEWS_LIFE } from './views/life.js?v=wheel-v1';
-import { VIEWS_WORLD } from './views/world.js?v=itinerary-v1';
+import { VIEWS_WORLD } from './views/world.js?v=trips15';
 import { VIEWS_VAULT } from './views/mindvault.js?v=focus-restore-v1';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { saveSettings } from './ui.js';
-import { HUBS, HUB_TABS } from './hubs.js?v=itinerary-v1';
+import { HUBS, HUB_TABS } from './hubs.js?v=travel12';
 import { viewPasswords, clearVault } from './views/passwords.js?v=archive-header-v1';
 import { folderTabs } from './views/common.js?v=knowledge-library-removed-v1';
 import { viewDocuments } from './views/documents.js?v=archive-header-v1';
@@ -99,13 +99,13 @@ const menuLabels = {
     home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', documents: 'Documents', travel: 'Travel and adventures',
     day: 'Daily', week: 'Weekly', month: 'Monthly calendar', flow: 'Income and expenses', subs: 'Subscriptions', debt: 'Debt payoff', worth: 'Net worth', wish: 'Wishlist', 'money.cards': 'Credit cards',
     projects: 'Projects', crm: 'Contacts', meetings: 'Meeting notes', portfolio: 'Portfolio and résumé', courses: 'Courses', certs: 'Certificates', study: 'Study time', estimate: 'Focus timer', 'learn.network': 'Notes', tags: 'Tags', 'learn.map': 'Knowledge map',
-    mood: 'Mood', triggers: 'Triggers', therapy: 'Therapy notes', wheel: 'Wheel of Life', map: 'World map', memories: 'Memory map', trips: 'Trips', itinerary: 'Itinerary', tripvault: 'Document vault', bucket: 'Bucket list', diary: 'Travel journal',
+    mood: 'Mood', triggers: 'Triggers', therapy: 'Therapy notes', wheel: 'Wheel of Life', map: 'World map', memories: 'Memory map', trips: 'Trips', itinerary: 'Itinerary', tripvault: 'Document vault',
   },
   es: {
     home: 'Inicio', plan: 'Planificación', money: 'Finanzas', career: 'Carrera y negocios', learn: 'Aprendizaje', mind: 'Bienestar mental', travel: 'Viajes y aventuras',
     day: 'Diario', week: 'Semanal', month: 'Calendario mensual', flow: 'Ingresos y gastos', subs: 'Suscripciones', debt: 'Pago de deudas', worth: 'Patrimonio neto', wish: 'Lista de deseos', 'money.cards': 'Tarjetas de crédito',
     projects: 'Proyectos', crm: 'Contactos', meetings: 'Notas de reuniones', portfolio: 'Portafolio y currículum', courses: 'Cursos', certs: 'Certificados', study: 'Tiempo de estudio', estimate: 'Temporizador de enfoque', 'learn.network': 'Notas', tags: 'Etiquetas', 'learn.map': 'Mapa de conocimiento',
-    mood: 'Ánimo', triggers: 'Desencadenantes', therapy: 'Notas de terapia', wheel: 'Rueda de la vida', map: 'Mapa mundial', memories: 'Mapa de recuerdos', trips: 'Viajes', itinerary: 'Itinerario', tripvault: 'Documentos de viaje', bucket: 'Lista de deseos', diary: 'Diario de viaje',
+    mood: 'Ánimo', triggers: 'Desencadenantes', therapy: 'Notas de terapia', wheel: 'Rueda de la vida', map: 'Mapa mundial', memories: 'Mapa de recuerdos', trips: 'Viajes', itinerary: 'Itinerario', tripvault: 'Documentos de viaje',
   },
 };
 let menuPref = 'pt';
@@ -147,7 +147,7 @@ const expandedHubs = new Set();
 function hubNavigation(cur, prefix) {
   const activeTab = route().tab;
   return `<nav class="side-nav" aria-label="Hubs" lang="${menuLang()}">${NAV_HUBS.map(([id, label, ic]) => {
-    const name = menuLabel(id, label);
+    const name = menuLabel(id, id === 'travel' ? 'Viagens' : label);
     const tabs = HUB_TABS[id] || [];
     const open = expandedHubs.has(id);
     const target = prefix + '-pages-' + id;
@@ -191,10 +191,10 @@ const tabStamps = {
   vision: { board: 'Inspiração', identity: 'Autoconhecimento', manifest: 'Conquistas' },
   plan: { day: 'Rotina', week: 'Prioridades', month: 'Agenda', dump: 'Ideias', twelve: 'Metas', okr: 'Resultados' },
   money: { flow: 'Fluxo de caixa', subs: 'Recorrências', debt: 'Quitação', worth: 'Balanço', wish: 'Objetivos', cards: 'Faturas' },
-  career: { projects: 'Gestão', crm: 'Relacionamentos', meetings: 'Registros', portfolio: 'Trajetória', network: 'Conexões' },
+  career: { projects: 'Gestão', gantt: 'Cronograma', crm: 'Relacionamentos', meetings: 'Registros', portfolio: 'Trajetória' },
   learn: { courses: 'Formação', network: 'Ideias', tags: 'Organização' },
   mind: { mood: 'Emoções', triggers: 'Padrões', therapy: 'Reflexões', wheel: 'Equilíbrio' },
-  travel: { map: 'Exploração', memories: 'Fotografias', trips: 'Roteiros', itinerary: 'Agenda da viagem', tripvault: 'Antes de viajar', bucket: 'Destinos', diary: 'Memórias' },
+  travel: { map: 'Exploração', memories: 'Fotografias', trips: 'Roteiros', itinerary: 'Agenda da viagem', tripvault: 'Antes de viajar' },
   health: { train: 'Movimento', food: 'Nutrição', body: 'Medidas', gallery: 'Evolução' },
   kitchen: { recipes: 'Sabores', plan: 'Cardápio', grocery: 'Despensa' },
   house: { chores: 'Rotina', plants: 'Cultivo', inventory: 'Organização', vault: 'Documentos', rooms: 'Decoração' },
@@ -225,6 +225,7 @@ function decorateTabHeading(main, section) {
 
 function renderShell() {
   const r = route();
+  if (r.name === 'travel' && ['diary', 'bucket'].includes(r.tab)) { location.replace('#/travel?tab=map'); return; }
   if (r.name === 'passwords') { location.replace('#/documents?tab=passwords'); return; }
   if (r.name === 'focus') {
     location.hash = '#/learn?tab=estimate';
@@ -277,7 +278,7 @@ hooks.after.push(() => {
 // ---------------------------------------------------------------------
 // Search across every hub
 // ---------------------------------------------------------------------
-const SEARCH_KINDS = { document: 'Documento', task: 'Tarefa', project: 'Projeto', block: 'Reunião', meeting: 'Notas de reunião', capture: 'Caixa de entrada', vpin: 'Quadro de visão', value: 'Valor', antigoal: 'Antiobjetivo', manifest: 'Manifestação', objective: 'Objetivo', goal: 'Meta anual', sprint: 'Ano de 12 semanas', tactic: 'Tática', qreview: 'Revisão trimestral', txn: 'Finanças', sub: 'Assinatura', debt: 'Dívida', account: 'Conta', wish: 'Lista de desejos', contact: 'Contato', folio: 'Portfólio', role: 'Experiência', course: 'Curso', deck: 'Baralho', flash: 'Flashcard', cnote: 'Nota Cornell', cert: 'Certificado', lift: 'Musculação', cardio: 'Cardio', meal: 'Alimentação', trigger: 'Gatilho', therapy: 'Terapia', recipe: 'Receita', chore: 'Tarefa doméstica', plant: 'Planta', belonging: 'Inventário', warranty: 'Garantia', room: 'Ambiente', trip: 'Viagem', stop: 'Itinerário', bucket: 'Lista de desejos', tdiary: 'Diário de viagem', person: 'Pessoa', gift: 'Presente', event: 'Evento', conflict: 'Diário de conflitos', clip: 'Clipping', swipe: 'Arquivo inspirador', zettel: 'Nota', session: 'Foco', study: 'Estudo', waste: 'Perda de tempo', habit: 'Hábito' };
+const SEARCH_KINDS = { document: 'Documento', task: 'Tarefa', project: 'Projeto', block: 'Reunião', meeting: 'Notas de reunião', capture: 'Caixa de entrada', vpin: 'Quadro de visão', value: 'Valor', antigoal: 'Antiobjetivo', manifest: 'Manifestação', objective: 'Objetivo', goal: 'Meta anual', sprint: 'Ano de 12 semanas', tactic: 'Tática', qreview: 'Revisão trimestral', txn: 'Finanças', sub: 'Assinatura', debt: 'Dívida', account: 'Conta', wish: 'Lista de desejos', contact: 'Contato', folio: 'Portfólio', role: 'Experiência', course: 'Curso', deck: 'Baralho', flash: 'Flashcard', cnote: 'Nota Cornell', cert: 'Certificado', lift: 'Musculação', cardio: 'Cardio', meal: 'Alimentação', trigger: 'Gatilho', therapy: 'Terapia', recipe: 'Receita', chore: 'Tarefa doméstica', plant: 'Planta', belonging: 'Inventário', warranty: 'Garantia', room: 'Ambiente', trip: 'Viagem', stop: 'Itinerário', bucket: 'Lista de desejos', tdiary: 'Registro de viagem', person: 'Pessoa', gift: 'Presente', event: 'Evento', conflict: 'Diário de conflitos', clip: 'Clipping', swipe: 'Arquivo inspirador', zettel: 'Nota', session: 'Foco', study: 'Estudo', waste: 'Perda de tempo', habit: 'Hábito' };
 function searchResults(q) {
   const t = q.trim().toLowerCase(); if (t.length < 2) return [];
   return S.items.filter(x => SEARCH_KINDS[x.kind] && `${x.title} ${x.body || ''} ${dget(x, 'author') || ''} ${dget(x, 'company') || ''} ${dget(x, 'show') || ''} ${(dget(x, 'tags') || []).join(' ')}`.toLowerCase().includes(t)).slice(0, 10);

@@ -198,7 +198,13 @@ export const DEFS = {
   cover:    { label: 'Banner de capa', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 120, wide: true }], photos: 'one', photoLabel: 'Adicionar foto de capa' },
   vibe:     { label: 'Vibe atual', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 140, wide: true, ph: 'Ex.: manhãs tranquilas, grandes planos' }, F.day('Mês', true)], photos: 'one', photoLabel: 'Adicionar foto da vibe ou quadro de visão' },
   habit:    { label: 'Hábito', fields: [F.title('Hábito', 'Ex.: Ler 20 páginas'), sel('d.icon', 'Ícone', HABIT_ICONS), F.cat('Área da vida', LIFE_AREAS)] },
-  task:     { label: 'Tarefa', fields: [F.title('Tarefa', 'Ex.: Enviar a proposta'), F.day('Fazer em'), sel('d.category', 'Categoria', planCategoryOptions), F.cat('Prioridade', PRIORITIES), sel('parent_id', 'Projeto', refOpts('project', 'Sem projeto')), F.status('Status', { todo: 'Pendente', doing: 'Em andamento', done: 'Concluído' }), F.steps('Subtarefas (uma por linha)'), F.body('Notas', '', 2)] },
+  task:     { label: 'Tarefa', validate: row => {
+    const {start,ganttFrom,ganttTo}=row.data || {};
+    if (!ganttFrom && !ganttTo) return;
+    if (!row.day && !start) return 'Escolha a data da tarefa.';
+    if (start && row.day && start > row.day) return 'O início deve ser anterior ao término.';
+    if ((!start || !row.day || start === row.day) && (ganttFrom || '00:00') >= (ganttTo || '24:00')) return 'A hora de término deve ser posterior ao início.';
+  }, fields: [F.title('Tarefa', 'Ex.: Enviar a proposta'), F.day('Fazer em'), sel('d.category', 'Categoria', planCategoryOptions), F.cat('Prioridade', PRIORITIES), sel('parent_id', 'Projeto', refOpts('project', 'Sem projeto')), F.status('Status', { todo: 'Pendente', doing: 'Em andamento', done: 'Concluído' }), F.steps('Subtarefas (uma por linha)'), F.body('Notas', '', 2)] },
   block:    { label: 'Reunião ou bloco de tempo', fields: [F.title('O que', 'Ex.: Reunião rápida da equipe'), F.day('Dia', true), F.d('start', 'Começa', 'time', { req: true }), F.d('end', 'Termina', 'time', { req: true }), sel('d.appointmentType', 'Tipo de compromisso', APPOINTMENT_TYPES, { req: true }), sel('d.category', 'Categoria', planCategoryOptions), F.body('Nota', '', 2)] },
   capture:  { label: 'Item da caixa de entrada', fields: [F.title('O que', 'Uma ideia, tarefa ou link'), F.cat('Tipo', CAPTURE_KINDS), F.url('Link')] },
   // 1 Vision & Identity
@@ -221,7 +227,7 @@ export const DEFS = {
   wish:     { label: 'Wish list item', fields: [F.title('Item', 'e.g. A good camera'), F.amount('Price'), F.d('saved', 'Saved so far', 'money'), F.status('Status', WISH_STATUS), F.url('Link')], photos: 'one', photoLabel: 'Add a picture' },
   // 4 Career & Business
   project:  { label: 'Projeto', fields: [F.title('Projeto', 'Ex.: Nova identidade da marca'), F.status('Etapa', PROJECT_STAGES), F.day('Prazo'), F.d('category', 'Categoria'), F.d('portfolio', 'Portfólio'), F.d('priority', 'Prioridade', 'select', { options: [['low', 'Baixa'], ['medium', 'Média'], ['high', 'Alta']], default: 'medium' }), F.d('start', 'Data de início', 'date'), F.d('plannedEnd', 'Previsão de conclusão', 'date'), F.d('progressMethod', 'Cálculo do progresso', 'select', { options: [['tasks', 'Automático por tarefas'], ['phases', 'Por fases'], ['manual', 'Manual']], default: 'tasks' }), F.d('manualProgress', 'Progresso manual (%)', 'number', { min: 0, max: 100 }), F.d('budget', 'Orçamento previsto', 'money'), F.d('nextAction', 'Próxima ação'), F.lines('phases', 'Fases (uma por linha)'), F.lines('waitingFor', 'Aguardando terceiros (um por linha)'), F.lines('quickLinks', 'Links rápidos (um URL por linha)'), F.d('journal', 'Diário do projeto', 'textarea', { rows: 3 }), F.check('favorite', 'Projeto favorito'), F.d('timelineColor', 'Cor da barra na linha do tempo (HEX)', 'color', { req: true, default: '#DCCEF3' }), F.body('Resumo', '', 3)], photos: 'many', photoLabel: 'Adicionar imagens de referência' },
-  contact:  { label: 'Contato', fields: [F.title('Nome', 'Ex.: Priya Shah'), F.cat('Relacionamento', CONTACT_KINDS), F.body('Notas', '', 2)] },
+  contact:  { label: 'Contato', fields: [F.title('Nome', 'Ex.: Priya Shah'), F.cat('Relacionamento', CONTACT_KINDS), F.d('coverColor', 'Cor do degradê (HEX)', 'contactTone'), F.body('Notas', '', 2)] },
   meeting:  { label: 'Notas da reunião', fields: [F.title('Reunião', 'Ex.: Reunião inicial'), F.day('Data', true), F.d('time', 'Hora', 'time'), sel('d.project', 'Projeto', refOpts('project', 'Sem projeto')), F.d('who', 'Participantes', 'text'), F.body('Notas', '', 5), F.lines('actions', 'Itens de ação (um por linha)')] },
   headshot: { label: 'Foto profissional', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 120, wide: true }], photos: 'one', photoLabel: 'Adicionar foto profissional' },
   folio:    { label: 'Projeto do portfólio', fields: [F.title('Projeto', 'Ex.: Nova identidade da Juniper'), F.cat('Tipo', FOLIO_KINDS), F.day('Concluído em'), F.url('Link do projeto'), F.body('A história (problema, processo e resultado)', '', 4)], photos: 'many', photoLabel: 'Adicionar imagens' },
@@ -251,7 +257,7 @@ export const DEFS = {
   warranty: { label: 'Garantia ou manual', fields: [F.title('Produto', 'Ex.: Cafeteira'), F.day('Comprado em'), F.d('ends', 'Garantia termina em', 'date'), F.amount('Preço'), F.d('store', 'Comprado em', 'text'), F.url('Link do manual ou suporte')], photos: 'many', files: true, photoLabel: 'Adicionar recibo, garantia ou manual' },
   room:     { label: 'Quadro de ambiente', fields: [F.title('Quadro', 'Ex.: Um quarto mais tranquilo'), F.cat('Ambiente', ROOMS), F.d('palette', 'Paleta', 'text', { ph: 'Ex.: areia, verde-menta, madeira clara' }), F.body('A visão', '', 2)], photos: 'many', photoLabel: 'Adicionar inspiração' },
   // 10 Travel & Adventure
-  trip:     { label: 'Viagem', fields: [F.title('Viagem', 'Ex.: Kyoto na primavera'), F.day('Saída', true), F.d('back', 'Retorno', 'date'), sel('d.zone','Fuso da viagem',()=>[['','Escolher fuso'],...zoneOptions()]), F.d('place', 'Destino', 'text', { ph: 'Ex.: Kyoto, Japão' }), F.d('country', 'País', 'country'), F.lines('packing', 'Lista de bagagem (um item por linha)')] },
+  trip:     { label: 'Viagem', fields: [F.title('Viagem', 'Ex.: Kyoto na primavera'), F.day('Saída', true), F.d('back', 'Retorno', 'date'), sel('d.zone','Fuso da viagem',()=>[['','Escolher fuso'],...zoneOptions()]), F.d('place', 'Destino', 'text', { ph: 'Ex.: Kyoto, Japão' }), F.d('country', 'País', 'country'), F.d('color', 'Cor dos detalhes', 'color', { default: '#2A65A6' }), F.lines('packing', 'Lista de bagagem (um item por linha)')] },
   memoryPlace: { label: 'Lugar', fields: [
     F.title('Lugar', 'Ex.: Jardim Botânico'), F.day('Dia da visita', true),
     F.d('lat', 'Latitude', 'number', {min:-85,max:85,req:true}), F.d('lng', 'Longitude', 'number', {min:-180,max:180,req:true}),
@@ -322,6 +328,14 @@ export function fieldHtml(f, x = {}) {
     case 'money': return `<label class="field">${lab}<input class="input num" inputmode="decimal" id="${id}" name="${name}" value="${v ?? ''}" placeholder="0${decimals() ? '.00' : ''}" ${f.req ? 'required' : ''}></label>`;
     case 'number': return `<label class="field">${lab}<input class="input num" type="number" inputmode="decimal" id="${id}" name="${name}" value="${v ?? ''}" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step ?? 'any'}" ${f.req ? 'required' : ''}></label>`;
     case 'digits4': return `<label class="field">${lab}<input class="input num" type="text" inputmode="numeric" id="${id}" name="${name}" value="${esc(v ?? '')}" maxlength="4" pattern="[0-9]{4}" placeholder="${esc(f.ph || '')}" autocomplete="off">${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}</label>`;
+    case 'contactTone': {
+      const hex = normalizeHexColor(v) || '';
+      return `<div class="field wide"><label for="${id}">${lab}</label>
+        <div class="contact-cover contact-preview"><span class="contact-stars" aria-hidden="true">✦</span></div>
+        <span class="hex-wrap"><input type="color" data-bind="hex-color-picker" aria-label="Escolher cor">
+        <input class="input" type="text" id="${id}" name="${name}" value="${hex}" maxlength="7" data-bind="hex-color-input" spellcheck="false"></span>
+        <button class="btn sm ghost" type="button" data-action="contact-default">Usar cor da categoria</button></div>`;
+    }
     case 'color': {
       const color = normalizeHexColor(v) || LEGACY_BLOCK_COLORS[x.cat] || normalizeHexColor(f.default) || '#BFDCF5';
       return `<label class="field">${lab}<span class="hex-wrap"><input type="color" value="${color}" data-bind="hex-color-picker" aria-label="Escolher cor"><input class="input" type="text" id="${id}" name="${name}" value="${color}" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" spellcheck="false" inputmode="text" data-bind="hex-color-input" ${f.req ? 'required' : ''} aria-label="Código hexadecimal da cor"></span></label>`;
@@ -365,6 +379,13 @@ export function readForm(f, fields, base = {}) {
       case 'digits4': {
         v = String(f.elements[name]?.value ?? '').trim() || null;
         if (v && !/^\d{4}$/.test(v)) return { error: `${fd.label} deve conter exatamente 4 dígitos.` };
+        break;
+      }
+      case 'contactTone': {
+        if (!f.elements[name]) continue;
+        const raw = f.elements[name].value.trim();
+        v = raw ? normalizeHexColor(raw) : null;
+        if (raw && !v) return { error: 'Use seis dígitos no código HEX, como #FFBDE8.' };
         break;
       }
       case 'color': {
@@ -437,6 +458,22 @@ BINDS['deck-course-color'] = async (input, type) => {
   } catch (e) { input.value = previous; fail(e); }
 };
 let pending = []; // files chosen before a new item is saved
+function refreshContactTone(form) {
+  const preview = form.querySelector('.contact-preview');
+  if (!preview) return;
+  const text = form.elements.d__coverColor;
+  preview.dataset.kind = form.elements.cat.value || 'other';
+  preview.style.removeProperty('--tone');
+  const fallback = normalizeHexColor(getComputedStyle(preview).getPropertyValue('--tone'));
+  text.placeholder = fallback;
+  const color = normalizeHexColor(text.value) || fallback;
+  preview.style.setProperty('--tone', color);
+  form.querySelector('[data-bind="hex-color-picker"]').value = color;
+}
+ACTIONS['contact-default'] = button => {
+  button.form.elements.d__coverColor.value = '';
+  refreshContactTone(button.form);
+};
 let editAfter = null;
 export function openEditor(kind, x = null, opts = {}) {
   const def = DEFS[kind]; const isNew = !x?.id; const base = { ...(x || {}), kind: kindOf(kind) };
@@ -465,6 +502,14 @@ export function openEditor(kind, x = null, opts = {}) {
     `${!isNew && !opts.noDelete ? `<button type="button" class="btn ghost danger" data-action="ed-del" data-id="${esc(base.id)}">${icon('trash')} Excluir</button>` : '<span></span>'}
      <div class="right"><button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">${isNew ? 'Adicionar' : 'Salvar'}</button></div>`,
     { form: 'item', attrs: `data-kind="${esc(kind)}" data-id="${esc(base.id || '')}" data-parent="${esc(opts.parent || base.parent_id || '')}"` }), { size: opts.size || (fields.length > 5 || def.photos ? '' : 'narrow') });
+  if (kind === 'contact') {
+    const form = document.querySelector('form[data-kind="contact"]');
+    refreshContactTone(form);
+    for (const type of ['input', 'change']) form.addEventListener(type, ({target}) => {
+      if (target.type === 'color') form.elements.d__coverColor.value = target.value.toUpperCase();
+      if (target.type === 'color' || target.name === 'd__coverColor' || target.name === 'cat') refreshContactTone(form);
+    });
+  }
   S.ui.editFields = fields; S.ui.editBase = { ...base };
 }
 BINDS['ed-files'] = async (t, type) => {

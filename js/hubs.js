@@ -17,8 +17,8 @@ export const HUB_TABS = {
   vision: [['board', 'Quadro de visão']],
   plan: [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['dump', 'Brain Dump']],
   money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos'], ['cards', 'Cartões de crédito']],
-  career: [['projects', 'Projetos'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo'], ['network', 'Network']],
+  career: [['projects', 'Projetos'], ['gantt', 'Gantt & Timeline'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']],
   learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'FAART'], ['certs', 'Certificados'], ['study', 'Tempo de estudo'], ['estimate', 'Temporizador de foco'], ['network', 'Notas'], ['tags', 'Gestão de etiquetas'], ['map', 'Mapa do Conhecimento']],
   mind: [['mood', 'Humor'], ['triggers', 'Gatilhos'], ['therapy', 'Notas de terapia'], ['wheel', 'Roda da Vida']],
-  travel: [['map', 'Mapa mundial'], ['memories', 'Mapa de memórias'], ['trips', 'Viagens'], ['itinerary', 'Roteiro de viagem'], ['tripvault', 'Cofre de documentos'], ['bucket', 'Lista de desejos'], ['diary', 'Diário de viagem']],
+  travel: [['map', 'Mapa mundial'], ['memories', 'Mapa de memórias'], ['trips', 'Viagens'], ['itinerary', 'Roteiro de viagem'], ['tripvault', 'Cofre de documentos']],
 };

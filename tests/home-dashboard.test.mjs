@@ -219,7 +219,9 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.with-side \.bento-tools input\.input \{ height:31px; border-radius:0; \}/);
     assert.match(appCss, /\.bento-cell \.pj-roadmap-bento > button\[data-action="pj-stage"\] \{ position:static;/);
     assert.match(appCss, /\.bento-cell \.pj-bento-task-card > button\[data-action="pj-record"\]\[data-kind="task"\] \{ margin-top:\.4rem; \}/);
-    assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; box-shadow: 8px 8px 0 var\(--t2\); \}/);
+    assert.match(appCss, /\.pj-metric \{[^}]*border-radius: 6px;/);
+    assert.match(appCss, /\.meet-list \.meet\.card \{[^}]*border-radius: 6px;/);
+    assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; border-radius: 6px; box-shadow: 8px 8px 0 #000; \}/);
     assert.match(appCss, /\.pj-workspace-card \{ box-shadow: 8px 8px 0 var\(--t2\); \}/);
     assert.match(appCss, /\.pj-workspace-title h2 \{[^}]*text-align: left; \}/);
     assert.match(appCss, /\.pj-metric b \{ font-family: "Fraunces", var\(--serif\); font-size: 32px; \}/);
@@ -555,17 +557,14 @@ test('legacy milestone-based progress falls back to task completion', () => {
   }
 });
 
-test('career includes a blank Network tab beside portfolio', async () => {
+test('career retains CRM and Gantt without an empty Network page', async () => {
   const { HUB_TABS } = await import('../js/hubs.js');
   assert.deepEqual(HUB_TABS.career.map(([tab]) => tab), [
-    'projects', 'crm', 'meetings', 'portfolio', 'network'
+    'projects', 'gantt', 'crm', 'meetings', 'portfolio'
   ]);
-  assert.deepEqual(HUB_TABS.career.at(-1), ['network', 'Network']);
-
   const html = VIEWS_WORK.career({ tab: 'network' });
-  assert.match(html, /href="#\/career\?tab=network" class="ftab" aria-current="page"/);
-  const tabBody = html.match(/<div class="tab-body">([\s\S]*?)<\/div>\s*$/)?.[1];
-  assert.equal(tabBody, '');
+  assert.doesNotMatch(html, /career\?tab=network/);
+  assert.match(html, /career\?tab=crm" class="ftab" aria-current="page"/);
 });
 
 test('small and solid buttons use the requested pink background', () => {

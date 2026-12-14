@@ -11,7 +11,7 @@ const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, applyTemplateStyle } = await import('../js/views/project-bento.js?v=project-task-pastel-v2');
-const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=project-task-records-pastel-v2');
+const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=hours1');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('universal grid groups the overview cards above the execution area', () => {

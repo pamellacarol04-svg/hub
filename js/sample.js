@@ -1,3 +1,4 @@
+import { addDays } from "./core.js";
 // Demo data: Maya Torres, a freelance brand designer, a year into running her life from HUB.
 // Everything is built relative to today so the preview always looks current.
 export const DEMO_ME = '00000000-0000-4000-8000-00000000c0e7';
@@ -53,6 +54,20 @@ export function sampleData({ homeShowcase = false } = {}) {
   T('Send Juniper the moodboard round 2', -2, 'high', 'todo', jun); T('Logo sketches: 3 directions', -5, 'high', 'done', jun, -4); T('Pick the typeface pairing', 0, 'high', 'todo', jun); T('Colour palette options', 1, 'med', 'todo', jun); T('Kick-off workshop deck', -9, 'med', 'done', jun, -9);
   T('Write the Juniper case study', 0, 'med', 'todo', port); T('Choose the site template', -12, 'med', 'done', port, -11); T('Shoot new headshot', -15, 'low', 'done', port, -14); T('About page copy', 3, 'low', 'todo', port); T('Optimise images', 6, 'low', 'todo', port);
   T('Proofread issue #1', -1, 'high', 'todo', news); T('Set up the sign-up form', -6, 'med', 'done', news, -6); T('Draft the welcome email', mondayOff + 1, 'med', 'done', news, mondayOff + 1);
+  // Demonstrate task durations and dependencies in the preview only.
+  for (const project of [jun, port, news]) {
+    const sequence = items.filter(t => t.parent_id === project.id && t.kind === 'task').sort((a,b) => a.day.localeCompare(b.day));
+    sequence.forEach((task, index) => {
+      const prev = sequence[index - 1];
+      Object.assign(task.data, {
+        start: prev && prev.day < task.day ? addDays(prev.day, 1) : addDays(task.day, -2),
+        ganttFrom: '09:00', ganttTo: ['11:00','14:00','17:00'][index % 3],
+        owner: ['Maya', 'Ana', 'Leo'][index % 3], phase: index < 2 ? 'Planejamento' : 'Produção',
+        requires: prev && prev.day < task.day ? [prev.id] : []
+      });
+    });
+    project.data.phases = ['Planejamento', 'Produção'];
+  }
   T('Book the dentist', -3, 'med', 'todo', null); T('Renew the domain', 2, 'low', 'todo', null); T('Invoice Bloom & Co.', mondayOff, 'high', 'done', null, mondayOff); T('Call Nonna', 0, 'med', 'todo', null); T('Return the library books', 4, 'low', 'todo', null);
   T('Tax receipts into the folder', mondayOff + 1, 'low', 'done', null, mondayOff + 1); T('Plan the Kyoto days', 5, 'med', 'todo', null); T('Oakline: send the quote', 1, 'high', 'todo', oak);
   for (let i = 1; i <= 26; i++) T(['Client admin', 'Inbox zero', 'Weekly review', 'Update the portfolio', 'Pay the bills', 'Grocery order'][i % 6], -i - 6, 'med', 'done', null, -i - 6);

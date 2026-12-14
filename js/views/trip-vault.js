@@ -34,7 +34,7 @@ function codeButton(d) {
 }
 function sheet(d) {
   const hidden = dget(d,'private');
-  return `<article class="tv-sheet">
+  return `<article class="tv-sheet" data-cat="${esc(d.cat || 'other')}">
     <header><i aria-hidden="true"></i>${esc(TRIP_FOLDERS[d.cat] || 'Outros')}${hidden ? `<small>${icon('lock')} Privado</small>` : ''}</header>
     <div><h3><button class="link-plain" data-action="edit" data-id="${esc(d.id)}">${esc(d.title)} ${icon('edit')}</button></h3>
     ${hidden ? '<small>Abra o documento para consultar os detalhes.</small>' : `
@@ -74,7 +74,7 @@ export function tripVault() {
   const visible = docs.filter(d => !filter || d.cat === filter);
   return `<div class="tv">
     <div class="inline tv-top"><select class="input" aria-label="Viagem" data-bind="tv-trip">${trips().map(t => `<option value="${esc(t.id)}" ${t.id === trip.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select>
-    <button class="btn ghost" data-action="tv-print">${icon('printer')} Imprimir resumo</button>
+    <button class="btn solid" data-action="tv-print">${icon('printer')} Imprimir resumo</button>
     ${addBtn('tripDoc','Adicionar documento',{preset:preset(trip)})}</div>
     <p>Reúna comprovantes, reservas e instruções. O resumo inclui todas as pastas, exceto itens privados e anexos.</p>
     <div class="tv-folders">${Object.entries({'':'Todos',...TRIP_FOLDERS}).map(([key,label]) => {
