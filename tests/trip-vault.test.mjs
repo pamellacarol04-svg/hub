@@ -14,7 +14,9 @@ test('trip folders isolate trips and exclude private documents and stops from pr
     {kind:'tripDoc',parent_id:'b',cat:'stay',title:'Other trip'},
     {kind:'stop',parent_id:'a',title:'Train',data:{code:'ABC123'}},
     {kind:'stop',parent_id:'a',title:'Bus',data:{code:'secret',private:true}}];
-  assert.doesNotMatch(tripVault(),/secret|Other trip/);
+  const page = tripVault();
+  assert.doesNotMatch(page,/secret|Other trip/);
+  assert.match(page,/<span><img src="\.\/trip-vault-folder\.png" alt="" aria-hidden="true"><\/span>/);
   S.ui.tripFolder='identity';
   assert.doesNotMatch(tripVault(),/Hotel/);
   const pack = tripPack(trip);

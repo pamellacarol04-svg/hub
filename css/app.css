@@ -7025,23 +7025,10 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   padding:1rem .25rem .35rem; display:flex; flex-direction:column; align-items:center;
   gap:.55rem; font-size:.88rem; font-weight:700; color:inherit; overflow-wrap:anywhere;
 }
-.tv [data-cat="flight"] { --folder:#bee5fc; }
-.tv [data-cat="stay"] { --folder:var(--t5); }
-.tv [data-cat="insurance"] { --folder:var(--t4); }
-.tv [data-cat="ticket"] { --folder:var(--t3); }
-.tv [data-cat="identity"] { --folder:var(--t2); }
-.tv [data-cat="car"] { --folder:var(--t6); }
-.tv [data-cat="other"] { --folder:#d6d8ff; }
 .tv-folders span {
-  position:relative; display:grid; place-items:center; width:min(94%,108px); aspect-ratio:1.5; margin:6px 0 4px;
-  background:var(--folder); color:var(--on); border:1.5px solid #000;
-  border-radius:0 7px 7px 7px; box-shadow:4px 4px #000;
+  position:relative; display:grid; place-items:center; width:min(94%,108px); margin:6px 0 4px;
 }
-.tv-folders span::before {
-  content:''; position:absolute; bottom:100%; left:-1.5px; width:44%; height:11px;
-  background:inherit; border:1.5px solid #000; border-bottom:0; border-radius:6px 9px 0 0;
-}
-.tv-folders span svg { width:36px; height:36px; }
+.tv-folders span img { display:block; width:100%; height:auto; }
 .tv-folders button:is(:hover,:focus-visible) span { transform:translateY(-3px); }
 .tv-folders small { font-weight:500; margin-top:auto; padding:.15rem .45rem; border:1px solid transparent; border-radius:2rem; }
 .tv-folders button[aria-pressed=true] small { background:var(--t2); color:var(--on); border-color:#000; font-weight:700; }
