@@ -19,6 +19,7 @@ test('Gantt rows use the reference surface and project color',()=>{
  assert.match(ganttCss,/\.gt-lines\{[^}]*z-index:4\}/);
  assert.match(ganttCss,/\.gt-day \.gt-lines\{[^}]*stroke-width:2\.4px\}/);
  assert.match(ganttCss,/\.gt-today\{position:absolute;top:0;bottom:-1px;width:3px;pointer-events:none;background:#d06a86;z-index:1\}/);
+ assert.doesNotMatch(ganttCss,/\.gt-axis \.gt-today:after|\.gt-hour \.gt-axis \.gt-today:after/);
  assert.match(ganttCss,/\.gt-weekend\{[^}]*background:rgba\(241,236,225,\.7\)/);
  assert.match(ganttCss,/\.gt-bar\{[^}]*background:color-mix\(in srgb,var\(--tone\) 30%,#fffffd\);border:2px solid var\(--tone\)!important/);
  assert.match(ganttCss,/\.gt-day \.gt-bar\{[^}]*border:3px solid color-mix\(in srgb,var\(--tone\) 82%,#7d394d\)!important/);
