@@ -40,7 +40,7 @@
 .gt-group a{color:#000;text-decoration:none;font:inherit;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.2}
 .gt-group small{background:#fffffd;border-color:rgba(34,50,60,.14);color:#66727a}
 .gt-milestone{position:absolute;transform:translateX(-50%);font-size:21px;color:#d06a86;z-index:2}
-.gt-today{position:absolute;top:0;bottom:-1px;width:1.5px;pointer-events:none;background:#d06a86;z-index:1}
+.gt-today{position:absolute;top:0;bottom:-1px;width:3px;pointer-events:none;background:#d06a86;z-index:1}
 .gt-axis .gt-today:after{content:"HOJE";position:absolute;bottom:3px;transform:translateX(-50%);font:400 9.6px "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#d06a86;background:transparent;padding:0;border-radius:0}
 .gt-bar,.gt-base{position:absolute;border-radius:5px}
 .gt-bar{height:20px;top:7px;min-width:8px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--tone) 30%,#fffffd);border:2px solid var(--tone)!important;color:#22323c;cursor:grab;touch-action:none;user-select:none;z-index:3;container-type:inline-size}
