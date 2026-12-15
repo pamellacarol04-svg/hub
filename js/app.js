@@ -17,7 +17,8 @@ import { VIEWS_WORLD } from './views/world.js?v=trips15';
 import { VIEWS_VAULT } from './views/mindvault.js?v=focus-restore-v1';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { saveSettings } from './ui.js';
-import { HUBS, HUB_TABS } from './hubs.js?v=travel12';
+import { HUBS, HUB_TABS } from './hubs.js?v=events1';
+import { viewEvents } from './views/events.js';
 import { viewPasswords, clearVault } from './views/passwords.js?v=archive-header-v1';
 import { folderTabs } from './views/common.js?v=knowledge-library-removed-v1';
 import { viewDocuments } from './views/documents.js?v=archive-header-v1';
@@ -29,6 +30,7 @@ const NAV_HUBS = HUBS.filter(([id]) => id !== 'vision');
 const { knowledge: viewKnowledge, ...VIEWS_VAULT_PAGES } = VIEWS_VAULT;
 const KNOWLEDGE_TAB_IDS = new Set(['estimate', 'network', 'tags', 'map']);
 const VIEWS = {
+  events: viewEvents,
   documents: r => {
     const passwords = r.tab === 'passwords';
     const tabs = folderTabs('documents', HUB_TABS.documents, passwords ? 'passwords' : 'files');
@@ -96,12 +98,14 @@ const menuTexts = {
 const menuLabels = {
   pt: { plan: 'Planejamento', learn: 'Aprendizado' },
   en: {
+    'events': 'Events', 'events.overview': 'Overview', 'events.checklist': 'Tasks and team', 'events.guests': 'Guests', 'events.seating': 'Seating', 'events.budget': 'Budget', 'events.payments': 'Payments', 'events.vendors': 'Vendors', 'events.venue': 'Venue and menu', 'events.design': 'Mood board', 'events.invites': 'Invitations', 'events.schedule': 'Schedule', 'events.eventday': 'Event day', 'events.album': 'Memories',
     home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', documents: 'Documents', travel: 'Travel and adventures',
     day: 'Daily', week: 'Weekly', month: 'Monthly calendar', flow: 'Income and expenses', subs: 'Subscriptions', debt: 'Debt payoff', worth: 'Net worth', wish: 'Wishlist', 'money.cards': 'Credit cards',
     projects: 'Projects', crm: 'Contacts', meetings: 'Meeting notes', portfolio: 'Portfolio and résumé', courses: 'Courses', certs: 'Certificates', study: 'Study time', estimate: 'Focus timer', 'learn.network': 'Notes', tags: 'Tags', 'learn.map': 'Knowledge map',
     mood: 'Mood', triggers: 'Triggers', therapy: 'Therapy notes', wheel: 'Wheel of Life', map: 'World map', memories: 'Memory map', trips: 'Trips', itinerary: 'Itinerary', tripvault: 'Document vault',
   },
   es: {
+    'events': 'Eventos', 'events.overview': 'Resumen', 'events.checklist': 'Tareas y equipo', 'events.guests': 'Invitados', 'events.seating': 'Mesas', 'events.budget': 'Presupuesto', 'events.payments': 'Pagos', 'events.vendors': 'Proveedores', 'events.venue': 'Lugar y menú', 'events.design': 'Inspiración', 'events.invites': 'Invitaciones', 'events.schedule': 'Programa', 'events.eventday': 'Día del evento', 'events.album': 'Recuerdos',
     home: 'Inicio', plan: 'Planificación', money: 'Finanzas', career: 'Carrera y negocios', learn: 'Aprendizaje', mind: 'Bienestar mental', travel: 'Viajes y aventuras',
     day: 'Diario', week: 'Semanal', month: 'Calendario mensual', flow: 'Ingresos y gastos', subs: 'Suscripciones', debt: 'Pago de deudas', worth: 'Patrimonio neto', wish: 'Lista de deseos', 'money.cards': 'Tarjetas de crédito',
     projects: 'Proyectos', crm: 'Contactos', meetings: 'Notas de reuniones', portfolio: 'Portafolio y currículum', courses: 'Cursos', certs: 'Certificados', study: 'Tiempo de estudio', estimate: 'Temporizador de enfoque', 'learn.network': 'Notas', tags: 'Etiquetas', 'learn.map': 'Mapa de conocimiento',

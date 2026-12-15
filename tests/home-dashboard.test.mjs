@@ -850,7 +850,7 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appCss, /\.pomodoro-slice\s*\{/);
     assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="ocean"\]/);
     assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="my-style"\][^{]*\{[^}]*border: var\(--bw\) solid #000;[^}]*border-radius: 0;/);
-    assert.match(appCss, /\[data-home-studio-preset="my-style"\][^{}]*> h2 \{[^}]*background: var\(--home-widget-header,/);
+    assert.match(appCss, /\[data-home-studio-preset="my-style"\][^{}]*> h2 \{[^}]*background: transparent;[^}]*border: 0;/);
     assert.match(appCss, /\.home-studio-links \{ display:grid; justify-items:start; gap:\.5rem; \}/);
     assert.match(appCss, /\.home-studio-links a,.home-studio-links li > span \{[^}]*border:1px solid #000; border-radius:0; background:#F0F7C1;/);
     assert.match(appCss, /\.home-studio-appearance > button\.btn \{ margin-top: 1rem; \}/);

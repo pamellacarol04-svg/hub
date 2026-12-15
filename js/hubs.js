@@ -8,11 +8,18 @@ export const HUBS = [
   ['learn', 'Aprendizado e Conhecimento', 'graduation', 'cursos, notas, foco e mapa de conhecimento', 'brown'],
   ['mind', 'Bem-estar Mental', 'heartbeat', 'humor, gatilhos e terapia', 'pink'],
   ['documents', 'Documentos', 'folder', 'arquivos e vencimentos', 'pink'],
+  ['events', 'Eventos', 'confetti', 'convidados, orçamento e programação', 'pink'],
   ['travel', 'Viagens e Aventuras', 'airplane', 'mapa, viagens e diário', 'blue'],
 ];
 
 /** Each hub's pages, shown under it in the sidebar and as tabs on the page. */
 export const HUB_TABS = {
+  events: [
+    ['overview', 'Visão geral'], ['checklist', 'Tarefas e equipe'], ['guests', 'Convidados'],
+    ['seating', 'Mesas'], ['budget', 'Orçamento'], ['payments', 'Pagamentos'],
+    ['vendors', 'Fornecedores'], ['venue', 'Local e cardápio'], ['design', 'Inspirações'],
+    ['invites', 'Convites'], ['schedule', 'Programação'], ['eventday', 'Dia do evento'], ['album', 'Memórias']
+  ],
   documents: [['files', 'Documentos'], ['passwords', 'Senhas']],
   vision: [['board', 'Quadro de visão']],
   plan: [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['dump', 'Brain Dump']],

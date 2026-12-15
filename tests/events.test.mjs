@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+globalThis.location = {hash:'#/events',pathname:'/',search:'?demo'};
+globalThis.document = {addEventListener(){}};
+const { S } = await import('../js/core.js');
+const { sampleData } = await import('../js/sample.js');
+const { viewEvents } = await import('../js/views/events.js');
+const { HUB_TABS } = await import('../js/hubs.js');
+const { DEFS,fieldHtml } = await import('../js/kinds.js');
+test('Event planner handles empty accounts, all pages and event isolation',()=>{
+  Object.assign(S,{items:[],photos:[],ui:{},settings:{}});
+  assert.match(viewEvents({}),/Seu primeiro evento/);
+  Object.assign(S,sampleData());
+  for (const [tab,label] of HUB_TABS.events) assert.ok(viewEvents({tab}).includes('<h2>'+label+'</h2>'));
+  assert.match(viewEvents({tab:'guests'}),/Clara Lima/);
+  assert.match(viewEvents({tab:'seating'}),/Mesa 01/);
+  assert.match(viewEvents({tab:'budget'}),/Arranjos das mesas/);
+  assert.match(viewEvents({tab:'payments'}),/Arranjos das mesas/);
+  S.ui.partyId=S.items.find(x=>x.title==='Almoço de aniversário').id;
+  for(const [tab] of HUB_TABS.events) assert.doesNotMatch(viewEvents({tab}),/Clara Lima|Arranjos das mesas|Flor de Maio/);
+  for (const [kind,def] of Object.entries(DEFS)) if(kind.startsWith('party')||kind==='celebration') for(const field of def.fields) assert.ok(fieldHtml(field, {kind}));
+});

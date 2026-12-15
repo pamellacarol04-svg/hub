@@ -188,7 +188,22 @@ export const DOCUMENT_CATEGORIES = {
   identity: 'Identidade e passaporte', health: 'Saúde', home: 'Casa e aluguel',
   car: 'Veículos', warranty: 'Garantias e recibos', other: 'Outros',
 };
+const eventAmount = (label, req = false) => ({ k: 'amount', label, type: 'number', min: 0, step: .01, req });
 export const DEFS = {
+  celebration: { label: 'Evento', fields: [
+    F.title('Nome do evento', 'Ex.: Minha formatura'), F.cat('Tipo', ['Formatura','Aniversário','Casamento','Encontro','Conferência','Outro']),
+    F.status('Fase', ['Planejamento','Preparativos finais','Concluído','Cancelado']), F.day('Data', true), F.d('time','Horário','time'),
+    F.d('venue','Local'), F.d('address','Endereço'), eventAmount('Orçamento total'), num('capacity','Capacidade do local',{min:1,step:1}), F.body('Observações')
+  ] },
+  partyTask: { label:'Tarefa do evento', fields:[F.title('Tarefa'), F.day('Prazo'), F.d('owner','Responsável'), F.status('Situação',['A fazer','Em andamento','Concluída']), F.body('Detalhes')] },
+  partyGuest: { label:'Convidado', fields:[F.title('Nome'), F.status('Presença',['Pendente','Confirmado','Recusou']), F.d('group','Grupo'), F.d('contact','Telefone ou e-mail'), F.d('table','Mesa','text',{ph:'Ex.: 01'}), F.d('diet','Restrição alimentar'), F.check('arrived','Já chegou'), F.body('Observações')], validate: row => row.data.arrived && row.status === 'Recusou' ? 'Desmarque a chegada ou altere a presença.' : null },
+  partyCost: { label:'Despesa ou parcela', fields:[F.title('Descrição'), F.cat('Categoria',['Espaço','Buffet','Decoração','Foto e vídeo','Música','Convites','Transporte','Outros']), eventAmount('Valor da parcela', true), F.day('Vencimento'), F.status('Pagamento',['Em aberto','Pago']), F.d('supplier','Fornecedor'), F.body('Observações')] },
+  partyVendor: { label:'Fornecedor', fields:[F.title('Nome ou empresa'), F.d('service','Serviço'), F.d('contact','Contato'), F.status('Situação',['Em cotação','Contratado','Dispensado']), F.d('arrival','Horário de chegada','time'), F.url('Site ou contrato'), F.body('Combinados')] },
+  partyMenu: { label:'Item do cardápio', fields:[F.title('Prato ou bebida'), F.cat('Serviço',['Entrada','Principal','Sobremesa','Bebida','Outro']), F.d('quantity','Quantidade'), F.d('diet','Opções e restrições'), F.body('Observações')] },
+  partySlot: { label:'Etapa da programação', fields:[F.title('Atividade'), F.d('time','Horário','time',{req:true}), F.d('owner','Responsável'), F.d('place','Local'), F.status('Situação',['Prevista','Concluída']), F.body('Detalhes')] },
+  partyDesign: { label:'Inspiração', photos:'many', fields:[F.title('Referência'), F.d('color','Cor','color',{default:'#FFBDE8'}), F.url('Link'), F.body('Ideias')] },
+  partyInvite: { label:'Convite ou mensagem', fields:[F.title('Assunto'), F.d('group','Destinatários'), F.day('Data de envio'), F.status('Situação',['Rascunho','Enviado']), F.body('Mensagem','',6)] },
+  partyMemory: { label:'Memória do evento', photos:'many', fields:[F.title('Momento'), F.body('Lembranças'), F.url('Link do álbum')] },
   document: { label: 'Documento', fields: [
     F.title('Nome do documento', 'Ex.: Passaporte'), F.cat('Categoria', DOCUMENT_CATEGORIES),
     F.day('Vencimento (opcional)'), F.d('reference', 'Referência', 'text', { ph: 'Ex.: Nº da apólice', wide: true }),

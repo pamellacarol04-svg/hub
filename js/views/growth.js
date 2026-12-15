@@ -75,14 +75,38 @@ function syllabusTimerControls(course, step, index) {
 const COURSE_SHADOW_COLORS = { Cirurgia: '#FF9E62', Clínica: '#DDFB46', GO: '#FF9FEC', Pediatria: '#BD9BFE', Preventiva: '#B4B6FF' };
 const courseShadowColor = course => COURSE_SHADOW_COLORS[course.title] || '#000000';
 const COURSE_BUTTON_COLORS = { Cirurgia: '#FFD5BB', Clínica: '#F4FEC1', GO: '#FFE2F9', Pediatria: '#E0CFFF', Preventiva: '#DBDCFF' };
-const courseButtonColor = course => COURSE_BUTTON_COLORS[course.title] || courseShadowColor(course);
+const courseCovers = [
+  ['#c8dafa', 'book'], ['#ffc5df', 'graduation'], ['#c9eedb', 'notebook'],
+  ['#fff1ad', 'lightbulb'], ['#ffd6bc', 'brain'], ['#dfd4ff', 'heart']
+];
+function courseFolder(c, index) {
+  const steps = C.stepsOf(c);
+  const progress = C.syllabusPct(c);
+  const notes = items('cnote').filter(n => n.parent_id === c.id).length;
+  const due = items('deck').filter(d => d.parent_id === c.id).reduce((a, d) => a + C.dueCards(d.id).length, 0);
+  const [paper, symbol] = courseCovers[index % courseCovers.length];
+  const color = normalizeHexColor(dget(c, 'color'));
+  const cover = color ? `color-mix(in srgb, ${color} 45%, white)` : COURSE_BUTTON_COLORS[c.title] || paper;
+  const code = esc(dget(c, 'code') || 'Curso');
+  const teacher = dget(c, 'teacher');
+  return `<article class="course doc-folder" style="--paper:${cover};--course-fill:${color || COURSE_SHADOW_COLORS[c.title] || 'color-mix(in srgb, var(--paper) 60%, #252231)'}">
+    <span class="doc-tab" title="${code}">${code}</span>
+    <a class="course-card-link" href="#/learn?tab=courses&amp;course=${encodeURIComponent(c.id)}" aria-label="Abrir curso: ${esc(c.title)}">
+      <span class="doc-cover"><span class="doc-symbol">${icon(symbol)}</span></span>
+    </a>
+    <h3><button class="link-plain" data-action="edit" data-id="${esc(c.id)}" aria-label="Editar curso: ${esc(c.title)}">${esc(c.title)} ${icon('edit')}</button></h3>
+    <small>${teacher ? esc(teacher) + ' · ' : ''}${c.day ? `Termina em ${esc(fmtShort(c.day))} · ` : ''}<a href="#/learn?tab=notes">${plural(notes, 'nota', 'notas')}</a> · <a href="#/learn?tab=cards">${plural(due, 'cartão pendente', 'cartões pendentes')}</a>${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir</a>` : ''}</small>
+    <details>
+      <summary class="doc-date">Grade curricular ${meter(progress, 'c1', 'Grade curricular')}<b>${Math.round(progress * 100)}%</b></summary>
+      <ol class="syllabus">${steps.map((s, i) => `<li><button class="cb ${s.done ? 'on' : ''}" data-action="syl-step" data-id="${esc(c.id)}" data-i="${i}" aria-pressed="${s.done}">${icon('check')}<span>${esc(s.t)}</span></button>${syllabusTimerControls(c, s, i)}</li>`).join('')}</ol>
+      <button class="btn sm ghost" data-action="syllabus-import-open" data-id="${esc(c.id)}">Importar grade</button>
+    </details>
+  </article>`;
+}
 function tabCourses() {
   const l = sortBy(items('course'), c => (C.syllabusPct(c) >= 1 ? 1 : 0) * 1e9 + (c.day ? daysBetween(today(), c.day) : 9e8));
   return `${learnHeading('courses')}<div class="okr-bar">${addBtn('course', 'Curso', { cls: 'sm' })}<span class="small muted">${plural(l.filter(c => C.syllabusPct(c) < 1).length, 'curso')} em andamento</span><a class="btn sm ghost" href="./course-syllabus-template.json" download>Baixar modelo JSON</a></div>
-  <div class="course-grid">${l.map(c => { const st = C.stepsOf(c); const p = C.syllabusPct(c); const notes = items('cnote').filter(n => n.parent_id === c.id).length; const decks = items('deck').filter(d => d.parent_id === c.id); const due = decks.reduce((a, d) => a + C.dueCards(d.id).length, 0); const color = normalizeHexColor(dget(c, 'color')); const shadow = courseShadowColor(c); const buttonColor = courseButtonColor(c);
-    return `<article class="course card lined" style="--course-shadow:${shadow};--course-button-color:${buttonColor}${color ? `;--course-color:${color}` : ''}"><a class="course-card-link" href="#/learn?tab=courses&amp;course=${encodeURIComponent(c.id)}" aria-label="Abrir curso: ${esc(c.title)}"></a>${binder()}<header><span class="kick">${esc(dget(c, 'code') || 'Curso')}${dget(c, 'teacher') ? ` · ${esc(dget(c, 'teacher'))}` : ''}</span><h3>${esc(c.title)}</h3></header>
-      <div class="reset-row">${meter(p, 'c1', 'Grade curricular')}<small>${Math.round(p * 100)}%</small></div><ol class="syllabus">${st.map((s, i) => `<li><button class="cb ${s.done ? 'on' : ''}" data-action="syl-step" data-id="${esc(c.id)}" data-i="${i}" aria-pressed="${s.done}">${icon('check')}<span>${esc(s.t)}</span></button>${syllabusTimerControls(c, s, i)}</li>`).join('')}</ol>
-      <p class="small muted">${c.day ? `Termina em ${esc(fmtShort(c.day))} · ` : ''}<a href="#/learn?tab=notes">${plural(notes, 'nota', 'notas')}</a> · <a href="#/learn?tab=cards">${plural(due, 'cartão pendente', 'cartões pendentes')}</a>${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir</a>` : ''}</p><div class="course-actions"><button class="btn sm ghost" data-action="edit" data-id="${esc(c.id)}">${icon('edit')} Editar curso</button><button class="btn sm ghost" data-action="syllabus-import-open" data-id="${esc(c.id)}">Importar grade</button></div></article>`; }).join('') || emptyNote('O que você está aprendendo agora?')}
+  <div class="doc-grid course-grid">${l.map(courseFolder).join('') || emptyNote('O que você está aprendendo agora?')}
   <input class="sr-only" type="file" id="course-syllabus-import-file" accept=".json,application/json" data-bind="syllabus-import-file" tabindex="-1"></div>`;
 }
 function coursePage(course) {

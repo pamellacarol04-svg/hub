@@ -286,5 +286,20 @@ export function sampleData({ homeShowcase = false } = {}) {
     ['Priya','SQ 618','SIN','Asia/Singapore','23:55','07:25',1],
     ['Jo','QR 802','DOH','Asia/Qatar','20:10','16:05',2]
   ]) add({kind:'flight',parent_id:kyo.id,title,day:day(23),data:{passenger,from,to:'KIX',zone,time,arrivalDay:day(24),arrival,arrivalZone:'Asia/Tokyo',legs}});
+  const party = add({kind:'celebration', title:'Baile de formatura', cat:'Formatura', day:day(32), status:'Planejamento', amount:8500, data:{venue:'Jardim das Acácias',time:'20:00',capacity:60}});
+  const entry = (kind,title,status,data={},extra={}) => add({kind,title,status,data,parent_id:party.id,...extra});
+  entry('partyTask','Escolher as flores','Concluída',{owner:'Bia'},{day:day(-4)});
+  entry('partyTask','Confirmar o cardápio','Em andamento',{owner:'Marina'},{day:day(2)});
+  entry('partyTask','Imprimir os cartões de mesa','A fazer',{owner:'Bia'},{day:day(7)});
+  for (const [title,table,group] of [['Clara Lima','01','Família'],['Lucas Lima','01','Família'],['Ana Reis','02','Amigos'],['Caio Luz','','Amigos']]) entry('partyGuest',title,table?'Confirmado':'Pendente',{table,group});
+  entry('partyVendor','Flor de Maio','Contratado',{service:'Decoração',arrival:'14:00'});
+  entry('partyCost','Reserva do salão','Pago',{},{day:day(-14),amount:2000,cat:'Espaço'});
+  entry('partyCost','Arranjos das mesas','Em aberto',{supplier:'Flor de Maio'},{day:day(4),amount:850,cat:'Decoração'});
+  entry('partyCost','Jantar','Em aberto',{},{day:day(15),amount:3500,cat:'Buffet'});
+  entry('partyMenu','Risoto de cogumelos',null,{diet:'Vegetariano'},{cat:'Principal'});
+  entry('partyDesign','Rosas e luzes quentes',null,{color:'#f3abc3'},{body:'Arranjos baixos com velas nas mesas.'});
+  entry('partyInvite','Convite para o baile','Rascunho',{group:'Família'},{body:'Vamos celebrar a formatura juntos? Confirme sua presença até a próxima semana.'});
+  for(const [time,title] of [['20:00','Recepção'],['21:00','Brinde dos formandos'],['21:30','Jantar'],['23:00','Pista de dança']]) entry('partySlot',title,'Prevista',{time});
+  add({kind:'celebration', title:'Almoço de aniversário', cat:'Aniversário', day:day(52), status:'Planejamento', data:{time:'12:30',venue:'Casa da família'}});
   return { items, photos, settings };
 }

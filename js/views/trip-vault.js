@@ -35,8 +35,8 @@ function codeButton(d) {
 function sheet(d) {
   const hidden = dget(d,'private');
   return `<article class="tv-sheet" data-cat="${esc(d.cat || 'other')}">
-    <header><i aria-hidden="true"></i>${esc(TRIP_FOLDERS[d.cat] || 'Outros')}${hidden ? `<small>${icon('lock')} Privado</small>` : ''}</header>
-    <div><h3><button class="link-plain" data-action="edit" data-id="${esc(d.id)}">${esc(d.title)} ${icon('edit')}</button></h3>
+    <div><small class="tv-category">${esc(TRIP_FOLDERS[d.cat] || 'Outros')}${hidden ? ` · ${icon('lock')} Privado` : ''}</small>
+    <h3><button class="link-plain" data-action="edit" data-id="${esc(d.id)}">${esc(d.title)} ${icon('edit')}</button></h3>
     ${hidden ? '<small>Abra o documento para consultar os detalhes.</small>' : `
       ${d.body ? `<p>${esc(d.body)}</p>` : ''}
       <div class="inline">${d.day ? `<small>${fmtLong(d.day)}</small>` : ''}${codeButton(d)}</div>`}
@@ -44,7 +44,7 @@ function sheet(d) {
     </div></article>`;
 }
 function itinerary(stops) {
-  return `<section class="tv-sheet tv-route"><header><i aria-hidden="true"></i>Reservas do roteiro</header>
+  return `<section class="tv-sheet tv-route" aria-label="Reservas do roteiro">
     ${stops.map(s => `<div class="inline"><button class="link-plain" data-action="edit" data-id="${esc(s.id)}">${esc(s.title)}</button>
     <small>${s.day ? fmtLong(s.day) : ''}</small>
     ${safeUrl(s.url) ? `<a target="_blank" rel="noopener noreferrer" href="${esc(s.url)}">Abrir reserva</a>` : ''}${codeButton(s)}</div>`).join('') ||

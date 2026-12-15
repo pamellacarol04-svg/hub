@@ -62,8 +62,7 @@ const edit = r => 'data-action="edit" data-id="'+esc(r.x.id)+'"';
 const symbol = r => icon(r.flight?'airplane':symbols[r.x.cat] || 'mapPin');
 function upcoming(rows) {
   const now=Date.now();
-  return rows.filter(r=>r.start>now).slice(0,3).map(r=>`<button ${edit(r)}><i>${symbol(r)}</i><span><small>Começa em</small><b>${duration(r.start-now)}</b>${esc(route(r))}</span></button>`).join('') ||
-    '<p>Os próximos planos com horário marcado aparecerão aqui.</p>';
+  return rows.filter(r=>r.start>now).slice(0,3).map(r=>`<button ${edit(r)}><i>${symbol(r)}</i><span><small>Começa em</small><b>${duration(r.start-now)}</b>${esc(route(r))}</span></button>`).join('');
 }
 let timer;
 hooks.after.push(()=>{
@@ -78,11 +77,11 @@ hooks.after.push(()=>{
 });
 function arrivals(rows) {
   const flights=rows.filter(r=>r.arrival).sort((a,b)=>a.end-b.end);
-  return `<section class="it-arrivals"><header><i></i>Quem chega e quando</header><div>
+  return `<section class="it-arrivals" aria-label="Quem chega e quando"><div>
     ${flights.map(r=>`<button ${edit(r)}><strong><i>${esc(r.d.passenger?.[0] || '?')}</i>${esc(r.d.passenger)}</strong>
       <span><b>${r.arrival.time}</b><small>${fmtShort(r.arrival.day)}</small></span>
       <span>${icon('airplane')} ${esc(route(r))}${r.d.legs>1?' · '+Number(r.d.legs)+' trechos':''}</span></button>`).join('') ||
-      '<button data-action="it-add" data-kind="flight">+ Adicionar o primeiro voo</button>'}
+      `<button class="it-empty" data-action="it-add" data-kind="flight">${icon('plus')} Adicionar o primeiro voo</button>`}
   </div></section>`;
 }
 function entry(r,t) {
@@ -105,9 +104,15 @@ export function itinerary() {
       <div><button data-action="it-clock" data-clock="trip" aria-pressed="${!local}">Hora da viagem</button><button data-action="it-clock" data-clock="local" aria-pressed="${local}">Minha hora</button></div>
       <button class="btn" data-action="it-add" data-kind="flight">${icon('airplane')} Adicionar voo</button>
       <button class="btn solid" data-action="it-add" data-kind="stop">${icon('plus')} Adicionar plano</button></div>
-    <div class="inline">Horários em ${esc(zone.replaceAll('_',' '))} <button class="link-plain" data-action="edit" data-id="${esc(t.id)}">${icon('edit')} Editar viagem e fuso</button></div>
-    <div class="it-upcoming">${upcoming(rows)}</div>${arrivals(rows)}
+    <div class="it-zone">${icon('clock')} Horários em ${esc(zone.replaceAll('_',' '))} <button class="link-plain" data-action="edit" data-id="${esc(t.id)}">${icon('edit')} Editar viagem e fuso</button></div>
+    <div class="it-upcoming" aria-label="Próximos planos">${upcoming(rows)}</div>
+    <div class="it-board">
+    <div class="it-days">
     ${days.map(day=>`<section class="it-date"><header>${fmtDay(day)} · ${day.slice(0,4)}<button class="link-plain" data-action="it-add" data-kind="stop" data-day="${esc(day)}" aria-label="Adicionar plano em ${fmtDay(day)}">${icon('plus')}</button></header>
-      ${rows.filter(r=>r.day===day).map(r=>entry(r,t)).join('')}</section>`).join('') || '<p>Adicione um plano para começar a programação por dia.</p>'}
+      ${rows.filter(r=>r.day===day).map(r=>entry(r,t)).join('')}</section>`).join('') || `<section class="it-date" aria-label="Programação por dia">
+      <div><button class="it-empty" data-action="it-add" data-kind="stop">${icon('plus')} Adicionar o primeiro plano</button></div></section>`}
+    </div>
+    ${arrivals(rows)}
+    </div>
   </div>`;
 }
