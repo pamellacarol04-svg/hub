@@ -231,7 +231,7 @@ test('projects include indicators, filters, and archive actions', async () => {
     assert.match(appCss, /\.meet-list \.meet\.card \{[^}]*border-radius: 6px;/);
     assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; border-radius: 6px; box-shadow: 8px 8px 0 #000; \}/);
     assert.match(appCss, /\.pj-workspace-card \{ box-shadow: 8px 8px 0 var\(--t2\); \}/);
-    assert.match(appCss, /\.pj-metric b \{ font-family: "Fraunces", var\(--serif\); font-size: 32px; \}/);
+    assert.match(appCss, /\.pj-metric b \{ font-family: "Fraunces", var\(--serif\); font-size: 38px; \}/);
     assert.match(appCss, /\.pj-metric\.sel \{ height: 110px; background: #fff; \}/);
     assert.equal((html.match(/class="pj-metric /g) || []).length, 5);
     assert.match(html, /data-v="overdue"[^>]*><b>\d+<\/b><span>Atrasados<\/span>/);
