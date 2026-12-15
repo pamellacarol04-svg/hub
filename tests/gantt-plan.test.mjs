@@ -26,8 +26,10 @@ test('Gantt grid follows the reference column and row dimensions',()=>{
  assert.match(ganttCss,/--label:250px/);
  assert.match(ganttCss,/--gt-row-height:34px/);
  assert.match(ganttCss,/grid-template-columns:var\(--label\) minmax\(0,1fr\)/);
+ assert.match(ganttCss,/\.gt-grid\{[^}]*margin:0 8px 8px 0;[^}]*box-shadow:0 4px 0 #e3d7c9,0 8px 0 #c7b9a7/);
  assert.match(ganttCss,/height:52px/);
  assert.match(ganttCss,/box-shadow:0 1px 1px rgba\(34,50,60,\.05\),0 12px 26px -16px rgba\(34,50,60,\.38\)/);
+ assert.match(ganttCss,/@media print\{[^}]*\.gt-grid\{min-width:0;margin:0;box-shadow:none\}/);
 });
 test('Gantt text uses Inter Tight with black labels',()=>{
  assert.match(ganttCss,/\.gt-tools\{font-family:"Inter Tight"[^}]*font-size:13px;color:#000\}/);
