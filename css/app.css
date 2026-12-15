@@ -6291,12 +6291,12 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   z-index: 2;
   border-bottom: 0 !important;
   background: #FF8FC6;
-  transform: translateY(-3px);
+  transform: none;
 }
 .document-detail-tabs .ftab:hover,
 .document-detail-tabs .ftab:focus-visible,
 .document-detail-tabs .ftab:active {
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: none !important;
 }
 .document-detail-layout { display:grid; grid-template-columns:minmax(0,65fr) minmax(240px,35fr); gap:1rem; align-items:start; }
