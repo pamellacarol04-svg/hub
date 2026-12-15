@@ -17,6 +17,7 @@ const { GUIDE_SNAP_DISTANCE, snapVisionBoardRect } = await import('../js/views/h
 const { viewSettings } = await import('../js/views/settings.js');
 const { VIEWS_VISION } = await import('../js/views/vision.js');
 const { VIEWS_WORK } = await import('../js/views/work.js');
+const { projectTasksView } = await import('../js/views/project-records.js');
 const { VIEWS_LIFE } = await import('../js/views/life.js');
 const { VIEWS_VAULT } = await import('../js/views/mindvault.js');
 const { tabDay } = await import('../js/views/planners.js?v=plan-quarter-tab-removed-v1');
@@ -26,6 +27,12 @@ else globalThis.document = importDocument;
 
 test('career page lede uses Inter Tight', () => {
   assert.match(appCss, /\.hh-lede \{[^}]*font: 400 1\.02rem\/1\.55 "Inter Tight"/);
+});
+
+test('project task page omits the pastel heading', () => {
+  const page = projectTasksView({ id: 'empty-project', title: 'Empty project' });
+  assert.doesNotMatch(page, /<header class="pj-pastel-heading"/);
+  assert.match(page, /class="pj-tone-metrics"/);
 });
 
 test('home widget layout save persists edited positions and sizes', async () => {

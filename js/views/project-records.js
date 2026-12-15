@@ -135,7 +135,6 @@ export function projectTasksView(p){
   const view=taskViews.get(p.id)||{};
   const filters=['Todas','A fazer','Em andamento','Concluídas','Atrasadas','Bloqueadas'];
   return `<section class="pj-workspace-card pj-pastel-panel pj-task-page">
-    <header class="pj-pastel-heading">${icon('check')}<h3>Tarefas e checklist</h3></header>
     <div class="pj-tone-metrics">${['Concluídas','Em andamento','Atrasadas','Bloqueadas'].map((name,i)=>`<div data-tone="${i}"><strong>${tasks.filter(task=>taskFilters[name](task,p)).length}</strong><span>${name}</span></div>`).join('')}</div>
     <div class="pj-task-filters" aria-label="Filtrar por status">${filters.map(name=>{
       const count=name==='Todas'?tasks.length:tasks.filter(task=>taskFilters[name](task,p)).length;
