@@ -819,13 +819,8 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
-<<<<<<< HEAD
     assert.match(indexHtml, /js\/app\.js\?v=[a-z0-9-]+/);
-    assert.match(appCss, /\.pomodoro-widget \{[^}]*gap: \.08rem;[^}]*height: 400px;/);
-    assert.match(appCss, /\.home-studio-widget\.home-studio-pomodoro \{[^}]*padding: 8px;/);
-=======
     assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-actions-v2/);
->>>>>>> 0e4143f (15 de dez. de 2026, 01:39)
     assert.match(appCss, /\.pomodoro-actions \{[^}]*transform: translateY\(10px\);/);
     assert.match(appCss, /\.home-studio-widget\.home-studio-pomodoro \{[^}]*width: 460px;[^}]*height: 460px;/);
     assert.match(appCss, /\.pomodoro-label \{[^}]*width: 410px;[^}]*height: 35px;/);

@@ -36,7 +36,6 @@ test('Cornell note tags link to the knowledge map', () => {
   }
 });
 
-<<<<<<< HEAD
 test('Saved FAART notes remain editable inline with separate drafts', () => {
   const {items, ui} = S;
   try {
@@ -58,7 +57,9 @@ test('Saved FAART notes remain editable inline with separate drafts', () => {
   } finally {
     S.items = items;
     S.ui = ui;
-=======
+  }
+});
+
 test('Cornell note editing uses the inline article form', () => {
   const originalItems = S.items;
   const originalUi = S.ui;
@@ -82,6 +83,5 @@ test('Cornell note editing uses the inline article form', () => {
   } finally {
     S.items = originalItems;
     S.ui = originalUi;
->>>>>>> 0e4143f (15 de dez. de 2026, 01:39)
   }
 });

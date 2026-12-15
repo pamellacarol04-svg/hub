@@ -7,13 +7,8 @@ import { renderAuth, friendlyAuthError } from './views/auth.js?v=shift-login-win
 import { addPhotos, PICK_HOOKS, img } from './photos.js';
 import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJournalData, removeMediaHubData, removeKnowledgeClipsData } from './kinds.js';
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
-<<<<<<< HEAD
-import { viewGuide } from './views/guide.js?v=travel12';
-import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-widget-studio-v40';
-=======
-import { viewGuide } from './views/guide.js?v=focus-moved-to-learn-v1';
-import { VIEWS_HOME } from './views/home.js?v=home-widget-studio-v38';
->>>>>>> 0e4143f (15 de dez. de 2026, 01:39)
+import { viewGuide } from './views/guide.js?v=hub-guide2';
+import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-widget-studio-v38';
 import { VIEWS_VISION } from './views/vision.js?v=home-widget-studio-v4';
 import { VIEWS_WORK } from './views/work.js?v=gantt-controls3';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';

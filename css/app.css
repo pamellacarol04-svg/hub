@@ -1056,11 +1056,11 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .cn-course-items[hidden] { display: none; }
 .cn-course-empty { padding: .4rem .6rem; }
 .cornell { position: relative; width: min(1150px, 100%); padding: 1.6rem; border: var(--bw) solid #000; background: var(--card); box-shadow: 8px 8px 0 #FF475E; } .cornell header { display: grid; gap: .3rem; justify-items: start; margin-bottom: 1rem; } .cornell h2 { font-family: "Gloock", serif; font-size: 2.2rem; }
-.cornell.faart { border-radius: 6px; box-shadow: 3px 3px 0 #000; min-width: 0; container-type: inline-size; background: #fff; color: #000; --ink: #000; --muted: #000; }
-.cornell.faart form { display: grid; gap: 1rem; }
-.cornell.faart header { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .35rem 1rem; margin-bottom: 0; }
-.cornell.faart header .kick { grid-column: 1 / -1; }
-.cornell.faart :is(header input, footer input, footer select, textarea) {
+.cornell.faart:has(form[data-form="cnote-inline"]) { border-radius: 6px; box-shadow: 3px 3px 0 #000; min-width: 0; container-type: inline-size; background: #fff; color: #000; --ink: #000; --muted: #000; }
+.cornell.faart:has(form[data-form="cnote-inline"]) form { display: grid; gap: 1rem; }
+.cornell.faart:has(form[data-form="cnote-inline"]) header { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .35rem 1rem; margin-bottom: 0; }
+.cornell.faart:has(form[data-form="cnote-inline"]) header .kick { grid-column: 1 / -1; }
+.cornell.faart:has(form[data-form="cnote-inline"]) :is(header input, footer input, footer select, textarea) {
   box-sizing: border-box;
   width: 100%;
   border: 1px solid #000;
@@ -1070,27 +1070,27 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
   font: 400 15px/1.45 "Inter Tight", sans-serif;
   box-shadow: none;
 }
-.cornell.faart header input { min-height: 40px; padding: .45rem .65rem; }
-.cornell.faart header input[name="title"] { font: 400 2.2rem/1.05 "Gloock", serif; }
-.cornell.faart header input[name="day"] { width: 10rem; }
-.cornell.faart textarea { resize: vertical; min-height: 112px; padding: .65rem .75rem; line-height: 1.55; }
-.cornell.faart .cn-grid { min-height: 0; }
-.cornell.faart .cn-grid textarea { height: 100%; min-height: 190px; }
-.cornell.faart .faart-row { display: grid; grid-template-columns: 34% minmax(0, 1fr); border-bottom: 1px solid #000; }
-.cornell.faart .faart-row .cn-cues { border-right: 1.5px solid #000; }
-.cornell.faart .faart-row > textarea { border: 0; border-radius: 0; padding: .9rem 0 .9rem 1.2rem; }
-.cornell.faart .faart-row small { color: #000; }
-.cornell.faart footer { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(14rem, 2fr) auto; align-items: center; gap: .75rem; }
-.cornell.faart footer :is(input, select) { min-height: 40px; padding: .45rem .65rem; }
-.cornell.faart .faart-tools { display: flex; justify-content: space-between; align-items: center; }
-.cornell.faart .faart-tools button { padding: 0; border: 0; background: transparent; color: #000; box-shadow: none; cursor: pointer; }
+.cornell.faart:has(form[data-form="cnote-inline"]) header input { min-height: 40px; padding: .45rem .65rem; }
+.cornell.faart:has(form[data-form="cnote-inline"]) header input[name="title"] { font: 400 2.2rem/1.05 "Gloock", serif; }
+.cornell.faart:has(form[data-form="cnote-inline"]) header input[name="day"] { width: 10rem; }
+.cornell.faart:has(form[data-form="cnote-inline"]) textarea { resize: vertical; min-height: 112px; padding: .65rem .75rem; line-height: 1.55; }
+.cornell.faart:has(form[data-form="cnote-inline"]) .cn-grid { min-height: 0; }
+.cornell.faart:has(form[data-form="cnote-inline"]) .cn-grid textarea { height: 100%; min-height: 190px; }
+.cornell.faart:has(form[data-form="cnote-inline"]) .faart-row { display: grid; grid-template-columns: 34% minmax(0, 1fr); border-bottom: 1px solid #000; }
+.cornell.faart:has(form[data-form="cnote-inline"]) .faart-row .cn-cues { border-right: 1.5px solid #000; }
+.cornell.faart:has(form[data-form="cnote-inline"]) .faart-row > textarea { border: 0; border-radius: 0; padding: .9rem 0 .9rem 1.2rem; }
+.cornell.faart:has(form[data-form="cnote-inline"]) .faart-row small { color: #000; }
+.cornell.faart:has(form[data-form="cnote-inline"]) footer { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(14rem, 2fr) auto; align-items: center; gap: .75rem; }
+.cornell.faart:has(form[data-form="cnote-inline"]) footer :is(input, select) { min-height: 40px; padding: .45rem .65rem; }
+.cornell.faart:has(form[data-form="cnote-inline"]) .faart-tools { display: flex; justify-content: space-between; align-items: center; }
+.cornell.faart:has(form[data-form="cnote-inline"]) .faart-tools button { padding: 0; border: 0; background: transparent; color: #000; box-shadow: none; cursor: pointer; }
 @container (max-width: 700px) {
-  .cornell.faart header { grid-template-columns: 1fr; }
-  .cornell.faart header input[name="day"] { width: 100%; }
-  .cornell.faart footer { grid-template-columns: 1fr; }
-  .cornell.faart .faart-row { grid-template-columns: 1fr; }
-  .cornell.faart .faart-row .cn-cues { border-right: 0; border-bottom: 1px solid #000; }
-  .cornell.faart .faart-row > textarea { padding-left: .75rem; }
+  .cornell.faart:has(form[data-form="cnote-inline"]) header { grid-template-columns: 1fr; }
+  .cornell.faart:has(form[data-form="cnote-inline"]) header input[name="day"] { width: 100%; }
+  .cornell.faart:has(form[data-form="cnote-inline"]) footer { grid-template-columns: 1fr; }
+  .cornell.faart:has(form[data-form="cnote-inline"]) .faart-row { grid-template-columns: 1fr; }
+  .cornell.faart:has(form[data-form="cnote-inline"]) .faart-row .cn-cues { border-right: 0; border-bottom: 1px solid #000; }
+  .cornell.faart:has(form[data-form="cnote-inline"]) .faart-row > textarea { padding-left: .75rem; }
 }
 .cn-grid { display: grid; grid-template-columns: 34% 1fr; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; min-height: 260px; }
 .cn-cues { padding: .9rem 1rem .9rem 0; border-right: 1.5px solid #000; } .cn-cues ul { margin: 0; padding-left: 1.5rem; display: grid; gap: .7rem; font: italic 500 1.35rem/1.15 var(--hand); color: #FF475E; list-style-type: decimal; } .cn-cues li { font: 400 1.35rem/1.15 "DM Serif Display", serif; } .cn-cues li.muted { color: #FF475E; }
@@ -5240,11 +5240,7 @@ main:not(.is-editing-home-layout) .home-studio-widgets .home-knowledge-graph {
   height: 420px;
   min-height: 420px;
   margin-inline: auto;
-<<<<<<< HEAD
-  padding: 12px 0 0;
-=======
   padding: .1rem 0;
->>>>>>> 0e4143f (15 de dez. de 2026, 01:39)
 }
 .pomodoro-label { width: 410px; max-width: 100%; height: 35px; min-height: 35px; margin-inline: auto; text-align: left; }
 .pomodoro-dial {
@@ -5766,7 +5762,6 @@ main:not(.is-editing-home-layout) .home-studio-widgets .home-knowledge-graph {
   .pj-pastel-task-progress { grid-column:2/-1; }
 }
 
-<<<<<<< HEAD
 .topbar .home-profile-switcher { align-items: center; margin: 0; }
 .topbar .home-profile-switcher > label { display: flex; align-items: center; gap: .4rem; }
 @media (max-width: 1200px) {
@@ -6639,11 +6634,6 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 @media (max-width: 760px) {
   .with-side .page-events > .ftabs { display:none; }
   .page-events .ev-page { display:block; width:100%; margin-bottom:1.2rem; background:#ffdaed; font-weight:700; }
-=======
-/* Document folder card */
-.doc-folder {
-  width: 285px;
-  height: 352px;
-  max-width: 100%;
->>>>>>> 0e4143f (15 de dez. de 2026, 01:39)
+}
+.doc-library .doc-folder { width: min(285px, 100%); min-height: 352px;
 }
