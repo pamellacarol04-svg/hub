@@ -160,7 +160,7 @@ test('project task view uses compact cards and stacks status on narrow screens',
   assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-status,.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-priority,.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-blocked-tag \{ grid-column:2; justify-self:start; \}/);
 });
 
-test('projects include search, indicators, filters, and archive actions', async () => {
+test('projects include indicators, filters, and archive actions', async () => {
   const originalDocument = globalThis.document;
   globalThis.document = {
     addEventListener() {},
@@ -174,7 +174,8 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-heading \{ margin: 0 0 \.75rem; \}/);
     assert.match(appCss, /\.tab-body > h2\.tab-page-title, \.nb-heading h2 \{\s*font: 400 46px\/1\.15 "Gloock", Georgia, serif;/);
     assert.match(html, /class="pj-metrics"/);
-    assert.match(html, /placeholder="Pesquisar projetos"/);
+    assert.doesNotMatch(html, /class="pj-tools"|project-search|project-portfolio/);
+    assert.match(html, /data-action="proj-add"/);
     assert.match(html, /data-action="project-filter"/);
     assert.doesNotMatch(html, /<nav class="chips" aria-label="Visualização de projetos">/);
     assert.match(appCss, /\.pj-metrics \{ display: grid; grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); gap: 16\.5px; width: 100%; \}/);
@@ -183,8 +184,6 @@ test('projects include search, indicators, filters, and archive actions', async 
       assert.match(appCss, new RegExp(String.raw`\.pj-metric\[data-v="${filter}"\] \{ box-shadow: 8px 8px 0 ${color}; \}`));
     }
     assert.match(appCss, /\.pj-metric span \{ font-size: 14px; font-weight: 700; \}/);
-    assert.match(appCss, /\.pj-tools > \.input \{ width: 220px; height: 35px; min-height: 35px; border: 1px solid #000; border-radius: 0; \}/);
-    assert.match(appCss, /\.with-side \.pj-tools > \.input \{ border-radius: 0; \}/);
     assert.match(appCss, /\.pj-gallery \{[^}]*gap: 1\.6rem; margin-top: 2\.5rem;/);
     assert.match(appCss, /\.pj-gallery-card \.pj-progress > \.meter\.t-c1 \{ height: 11px; border-color: #000; \}/);
     assert.match(appCss, /\.pj-project-folder \.pj-progress \{\s*display: flex;[\s\S]*?border-radius: 999px;/);
@@ -262,7 +261,6 @@ test('project editor includes portfolio and planning fields', async () => {
 
 test('project views render the gallery, templates, and an individual project workspace', () => {
   const originalItems = S.items;
-  const originalSearch = S.ui.projectSearch;
   const originalProjectMonth = S.ui.projectMonth;
   const project = {
     id: 'project-workspace-test',
@@ -459,35 +457,13 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-roadmap \.pj-phase-list \{ align-items:stretch; flex-direction:column;/);
   } finally {
     S.items = originalItems;
-    S.ui.projectSearch = originalSearch;
     S.ui.projectMonth = originalProjectMonth;
-  }
-});
-
-test('project search filters rendered cards without replacing the input', () => {
-  const originalDocument = globalThis.document;
-  const originalSearch = S.ui.projectSearch;
-  const elements = [
-    { textContent: 'Website launch', hidden: false },
-    { textContent: 'Research plan', hidden: false },
-  ];
-  globalThis.document = { querySelectorAll: () => elements };
-  try {
-    BINDS['project-search']({ value: 'launch' }, 'input');
-    assert.deepEqual(elements.map(element => element.hidden), [false, true]);
-    BINDS['project-search']({ value: '' }, 'input');
-    assert.deepEqual(elements.map(element => element.hidden), [false, false]);
-  } finally {
-    S.ui.projectSearch = originalSearch;
-    if (originalDocument === undefined) delete globalThis.document;
-    else globalThis.document = originalDocument;
   }
 });
 
 test('overdue project metric counts only open, unarchived projects past their deadline', () => {
   const originalItems = S.items;
   const originalFilter = S.ui.projectFilter;
-  const originalSearch = S.ui.projectSearch;
   S.items = [
     { id: 'late-open', kind: 'project', title: 'Atrasado', status: 'doing', day: addDays(today(), -1), data: {} },
     { id: 'due-today', kind: 'project', title: 'Hoje', status: 'doing', day: today(), data: {} },
@@ -505,7 +481,6 @@ test('overdue project metric counts only open, unarchived projects past their de
   } finally {
     S.items = originalItems;
     S.ui.projectFilter = originalFilter;
-    S.ui.projectSearch = originalSearch;
   }
 });
 

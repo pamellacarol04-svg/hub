@@ -187,19 +187,6 @@ ACTIONS['project-filter'] = button => {
   S.ui.projectFilter = button.dataset.v || '';
   rerender();
 };
-BINDS['project-search'] = (input, type) => {
-  if (type !== 'input') return;
-  S.ui.projectSearch = input.value;
-  const results = document.querySelector?.('.pj-results');
-  if (results) {
-    results.innerHTML = tabProjects({ params: new URLSearchParams({ view: results.dataset.view }) }, true);
-    return;
-  }
-  const query = input.value.trim().toLowerCase();
-  for (const element of document.querySelectorAll('[data-project-search]')) {
-    element.hidden = !element.textContent.toLowerCase().includes(query);
-  }
-};
 ACTIONS['project-favorite'] = async button => {
   const project = byId(button.dataset.id);
   if (!project || project.kind !== 'project') return;
@@ -260,7 +247,7 @@ function projectBoard(projects, open) {
         const progress = C.projectProgress(project);
         const next = tasks.find(task => !C.isDone(task));
         const gradientStart = normalizeHexColor(dget(project, 'gradientStart')) || '#F9C9DF';
-        return `<article class="pj-card ${open?.id === project.id ? 'sel' : ''}" data-id="${id}" data-project-search>
+        return `<article class="pj-card ${open?.id === project.id ? 'sel' : ''}" data-id="${id}">
           <div class="cover aura-cover" style="--c:${gradientStart}"><img class="spark" src="./project-aura-symbol.png?v=curva" alt="" aria-hidden="true"></div>
           <div class="pj-card-title"><h4><button class="link-plain" data-action="proj-open" data-id="${id}" aria-expanded="${open?.id === project.id}">${esc(project.title)}</button></h4><span class="grip" aria-hidden="true">${icon('dotsSix')}</span></div>
           ${project.day ? `<div class="pj-meta"><time datetime="${esc(project.day)}" title="Prazo">${esc(fmtShort(project.day))}</time></div>` : ''}
@@ -300,7 +287,7 @@ function projectGallery(projects) {
     const progress = C.projectProgress(project);
     const color = normalizeHexColor(dget(project, 'gradientStart')) || '#F9C9DF';
     const archived = dget(project, 'archived');
-    return `<article class="pj-gallery-card pj-project-folder ${dget(project, 'compactCard') ? 'pj-compact' : ''}" style="--paper:${color}" data-project-search>
+    return `<article class="pj-gallery-card pj-project-folder ${dget(project, 'compactCard') ? 'pj-compact' : ''}" style="--paper:${color}">
       <span class="doc-tab pj-project-tab">Projeto</span>
       <div class="pj-project-cover"><span class="doc-symbol">${icon('briefcase')}</span></div>
       <div class="pj-gallery-body">
@@ -320,7 +307,7 @@ function projectList(projects) {
   if (!projects.length) return emptyNote('Nenhum projeto encontrado.');
   return `<div class="tbl-wrap"><table class="tbl pj-project-list"><thead><tr><th>Projeto</th><th>Status</th><th>Progresso</th><th>Prazo</th><th>Tarefas</th></tr></thead><tbody>${projects.map(project => {
     const tasks = C.projectTasks(project);
-    return `<tr class="pj-project-row" data-project-search><td><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}"><b>${esc(project.title)}</b></button>${dget(project, 'category') ? `<small>${esc(dget(project, 'category'))}</small>` : ''}</td><td>${esc(PROJECT_STAGES[projectStage(project)])}</td><td>${Math.round(C.projectProgress(project) * 100)}%</td><td>${project.day ? esc(fmtShort(project.day)) : '—'}</td><td>${tasks.filter(C.isDone).length}/${tasks.length}</td></tr>`;
+    return `<tr class="pj-project-row"><td><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}"><b>${esc(project.title)}</b></button>${dget(project, 'category') ? `<small>${esc(dget(project, 'category'))}</small>` : ''}</td><td>${esc(PROJECT_STAGES[projectStage(project)])}</td><td>${Math.round(C.projectProgress(project) * 100)}%</td><td>${project.day ? esc(fmtShort(project.day)) : '—'}</td><td>${tasks.filter(C.isDone).length}/${tasks.length}</td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 function projectTemplates() {
@@ -685,7 +672,7 @@ function projectTimeline(projects) {
         const stage = projectStage(project);
         const color = normalizeHexColor(dget(project, 'timelineColor'));
         const progress = Math.round(C.projectProgress(project) * 100);
-        return `<tr data-project-search><th scope="row"><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button><small>${esc(fmtShort(start))} · ${deadline ? esc(fmtShort(deadline)) : 'Sem prazo'}</small><small>${esc(PROJECT_STAGES[stage])} · ${progress}% concluído</small></th>
+        return `<tr><th scope="row"><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button><small>${esc(fmtShort(start))} · ${deadline ? esc(fmtShort(deadline)) : 'Sem prazo'}</small><small>${esc(PROJECT_STAGES[stage])} · ${progress}% concluído</small></th>
           <td class="pj-track">${grid}${todayLine}<span class="pj-span col-${stage}${deadline ? '' : ' no-deadline'}" style="left:${position(start)}%;width:${position(addDays(end, 1)) - position(start)}%${color ? `;--pj-tone:${color}` : ''}">
             <span class="sr-only">${esc(PROJECT_STAGES[stage])}, ${progress}% concluído</span><i aria-hidden="true" style="width:${progress}%"></i>
           </span></td></tr>`;
@@ -697,7 +684,7 @@ function projectTimeline(projects) {
 function projectTaskList(projects) {
   const groups = projects.map(project => ({ project, tasks: C.projectTasks(project).filter(task => !C.isDone(task)) }));
   if (!groups.length) return emptyNote('Nenhum projeto encontrado.');
-  return `<div class="pj-task-list">${groups.map(({ project, tasks }) => `<section class="pj-task-group" data-project-search>${card(
+  return `<div class="pj-task-list">${groups.map(({ project, tasks }) => `<section class="pj-task-group">${card(
     `<button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button>`,
     `<ul class="tasks">${tasks.map(task => taskRow(task, { day: true })).join('') || '<li class="small muted">Nenhuma tarefa pendente.</li>'}</ul>`
   )}</section>`).join('')}</div>`;
@@ -737,13 +724,7 @@ function projectCalendar(projects, internal=false, detailed=false) {
     <section><h4>Visão do mês</h4><div class="pj-tone-metrics"><div data-tone="1"><strong>${monthlyTasks.length}</strong><span>Tarefas</span></div><div data-tone="0"><strong>${completed}</strong><span>Concluídas</span></div><div data-tone="2"><strong>${monthlyTasks.length-completed}</strong><span>Pendentes</span></div></div></section></div>`:'';
   return `<section><header class="pj-month-nav"><button class="btn sm" data-action="project-month" data-v="-1" aria-label="Mês anterior">←</button><h3>${esc(fmtMonth(first))}</h3><button class="btn sm" data-action="project-month" data-v="1" aria-label="Próximo mês">→</button></header><div class="pj-month-scroll" role="region" aria-label="Grade mensal"><div class="pj-month-grid">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(label => `<b>${label}</b>`).join('')}${cells.join('')}</div></div>${summary}</section>`;
 }
-BINDS['project-portfolio'] = (input, type) => {
-  if (type !== 'change') return;
-  S.ui.projectPortfolio = input.value;
-  rerender();
-};
-
-function tabProjects(r, resultsOnly = false) {
+function tabProjects(r) {
   const projectId = r.params.get('project');
   if (projectId) {
     const project = byId(projectId);
@@ -763,12 +744,8 @@ function tabProjects(r, resultsOnly = false) {
   const allowedFilters = new Set(metrics.map(([key]) => key));
   const filter = allowedFilters.has(S.ui.projectFilter || '') ? S.ui.projectFilter || '' : '';
   S.ui.projectFilter = filter;
-  const search = String(S.ui.projectSearch || '').trim().toLowerCase();
   const view = pickTab(PROJECT_VIEWS, r.params.get('view'));
-  const portfolios = [...new Set(allProjects.map(project => dget(project, 'portfolio')).filter(Boolean))].sort();
-  const portfolio = portfolios.includes(S.ui.projectPortfolio) ? S.ui.projectPortfolio : '';
   let projects = allProjects.filter(project => {
-    if (portfolio && dget(project, 'portfolio') !== portfolio) return false;
     if (view === 'archived') return Boolean(dget(project, 'archived'));
     if (dget(project, 'archived')) return false;
     if (filter === 'active') return project.status === 'doing';
@@ -776,18 +753,12 @@ function tabProjects(r, resultsOnly = false) {
     if (filter === 'paused') return dget(project, 'paused');
     if (filter === 'overdue') return project.status !== 'done' && project.day && project.day < todayDate;
     return true;
-  }).filter(project => {
-    if (!search) return true;
-    const haystack = `${project.title || ''} ${project.body || ''} ${dget(project, 'category') || ''} ${dget(project, 'portfolio') || ''}`.toLowerCase();
-    return haystack.includes(search);
   });
   projects = sortBy(projects, project => project.day || '9999');
   const views = { gallery: projectGallery, board: projectBoard, timeline: projectTimeline, tasks: projectTaskList, table: projectList, calendar: projectCalendar, archived: projectGallery, templates: projectTemplates };
   const metricsHtml = `<div class="pj-metrics" aria-label="Indicadores de projetos">${metrics.map(([key, label, count]) => `<button class="pj-metric ${filter === key ? 'sel' : ''}" data-action="project-filter" data-v="${key}" aria-pressed="${filter === key}"><b>${count}</b><span>${esc(label)}</span></button>`).join('')}</div>`;
-  const tools = `<div class="pj-tools"><input id="project-search" aria-label="Pesquisar projetos" class="input" type="search" placeholder="Pesquisar projetos" value="${esc(S.ui.projectSearch || '')}" data-bind="project-search"><select class="input" aria-label="Filtrar por portfólio" data-bind="project-portfolio"><option value="">Todos os portfólios</option>${portfolios.map(name => `<option value="${esc(name)}" ${name === portfolio ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></div>`;
   const content = view === 'templates' ? projectTemplates() : views[view](projects);
-  if (resultsOnly) return content;
-  return `<h2 class="pj-heading">Projetos</h2><div class="pj-toolbar"><div class="pj-toolbar-actions">${tools}<button class="btn sm solid" data-action="proj-add">${icon('plus')} Novo projeto</button></div>${['templates', 'archived'].includes(view) ? '' : metricsHtml}</div><div class="pj-results" data-view="${view}">${content}</div>`;
+  return `<h2 class="pj-heading">Projetos</h2><div class="pj-toolbar"><div class="pj-toolbar-actions"><button class="btn sm solid" data-action="proj-add">${icon('plus')} Novo projeto</button></div>${['templates', 'archived'].includes(view) ? '' : metricsHtml}</div><div class="pj-results" data-view="${view}">${content}</div>`;
 }
 ACTIONS['crm-f'] = (b) => { S.ui.crmF = b.dataset.v || null; rerender(); };
 function tabCrm() {
