@@ -103,6 +103,8 @@ test('document detail renders CRM fields, tabs and two-column overview', () => {
   assert.match(html,/Histórico/);
   assert.match(html,/document-detail-layout/);
   assert.match(html,/document-detail-side/);
+  assert.match(html,/class="ftabs document-detail-tabs"/);
+  assert.match(html,/class="ftab"/);
 });
 
 test('sensitive document numbers are masked by default', () => {

@@ -6264,15 +6264,16 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   height: 32px;
   margin: 0;
   padding: 0 .95rem;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--edge) !important;
   border-bottom: 0;
-  border-radius: 12px 12px 0 0;
+  border-radius: 12px 12px 0 0 !important;
   background: none;
-  color: var(--ink);
+  color: var(--ink) !important;
   font: 700 .88rem/1.2 var(--sans);
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
+  box-shadow: none !important;
   transition: transform 150ms ease;
 }
 .document-detail-tabs .ftab + .ftab { margin-left: -6px; }
@@ -6281,7 +6282,7 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 .document-detail-tabs .ftab:nth-child(3n) { background: #CFE5FF; }
 .document-detail-tabs .ftab[aria-current="page"] {
   z-index: 2;
-  border-bottom: 1px solid var(--edge);
+  border-bottom: 0 !important;
   background: #FF8FC6;
   transform: translateY(-3px);
 }
