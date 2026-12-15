@@ -1,4 +1,4 @@
-import { S, DEMO, esc, icon, ACTIONS, FORMS, rerender, toast, confirmButton, modalShell, openModal, closeModal } from '../core.js';
+import { S, DEMO, esc, icon, ACTIONS, FORMS, rerender, toast, fail, confirmButton, modalShell, openModal, closeModal } from '../core.js';
 import { allItems, save, remove, byId } from '../kinds.js';
 import { vaultHead } from './common.js?v=knowledge-library-removed-v1';
 import { newSalt, vaultKey, seal, unseal } from '../password-crypto.js';
@@ -32,6 +32,14 @@ ACTIONS['pw-reveal'] = button => {
   revealed.has(id) ? revealed.delete(id) : revealed.add(id);
   S.ui.pwRevealed = [...revealed];
   rerender();
+};
+ACTIONS['pw-copy'] = async button => {
+  const id = button.dataset.id;
+  const field = button.dataset.field;
+  const entry = id ? session?.records.get(id) : null;
+  const value = entry ? entry[field] : '';
+  if (!value) return toast('Nada para copiar.');
+  try { await navigator.clipboard.writeText(value); toast('Copiado.'); } catch (error) { fail(error); }
 };
 for (const event of ['pointerdown','keydown','input']) document.addEventListener(event, touch, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) lock(); });
@@ -67,10 +75,11 @@ export function viewPasswords(tabs = '', subheading = '') {
       <div class="pw-playbook-in">
         <span class="pw-category">${esc(entry.type)}</span>
         <h3>${esc(entry.name)}</h3>
-        ${entry.login ? `<p class="pw-login">${esc(entry.login)}</p>` : '<p class="pw-login muted">Sem usuário informado</p>'}
-        <p class="pw-secret ${revealed ? '' : 'is-masked'}">${esc(revealed ? entry.secret : '••••••••')}</p>
+        ${entry.login ? `<div class="pw-value-row"><p class="pw-login">${esc(entry.login)}</p><button type="button" class="pw-copy" data-action="pw-copy" data-id="${esc(id)}" data-field="login" aria-label="Copiar usuário">${icon('copy')}</button></div>` : '<div class="pw-value-row"><p class="pw-login muted">Sem usuário informado</p></div>'}
+        <div class="pw-value-row"><p class="pw-secret ${revealed ? '' : 'is-masked'}">${esc(revealed ? entry.secret : '••••••••')}</p><button type="button" class="pw-copy" data-action="pw-copy" data-id="${esc(id)}" data-field="secret" aria-label="Copiar senha">${icon('copy')}</button></div>
         <div class="pw-actions">
           <button class="btn solid sm" data-action="pw-reveal" data-id="${esc(id)}" aria-label="${revealed ? 'Ocultar' : 'Mostrar'} senha de ${esc(entry.name)}">${icon(revealed ? 'eyeOff' : 'eye')} ${revealed ? 'Ocultar senha' : 'Mostrar senha'}</button>
+          <button type="button" class="pw-edit" data-action="pw-edit" data-id="${esc(id)}" aria-label="Editar ${esc(entry.name)}">${icon('edit')}</button>
         </div>
       </div>
     </article>`;

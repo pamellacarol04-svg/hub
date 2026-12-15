@@ -6422,23 +6422,33 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 .pw-grid {
   width: 100%;
   max-width: 1360px;
-  margin: 0 auto;
+  margin: 0 auto !important;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(382px, 100%), 1fr));
   gap: 2rem 1.3rem;
-  padding-top: 1rem;
+  padding: 1rem 0 0;
 }
 .pw-playbook {
   --pw-tone: #F7DD72;
   position: relative;
-  min-height: 210px;
+  width: 100%;
+  min-height: 283px;
   background: var(--surface);
-  border: 2.5px solid var(--edge);
-  border-top: 12px solid var(--pw-tone);
-  border-radius: 4px 4px 10px 10px;
+  border: 1.5px solid var(--edge);
+  border-top: 14px solid var(--pw-tone);
+  border-radius: 4px 4px var(--r) var(--r);
   box-shadow: 0 1px 1px rgba(30,25,40,.06), 0 12px 24px -16px rgba(30,25,40,.45);
 }
 .pw-tone-pink { --pw-tone: #F5A8C8; }
+.pw-tone-pink {
+  width: 350px;
+  height: 245px;
+  min-height: 245px;
+}
+.pw-tone-pink .pw-playbook-in {
+  min-height: 231px;
+  padding: 1.1rem 1.2rem 1.1rem;
+}
 .pw-tone-sky { --pw-tone: #8EC5F2; }
 .pw-tone-lilac { --pw-tone: #C9B6F0; }
 .pw-tone-lime { --pw-tone: #C5D86D; }
@@ -6447,25 +6457,26 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   position: absolute;
   left: 1.2rem;
   right: 1.2rem;
-  top: -20px;
-  height: 26px;
+  top: -18px;
+  height: 32px;
   display: flex;
   justify-content: space-around;
   pointer-events: none;
 }
 .pw-spiral i {
-  width: 11px;
-  height: 26px;
-  border: 2.5px solid var(--ink2);
-  border-radius: 6px;
+  width: 14px;
+  height: 32px;
+  border: 4px solid var(--ink);
+  border-radius: 7px;
   background: linear-gradient(90deg, var(--surface2), var(--surface));
 }
 .pw-playbook-in {
-  min-height: 200px;
+  min-height: 270px;
   display: grid;
   align-content: start;
   gap: .45rem;
-  padding: 1.3rem 1.2rem 1.1rem;
+  margin: 0;
+  padding: 1.1rem 1.2rem 1.1rem;
 }
 .pw-category {
   font: 700 .66rem/1.4 var(--sans);
@@ -6475,7 +6486,7 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 }
 .pw-playbook h3 {
   margin: .15rem 0 0;
-  font: 400 1.35rem/1.15 "Gloock", "DM Serif Display", Georgia, serif;
+  font: 400 24px/1.15 "Gloock", "DM Serif Display", Georgia, serif;
   overflow-wrap: anywhere;
 }
 .pw-login { margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
@@ -6486,7 +6497,36 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   overflow-wrap: anywhere;
 }
 .pw-secret.is-masked { letter-spacing: .12em; }
-.pw-actions { display: flex; margin-top: .55rem; }
+.pw-value-row { display: grid; grid-template-columns:minmax(0,1fr) 28px; align-items:center; gap:.45rem; }
+.pw-copy {
+  all: unset;
+  box-sizing:border-box;
+  width:28px;
+  height:28px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  color:var(--muted);
+  cursor:pointer;
+}
+.pw-copy:hover,.pw-copy:focus-visible { background:var(--surface2); color:var(--ink); outline:none; }
+.pw-copy .ic { width:16px; height:16px; }
+.pw-actions { display: flex; align-items: center; gap: .45rem; margin-top: auto; }
+.pw-edit {
+  all: unset;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hair);
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--surface);
+  cursor: pointer;
+}
+.pw-edit:hover, .pw-edit:focus-visible { color: var(--ink); border-color: var(--edge); outline: none; }
+.pw-edit .ic { width: 15px; height: 15px; }
 .pw-empty {
   grid-column: 1 / -1;
   min-height: 220px;
