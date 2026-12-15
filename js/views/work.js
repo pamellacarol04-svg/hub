@@ -3,7 +3,7 @@ import { ganttPage } from './gantt.js?v=gantt-controls4-reference-grid-v1';
 // when they charge next, a debt snowball calculator, net worth over time, and a wish list you save
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get
 // done, a networking CRM, meeting notes whose action items become tasks, a portfolio and résumé.
-import { S, esc, icon, openModal, closeModal, modalShell, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, MONTHS, MONTHS_LONG, fmtShort, fmtLong, fmtDay, daysBetween, plural, moneyWhole, money, round2, monthKey, fmtMonth, relDay } from '../core.js';
+import { S, esc, icon, sparkle, openModal, closeModal, modalShell, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, MONTHS, MONTHS_LONG, fmtShort, fmtLong, fmtDay, daysBetween, plural, moneyWhole, money, round2, monthKey, fmtMonth, relDay } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, normalizeHexColor, RECURRENCE_CYCLES, SUB_CYCLES, SUB_STATUS, ACCOUNT_KINDS, WISH_STATUS, PROJECT_STAGES, CONTACT_KINDS, FOLIO_KINDS, EXP_CATS, INC_CATS, BEFORE, AFTER, DEFS, openEditor } from '../kinds.js';
 import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
 import { donut, lineChart, groupBars, dragCards } from '../ui.js';
@@ -634,7 +634,7 @@ ${stream(project,'projectIdea',{hideAdd:true})}<p class="pj-ideas-empty" data-se
       S.ui.proj=project.id;
       content=projectFiles(project);
     }
-    return `<div class="pj-dashboard" style="--identity:${identity}">${projectHeading}${folderTabs('career', CTABS, 'projects')}${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
+    return `<div class="pj-dashboard" style="--identity:${identity}">${projectHeading}${folderTabs('career', CTABS, 'projects')}<div class="tab-body"><div class="tab-page-stamp">${sparkle('tab-spark')}<span class="nb-stamp">Gestão</span></div><h2 class="pj-heading tab-page-title">Projetos</h2></div>${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
 }
 ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields(), includePhotos:true });
 ACTIONS['proj-edit'] = button => {
