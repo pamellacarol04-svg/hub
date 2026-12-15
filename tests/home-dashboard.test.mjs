@@ -219,7 +219,6 @@ test('projects include indicators, filters, and archive actions', async () => {
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-active \{ background:#c8d9ff; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
     assert.match(appCss, /\.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
-    assert.match(appCss, /\.pj-dashboard \.pj-task-page \{ background:transparent; \}/);
     assert.match(appCss, /\.bento-cell:has\(\.pj-task-detail\),\.bento-cell:has\(\.pj-bento-task-card\),\.bento-cell:has\(\.pj-gantt\)\{grid-column:1\/-1;\}/);
     assert.match(appCss, /\.bento-cell \.pj-phase-card > button\[data-action="pj-stage"\]/);
     assert.match(appCss, /\.bento-tools select \{ height:31px; box-shadow:2px 2px 0 #000; \}/);
@@ -232,6 +231,7 @@ test('projects include indicators, filters, and archive actions', async () => {
     assert.match(appCss, /\.meet-list \.meet\.card \{[^}]*border-radius: 6px;/);
     assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; border-radius: 6px; box-shadow: 8px 8px 0 #000; \}/);
     assert.match(appCss, /\.pj-workspace-card \{ box-shadow: 8px 8px 0 var\(--t2\); \}/);
+    assert.match(appCss, /section\.pj-workspace-card\.pj-pastel-panel\.pj-task-page \{ background:transparent; border:0 !important; \}/);
     assert.match(appCss, /\.pj-metric b \{ font-family: "Fraunces", var\(--serif\); font-size: 38px; \}/);
     assert.match(appCss, /\.pj-metric\.sel \{ height: 110px; background: #fff; \}/);
     assert.equal((html.match(/class="pj-metric /g) || []).length, 5);
