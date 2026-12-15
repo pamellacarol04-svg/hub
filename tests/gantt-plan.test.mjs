@@ -24,6 +24,9 @@ test('Gantt rows use the reference surface and project color',()=>{
  assert.match(ganttCss,/\.gt-bar\{[^}]*background:color-mix\(in srgb,var\(--tone\) 30%,#fffffd\);border:2px solid var\(--tone\)!important/);
  assert.match(ganttCss,/\.gt-day \.gt-bar\{[^}]*border:3px solid color-mix\(in srgb,var\(--tone\) 82%,#7d394d\)!important/);
  assert.match(ganttView,/const palette = \['#D06A86','#7A5FD0','#C79A1E','#4F9468','#3B7EA1'\]/);
+ assert.match(ganttView,/const toneFor = \(r, all\) => r\.color \|\| palette\[all\.indexOf\(r\.project\)%palette\.length\]/);
+ assert.match(ganttView,/--tone:\$\{toneFor\(r,all\)\}/);
+ assert.match(ganttView,/const tone=toneFor\(r,all\);[\s\S]*?style="stroke:\$\{tone\}"[\s\S]*?fill="\$\{tone\}"/);
  assert.match(ganttView,/class="gt-fill" style="width:\$\{r\.done\?100:0\}%"/);
 });
 test('Gantt grid follows the reference column and row dimensions',()=>{

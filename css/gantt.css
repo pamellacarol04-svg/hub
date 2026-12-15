@@ -55,7 +55,7 @@
 .gt footer span:nth-child(3){color:#b23a3a}
 .gt-track button{margin-left:10px;font:12px "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#000}
 .gt-base{height:5px;bottom:3px;background:#66727a}
-.gt-lines{position:absolute;top:0;left:var(--label);width:calc(100% - var(--label));height:100%;pointer-events:none;stroke:#66727a;stroke-width:2px;fill:none;z-index:4}
+.gt-lines{position:absolute;top:0;left:var(--label);width:calc(100% - var(--label));height:100%;pointer-events:none;stroke-width:2px;fill:none;z-index:4}
 .gt-tip{position:fixed;z-index:9999;background:#22323c;color:#fffffd;border-radius:6px;padding:6px 12px;font-size:13px;pointer-events:none}
 .gt footer{font-size:13px;gap:16px;margin-top:18px;color:#4c5961;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-empty{padding:18px}
@@ -108,6 +108,6 @@ body.with-side .main-col:has(.gt){transition:none}
 .gt-day .gt-milestone{color:#4f9468}
 .gt-day .gt-bar{height:23px;top:5px;border:3px solid color-mix(in srgb,var(--tone) 82%,#7d394d)!important;border-radius:6px;background:color-mix(in srgb,var(--tone) 36%,#fff);box-shadow:0 1px 1px #38252a20}
 .gt-day .gt-bar .gt-fill{border-radius:4px 0 0 4px;opacity:.72}
-.gt-day .gt-lines{stroke:#a34f5f;stroke-width:2.4px}
+.gt-day .gt-lines{stroke-width:2.4px}
 @media(max-width:760px){.gt-day .gt-grid{min-width:calc(var(--label) + 780px)}}
 @media print{.gt-day .gt-grid{min-width:0}}

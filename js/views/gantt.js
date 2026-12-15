@@ -5,6 +5,7 @@ import { analyze, shifts } from './gantt-plan.js?v=hours1';
 
 const ui = { scale:'day', group:'project', filter:'', compare:false, anchor:'' };
 const palette = ['#D06A86','#7A5FD0','#C79A1E','#4F9468','#3B7EA1'];
+const toneFor = (r, all) => r.color || palette[all.indexOf(r.project)%palette.length];
 const projects = () => items('project').filter(p => !ui.filter || p.id === ui.filter);
 const dateLabel = d => fmtShort(d)+' '+d.slice(0,4);
 const minutes = time => Number(time.slice(0,2))*60+Number(time.slice(3));
@@ -140,7 +141,7 @@ export function ganttPage() {
       count++;
     }
     for(const r of group.sort((a,b)=>(a.start||'z').localeCompare(b.start||'z'))){
-      const tone=r.color||palette[all.indexOf(r.project)%palette.length];
+      const tone=toneFor(r,all);
       const critical=plan.critical.has(r.id)&&!r.done;
       const label=esc(r.title), id=esc(r.id), project=esc(r.project.id);
       const info=esc([r.project.title,r.phase,r.owner,r.start?dateLabel(r.start)+' '+(r.from||'')+' – '+dateLabel(r.end)+' '+(r.to||''):'Sem datas'].filter(Boolean).join(' · '));
@@ -162,10 +163,11 @@ export function ganttPage() {
   for(const [r,b] of positions) for(const parent of plan.parents(r)){
     const a=positions.get(parent);
     if(!a) continue;
+    const tone=toneFor(r,all);
     const bend=a.right<b.x?(a.right+b.x)/2:a.right+0.55;
     const mid=a.y+Math.sign(b.y-a.y)*(rowHeight/2-2);
     const path=a.right<b.x?`H${bend} V${b.y}`:`H${bend} V${mid} H${b.x-0.65} V${b.y}`;
-    paths+=`<path d="M${a.right} ${a.y} ${path} H${b.x}" vector-effect="non-scaling-stroke"/><polygon points="${b.x},${b.y} ${b.x-0.9},${b.y-5} ${b.x-0.9},${b.y+5}" fill="#A34F5F" stroke="none"/>`;
+    paths+=`<path d="M${a.right} ${a.y} ${path} H${b.x}" vector-effect="non-scaling-stroke" style="stroke:${tone}"/><polygon points="${b.x},${b.y} ${b.x-0.9},${b.y-5} ${b.x-0.9},${b.y+5}" fill="${tone}" stroke="none"/>`;
   }
   const saved=list.some(p=>p.data?.ganttBaseline);
   return `<section class="gt${hour?' gt-hour':''}${ui.scale==='day'?' gt-day':''}">
