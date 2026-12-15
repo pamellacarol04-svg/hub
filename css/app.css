@@ -6439,7 +6439,11 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   border-radius: 4px 4px var(--r) var(--r);
   box-shadow: 0 1px 1px rgba(30,25,40,.06), 0 12px 24px -16px rgba(30,25,40,.45);
 }
-.pw-tone-pink { --pw-tone: #F5A8C8; }
+.pw-tone-pink { --pw-tone: #FBC1E7; }
+.pw-tone-sky { --pw-tone: #E1D3FD; }
+.pw-tone-lilac { --pw-tone: #C2F0CB; }
+.pw-tone-lime { --pw-tone: #FBC1E7; }
+.pw-tone-butter { --pw-tone: #FBC1E7; }
 .pw-tone-pink {
   width: 350px;
   height: 245px;
