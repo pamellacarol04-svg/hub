@@ -317,6 +317,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.pj-dashboard > \.hub-head\.page-head \{ width:100%; height:195px; margin:0; \}/);
     assert.match(appCss, /\.pj-dashboard > \.ftabs\.tabs \{ width:100%; height:36px; margin:0; \}/);
     assert.match(appCss, /\.pj-dashboard > \.tab-body \{ width:min\(100%,1360px\); min-width:0; margin-inline:auto; \}/);
+    assert.match(appCss, /\.page-career > \.tab-body \{ width:min\(100%,1360px\); min-width:0; margin-inline:auto; \}/);
     assert.match(appCss, /@media\(max-width:760px\) \{ \.pj-dashboard > \.hub-head\.page-head \{ height:auto; min-height:195px; \} \}/);
     assert.match(appCss, /\.pj-notes-grid \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 1rem; margin-top: 1rem; \}/);
     assert.doesNotMatch(workspace, /pj-emblem/);
