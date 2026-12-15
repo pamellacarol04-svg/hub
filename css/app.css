@@ -6444,19 +6444,21 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 .pw-tone-lilac { --pw-tone: #C2F0CB; }
 .pw-tone-lime { --pw-tone: #FBC1E7; }
 .pw-tone-butter { --pw-tone: #FBC1E7; }
-.pw-tone-pink {
+.pw-tone-pink,
+.pw-tone-sky,
+.pw-tone-lilac,
+.pw-tone-lime,
+.pw-tone-butter {
   width: 350px;
   height: 245px;
   min-height: 245px;
   border-radius: 4px 4px 6px 6px;
 }
-.pw-tone-sky {
-  width: 350px;
-  height: 245px;
-  min-height: 245px;
-  border-radius: 4px 4px 6px 6px;
-}
-.pw-tone-pink .pw-playbook-in {
+.pw-tone-pink .pw-playbook-in,
+.pw-tone-sky .pw-playbook-in,
+.pw-tone-lilac .pw-playbook-in,
+.pw-tone-lime .pw-playbook-in,
+.pw-tone-butter .pw-playbook-in {
   min-height: 231px;
   padding: 1.1rem 1.2rem 1.1rem;
 }
