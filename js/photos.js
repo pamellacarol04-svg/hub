@@ -42,9 +42,16 @@ export function img(p, opts = {}) {
   return `<img class="${opts.cls || ''}" ${u ? `src="${esc(u)}"` : ''} data-photo="${esc(path)}" alt="${esc(opts.alt ?? p.caption ?? '')}" loading="lazy" decoding="async" style="${opts.ratio === false ? '' : ratio}${opts.style || ''}" draggable="false">`;
 }
 async function hydrate() {
-  const els = $$('img[data-photo]:not([src])'); if (!els.length) return;
+  const els = $$('[data-photo]:not([src])'); if (!els.length) return;
   try { await sign(els.map(e => e.dataset.photo)); } catch (e) { console.error(e); }
-  for (const e of els) { const u = cachedUrl(e.dataset.photo); if (u) e.src = u; else e.classList.add('missing'); }
+  for (const e of els) {
+    const u = cachedUrl(e.dataset.photo);
+    if (u) {
+      e.src = e.tagName === 'IFRAME' ? u + '#toolbar=1&navpanes=0' : u;
+    } else {
+      e.classList.add('missing');
+    }
+  }
 }
 hooks.after.push(() => { hydrate(); });
 export const refreshPhotos = hydrate;

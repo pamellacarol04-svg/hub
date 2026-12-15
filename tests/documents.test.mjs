@@ -103,8 +103,31 @@ test('document detail renders CRM fields, tabs and two-column overview', () => {
   assert.match(html,/Histórico/);
   assert.match(html,/document-detail-layout/);
   assert.match(html,/document-detail-side/);
+  assert.match(html,/document-image-card/);
+  assert.match(html,/Trocar imagem|Adicionar imagem/);
   assert.match(html,/class="ftabs document-detail-tabs"/);
+  S.ui.documentDetailTab = 'files';
+  const filesHtml = viewDocumentDetail('crm-1');
+  assert.match(filesHtml,/class="document-pdf-frame"/);
+  assert.match(filesHtml,/data-photo="demo\/crm\.pdf"/);
   assert.match(html,/class="ftab"/);
+});
+
+test('files tab lists only PDFs while images remain in overview', () => {
+  S.ui = { documentDetailTab: 'files' };
+  S.items = [{kind:'document',id:'mixed-files',title:'Documento',cat:'other',data:{template:'custom'}}];
+  S.photos = [
+    {id:'mixed-image',item_id:'mixed-files',mime:'image/jpeg',thumb:'mixed.jpg',name:'Foto.jpg'},
+    {id:'mixed-pdf',item_id:'mixed-files',mime:'application/pdf',path:'mixed.pdf',name:'Documento.pdf'}
+  ];
+  const html = viewDocumentDetail('mixed-files');
+  assert.match(html,/Documento\.pdf/);
+  assert.match(html,/document-pdf-frame/);
+  assert.doesNotMatch(html,/mixed-image|Foto\.jpg|Imagem<\/small>/);
+
+  S.ui.documentDetailTab = 'overview';
+  const overview = viewDocumentDetail('mixed-files');
+  assert.match(overview,/document-image-cover/);
 });
 
 test('sensitive document numbers are masked by default', () => {

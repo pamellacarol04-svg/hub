@@ -58,6 +58,15 @@ ACTIONS['document-copy'] = async button => {
   if (!value) return toast('Nenhuma informação disponível para copiar.');
   try { await navigator.clipboard.writeText(value); toast('Copiado.'); } catch (error) { fail(error); }
 };
+ACTIONS['document-consult'] = button => {
+  const doc = byId(button.dataset.id);
+  const url = doc ? dget(doc, 'fields')?.url : '';
+  if (url) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  } else {
+    toast('Nenhum link de consulta disponível.');
+  }
+};
 ACTIONS['document-favorite'] = async button => {
   const doc = byId(button.dataset.id);
   if (!doc) return;
@@ -86,11 +95,12 @@ export function viewDocumentDetail(id, tabs = '') {
   const doc = byId(id);
   if (!doc || doc.kind !== 'document') return viewDocuments(tabs);
   const photos = photosOf(doc.id);
+  const pdfFiles = photos.filter(p => isPdf(p));
+  const coverPhoto = photos.find(p => !isPdf(p));
   const cat = category(doc);
   const fields = documentFields(doc);
   const sensitive = dget(doc, 'sensitive') !== false;
   const revealed = S.ui.documentRevealId === doc.id;
-  const numberValue = sensitive && !revealed ? '' : (dget(doc, 'fields')?.number || dget(doc, 'reference') || '');
   const tab = detailTab();
   const tabLinks = [['overview','Visão geral'],['files','Arquivos'],['reminders','Lembretes'],['history','Histórico']];
   const expiry = doc.day;
@@ -116,17 +126,20 @@ export function viewDocumentDetail(id, tabs = '') {
       ${S.ui.documentRelations ? '' : ''}
     </section>
     <aside class="document-detail-side">
-      <section class="document-detail-card"><div class="document-card-head"><h2>Arquivos</h2><button type="button" class="icon-btn" data-action="edit" data-id="${esc(doc.id)}" aria-label="Adicionar arquivo">${icon('plus')}</button></div>
-        ${photos.length ? `<div class="document-file-list">${photos.slice(0,4).map(p => `<button type="button" class="document-file-row" data-action="photo-view" data-id="${esc(p.id)}"><span>${icon(isPdf(p) ? 'article' : 'image')}</span><span><b>${esc(p.name || p.caption || 'Arquivo')}</b><small>${isPdf(p) ? 'PDF' : 'Imagem'}</small></span></button>`).join('')}</div>` : '<p class="empty-note">Nenhum arquivo anexado.</p>'}
-        ${photos.length ? `<button type="button" class="btn sm ghost document-view-files" data-action="document-tab" data-tab="files">Ver todos os arquivos</button>` : ''}
+      <section class="document-detail-card document-image-card">
+        ${coverPhoto ? img(coverPhoto, { cls: 'document-image-cover', ratio: false, alt: '' }) : `<div class="document-image-empty">${icon('image')}<span>Adicione uma imagem</span></div>`}
+        <button type="button" class="btn sm document-image-action" data-action="edit" data-id="${esc(doc.id)}">${icon(coverPhoto ? 'edit' : 'plus')} ${coverPhoto ? 'Trocar imagem' : 'Adicionar imagem'}</button>
       </section>
       ${expiry ? `<section class="document-detail-card"><div class="document-card-head"><h2>Vencimento</h2></div><p class="document-expiry"><b>${esc(fmtShort(expiry))}</b><span>${esc(expiryStatus)}</span></p><button type="button" class="btn sm" data-action="edit" data-id="${esc(doc.id)}">${icon('calendar')} Configurar renovação</button></section>` : ''}
-      <section class="document-detail-card"><div class="document-card-head"><h2>Ações rápidas</h2></div><div class="document-actions"><button type="button" class="btn sm ghost" data-action="document-copy" data-value="${esc(numberValue)}">${icon('copy')} Copiar número</button><button type="button" class="btn sm ghost" data-action="document-reminder" data-id="${esc(doc.id)}">${icon('calendar')} Criar lembrete</button><button type="button" class="btn sm ghost" data-action="document-task" data-id="${esc(doc.id)}">${icon('check')} Adicionar tarefa</button></div></section>
+      <section class="document-detail-card"><div class="document-card-head"><h2>Arquivos</h2><button type="button" class="icon-btn" data-action="edit" data-id="${esc(doc.id)}" aria-label="Adicionar arquivo">${icon('plus')}</button></div>
+        ${pdfFiles.length ? `<div class="document-file-list">${pdfFiles.slice(0,4).map(p => `<button type="button" class="document-file-row" data-action="photo-view" data-id="${esc(p.id)}"><span>${icon('article')}</span><span><b>${esc(p.name || p.caption || 'Arquivo')}</b><small>PDF</small></span></button>`).join('')}</div>` : '<p class="empty-note">Nenhum PDF anexado.</p>'}
+        <button type="button" class="btn sm ghost document-attach-file" data-action="edit" data-id="${esc(doc.id)}">${icon('plus')} Anexar arquivo</button>
+      </section>
     </aside>
   </div>`;
   const files = `<div class="document-files-layout"><aside class="document-files-list"><div class="document-card-head"><h2>Arquivos</h2><button type="button" class="btn sm ghost" data-action="edit" data-id="${esc(doc.id)}">${icon('plus')} Adicionar</button></div>
-    ${photos.length ? photos.map(p => `<button type="button" class="document-files-item ${p.id === (S.ui.documentFileId || photos[0].id) ? 'is-selected' : ''}" data-action="document-file-select" data-id="${esc(p.id)}"><span>${icon(isPdf(p) ? 'article' : 'image')}</span><span><b>${esc(p.name || p.caption || 'Arquivo')}</b><small>${isPdf(p) ? 'PDF' : 'Imagem'}${p.bytes ? ` · ${Math.max(1, Math.round(p.bytes/1024))} KB` : ''}</small></span></button>`).join('') : '<p class="empty-note">Nenhum arquivo anexado.</p>'}</aside>
-    <section class="document-file-viewer">${photos.length ? (() => { const selected = S.photos.find(p => p.id === (S.ui.documentFileId || photos[0].id)) || photos[0]; return isPdf(selected) ? `<div class="document-pdf-preview">${icon('article')}<b>${esc(selected.name || 'Documento PDF')}</b><button type="button" class="btn" data-action="photo-view" data-id="${esc(selected.id)}">Abrir PDF</button></div>` : img(selected,{full:true,ratio:false,alt:selected.caption || doc.title}); })() : `<div class="document-file-empty">${icon('folder')}<b>Nenhum arquivo selecionado</b><button type="button" class="btn sm" data-action="edit" data-id="${esc(doc.id)}">Adicionar arquivo</button></div>`}</section></div>`;
+    ${pdfFiles.length ? pdfFiles.map(p => `<button type="button" class="document-files-item ${p.id === (S.ui.documentFileId || pdfFiles[0].id) ? 'is-selected' : ''}" data-action="document-file-select" data-id="${esc(p.id)}"><span>${icon('article')}</span><span><b>${esc(p.name || p.caption || 'Arquivo')}</b><small>PDF${p.bytes ? ` · ${Math.max(1, Math.round(p.bytes/1024))} KB` : ''}</small></span></button>`).join('') : '<p class="empty-note">Nenhum PDF anexado.</p>'}</aside>
+    <section class="document-file-viewer">${pdfFiles.length ? (() => { const selected = pdfFiles.find(p => p.id === S.ui.documentFileId) || pdfFiles[0]; return `<iframe class="document-pdf-frame" data-photo="${esc(selected.path)}" title="${esc(selected.name || 'Documento PDF')}"></iframe>`; })() : `<div class="document-file-empty">${icon('folder')}<b>Nenhum PDF selecionado</b><button type="button" class="btn sm" data-action="edit" data-id="${esc(doc.id)}">Adicionar PDF</button></div>`}</section></div>`;
   const remindersTab = `<div class="document-reminders"><div class="document-card-head"><h2>Lembretes e tarefas</h2><div><button type="button" class="btn sm ghost" data-action="document-reminder" data-id="${esc(doc.id)}">${icon('calendar')} Lembrete</button><button type="button" class="btn sm" data-action="document-task" data-id="${esc(doc.id)}">${icon('plus')} Tarefa</button></div></div>${reminders.length ? `<div class="document-timeline">${reminders.sort((a,b)=>String(a.day||'').localeCompare(String(b.day||''))).map(x=>`<article><span class="${x.status==='done'?'done':''}">${icon(x.status==='done'?'check':'calendar')}</span><div><b>${esc(x.title)}</b><small>${esc(x.day ? fmtLong(x.day) : 'Sem data')}</small></div></article>`).join('')}</div>` : '<p class="empty-note">Nenhum lembrete ou tarefa vinculada.</p>'}</div>`;
   const historyTab = `<div class="document-history"><h2>Histórico</h2>${history.length ? `<div class="document-timeline">${history.map(entry=>`<article><span>${icon(entry.icon || 'clock')}</span><div><b>${esc(entry.title)}</b>${entry.description ? `<p>${esc(entry.description)}</p>` : ''}<small>${esc(fmtLong(entry.at.slice(0,10)))}</small></div></article>`).join('')}</div>` : `<div class="document-history-empty">${icon('clock')}<b>Sem alterações registradas</b><p>As próximas alterações aparecerão neste histórico.</p></div>`}</div>`;
   const tabBody = tab === 'files' ? files : tab === 'reminders' ? remindersTab : tab === 'history' ? historyTab : overview;

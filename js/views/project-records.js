@@ -1,6 +1,6 @@
 import { photosOf, img } from '../photos.js';
 import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
-import { byId, patch, save, items, DEFS, openEditor, addBtn, dget, normalizeHexColor, planCategories } from '../kinds.js';
+import { byId, patch, save, items, DEFS, openEditor, addBtn, dget, normalizeHexColor, planCategories, hasDependencyCycle } from '../kinds.js';
 import { widgetHandle } from './home.js?v=home-widget-studio-v38';
 import { projectTasks, isDone, stepPct, taskDay } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
@@ -45,7 +45,24 @@ function taskBarTone(p,t){
 function recordFields(p,kind,record){
   const tasks=projectTasks(p), stages=(key)=>[['','Nenhum'],...(p.data?.[key]||[]).map(v=>[v,v])];
   const fields=[...DEFS[kind].fields];
-  if(kind==='task')fields.push(field('d.owner','Responsável'),field('d.start','Início','date'),field('d.ganttFrom','Hora de início','time'),field('d.ganttTo','Hora de término','time'),{k:'d.timelineColorEnabled',label:'Personalizar cor da barra da Timeline (inclusive concluída)',type:'check'},{k:'d.timelineColor',label:'Cor da barra',type:'color',default:normalizeHexColor(record?.data?.timelineColor)||taskBarTone(p,record||{status:'todo'})},{k:'d.weight',label:'Peso',type:'number',min:1,default:1},sel('d.phase','Fase',stages('phases')));
+  if(kind==='task'){
+    const byKey=new Map(fields.map(f=>[f.k,f]));
+    return [
+      byKey.get('title'),byKey.get('parent_id'),field('d.owner','Responsável'),
+      byKey.get('status'),byKey.get('cat'),field('d.start','Data de início','date'),byKey.get('day'),
+      byKey.get('d.category'),sel('d.phase','Fase',stages('phases')),
+      field('d.ganttFrom','Hora de início','time'),field('d.ganttTo','Hora de término','time'),
+      {...byKey.get('body'),label:'Descrição'},
+      {...byKey.get('d.steps'),nohint:false,hint:'Subtarefas pequenas também contam. Adicione “+20” ao final de uma tarefa difícil para ganhar XP extra.'},
+      {k:'d.requires',label:'Bloqueado por',type:'dependencies',options:tasks.filter(task=>task.id!==record?.id).map(task=>[task.id,task.title])},
+      {k:'d.quickLinks',label:'Links (um por linha)',type:'lines',ph:'https://'},
+      {k:'d.notes',label:'Notas',type:'textarea',rows:3},
+      {k:'d.keyTask',label:'Tarefa-chave',type:'check'},
+      {k:'d.timelineColorEnabled',label:'Personalizar cor da barra da Timeline (inclusive concluída)',type:'check'},
+      {k:'d.timelineColor',label:'Cor da barra',type:'color',default:normalizeHexColor(record?.data?.timelineColor)||taskBarTone(p,record||{status:'todo'})},
+      {k:'d.weight',label:'Peso no progresso do projeto',type:'number',min:1,default:1},
+    ].filter(Boolean);
+  }
   if(kind==='projectWait')fields.push(ref('d.task','Tarefa vinculada',tasks),ref('d.contact','Contato',items('contact')));
   if(kind==='projectJournal')fields.push(ref('d.task','Tarefa',tasks),sel('d.phase','Fase',stages('phases')),ref('d.document','Referência',linked(p,'clip')));
   return fields;
@@ -56,7 +73,7 @@ ACTIONS['pj-record']=b=>{
   const parent=['task','projectIdea','projectWait','projectJournal','projectLink','project'].includes(kind);
   const base=r||{kind,day:today(),...(parent?{parent_id:p.id}:{}),data:{project:p.id,...(kind==='projectWait'?{start:today()}: {})},...(kind==='task'?{status:'todo',cat:'med'}:{})};
   if(!r&&b.dataset.wait){const wait=byId(b.dataset.wait);base.title=wait.title;base.day=wait.day||today();base.data.wait=wait.id;base.data.appointmentType='lembrete';}
-  openEditor(kind,base,{fields:recordFields(p,kind,r)});
+  openEditor(kind,base,{fields:recordFields(p,kind,r),includePhotos:true});
 };
 ACTIONS['pj-deps']=b=>{
   const t=byId(b.dataset.id),p=byId(t.parent_id);
@@ -64,9 +81,8 @@ ACTIONS['pj-deps']=b=>{
   openModal(modalShell('Dependências da tarefa',`<form data-form="pj-deps" data-id="${esc(t.id)}">${choices.map(x=>`<label class="field"><input type="checkbox" name="req" value="${esc(x.id)}" ${(t.data?.requires||[]).includes(x.id)?'checked':''}> ${esc(x.title)}</label>`).join('')||'<p>Nenhuma outra tarefa neste projeto.</p>'}<button class="btn solid">Salvar</button></form>`));
 };
 FORMS['pj-deps']=async f=>{
-  const t=byId(f.dataset.id), ids=new FormData(f).getAll('req'), seen=new Set();
-  function loops(id){if(id===t.id)return true;if(seen.has(id))return false;seen.add(id);return (byId(id)?.data?.requires||[]).some(loops);}
-  if(ids.some(loops)){toast('Uma tarefa não pode depender de si mesma, mesmo indiretamente.');return;}
+  const t=byId(f.dataset.id), ids=new FormData(f).getAll('req');
+  if(hasDependencyCycle(t.id,ids)){toast('Uma tarefa não pode depender de si mesma, mesmo indiretamente.');return;}
   await patch(t,{data:{requires:ids}});closeModal();rerender();
 };
 ACTIONS['pj-step']=async b=>{

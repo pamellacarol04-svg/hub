@@ -3,8 +3,8 @@ import { items, byId, patch, normalizeHexColor } from '../kinds.js';
 import { projectTasks, isDone } from '../hub.js';
 import { analyze, shifts } from './gantt-plan.js?v=hours1';
 
-const ui = { scale:'week', group:'project', filter:'', compare:false, anchor:'' };
-const palette = ['#f4afcd','#bfcdf9','#ffce97','#d2baf2','#a6dfdd'];
+const ui = { scale:'day', group:'project', filter:'', compare:false, anchor:'' };
+const palette = ['#D06A86','#7A5FD0','#C79A1E','#4F9468','#3B7EA1'];
 const projects = () => items('project').filter(p => !ui.filter || p.id === ui.filter);
 const dateLabel = d => fmtShort(d)+' '+d.slice(0,4);
 const minutes = time => Number(time.slice(0,2))*60+Number(time.slice(3));
@@ -37,15 +37,24 @@ function period() {
   const week = addDays(day,-((parseDay(day).getDay()+6)%7));
   const monthly = ui.scale==='month', daily = ui.scale==='day';
   const start = monthly ? addMonths(month,-1) : daily ? addDays(day,-6) : addDays(week,-2*7);
-  const ticks = Array.from({length:monthly?4:daily?14:6},(_,i)=> monthly ? addMonths(start,i) : addDays(start,i*(daily?1:7)));
-  const finish = monthly ? addMonths(start,4) : addDays(start,daily?14:42);
+  const ticks = Array.from({length:monthly?4:daily?31:6},(_,i)=> monthly ? addMonths(start,i) : addDays(start,i*(daily?1:7)));
+  const finish = monthly ? addMonths(start,4) : addDays(start,daily?31:42);
   const span = daysBetween(start,finish);
   const pos = d => daysBetween(start,d)*100/span;
+  const monthLabels = daily ? (() => {
+    let labels = '';
+    for(let month=start.slice(0,8)+'01';month<finish;month=addMonths(month,1)){
+      const monthEnd=addMonths(month,1);
+      const from=month<start?start:month, to=monthEnd<finish?monthEnd:finish;
+      labels+=`<span class="gt-month-label" style="left:${pos(from)}%;width:${pos(to)-pos(from)}%">${MONTHS[Number(month.slice(5,7))-1]} ${month.slice(0,4)}</span>`;
+    }
+    return labels;
+  })() : '';
   const axis = ticks.map((d,i)=>{
     const text = monthly ? MONTHS[Number(d.slice(5,7))-1]+' '+d.slice(0,4) : daily ? d.slice(-2) : fmtShort(d)+' – '+fmtShort(addDays(d,6));
-    return `<span style="left:${pos(d)}%;width:${pos(ticks[i+1]||finish)-pos(d)}%">${text}</span>`;
+    return `<span${daily?' class="gt-day-label"':''} style="left:${pos(d)}%;width:${pos(ticks[i+1]||finish)-pos(d)}%">${text}</span>`;
   }).join('');
-  return {start,finish,span,pos,axis};
+  return {start,finish,span,pos,axis:monthLabels+axis};
 }
 const button = (key,v,label,active=false) => `<button data-action="gt-control" data-key="${key}" data-v="${v}" aria-pressed="${active}">${label}</button>`;
 const segment = (key,opts) => `<div class="gt-seg">${opts.map(([v,text])=>button(key,v,text,ui[key]===v)).join('')}</div>`;
@@ -87,7 +96,7 @@ ACTIONS['gt-confirm']=async b=>{
 
 let current, saving=false;
 export function ganttPage() {
-  const all=items('project');
+  const all=items('project'), rowHeight=34;
   if(!all.some(p=>p.id===ui.filter)) ui.filter='';
   const list=projects(), rows=list.flatMap(rowsFor), range=period();
   const prev=document.querySelector('.gt-scroll');
@@ -111,7 +120,14 @@ export function ganttPage() {
   const instant=new Date();
   const now=pos(today())+(hour?(instant.getHours()*60+instant.getMinutes())/14.4:50/range.span);
   const todayLine=now>=0&&now<100?`<i class="gt-today" style="left:${now}%"></i>`:'';
-  const line=(label,content,cls='')=>`<div class="gt-row ${cls}"><div class="gt-name">${label}</div><div class="gt-track">${content}${todayLine}</div></div>`;
+  let weekends='';
+  for(let day=start;day<finish;day=addDays(day,1)){
+    if([0,6].includes(parseDay(day).getDay())){
+      const from=hour?0:pos(day),to=hour?100:Math.min(100,pos(addDays(day,1)));
+      weekends+=`<i class="gt-weekend" style="left:${from}%;width:${to-from}%"></i>`;
+    }
+  }
+  const line=(label,content,cls='')=>`<div class="gt-row ${cls}"><div class="gt-name">${label}</div><div class="gt-track">${weekends}${content}${todayLine}</div></div>`;
   const positions=new Map();
   let count=0, body='';
   for(const [key,group] of groups){
@@ -124,7 +140,7 @@ export function ganttPage() {
       count++;
     }
     for(const r of group.sort((a,b)=>(a.start||'z').localeCompare(b.start||'z'))){
-      const tone=r.color||(r.done?'#abe2ca':palette[all.indexOf(r.project)%palette.length]);
+      const tone=r.color||palette[all.indexOf(r.project)%palette.length];
       const critical=plan.critical.has(r.id)&&!r.done;
       const label=esc(r.title), id=esc(r.id), project=esc(r.project.id);
       const info=esc([r.project.title,r.phase,r.owner,r.start?dateLabel(r.start)+' '+(r.from||'')+' – '+dateLabel(r.end)+' '+(r.to||''):'Sem datas'].filter(Boolean).join(' · '));
@@ -135,8 +151,8 @@ export function ganttPage() {
       let content='';
       if(ui.compare && r.base && visible(r.base)) content+=`<i class="gt-base" style="${rect(r.base)}" title="Plano original · ${dateLabel(r.base.start)} – ${dateLabel(r.base.end)}"></i>`;
       if(visible(r)){
-        positions.set(r,{y:count*42+20,x:left(r),right:right(r)});
-        content+=`<div class="gt-bar" data-task="${id}" style="${rect(r)};--tone:${tone}" title="${label} · ${info}"><i data-edge="start"></i><span>${hour?hours(r):r.duration+'d'}</span><i data-edge="end"></i></div>`;
+        positions.set(r,{y:count*rowHeight+rowHeight/2,x:left(r),right:right(r)});
+        content+=`<div class="gt-bar" data-task="${id}" style="${rect(r)};--tone:${tone}" title="${label} · ${info}"><b class="gt-fill" style="width:${r.done?100:0}%" aria-hidden="true"></b><i data-edge="start"></i><span>${hour?hours(r):r.duration+'d'}</span><i data-edge="end"></i></div>`;
       } else content+=r.start?button('jump',r.start,(r.end<start?'‹ ':'')+dateLabel(r.start)+(r.end<start?'':' ›')):`<button ${edit}>Definir datas</button>`;
       body+=line(name,content,critical?'gt-critical':'');
       count++;
@@ -147,12 +163,12 @@ export function ganttPage() {
     const a=positions.get(parent);
     if(!a) continue;
     const bend=a.right<b.x?(a.right+b.x)/2:a.right+0.55;
-    const mid=a.y+Math.sign(b.y-a.y)*19;
+    const mid=a.y+Math.sign(b.y-a.y)*(rowHeight/2-2);
     const path=a.right<b.x?`H${bend} V${b.y}`:`H${bend} V${mid} H${b.x-0.65} V${b.y}`;
-    paths+=`<path d="M${a.right} ${a.y} ${path} H${b.x}" vector-effect="non-scaling-stroke" marker-end="url(#gt-arrow)"/>`;
+    paths+=`<path d="M${a.right} ${a.y} ${path} H${b.x}" vector-effect="non-scaling-stroke"/><polygon points="${b.x},${b.y} ${b.x-0.9},${b.y-5} ${b.x-0.9},${b.y+5}" fill="#A34F5F" stroke="none"/>`;
   }
   const saved=list.some(p=>p.data?.ganttBaseline);
-  return `<section class="gt${hour?' gt-hour':''}">
+  return `<section class="gt${hour?' gt-hour':''}${ui.scale==='day'?' gt-day':''}">
     <p class="gt-help">Arraste uma barra para mover a tarefa ou ajuste as pontas para mudar as datas. As tarefas dependentes em aberto acompanham a mudança.</p>
     <div class="gt-tools">${segment('scale',[['hour','Horas'],['day','Dias'],['week','Semanas'],['month','Meses']])}
     ${segment('group',[['project','Projeto'],['phase','Fase'],['owner','Responsável'],['none','Sem grupos']])}
@@ -161,10 +177,10 @@ export function ganttPage() {
     <div class="gt-actions"><div>${button('nav','-1','‹')}${button('nav','0','Hoje')}${button('nav','1','›')} <b>${hour?dateLabel(start):fmtShort(start)+' – '+dateLabel(addDays(finish,-1))}</b></div>
     ${saved?button('compare','','Comparar plano',ui.compare):''}
     ${list.length?'<button data-action="gt-save">Salvar linha de base</button>':''}<button data-action="gt-print">Imprimir</button></div>
-    <div class="gt-scroll" tabindex="0" aria-label="Cronograma de tarefas"><div class="gt-grid" style="--ticks:${hour?24:ui.scale==='day'?14:ui.scale==='month'?4:6}">
+    <div class="gt-scroll" tabindex="0" aria-label="Cronograma de tarefas"><div class="gt-grid" style="--ticks:${hour?24:ui.scale==='day'?31:ui.scale==='month'?4:6};--gt-row-height:${rowHeight}px">
     ${line('Tarefa',axis,'gt-axis')}
     <div class="gt-body">${body}
-    ${paths?`<svg class="gt-lines" viewBox="0 0 100 ${count*42}" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="gt-arrow" orient="auto" markerWidth="5" markerHeight="6" refX="5" refY="3"><polygon points="0,0 5,3 0,6" fill="#60586d"/></marker></defs>${paths}</svg>`:''}</div>
+    ${paths?`<svg class="gt-lines" viewBox="0 0 100 ${count*rowHeight}" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`:''}</div>
     ${rows.length?'':'<p class="gt-empty">Crie um projeto e adicione tarefas com datas para montar o cronograma.</p>'}</div></div>
     <footer><span>◆ Prazo do projeto</span><span>✓ Concluída</span><span title="Sequência de tarefas com maior duração total em cada projeto">▢ Caminho crítico</span>${ui.compare?'<span>━ Linha de base</span>':''}<span>Clique no nome para editar ou no elo para definir dependências.</span></footer>
     </section>`;

@@ -9,7 +9,7 @@ globalThis.sessionStorage = { getItem: k => memory.get(k), setItem: (k,v) => mem
 globalThis.localStorage = { removeItem() {} };
 const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
-const { byId, save, DEFS, readForm } = await import('../js/kinds.js');
+const { byId, save, DEFS, readForm, fieldHtml, hasDependencyCycle } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, applyTemplateStyle } = await import('../js/views/project-bento.js?v=project-task-pastel-v2');
 const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=hours1');
 const { VIEWS_WORK } = await import('../js/views/work.js');
@@ -513,6 +513,37 @@ test('editing task subtasks preserves their independent timeline dates', () => {
   assert.deepEqual(row.data.steps, [{ t: 'Preparar pauta', done: true, ...dates }]);
 });
 
+test('task dependency chips render and serialize selected blockers', () => {
+  const field = { k: 'd.requires', label: 'Bloqueado por', type: 'dependencies', options: [['wireframes', 'Wireframes'], ['copy', 'Copy']] };
+  const html = fieldHtml(field, { data: { requires: ['wireframes'] } });
+  assert.match(html, /value="wireframes" checked> Wireframes/);
+  assert.match(html, /value="copy"\s*> Copy/);
+  const { row, error } = readForm(
+    { elements: {}, querySelectorAll: () => [{ value: 'wireframes' }] },
+    [field],
+    { kind: 'task', data: {} },
+  );
+  assert.equal(error, undefined);
+  assert.deepEqual(row.data.requires, ['wireframes']);
+});
+
+test('task dependency validation detects direct and indirect cycles', () => {
+  const originalItems = S.items;
+  S.items = [
+    { id: 'cycle-a', kind: 'task', data: { requires: ['cycle-b'] } },
+    { id: 'cycle-b', kind: 'task', data: { requires: ['cycle-c'] } },
+    { id: 'cycle-c', kind: 'task', data: { requires: [] } },
+  ];
+  try {
+    assert.equal(hasDependencyCycle('cycle-a', ['cycle-a']), true);
+    assert.equal(hasDependencyCycle('cycle-c', ['cycle-a']), true);
+    assert.equal(hasDependencyCycle('cycle-a', ['cycle-c']), false);
+    assert.equal(DEFS.task.validate({ id: 'cycle-c', data: { requires: ['cycle-a'] } }), 'Uma tarefa não pode depender de si mesma, mesmo indiretamente.');
+  } finally {
+    S.items = originalItems;
+  }
+});
+
 test('project bento stream action buttons are marked for layout and navigation links are marked for removal', () => {
   const project = { id: 'bento-actions-project', kind: 'project', data: {} };
   for (const kind of ['projectLink', 'projectJournal', 'projectIdea', 'projectWait']) {
@@ -540,7 +571,7 @@ test('empty task details omit annotation, subtask, and dependency placeholders b
   }
 });
 
-test('idea block uses the categorized Brain Dump layout while preserving idea actions', async () => {
+test('project workspace omits the Bento dashboard and keeps idea actions wired', async () => {
   const originalItems = S.items;
   const project = {
     id: 'pastel-ideas-project',
@@ -556,18 +587,7 @@ test('idea block uses the categorized Brain Dump layout while preserving idea ac
   try {
     db.save = async (_kind, row) => ({ ...row });
     const html = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams({ project: project.id }) });
-    assert.match(html, /class="pj-workspace-card pj-ideas-card is-grid-view"/);
-    assert.match(html, /<h3>Brain Dump<\/h3>/);
-    assert.match(html, /aria-label="Controles do Brain Dump"/);
-    assert.match(html, /data-bind="pj-ideas-search"/);
-    assert.match(html, /aria-label="Filtrar ideias"/);
-    assert.match(html, /data-category="Funcionalidades" aria-pressed="false"><span class="pj-ideas-category-mark" aria-hidden="true"><\/span><span>Funcionalidades<\/span><strong>1<\/strong>/);
-    assert.match(html, /class="pj-idea-category">.*Funcionalidades<\/small>/);
-    assert.match(html, /data-kind="projectIdea">\+ Nova ideia<\/button>/);
-    assert.match(html, /data-action="pj-idea-toggle"/);
-    assert.match(html, /data-action="pj-ideas-view"/);
-    assert.match(html, /data-form="pj-ideas-batch"/);
-    assert.match(html, /data-form="pj-convert"/);
+    assert.doesNotMatch(html, /bento-grid|pj-ideas-card|pj-ideas-toolbar/);
     await ACTIONS['pj-idea-toggle']({ dataset: { id: 'pastel-idea-record' } });
     assert.equal(S.items.find(item => item.id === 'pastel-idea-record').data.done, true);
     await ACTIONS['pj-idea-toggle']({ dataset: { id: 'pastel-idea-record' } });
@@ -726,7 +746,7 @@ test('Bento roadmap shows phases and task checklists while ignoring legacy miles
   }
 });
 
-test('persisted dashboard survives backend reload independently of a second project',async()=>{
+test('project settings persist while the workspace omits dashboard content',async()=>{
   await db.init();
   const p=await save({kind:'project',title:'Projeto A',data:{visibleBlocks:['tasks','ideas'],blockOrder:['ideas','tasks']}});
   const q=await save({kind:'project',title:'Projeto B',data:{focus:'Conteúdo privado do B'}});
@@ -738,8 +758,8 @@ test('persisted dashboard survives backend reload independently of a second proj
   assert.deepEqual(byId(q.id).data,q.data);
   assert.deepEqual(byId(p.id).data.bento.cells.map(c=>c.type),['tasks','progress']);
   const html=VIEWS_WORK.career({tab:'projects',params:new URLSearchParams({project:p.id})});
-  assert.match(html,/Tarefa do A/);assert.doesNotMatch(html,/Tarefa privada do B|Conteúdo privado do B/);
-  assert.equal((html.match(/class="bento-cell /g)||[]).length,2);
+  assert.match(html,/<h2>Projeto A<\/h2>/);
+  assert.doesNotMatch(html,/Tarefa do A|Tarefa privada do B|Conteúdo privado do B|bento-grid|bento-cell/);
 });
 
 test('library preserves duplicates, styles and intentional empty dashboards',()=>{

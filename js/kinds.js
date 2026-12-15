@@ -12,6 +12,17 @@ export const COUNTRY_NAMES = COUNTRIES.map(c => c[0]).sort();
 export const items = (kind) => S.items.filter(x => x.kind === kind && !x.data?.archived);
 export const allItems = (kind) => S.items.filter(x => x.kind === kind);
 export const byId = (id) => S.items.find(x => x.id === id) || null;
+export function hasDependencyCycle(taskId, requiredIds) {
+  const visited = new Set();
+  function reachesTask(id) {
+    if (id === taskId) return true;
+    if (visited.has(id)) return false;
+    visited.add(id);
+    const required = byId(id)?.data?.requires;
+    return Array.isArray(required) && required.some(reachesTask);
+  }
+  return requiredIds.some(reachesTask);
+}
 export const kids = (parentId, kind) => S.items.filter(x => x.parent_id === parentId && (!kind || x.kind === kind)).sort((a, b) => (a.position || 0) - (b.position || 0) || String(a.created_at).localeCompare(String(b.created_at)));
 export const dget = (x, k, d = null) => (x?.data && x.data[k] != null ? x.data[k] : d);
 export const sortBy = (list, f, dir = 1) => [...list].sort((a, b) => { const x = f(a), y = f(b); return (x > y ? 1 : x < y ? -1 : 0) * dir; });
@@ -211,8 +222,9 @@ export const DEFS = {
   cover:    { label: 'Banner de capa', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 120, wide: true }], photos: 'one', photoLabel: 'Adicionar foto de capa' },
   vibe:     { label: 'Vibe atual', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 140, wide: true, ph: 'Ex.: manhãs tranquilas, grandes planos' }, F.day('Mês', true)], photos: 'one', photoLabel: 'Adicionar foto da vibe ou quadro de visão' },
   habit:    { label: 'Hábito', fields: [F.title('Hábito', 'Ex.: Ler 20 páginas'), sel('d.icon', 'Ícone', HABIT_ICONS), F.cat('Área da vida', LIFE_AREAS)] },
-  task:     { label: 'Tarefa', validate: row => {
+  task:     { label: 'Tarefa', photos: 'many', photoLabel: 'Adicionar fotos', validate: row => {
     const {start,ganttFrom,ganttTo}=row.data || {};
+    if (row.id && hasDependencyCycle(row.id, Array.isArray(row.data?.requires) ? row.data.requires : [])) return 'Uma tarefa não pode depender de si mesma, mesmo indiretamente.';
     if (!ganttFrom && !ganttTo) return;
     if (!row.day && !start) return 'Escolha a data da tarefa.';
     if (start && row.day && start > row.day) return 'O início deve ser anterior ao término.';
@@ -330,7 +342,7 @@ export function ratingInput(name, v, label) {
 export function fieldHtml(f, x = {}) {
   const v = getv(x, f.k); const name = f.k.replace('.', '__'); const id = 'f-' + name;
   const lab = `<span>${esc(f.label)}${f.req ? '' : ''}</span>`;
-  const wide = f.wide || ['textarea', 'lines', 'tags', 'members'].includes(f.type) ? ' wide' : '';
+  const wide = f.wide || ['textarea', 'lines', 'tags', 'members', 'dependencies'].includes(f.type) ? ' wide' : '';
   switch (f.type) {
     case 'textarea': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="${f.rows || 3}" maxlength="${f.max || 20000}"${f.req ? ' required' : ''}${f.wikilinks ? ' data-wikilink-input' : ''} placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea></label>`;
     case 'lines': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="5" placeholder="${esc(f.ph || 'One per line')}">${esc((v || []).join('\n'))}</textarea></label>`;
@@ -357,10 +369,11 @@ export function fieldHtml(f, x = {}) {
     case 'rating': return `<div class="field">${lab}${ratingInput(name, v, f.label)}</div>`;
     case 'select': return `<label class="field${wide}">${lab}<select class="input" id="${id}" name="${name}" ${f.bind ? `data-bind="${esc(f.bind)}"` : ''} ${f.req ? 'required' : ''}>${((typeof f.options === 'function' ? f.options() : f.options) || []).map(([k, l]) => `<option value="${esc(k)}" ${String(v ?? x.__default?.[f.k] ?? '') === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}</label>`;
     case 'tags': return `<div class="field wide">${lab}<div class="chips">${f.options.map(t => `<label class="chip"><input type="checkbox" name="${name}" value="${esc(t)}" ${(v || []).includes(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div></div>`;
+    case 'dependencies': { const selected = Array.isArray(v) ? v : []; return `<div class="field wide task-dependencies-field">${lab}<div class="task-dependency-options">${f.options.map(([id, title]) => `<label class="task-dependency-chip"><input type="checkbox" name="${name}" value="${esc(id)}" ${selected.includes(id) ? 'checked' : ''}> ${esc(title)}</label>`).join('') || '<small class="muted">Nenhuma outra tarefa neste projeto.</small>'}</div></div>`; }
     case 'currency': { const cur = v || x.__default?.currency || S.settings.currency || 'USD'; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}">${CURRENCIES.map(([c, n]) => `<option value="${c}" ${cur === c ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}</select></label>`; }
     case 'ref': { const hs = S.items.filter(g => g.kind === f.of); const cur = v || x.__default?.[f.k] || ''; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}"><option value="">${esc(f.none || 'None')}</option>${hs.map(g => `<option value="${esc(g.id)}" ${cur === g.id ? 'selected' : ''}>${esc(g.title || g.data?.name || 'Untitled')}</option>`).join('')}</select></label>`; }
     case 'hobby': { const hs = S.items.filter(g => g.kind === 'hobby'); const cur = v || x.__default?.parent_id || ''; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}"><option value="">No</option>${hs.map(g => `<option value="${esc(g.id)}" ${cur === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>`; }
-    case 'steps': { const list = (v || []).map(st => (typeof st === 'string' ? st : st.t)); return `<label class="field wide">${lab}<textarea class="input lined" id="${id}" name="${name}" rows="${Math.max(3, list.length + 1)}" placeholder="${esc(f.ph || '')}">${esc(list.join('\n'))}</textarea>${f.nohint ? '' : '<small class="muted">Small steps count. Add “+20” to the end of a hard one for more XP.</small>'}</label>`; }
+    case 'steps': { const list = (v || []).map(st => (typeof st === 'string' ? st : st.t)); return `<label class="field wide">${lab}<textarea class="input lined" id="${id}" name="${name}" rows="${Math.max(3, list.length + 1)}" placeholder="${esc(f.ph || '')}">${esc(list.join('\n'))}</textarea>${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : f.nohint ? '' : '<small class="muted">Small steps count. Add “+20” to the end of a hard one for more XP.</small>'}</label>`; }
     case 'krs': { const list = (v || []).map(k => `${k.t}${k.target != null && k.target !== '' ? ` | ${k.target}` : ''}`); return `<label class="field wide">${lab}<textarea class="input" id="${id}" name="${name}" rows="${Math.max(3, list.length + 1)}" placeholder="${esc(f.ph || '')}">${esc(list.join('\n'))}</textarea><small class="muted">Update progress on the card itself.</small></label>`; }
     case 'csv': return `<label class="field wide">${lab}<input class="input" id="${id}" name="${name}" value="${esc((v || []).join(', '))}" placeholder="${esc(f.ph || '')}" maxlength="400"></label>`;
     case 'country': { const cur = v || ''; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}"><option value="">Pick a country</option>${COUNTRY_NAMES.map(c => `<option ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`; }
@@ -381,7 +394,7 @@ export function readForm(f, fields, base = {}) {
       case 'steps': { const old = (base.data?.steps || []).map(st => (typeof st === 'string' ? { t: st, done: false } : st)); v = String(f.elements[name]?.value || '').split(/\r?\n/).map(t => t.trim()).filter(Boolean).slice(0, 60).map(t => { const previous = old.find(o => o.t === t); return { ...previous, t, done: Boolean(previous?.done) }; }); break; }
       case 'hobby': case 'ref': v = String(f.elements[name]?.value || '') || null; break;
       case 'time': case 'month': v = String(f.elements[name]?.value || '') || null; break;
-      case 'tags': case 'members': v = [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value); break;
+      case 'tags': case 'members': case 'dependencies': v = [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value); break;
       case 'when': { whens.push([fd, name]); continue; }
       case 'krs': { const old = base.data?.krs || []; v = String(f.elements[name]?.value || '').split(/\r?\n/).map(t => t.trim()).filter(Boolean).slice(0, 12).map(line => { const [t, tg] = line.split('|').map(z => z.trim()); const o = old.find(k => k.t === t); const target = toNum(tg); return { t: t.slice(0, 200), target: target ?? o?.target ?? 100, cur: o?.cur ?? 0 }; }); break; }
       case 'csv': v = String(f.elements[name]?.value || '').split(',').map(t => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean).slice(0, 20); break;
@@ -512,7 +525,7 @@ export function openEditor(kind, x = null, opts = {}) {
     const picker = `<label class="field deck-course-color"><span>Cor do curso</span><input class="deck-course-color-picker" type="color" value="${color}" data-bind="deck-course-color" aria-label="Cor do curso" ${course?.kind === 'course' ? '' : 'disabled'}></label>`;
     return `${picker}${field}`;
   }).join('');
-  const photoBox = def.photos && !opts.fields ? `<div class="field wide"><span>${def.files ? 'Arquivos' : def.photos === 'one' ? 'Foto' : 'Fotos'}</span>
+  const photoBox = def.photos && (!opts.fields || opts.includePhotos) ? `<div class="field wide"><span>${def.files ? 'Arquivos' : def.photos === 'one' ? 'Foto' : 'Fotos'}</span>
     <div class="ed-photos" id="ed-photos">${photos.map(p => `<figure class="ed-ph">${img(p)}<button type="button" class="icon-btn" data-action="ed-photo-del" data-id="${esc(p.id)}" aria-label="Remover arquivo">${icon('close')}</button></figure>`).join('')}
     ${def.photos === 'one' && photos.length ? '' : `<label class="ed-add">${icon(def.files ? 'paperclip' : 'camera')}<span>${esc(def.photoLabel || (def.photos === 'one' ? 'Adicionar foto' : 'Adicionar fotos'))}</span><input type="file" accept="${def.files ? ACCEPT_FILES : 'image/*'}" ${def.photos === 'many' ? 'multiple' : ''} class="sr-only" data-bind="ed-files"></label>`}</div>
     <p class="small muted" id="ed-pending" style="margin:.3rem 0 0">${pending.length ? esc(pending.map(file => file.name).join(", ")) : ""}</p></div>` : '';

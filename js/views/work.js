@@ -1,4 +1,4 @@
-import { ganttPage } from './gantt.js?v=gantt-controls3';
+import { ganttPage } from './gantt.js?v=gantt-controls4-reference-grid-v1';
 // 3 · Finance: money in and out with a spending pie, subscriptions that know if they're active and
 // when they charge next, a debt snowball calculator, net worth over time, and a wish list you save
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get
@@ -13,8 +13,9 @@ import { taskRow } from './home.js?v=home-widget-studio-v38';
 import * as C from '../hub.js';
 import { familySheet } from './family-sheet.js';
 
-import { bentoGrid, bentoEditButton, readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=project-task-pastel-v2';
-import { focusPanel, taskPanel, projectTasksView, dependenciesPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, ideaQuickActions, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=hours1';
+import { readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=project-task-pastel-v2';
+import { focusPanel, taskPanel, projectTasksView, dependenciesPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, ideaQuickActions, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=hours1-project-editor-v2';
+import { projectRaciView } from './project-raci.js?v=project-raci-v1';
 
 // =====================================================================
 // 3 · Finance
@@ -167,11 +168,18 @@ const PROJECT_GRADIENT_FIELDS = [
   { k: 'd.paused', label: 'Projeto em pausa', type: 'check' },
   { k: 'd.gradientStart', label: 'Cor do gradiente', type: 'color', default: '#F9C9DF' },
 ];
-const projectEditorFields = (project) => [...DEFS.project.fields.map(f=>f.k==='d.progressMethod'?{...f,options:[...f.options,['weighted','Por tarefas ponderadas']]}:f), ...PROJECT_GRADIENT_FIELDS,
-  {k:'d.symbol',label:'Ícone do projeto',type:'text',max:8},
-  {k:'d.coverId',label:'Capa',type:'select',options:[['','Sem capa'],...photosOf(project?.id).map((p,i)=>[p.id,p.caption||'Imagem '+(i+1)])]},
-  ...(!project?.id?[{k:'d.dashboardTemplate',label:'Modelo do dashboard',type:'select',options:[...Object.keys(templateTypes),...(D().projectDashboardTemplates||[]).map(t=>t.name)].map(v=>[v,v])}]:[]),
-];
+const projectEditorFields = project => {
+  const fields=DEFS.project.fields.map(f=>f.k==='d.progressMethod'?{...f,options:[...f.options,['weighted','Por tarefas ponderadas']]}:f);
+  const byKey=new Map(fields.map(f=>[f.k,f]));
+  return [
+    ...['title','status','d.priority','d.start','day','d.plannedEnd','d.category','d.portfolio','d.budget','d.progressMethod','d.manualProgress','d.nextAction','d.phases','d.waitingFor','d.quickLinks','d.journal','body','d.favorite','d.timelineColor']
+      .map(key=>byKey.get(key)).filter(Boolean),
+    ...PROJECT_GRADIENT_FIELDS,
+    {k:'d.symbol',label:'Ícone do projeto',type:'text',max:8},
+    {k:'d.coverId',label:'Capa',type:'select',options:[['','Sem capa'],...photosOf(project?.id).map((p,i)=>[p.id,p.caption||'Imagem '+(i+1)])]},
+    ...(!project?.id?[{k:'d.dashboardTemplate',label:'Modelo do dashboard',type:'select',options:[...Object.keys(templateTypes),...(D().projectDashboardTemplates||[]).map(t=>t.name)].map(v=>[v,v])}]:[]),
+  ];
+};
 const projectStage = (project) => STAGES.includes(project.status) ? project.status : STAGES[0];
 
 ACTIONS['project-filter'] = button => {
@@ -287,15 +295,18 @@ function projectGallery(projects) {
   if (!projects.length) return emptyNote('Nenhum projeto encontrado.', '<button class="btn sm" data-action="project-template-open">Ver templates</button>');
   return `<div class="pj-gallery">${projects.map(project => {
     const tasks = C.projectTasks(project);
+    const completed = tasks.filter(C.isDone).length;
     const progress = C.projectProgress(project);
     const color = normalizeHexColor(dget(project, 'gradientStart')) || '#F9C9DF';
     const archived = dget(project, 'archived');
-    return `<article class="pj-gallery-card ${dget(project, 'compactCard') ? 'pj-compact' : ''}" data-project-search>
-      <div class="pj-gallery-cover" style="--c:${color}"><span>${icon('briefcase')}</span></div>
-      <div class="pj-gallery-body"><div class="pj-gallery-meta"><span class="pj-stage-tag">${esc(PROJECT_STAGES[projectStage(project)])}</span>${dget(project, 'category') ? `<span>${esc(dget(project, 'category'))}</span>` : ''}</div>
-        <h3><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button></h3>
+    return `<article class="pj-gallery-card pj-project-folder ${dget(project, 'compactCard') ? 'pj-compact' : ''}" style="--paper:${color}" data-project-search>
+      <span class="doc-tab pj-project-tab">Projeto</span>
+      <div class="pj-project-cover"><span class="doc-symbol">${icon('briefcase')}</span></div>
+      <div class="pj-gallery-body">
+        <h3><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)} ${icon('edit')}</button></h3>
+        <small class="pj-project-meta">${esc(PROJECT_STAGES[projectStage(project)])}${dget(project, 'category') ? ` · ${esc(dget(project, 'category'))}` : ''}</small>
         <p class="pj-gallery-description">${esc(project.body || 'Adicione um resumo para manter o objetivo do projeto à vista.')}</p>
-        <div class="pj-progress">${meter(progress, 'c1', 'Progresso do projeto')}<p class="pj-step-summary"><b>${Math.round(progress * 100)}%</b> de progresso <span>· ${tasks.filter(C.isDone).length}/${tasks.length} tarefas</span></p></div>
+        <div class="pj-progress"><span class="pj-progress-label">Progresso</span>${meter(progress, 'c1', `Progresso do projeto: ${completed} de ${tasks.length} tarefas concluídas`)}<b class="pj-progress-value">${Math.round(progress * 100)}%</b></div>
         <div class="pj-gallery-footer"><span>${project.day ? `Prazo ${esc(fmtShort(project.day))}` : 'Sem prazo definido'}</span><div class="pj-card-actions">
           <button class="icon-btn sm" data-action="project-favorite" data-id="${esc(project.id)}" aria-label="${dget(project, 'favorite') ? 'Desfavoritar' : 'Favoritar'}">${icon('star')}</button>
           ${archived ? `<button class="icon-btn sm" data-action="project-restore" data-id="${esc(project.id)}" aria-label="Restaurar projeto">${icon('archive')}</button>` : `<button class="icon-btn sm" data-action="project-archive" data-id="${esc(project.id)}" aria-label="Arquivar projeto">${icon('archive')}</button>`}
@@ -319,7 +330,7 @@ function projectTemplates() {
       <button class="btn sm" data-action="project-template" data-template="${template.id}">Usar template</button>
     </article>`).join('')}</div>`;
 }
-const PROJECT_TABS = [['overview', 'Visão geral'], ['tasks', 'Tarefas'], ['roadmap', 'Fases'], ['timeline', 'Timeline'], ['calendar','Calendário'], ['notes', 'Notas'], ['files', 'Arquivos'], ['refs','Referências'], ['finance','Finanças'], ['knowledge','Knowledge'], ['library', 'Biblioteca de blocos'], ['settings','Configurações']];
+const PROJECT_TABS = [['overview', 'Visão geral'], ['tasks', 'Tarefas'], ['raci', 'Matriz RACI'], ['roadmap', 'Fases'], ['timeline', 'Timeline'], ['calendar','Calendário'], ['notes', 'Notas'], ['files', 'Arquivos'], ['refs','Referências'], ['finance','Finanças'], ['knowledge','Knowledge'], ['library', 'Biblioteca de blocos'], ['settings','Configurações']];
 ACTIONS['project-template-open'] = () => { location.hash = '#/career?tab=projects&view=templates'; };
 ACTIONS['project-template'] = button => {
     const template = PROJECT_TEMPLATES.find(item => item.id === button.dataset.template);
@@ -328,7 +339,7 @@ ACTIONS['project-template'] = button => {
       kind: 'project',
       status: 'backlog',
       data: { progressMethod: 'tasks', phases: [...template.phases] }
-    }, { fields: projectEditorFields() });
+    }, { fields: projectEditorFields(), includePhotos:true });
 };
 ACTIONS['project-phase-toggle'] = async button => {
     const project = byId(button.dataset.id);
@@ -461,16 +472,9 @@ function projectWorkspace(project, requestedTab, previewType) {
     const links = (dget(project, 'quickLinks') || []).filter(value => {
       try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
     });
-    const tabNav = `<nav class="chips pj-workspace-tabs" aria-label="Seções do projeto">${tabs.map(([key, title]) => `<a class="chip" href="#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=${key}"${tab === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
     const nav=k=>projectRoute(project,k);
-    const cover=photosOf(project.id).find(p=>p.id===project.data?.coverId);
-    const taskAdd= `<button class="btn sm solid" data-action="pj-record" data-kind="task" data-id="${esc(project.id)}">+ Adicionar tarefa</button>`;
     const identity=normalizeHexColor(project.data?.gradientStart)||'#D8C9E8';
-    const header=`<header class="pj-dash-header">
-      <div class="pj-project-heading">${cover?img(cover,{cls:'pj-dash-cover'}):''}
-      <div class="pj-workspace-title"><h2>${esc(project.title)}</h2><small>${[project.data?.category,({low:'Prioridade baixa',medium:'Prioridade média',high:'Prioridade alta'})[project.data?.priority]].filter(Boolean).map(esc).join(' · ')}</small>${project.body?`<p>${esc(project.body)}</p>`:''}</div></div></header>`;
-    const workspaceMeta=`<div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back" href="#/career?tab=projects">‹ Projetos</a><span class="pj-stage-tag pj-workspace-stage">${esc(PROJECT_STAGES[projectStage(project)])}</span></div>`;
-    const headActions=`<div class="pj-head-actions"><button class="icon-btn sm" aria-label="Favorito" aria-pressed="${!!project.data?.favorite}" data-action="project-favorite" data-id="${esc(project.id)}">${project.data?.favorite?'★':'☆'}</button>${bentoEditButton(project,projectBlockOrder(project))}<button class="btn sm" data-action="bento-studio" data-id="${esc(project.id)}">Widget Studio</button>${taskAdd}<details><summary class="btn sm" aria-label="Configurações do projeto">⚙</summary><button class="btn sm" data-action="proj-edit" data-id="${esc(project.id)}">Editar projeto</button><a href="${nav('settings')}">Organizar abas</a></details></div>`;
+    const workspaceNav=`<nav class="pj-workspace-nav" aria-label="Navegação do projeto">${[['overview','Visão geral'],['tasks','Tarefas'],['raci','Matriz RACI']].filter(([key])=>tabs.some(([visible])=>visible===key)).map(([key,label])=>`<a href="${nav(key)}" class="${tab===key?'is-active':''}" ${tab===key?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
     let content = '';
     if (tab === 'library') {
       content = projectLibrary(project);
@@ -606,12 +610,13 @@ ${stream(project,'projectIdea',{hideAdd:true})}<p class="pj-ideas-empty" data-se
         return `<section class="pj-workspace-card pj-extra"><h3>${title}</h3>${body}</section>`;
       }
       const renderBlock=(key,look={},cellId)=>blocks[key]?blocks[key](look,cellId):extraBlock(key,look);
-      if(previewType)return renderBlock(previewType);
-      content=bentoGrid(project,projectBlockOrder(project),renderBlock,blockLabels,{...blockLibrary,Especializados:specialtyBlocks});
+      if(previewType) content=renderBlock(previewType);
     } else if(tab==='calendar'){
       content=`<section class="pj-workspace-card pj-pastel-panel pj-calendar-page"><header class="pj-pastel-heading"><h3>Calendário do projeto</h3><button class="btn sm solid" data-action="pj-record" data-kind="block" data-id="${esc(project.id)}">+ Novo evento</button></header>${projectCalendar([project],true,true)}<details><summary>Eventos vinculados</summary>${moduleList(project,'block')}</details></section>`;
     } else if(tab==='refs'||tab==='finance'||tab==='knowledge'){
       content=moduleList(project,({refs:'clip',finance:'txn',knowledge:'zettel'})[tab]);
+    } else if (tab === 'raci') {
+      content = projectRaciView(project);
     } else if(tab==='settings'){
       content=`<section class="pj-workspace-card"><h3>Abas deste projeto</h3>${orderedTabs(project).map(([k,label],index)=>`<div class="pj-tab-setting"><label><input type="checkbox" data-bind="pj-tab-visible" value="${k}" data-id="${esc(project.id)}" ${tabs.some(t=>t[0]===k)?'checked':''} ${['settings','overview'].includes(k)?'disabled':''}> ${label}</label><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" ${index?'':'disabled'} aria-label="Subir ${esc(label)}">Subir</button><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" data-direction="down" ${index<PROJECT_TABS.length-1?'':'disabled'} aria-label="Descer ${esc(label)}">Descer</button></div>`).join('')}</section>`;
     } else if (tab === 'tasks') {
@@ -640,12 +645,12 @@ ${stream(project,'projectIdea',{hideAdd:true})}<p class="pj-ideas-empty" data-se
       S.ui.proj=project.id;
       content=projectFiles(project);
     }
-    return `<div class="pj-dashboard" style="--identity:${identity}">${header}<div class="pj-workspace-toolbar">${workspaceMeta}${headActions}</div>${tabNav}<section class="pj-workspace-content">${content}</section></div>`;
+    return `<div class="pj-dashboard" style="--identity:${identity}">${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
 }
-ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields() });
+ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields(), includePhotos:true });
 ACTIONS['proj-edit'] = button => {
   const project = byId(button.dataset.id);
-  if (project?.kind === 'project') openEditor('project', project, { fields: projectEditorFields(project) });
+  if (project?.kind === 'project') openEditor('project', project, { fields: projectEditorFields(project), includePhotos:true });
 };
 
 function projectTimeline(projects) {

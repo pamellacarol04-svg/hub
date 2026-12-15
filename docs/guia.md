@@ -71,6 +71,7 @@ Em **Carreira e Negócios → Projetos**, abra um projeto e personalize o painel
 - Escolha Lista simples, Lista detalhada, Checklist, Mini Kanban ou Tabela compacta para visualizar as tarefas. Filtre e ordene por estado, prioridade ou prazo.
 - Use **Próximas ações** para ver tarefas disponíveis. Essa visão exclui as concluídas e bloqueadas e considera prioridade, prazo e dependências.
 - A **Timeline** do painel mostra fases e tarefas por data, progresso e o dia atual. Em **Gantt & Timeline**, filtre por projeto, fase ou responsável para comparar períodos.
+- Na **Matriz RACI**, adicione participantes a partir dos contatos existentes e atribua R, A, C, I ou R/A às tarefas. Cada tarefa pode ter apenas um A ou R/A; alterações são salvas automaticamente.
 
 Use **Rede de contatos** para cadastrar pessoas, **Notas de reuniões** para registrar decisões e **Portfólio e currículo** para reunir experiências.
 

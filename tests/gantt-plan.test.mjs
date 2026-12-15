@@ -1,11 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {analyze,shifts} from '../js/views/gantt-plan.js';
 
+const ganttCss=await readFile(new URL('../css/gantt.css',import.meta.url),'utf8');
+const ganttView=await readFile(new URL('../js/views/gantt.js',import.meta.url),'utf8');
 const task=(id,end,duration,requires=[])=>({id,start:end-duration+1,end,duration,requires,project:'p'});
 const a=task('a',3,3),b=task('b',5,2,['a']),c=task('c',6,1,['a']),d=task('d',8,2,['b','c']);
 const plan=analyze([d,c,b,a]);
 const move=(r,n)=>shifts(plan,r,n,(from,to)=>to-from,(day,v)=>day+v);
+test('Gantt rows use the reference surface and project color',()=>{
+ assert.match(ganttCss,/\.gt-row\{[^}]*background:#fffffd\}/);
+ assert.match(ganttCss,/\.gt-group\{background:rgba\(241,236,225,\.8\);color:#22323c\}/);
+ assert.match(ganttCss,/\.gt-group \.gt-name\{background:#f1ece1;border-color:transparent;color:#2b6485\}/);
+ assert.match(ganttCss,/\.gt-track\{background:none\}/);
+ assert.match(ganttCss,/\.gt-lines\{[^}]*z-index:4\}/);
+ assert.match(ganttCss,/\.gt-day \.gt-lines\{[^}]*stroke-width:2\.4px\}/);
+ assert.match(ganttCss,/\.gt-weekend\{[^}]*background:rgba\(241,236,225,\.7\)/);
+ assert.match(ganttCss,/\.gt-bar\{[^}]*background:color-mix\(in srgb,var\(--tone\) 30%,#fffffd\);border:2px solid var\(--tone\)!important/);
+ assert.match(ganttCss,/\.gt-day \.gt-bar\{[^}]*border:3px solid color-mix\(in srgb,var\(--tone\) 82%,#7d394d\)!important/);
+ assert.match(ganttView,/const palette = \['#D06A86','#7A5FD0','#C79A1E','#4F9468','#3B7EA1'\]/);
+ assert.match(ganttView,/class="gt-fill" style="width:\$\{r\.done\?100:0\}%"/);
+});
+test('Gantt grid follows the reference column and row dimensions',()=>{
+ assert.match(ganttCss,/--label:250px/);
+ assert.match(ganttCss,/--gt-row-height:34px/);
+ assert.match(ganttCss,/grid-template-columns:var\(--label\) minmax\(0,1fr\)/);
+ assert.match(ganttCss,/height:52px/);
+ assert.match(ganttCss,/box-shadow:0 1px 1px rgba\(34,50,60,\.05\),0 12px 26px -16px rgba\(34,50,60,\.38\)/);
+});
 test('critical path uses durations, not input ordering',()=>assert.deepEqual(plan.critical,new Set(['a','b','d'])));
 test('a diamond shifts once and respects the latest predecessor',()=>{
  assert.equal(move(a,1).get(d),1);
@@ -27,16 +50,22 @@ test('hour view shows 24 columns, timed and all-day tasks, and navigates by day'
  const day=today();
  S.items=[{kind:'project',id:'p',title:'Projeto'},...[
    {ganttFrom:'09:15',ganttTo:'10:45'}, {}, {start:day,ganttFrom:'23:00',ganttTo:'02:00'}
- ].map((data,i)=>({kind:'task',id:String(i),title:'Teste',parent_id:'p',data,day:i===2?addDays(day,1):day}))];
+ ].map((data,i)=>({kind:'task',id:String(i),title:'Teste',parent_id:'p',data:{...data,requires:i===1?['0']:[]},day:i===2?addDays(day,1):day}))];
+ const defaultPage=ganttPage('');
+ assert.match(defaultPage,/class="gt gt-day"/);
+ assert.match(defaultPage,/--ticks:31/);
+ assert.match(defaultPage,/class="gt-month-label"/);
  const control=(key,v)=>ACTIONS['gt-control']({dataset:{key,v}});
  control('scale','hour');
  const page=ganttPage('');
  assert.equal((page.match(/\d\dh<\/span>/g)||[]).length,24);
+ assert.match(page,/--gt-row-height:34px/);
  assert.match(page,/09:15 – 10:45/);
  assert.match(page,/Dia inteiro/);
  assert.match(page,/23:00 – 24:00/);
+ assert.match(page,/<polygon points="-?[\d.]+,-?[\d.]+ -?[\d.]+,-?[\d.]+ -?[\d.]+,-?[\d.]+" fill="#A34F5F" stroke="none"\/>/);
  control('nav','1');
  assert.match(ganttPage(''),/00:00 – 02:00/);
  control('scale','day');
- assert.match(ganttPage(''),/--ticks:14/);
+ assert.match(ganttPage(''),/--ticks:31/);
 });

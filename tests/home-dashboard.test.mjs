@@ -148,7 +148,6 @@ test('Bento task priority tags have priority-coded backgrounds', () => {
 });
 
 test('project task view uses compact cards and stacks status on narrow screens', () => {
-  assert.match(appCss, /\.pj-dashboard \.pj-dash-header \{ min-height:120px; \}/);
   assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \{[^}]*border:1px solid #000; background:#fffdfa; \}/);
   assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) > \.tasks > \.task \{ display:grid; grid-template-columns:24px minmax\(0,1fr\) auto auto;/);
   assert.match(appCss, /\.pj-dashboard \.pj-workspace-content \.pj-task-detail:not\(\.pj-bento-task-detail\) \.pj-task-steps \{ width:min\(100%,26rem\); list-style:none; padding:0; \}/);
@@ -183,8 +182,17 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.with-side \.pj-tools > \.input \{ border-radius: 0; \}/);
     assert.match(appCss, /\.pj-tools \.chips \.chip \{ border-radius: 0; \}/);
     assert.match(appCss, /\.pj-tools \.chips a\.chip \{ background: #FFBDE8; \}/);
-    assert.match(appCss, /\.pj-gallery \{[^}]*gap: 1rem; margin-top: 2\.5rem; \}/);
+    assert.match(appCss, /\.pj-gallery \{[^}]*gap: 1\.6rem; margin-top: 2\.5rem;/);
     assert.match(appCss, /\.pj-gallery-card \.pj-progress > \.meter\.t-c1 \{ height: 11px; border-color: #000; \}/);
+    assert.match(appCss, /\.pj-project-folder \.pj-progress \{\s*display: flex;[\s\S]*?border-radius: 999px;/);
+    assert.match(appCss, /\.pj-project-folder \.pj-gallery-body h3 \.link-plain \{ font: inherit; font-family:"Gloock", Georgia, serif; \}/);
+    assert.match(appCss, /\.pj-project-folder \{[^}]*border: 1px solid #000;\s*border-width: 1px !important;/);
+    assert.match(appCss, /\.pj-project-folder \.pj-project-tab \{[^}]*border: 1px solid #000;\s*border-width: 1px !important;/);
+    assert.match(appCss, /\.pj-project-cover \{[^}]*border: 1px solid #000;\s*border-width: 1px !important;/);
+    assert.match(appCss, /\.course\.doc-folder \{ border:1px solid #000; border-width:1px !important;/);
+    assert.match(appCss, /#main \.course\.doc-folder \.doc-cover \{ border:1px solid #000; border-width:1px !important; \}/);
+    assert.match(appCss, /\.course\.doc-folder h3 \.link-plain \{ font-family:"Gloock", Georgia, serif; \}/);
+    assert.match(appCss, /\.course \.doc-tab \{ border:1px solid #000; border-width:1px !important;/);
     assert.match(appCss, /\.pj-dashboard \.pj-stage-step-progress > span\.meter\.t-c1 \{ border-color:#000; \}/);
     assert.match(appCss, /\.bento-cell \{[^}]*display:flex; flex-direction:column;/);
     assert.match(appCss, /\.bento-cell input\[data-bind="bento-select"\] \{ position:absolute; top:8px; right:8px; z-index:6; margin:0; \}/);
@@ -223,7 +231,6 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.meet-list \.meet\.card \{[^}]*border-radius: 6px;/);
     assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; border-radius: 6px; box-shadow: 8px 8px 0 #000; \}/);
     assert.match(appCss, /\.pj-workspace-card \{ box-shadow: 8px 8px 0 var\(--t2\); \}/);
-    assert.match(appCss, /\.pj-workspace-title h2 \{[^}]*text-align: left; \}/);
     assert.match(appCss, /\.pj-metric b \{ font-family: "Fraunces", var\(--serif\); font-size: 32px; \}/);
     assert.match(appCss, /\.pj-metric\.sel \{ height: 110px; background: #fff; box-shadow: 8px 8px 0 #D3E647; \}/);
     assert.equal((html.match(/class="pj-metric /g) || []).length, 5);
@@ -287,6 +294,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(gallery, /class="pj-gallery"/);
     assert.match(gallery, /Plano do site/);
     assert.match(gallery, /data-action="proj-open" data-id="project-workspace-test"/);
+    assert.match(gallery, /class="pj-progress"><span class="pj-progress-label">Progresso<\/span><span class="meter t-c1"[^>]*aria-valuenow="40"[^>]*aria-label="Progresso do projeto: 0 de 1 tarefas concluídas"/);
+    assert.match(gallery, /class="pj-progress-value">40%<\/b>/);
 
     const templates = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams('tab=projects&view=templates') });
     assert.match(templates, /class="pj-templates"/);
@@ -296,19 +305,13 @@ test('project views render the gallery, templates, and an individual project wor
       tab: 'projects',
       params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=overview'),
     });
-    assert.match(workspace, /pj-workspace-tabs/);
-    assert.match(workspace, /class="btn sm ghost pj-workspace-back"/);
-    assert.match(workspace, /class="pj-stage-tag pj-workspace-stage">/);
-    assert.match(workspace, /class="pj-workspace-title"[\s\S]*<h2>Plano do site<\/h2>/);
+    assert.doesNotMatch(workspace, /pj-workspace-toolbar|pj-workspace-tabs|bento-grid/);
+    assert.doesNotMatch(workspace, /pj-dash-header|pj-project-heading|pj-workspace-title/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
+    assert.match(workspace, /<section class="pj-workspace-content"><\/section>/);
     assert.match(appCss, /\.pj-notes-grid \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 1rem; margin-top: 1rem; \}/);
     assert.doesNotMatch(workspace, /pj-emblem/);
     assert.doesNotMatch(appCss, /\.pj-emblem\s*\{/);
-    assert.match(workspace, /class="pj-roadmap-bento"/);
-    assert.match(workspace, /class="pj-phase-card-heading"><h3>Fase atual<\/h3><\/header>/);
-    assert.doesNotMatch(workspace, /pj-phase-card-mark/);
-    assert.match(workspace, /class="pj-stage-step-count">Etapa \d+ de \d+<\/small>/);
-    assert.match(workspace, /class="pj-stage-step-progress"/);
     const calendar = VIEWS_WORK.career({
       tab: 'projects',
       params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=calendar'),
@@ -317,12 +320,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(calendar, /class="pj-month-grid"><b>Dom<\/b><b>Seg<\/b>/);
     assert.match(calendar, /class="pj-month-outside" aria-hidden="true"/);
     assert.match(calendar, /class="pj-month-event" style="--mc-color:var\(--t5\)" data-action="edit" data-id="project-workspace-task">Revisar página inicial<\/button>/);
-    assert.match(workspace, /<\/header><div class="pj-workspace-toolbar"><div class="pj-workspace-meta"><a class="btn sm ghost pj-workspace-back"[\s\S]*?<span class="pj-stage-tag pj-workspace-stage">[\s\S]*?<\/div><div class="pj-head-actions">[\s\S]*?<\/div><\/div><nav class="chips pj-workspace-tabs"/);
-    assert.match(appCss, /\.pj-dash-header \{ min-height:160px; padding:16px; border:0; border-width:0 !important; border-radius:0;/);
-    assert.match(appCss, /\.pj-workspace-toolbar \{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; \}/);
-    assert.match(appCss, /\.pj-workspace-meta \{ display:flex; align-items:center; gap:8px; margin-top:0; \}/);
-    assert.match(appCss, /\.pj-head-actions \{ justify-content:flex-end; margin:0 0 0 auto; \}/);
-    assert.match(appCss, /\.pj-head-actions button\.btn\.sm\.solid,\.pj-head-actions summary\.btn\.sm \{ box-shadow:2px 2px 0 #000; \}/);
+    assert.doesNotMatch(appCss, /pj-dash-header|pj-project-heading|pj-workspace-title/);
     assert.doesNotMatch(appCss, /\.bento-cell\[data-type="timeline"\] \.pj-workspace-card > h3/);
     assert.match(appCss, /\.bento-cell\[data-type="timeline"\] \{ padding-top:12px; \}/);
     assert.match(appCss, /\.pj-gantt \{ background:#FFFDF9; \}/);
@@ -368,7 +366,6 @@ test('project views render the gallery, templates, and an individual project wor
     assert.doesNotMatch(appCss, /pj-roadmap-bento-milestone|pj-roadmap-milestone-toggle|pj-milestones/);
     assert.equal(DEFS.project.fields.some(field => /milestone/i.test(field.k)), false);
     assert.equal(DEFS.project.fields.find(field => field.k === 'd.progressMethod').options.some(([, label]) => label === 'Por marcos'), false);
-    assert.match(appCss, /\.pj-dashboard \.pj-workspace-title h2 \{ font:400 clamp\(1\.55rem,3vw,2\.2rem\)\/1\.1 "Gloock",serif; margin:0; \}/);
     assert.match(appCss, /\.bento-cell h3 \{ font:400 var\(--bento-title-size,23px\)\/1\.14 "Gloock",serif; margin:0 0 \.65rem; \}/);
     assert.match(appCss, /\.bento-cell \.pj-workspace-card > h3 \{ font-size:27px; \}/);
     assert.match(appCss, /\.pj-ideas-card \{[^}]*container:ideas \/ inline-size;/);
@@ -419,24 +416,11 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading h3 \{ margin:0; color:#171522; font:400 var\(--bento-title-size,27px\)\/1\.14 "Gloock",serif; \}/);
     assert.match(appCss, /\.bento-cell \.pj-project-progress-heading > svg \{[^}]*stroke:#FF5EC7;/);
     assert.doesNotMatch(appCss, /HUB — VERSÃO DE TESTE/);
-    assert.match(appCss, /\.pj-workspace-header \{[^}]*grid-template-areas: "back stage edit" "title title title";/);
-    assert.match(appCss, /\.pj-workspace-stage \{ grid-area: stage; justify-self: start; height: 30px; font-size: 12\.8px; align-items: center; justify-content: center; text-align: center; \}/);
-    assert.match(workspace, /<h3>Project Progress<\/h3>/);
-    assert.match(workspace, /PROGRESSO GERAL DO PROJETO/);
-    assert.match(workspace, /class="pj-progress-ring pj-project-progress-ring" role="img" aria-label="Progresso do projeto: 40% concluído" style="--progress:40%"/);
-    assert.match(workspace, /pj-project-progress-stat is-done[^]*<strong>0<\/strong><span>concluídas<\/span>/);
-    assert.match(workspace, /pj-project-progress-stat is-pending[^]*<strong>1<\/strong><span>pendente<\/span>/);
-    assert.match(workspace, /pj-project-progress-total[^]*<strong>1<\/strong><span>tarefa total<\/span>/);
-    assert.doesNotMatch(workspace, /pj-roadmap-phase-toggle|data-action="project-phase-toggle"/);
-    assert.doesNotMatch(workspace, /Próximo marco|Marcos|Publicação|project-milestone-toggle/);
-    assert.match(workspace, /https:\/\/example\.test\/plan/);
-
     const library = VIEWS_WORK.career({
       tab: 'projects',
       params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=library'),
     });
     assert.doesNotMatch(library, /Próximo marco|Próxima publicação/);
-    assert.doesNotMatch(workspace, /javascript:alert/);
 
     const timeline = VIEWS_WORK.career({
       tab: 'projects',
