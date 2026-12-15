@@ -1,6 +1,6 @@
 {
     "gitdoc.enabled": true,
-    "gitdocAI.enabled": false,
+    "gitdocAI.enabled": true,
     "gitdoc.ai.enabled": true,
     "gitdoc.ai.useEmojis": true
 }
