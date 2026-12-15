@@ -148,6 +148,7 @@ function viewMoney(r) {
 // 4 · Career & Business
 // =====================================================================
 const CTABS = [['projects', 'Projetos'], ['gantt', 'Gantt & Timeline'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']];
+const careerHeading = () => hubHead(4, 'Construa Algo', 'Carreira e <em>Negócios</em>', 'Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha.');
 const STAGES = Object.keys(PROJECT_STAGES);
 ACTIONS['proj-open'] = (b) => { location.hash = `#/career?tab=projects&project=${encodeURIComponent(b.dataset.id)}&projectTab=overview`; };
 ACTIONS['proj-move'] = async (b) => { const x = byId(b.dataset.id); const i = STAGES.indexOf(x ? projectStage(x) : STAGES[0]) + Number(b.dataset.v); if (!x || i < 0 || i >= STAGES.length) return; try { await patch(x, { status: STAGES[i] }); if (STAGES[i] === 'done') bigWin('Projeto concluído.'); rerender(); } catch (e) { fail(e); } };
@@ -474,8 +475,7 @@ function projectWorkspace(project, requestedTab, previewType) {
     });
     const nav=k=>projectRoute(project,k);
     const identity=normalizeHexColor(project.data?.gradientStart)||'#D8C9E8';
-    const priority=({low:'Prioridade baixa',medium:'Prioridade média',high:'Prioridade alta'})[project.data?.priority];
-    const projectHeading=hubHead(null,project.data?.category||'Projeto',esc(project.title),esc(project.body||priority||'Acompanhe as tarefas e o progresso deste projeto.'));
+    const projectHeading=careerHeading();
     const workspaceNav=`<nav class="pj-workspace-nav" aria-label="Navegação do projeto">${[['overview','Visão geral'],['tasks','Tarefas'],['raci','Matriz RACI']].filter(([key])=>tabs.some(([visible])=>visible===key)).map(([key,label])=>`<a href="${nav(key)}" class="${tab===key?'is-active':''}" ${tab===key?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
     let content = '';
     if (tab === 'library') {
@@ -840,6 +840,6 @@ function viewCareer(r) {
   const tab = pickTab(CTABS, r.tab === 'network' ? 'crm' : r.tab);
   if (tab === 'crm' && r.params?.has('contact')) return familySheet(r.params.get('contact'));
   if(tab==='projects'&&r.params?.get('project'))return tabProjects(r);
-  return `${hubHead(4, 'Construa Algo', 'Carreira e <em>Negócios</em>', 'Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha.')}${folderTabs('career', CTABS, tab)}<div class="tab-body">${{ projects: tabProjects, gantt: ganttPage, crm: tabCrm, meetings: tabMeetings, portfolio: tabPortfolio }[tab](r)}</div>`;
+  return `${careerHeading()}${folderTabs('career', CTABS, tab)}<div class="tab-body">${{ projects: tabProjects, gantt: ganttPage, crm: tabCrm, meetings: tabMeetings, portfolio: tabPortfolio }[tab](r)}</div>`;
 }
 export const VIEWS_WORK = { money: viewMoney, career: viewCareer };
