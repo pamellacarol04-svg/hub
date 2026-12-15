@@ -6170,7 +6170,7 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 .doc-folder[data-category="car"] { --paper: #fff1ad; }
 .doc-folder[data-category="warranty"] { --paper: #ffd6bc; }
 .doc-tab {
-  position: absolute; top: -2px; left: -1.5px; max-width: 98%; transform: translateY(-100%);
+  position: absolute; top: 0; left: -1.5px; max-width: 98%; transform: translateY(-100%);
   background: var(--paper); color: #252231; border: 2px solid var(--edge);
   border-radius: 10px 12px 0 0; padding: .34rem .8rem; font: 700 .69rem/1.3 var(--sans);
   letter-spacing: .05em; text-transform: uppercase;
