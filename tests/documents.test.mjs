@@ -78,7 +78,7 @@ test('document cards open a full detail page with all document fields and attach
 
   const html = viewDocumentDetail('doc-1');
   assert.match(html,/class="document-detail-page"/);
-  assert.match(html,/Informações do documento/);
+  assert.match(html,/Informações do Documento/);
   assert.match(html,/Vencimento/);
   assert.match(html,/Número de registro/);
   assert.match(html,/Observações/);

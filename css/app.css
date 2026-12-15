@@ -6300,12 +6300,16 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   box-shadow: none !important;
 }
 .document-detail-layout { display:grid; grid-template-columns:minmax(0,65fr) minmax(240px,35fr); gap:1rem; align-items:start; }
-.document-detail-card { padding:1rem; border:1.5px solid var(--edge); border-radius:7px; background:#fff; box-shadow:3px 4px 0 color-mix(in srgb,var(--edge) 12%,transparent); }
+.document-detail-card { padding:1.1rem 1.25rem; border:1.5px solid var(--edge); border-radius:7px !important; background:#fff; box-shadow:3px 4px 0 color-mix(in srgb,var(--edge) 12%,transparent); }
 .document-detail-side { display:grid; gap:.8rem; }
 .document-card-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-bottom:.75rem; }
 .document-card-head h2 { margin:0; font:400 1.22rem/1.1 var(--serif); }
 .document-info-list { display:grid; }
-.document-info-row { display:grid; grid-template-columns:minmax(120px,.7fr) minmax(0,1.3fr) 36px 36px; align-items:center; gap:.7rem; min-height:46px; border-bottom:1px solid var(--hair); }
+.document-info-row { display:grid; grid-template-columns:minmax(120px,.7fr) minmax(0,1.3fr) 36px; align-items:center; gap:.7rem; min-height:56px; border-bottom:1px solid var(--hair); }
+.document-info-row b,
+.document-sensitive-value { font-size:1.35rem; line-height:1.2; }
+.document-sensitive-value { all:unset; box-sizing:border-box; min-width:0; cursor:pointer; font-weight:700; overflow-wrap:anywhere; }
+.document-copy-button { justify-self:end; color:#777; }
 .document-info-row:last-child { border-bottom:0; }
 .document-info-row > span { color:var(--muted); font-size:.78rem; }
 .document-info-row b { min-width:0; overflow-wrap:anywhere; font-size:.92rem; }
@@ -6356,7 +6360,7 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 @media (max-width: 600px) {
   .document-detail-side { grid-template-columns:1fr; }
   .document-detail-side .document-detail-card:last-child { grid-column:auto; }
-  .document-info-row { grid-template-columns:minmax(0,1fr) 36px 36px; }
+  .document-info-row { grid-template-columns:minmax(0,1fr) 36px; }
   .document-info-row > span { grid-column:1/-1; padding-top:.45rem; }
   .document-files-layout { grid-template-columns:1fr; }
   .document-files-list { border-right:0; border-bottom:1.5px solid var(--edge); }

@@ -105,12 +105,12 @@ export function viewDocumentDetail(id, tabs = '') {
   const history = (dget(doc, 'history') || []).slice().sort((a,b) => String(b.at).localeCompare(String(a.at)));
   const overview = `<div class="document-detail-layout">
     <section class="document-detail-card document-info-card">
-      <div class="document-card-head"><h2>Informações do documento</h2><button type="button" class="btn sm ghost" data-action="edit" data-id="${esc(doc.id)}">${icon('edit')} Editar</button></div>
+      <div class="document-card-head"><h2>Informações do Documento</h2><button type="button" class="btn sm ghost" data-action="edit" data-id="${esc(doc.id)}">${icon('edit')} Editar</button></div>
       <div class="document-info-list">${fields.map(([label,value]) => {
         const isSensitive = /número|cpf|identificação|inscrição|passaporte|registro/i.test(label) && sensitive;
         const displayValue = isSensitive && !revealed ? (value ? '•••• ••••' : 'Não informado') : (value || 'Não informado');
         const copyValue = isSensitive && !revealed ? '' : (value || '');
-        return `<div class="document-info-row"><span>${esc(label)}</span><b ${isSensitive ? 'class="sensitive-value"' : ''}>${esc(displayValue)}</b><button type="button" class="icon-btn" data-action="document-reveal" data-id="${esc(doc.id)}" aria-label="${revealed?'Ocultar':'Revelar'} dados sensíveis">${icon(revealed?'eyeOff':'eye')}</button><button type="button" class="icon-btn" data-action="document-copy" data-value="${esc(copyValue)}" aria-label="Copiar ${esc(label)}">${icon('copy')}</button></div>`;
+        return `<div class="document-info-row"><span>${esc(label)}</span>${isSensitive ? `<button type="button" class="document-sensitive-value" data-action="document-reveal" data-id="${esc(doc.id)}" aria-label="${revealed?'Ocultar':'Revelar'} dados sensíveis">${esc(displayValue)}</button>` : `<b>${esc(displayValue)}</b>`}<button type="button" class="icon-btn document-copy-button" data-action="document-copy" data-value="${esc(copyValue)}" aria-label="Copiar ${esc(label)}">${icon('copy')}</button></div>`;
       }).join('')}</div>
       ${doc.body ? `<div class="document-observations"><h3>Observações</h3><p>${esc(doc.body)}</p></div>` : ''}
       ${S.ui.documentRelations ? '' : ''}
