@@ -39,7 +39,7 @@ test('Gantt text uses Inter Tight with black labels',()=>{
  assert.match(ganttCss,/\.gt-group a\{[^}]*font-size:14px/);
  assert.match(ganttCss,/\.gt-name \.gt-edit\{[^}]*font:400 12px\/1\.55 "Inter Tight"[^}]*color:#000/);
  assert.match(ganttCss,/\.gt-track\{[^}]*color:#000;font-family:"Inter Tight"/);
- assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label\{[^}]*background:#fffffd[^}]*color:#000[^}]*font:600 10px "Inter Tight"/);
+ assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label\{top:0;[^}]*background:#fffffd[^}]*color:#000[^}]*font:600 10px "Inter Tight"/);
  assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-day-label\{[^}]*font:500 12px "Inter Tight"/);
  assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-name\{[^}]*color:#000;font-family:"Inter Tight"/);
  assert.match(ganttCss,/\.gt footer\{[^}]*font-family:"Inter Tight"/);
