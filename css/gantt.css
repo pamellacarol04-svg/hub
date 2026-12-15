@@ -96,7 +96,6 @@ body.with-side .main-col:has(.gt){transition:none}
 @container (width < 85px){.gt-hour .gt-bar span{display:none}}
 @media print{.gt-hour .gt-grid{min-width:0}}
 .gt-day .gt-grid{min-width:calc(var(--label) + 1020px)}
-.gt-day .gt-track{background-image:linear-gradient(to right,#e2dfd7 1px,transparent 1px);background-size:calc(100% / var(--ticks)) 100%}
 .gt-day .gt-name{border-right:1px solid #d6d2c8}
 .gt-day .gt-axis{height:52px}
 .gt-day .gt-axis .gt-name{border-right:1px solid #d6d2c8;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
