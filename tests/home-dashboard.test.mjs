@@ -311,7 +311,6 @@ test('project views render the gallery, templates, and an individual project wor
     });
     assert.doesNotMatch(workspace, /pj-workspace-toolbar|pj-workspace-tabs|bento-grid/);
     assert.doesNotMatch(workspace, /pj-dash-header|pj-project-heading|pj-workspace-title/);
-    assert.match(workspace, /<header class="hub-head page-head">[\s\S]*<span class="nb-stamp">Projeto<\/span>[\s\S]*<h1 class="hh-title">Plano do site<\/h1><p class="hh-lede">Atualizar as páginas principais\.<\/p>/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
     assert.match(workspace, /<section class="pj-workspace-content"><\/section>/);
     assert.match(appCss, /\.pj-notes-grid \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 1rem; margin-top: 1rem; \}/);
