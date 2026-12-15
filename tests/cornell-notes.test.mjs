@@ -26,7 +26,7 @@ test('Cornell note tags link to the knowledge map', () => {
     const html = VIEWS_GROWTH.learn({ tab: 'notes', params: new URLSearchParams() });
     assert.match(html, /<a class="tag cn-tag-link" href="#\/learn\?tab=map" title="Abrir no Mapa do Conhecimento" aria-label="Abrir Mapa do Conhecimento pela etiqueta cardiologia">cardiologia<\/a>/);
     assert.match(html, /<header><span class="kick">Notas · 4 dez 2026<\/span><h2>Cardiology<\/h2><\/header>/);
-    assert.match(html, /<footer class="cn-actions"><button class="btn sm ghost" data-action="edit" data-id="cornell-note">/);
+    assert.match(html, /<footer class="cn-actions"><button class="btn sm ghost" data-action="cn-edit" data-id="cornell-note">/);
     const noteHeader = html.match(/<article class="cornell">.*?<header>(.*?)<\/header>/s)?.[1];
     assert.ok(noteHeader);
     assert.doesNotMatch(noteHeader, /data-action="edit"/);
@@ -36,6 +36,7 @@ test('Cornell note tags link to the knowledge map', () => {
   }
 });
 
+<<<<<<< HEAD
 test('Saved FAART notes remain editable inline with separate drafts', () => {
   const {items, ui} = S;
   try {
@@ -57,5 +58,30 @@ test('Saved FAART notes remain editable inline with separate drafts', () => {
   } finally {
     S.items = items;
     S.ui = ui;
+=======
+test('Cornell note editing uses the inline article form', () => {
+  const originalItems = S.items;
+  const originalUi = S.ui;
+  S.items = [{
+    id: 'cornell-note',
+    kind: 'cnote',
+    title: 'Cardiology',
+    body: 'Heart failure',
+    day: '2026-12-04',
+    data: { cues: ['Definition'], summary: 'Heart failure', tags: ['cardiologia'] },
+  }];
+  S.ui = { cnote: 'cornell-note', cnoteEditing: 'cornell-note', cnOpenCourses: ['uncategorized'] };
+
+  try {
+    const html = VIEWS_GROWTH.learn({ tab: 'notes', params: new URLSearchParams() });
+    assert.match(html, /<article class="cornell faart" aria-label="Editar Nota Cornell">/);
+    assert.match(html, /<form data-form="cnote-inline" data-id="cornell-note">/);
+    assert.match(html, /<textarea name="cues" aria-label="Perguntas-chave"/);
+    assert.match(html, /<textarea name="body" aria-label="Anotações"/);
+    assert.match(html, /<button class="btn sm solid" type="submit">Salvar alterações<\/button>/);
+  } finally {
+    S.items = originalItems;
+    S.ui = originalUi;
+>>>>>>> 0e4143f (15 de dez. de 2026, 01:39)
   }
 });

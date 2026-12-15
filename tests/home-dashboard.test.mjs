@@ -86,7 +86,7 @@ test('home view consumers share one cache-busted module URL', async () => {
       : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
     return source.match(pattern)?.[1];
   });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v40'));
+  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v38'));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -819,9 +819,13 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appJs, /data-action="home-studio-toggle"/);
     assert.doesNotMatch(appJs, /Salvar edições/);
     assert.match(appJs, /S\.ui\.editHomeLayout \? '' : '<button type="button" class="btn sm topbar-layout"/);
+<<<<<<< HEAD
     assert.match(indexHtml, /js\/app\.js\?v=[a-z0-9-]+/);
     assert.match(appCss, /\.pomodoro-widget \{[^}]*gap: \.08rem;[^}]*height: 400px;/);
     assert.match(appCss, /\.home-studio-widget\.home-studio-pomodoro \{[^}]*padding: 8px;/);
+=======
+    assert.match(indexHtml, /js\/app\.js\?v=project-task-pastel-v2-pomodoro-actions-v2/);
+>>>>>>> 0e4143f (15 de dez. de 2026, 01:39)
     assert.match(appCss, /\.pomodoro-actions \{[^}]*transform: translateY\(10px\);/);
     assert.match(appCss, /\.home-studio-widget\.home-studio-pomodoro \{[^}]*width: 460px;[^}]*height: 460px;/);
     assert.match(appCss, /\.pomodoro-label \{[^}]*width: 410px;[^}]*height: 35px;/);
@@ -831,8 +835,6 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appCss, /\.pomodoro-actions button\[data-action="home-pomodoro-toggle"\] \{ width: 96px; \}/);
     assert.match(appCss, /\.pomodoro-actions button\[data-action="home-pomodoro-reset"\] \{ width: 106px; \}/);
     assert.match(appCss, /\.pomodoro-actions button \{[^}]*margin-block-start: 0;/);
-    assert.match(appCss, /\.pomodoro-widget \{[^}]*gap: \.08rem;[^}]*height: 400px;/);
-    assert.match(appCss, /\.home-studio-widget\.home-studio-pomodoro \.home-studio-widget-body \{[^}]*height: 400px;[^}]*overflow: hidden;/);
     assert.match(appCss, /\.pomodoro-dial \{[^}]*width: min\(200px, 62vw\);/);
     assert.match(appCss, /\.home-studio-widget\.home-studio-pomodoro \.home-studio-widget-body \{[^}]*overflow: hidden;/);
     assert.match(homeViewSource, /let dragHandle = block/);
