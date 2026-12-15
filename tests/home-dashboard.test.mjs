@@ -24,6 +24,10 @@ const { HUBS } = await import('../js/hubs.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
 
+test('career page lede uses Inter Tight', () => {
+  assert.match(appCss, /\.hh-lede \{[^}]*font: 400 1\.02rem\/1\.55 "Inter Tight"/);
+});
+
 test('home widget layout save persists edited positions and sizes', async () => {
   let saved;
   const storage = { setItem: (key, value) => { saved = { key, value }; } };

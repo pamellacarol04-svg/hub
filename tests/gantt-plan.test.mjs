@@ -13,7 +13,7 @@ test('Gantt rows use the reference surface and project color',()=>{
  assert.match(ganttCss,/\.gt-row\{[^}]*background:#fffffd\}/);
  assert.match(ganttCss,/\.gt-group\{background:rgba\(241,236,225,\.8\);color:#22323c\}/);
  assert.match(ganttCss,/\.gt-group \.gt-name\{background:#f1ece1;border-color:transparent;color:#2b6485\}/);
- assert.match(ganttCss,/\.gt-track\{background:none\}/);
+ assert.match(ganttCss,/\.gt-track\{background:none;color:#000;font-family:"Inter Tight"/);
  assert.match(ganttCss,/\.gt-lines\{[^}]*z-index:4\}/);
  assert.match(ganttCss,/\.gt-day \.gt-lines\{[^}]*stroke-width:2\.4px\}/);
  assert.match(ganttCss,/\.gt-weekend\{[^}]*background:rgba\(241,236,225,\.7\)/);
@@ -28,6 +28,16 @@ test('Gantt grid follows the reference column and row dimensions',()=>{
  assert.match(ganttCss,/grid-template-columns:var\(--label\) minmax\(0,1fr\)/);
  assert.match(ganttCss,/height:52px/);
  assert.match(ganttCss,/box-shadow:0 1px 1px rgba\(34,50,60,\.05\),0 12px 26px -16px rgba\(34,50,60,\.38\)/);
+});
+test('Gantt text uses Inter Tight with black labels',()=>{
+ assert.match(ganttCss,/\.gt-tools\{font-family:"Inter Tight"[^}]*color:#000\}/);
+ assert.match(ganttCss,/\.gt-help\{[^}]*font-family:"Inter Tight"/);
+ assert.match(ganttCss,/\.gt-actions\{[^}]*font:13px "Inter Tight"/);
+ assert.match(ganttCss,/\.gt-group a\{color:#000[^}]*font-family:"Inter Tight"/);
+ assert.match(ganttCss,/\.gt-name \.gt-edit\{[^}]*font:400 [^;]*"Inter Tight"[^}]*color:#000/);
+ assert.match(ganttCss,/\.gt-track\{[^}]*color:#000;font-family:"Inter Tight"/);
+ assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label\{[^}]*color:#000[^}]*font:600 10px "Inter Tight"/);
+ assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-name\{[^}]*color:#000;font-family:"Inter Tight"/);
 });
 test('critical path uses durations, not input ordering',()=>assert.deepEqual(plan.critical,new Set(['a','b','d'])));
 test('a diamond shifts once and respects the latest predecessor',()=>{
