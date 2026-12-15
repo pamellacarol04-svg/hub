@@ -35,3 +35,27 @@ test('Cornell note tags link to the knowledge map', () => {
     S.ui = originalUi;
   }
 });
+
+test('Saved FAART notes remain editable inline with separate drafts', () => {
+  const {items, ui} = S;
+  try {
+    S.items = [{kind:'cnote',id:'saved',title:'A & B',body:'Texto inicial',day:'2026-12-14',data:{format:'faart',presentation:'Exemplo',tags:['aula']}}];
+    S.ui = {cnote:'saved'};
+    const render = () => VIEWS_GROWTH.learn({tab:'notes',params:new URLSearchParams()});
+    const html = render();
+    assert.match(html, /data-form="faart" data-id="saved"/);
+    assert.match(html, /value="A &amp; B"/);
+    assert.match(html, />Texto inicial<\/textarea>/);
+    assert.match(html, />Exemplo<\/textarea>/);
+    assert.match(html, /value="aula"/);
+    assert.match(html, /Salvar alterações/);
+    S.ui.faartDrafts.set('saved',{body:'Em edição'});
+    S.ui.cnote = null;
+    assert.doesNotMatch(render(),/Em edição/);
+    S.ui.cnote = 'saved';
+    assert.match(render(),/>Em edição<\/textarea>/);
+  } finally {
+    S.items = items;
+    S.ui = ui;
+  }
+});

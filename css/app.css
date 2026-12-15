@@ -5793,7 +5793,12 @@ main:not(.is-editing-home-layout) .home-studio-widgets .home-knowledge-graph {
   field-sizing: content;
   min-height: 5.3rem;
 }
-.faart-row:last-of-type ul { list-style: '□  '; }
+.faart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; font-size: .85rem; }
+.faart-tools:not(:has(.link-plain:not([hidden]))) { display: none; }
+.faart-tools .tags { margin-right: auto; }
+.faart-tools [data-action="faart-delete"] { color: #94324e; }
+.faart-tools [hidden] { display: none; }
+.faart-tools > * { margin-top: .8rem; }
 .faart footer { padding-top: 1rem; border-top: 1.5px solid #000; }
 .faart footer input, .faart footer .tags { flex: 1 1 13rem; }
 .faart footer select { max-width: min(100%, 16rem); }

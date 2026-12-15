@@ -2,8 +2,8 @@ import { learnHeading } from './learn-heading.js?v=tag-links-v2';
 // 5 · Academic & Learning: courses with a syllabus tracker, spaced-repetition flashcards, Cornell
 // notes and a certificate archive.  6 · Health & Fitness: a progressive-overload lift logger, cardio,
 // a macro and calorie tracker, body measurements, a step counter and a private progress gallery.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, MONTHS, fmtShort, fmtLong, daysBetween, plural, round2 } from '../core.js';
-import { faartSections, faartFields, readForm, items, byId, save, saveMany, patch, dget, sortBy, addBtn, CARDIO_KINDS, MEAL_SLOTS, ANGLES, normalizeHexColor } from '../kinds.js';
+import { S, esc, icon, confirmButton, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, MONTHS, fmtShort, fmtLong, daysBetween, plural, round2 } from '../core.js';
+import { faartSections, faartFields, readForm, remove, items, byId, save, saveMany, patch, dget, sortBy, addBtn, CARDIO_KINDS, MEAL_SLOTS, ANGLES, normalizeHexColor } from '../kinds.js';
 import { photosOf, img, isPdf } from '../photos.js';
 import { barChart, lineChart, ring } from '../ui.js';
 import { GROUPS } from './lightbox.js';
@@ -353,50 +353,90 @@ ACTIONS['faart-new'] = () => {
   document.querySelector('.faart-title input')?.focus();
 };
 
+function faartDrafts() {
+  return S.ui.faartDrafts ??= new Map();
+}
+
 BINDS['faart-draft'] = input => {
-  S.ui.faartDraft = Object.fromEntries(new FormData(input.form));
+  const form = input.form;
+  faartDrafts().set(form.dataset.id, Object.fromEntries(new FormData(form)));
+  form.querySelector('[data-action="faart-reset"]').hidden = false;
 };
 
+ACTIONS['faart-reset'] = button => {
+  faartDrafts().delete(button.form.dataset.id);
+  rerender();
+};
+
+ACTIONS['faart-delete'] = button => confirmButton(button, 'Confirmar exclusão', async () => {
+  const id = button.form.dataset.id;
+  try {
+    await remove(id);
+    faartDrafts().delete(id);
+    S.ui.cnote = null;
+    rerender();
+  } catch (error) { fail(error); }
+});
+
 FORMS.faart = async form => {
-  const { row, error } = readForm(form, faartFields, { kind: 'cnote', data: { format: 'faart' } });
+  const id = form.dataset.id;
+  const note = id && byId(id);
+  if (id && (note?.kind !== 'cnote' || note.data?.format !== 'faart')) {
+    return toast('Nota indisponível. Reabra a lista de notas.', { error: true });
+  }
+  const { row, error } = readForm(form, faartFields, note || { kind: 'cnote', data: { format: 'faart' } });
   if (error) return toast('Preencha o tema e a data.', { error: true });
+  const drafts = faartDrafts();
+  const submitted = drafts.get(id);
   try {
     const saved = await save(row);
-    delete S.ui.faartDraft;
-    S.ui.cnote = saved.id;
+    if (submitted === drafts.get(id)) {
+      drafts.delete(id);
+      if ((S.ui.cnote || '') === id) S.ui.cnote = saved.id;
+    } else if (!id) {
+      drafts.set(saved.id, drafts.get(id));
+      drafts.delete(id);
+      if (!S.ui.cnote) S.ui.cnote = saved.id;
+    }
     S.ui.cnOpenCourses = [...new Set([...(S.ui.cnOpenCourses || []), saved.parent_id || 'uncategorized'])];
     rerender();
+    toast(id ? 'Alterações salvas.' : 'Nota salva.');
   } catch (error) { fail(error); }
 };
 
 function faartNote(note, courses) {
-  const draft = S.ui.faartDraft || {};
-  const course = courses.find(item => item.id === note?.parent_id);
+  const id = note?.id || '';
+  const draft = faartDrafts().get(id);
+  const value = name => esc(draft?.[name] ?? (name.startsWith('d__') ? note?.data?.[name.slice(3)] : note?.[name]));
+  const parent = draft?.parent_id ?? note?.parent_id;
+  const tags = note ? C.tagsOf(note) : [];
   const rows = faartSections.map(({ k, label, ph }) => {
     const name = k.replace('.', '__');
-    const value = k === 'body' ? note?.body : note?.data?.[k.slice(2)];
-    const lines = (value || '').split(/\r?\n/).map(line => line.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean);
-    const list = lines.map(line => `<li>${esc(line)}</li>`).join('');
     return `<div class="faart-row">
       <div class="cn-cues"><h3>${label}</h3><small id="faart-tip-${name}">${esc(ph)}</small></div>
-      ${note ? `<div class="cn-notes"><ul>${list || '<li class="muted">—</li>'}</ul></div>` :
-        `<textarea name="${name}" aria-label="${label}" data-bind="faart-draft" rows="3" maxlength="20000" aria-describedby="faart-tip-${name}">${esc(draft[name] || '')}</textarea>`}
+      <textarea name="${name}" aria-label="${label}" data-bind="faart-draft" rows="3" maxlength="20000" aria-describedby="faart-tip-${name}">${value(name)}</textarea>
     </div>`;
   }).join('');
-  const heading = note
-    ? `<span>${esc(note.data.discipline || course?.title || '')}</span><time>${esc(fmtLong(note.day))}</time>`
-    : `<input name="d__discipline" data-bind="faart-draft" aria-label="Subtema" placeholder="Subtema" maxlength="300" value="${esc(draft.d__discipline || '')}">
-       <input name="day" data-bind="faart-draft" type="date" aria-label="Data" required value="${esc(draft.day ?? today())}">`;
-  const footer = note
-    ? `<div class="tags">${C.tagsOf(note).map(tag => `<a class="tag cn-tag-link" href="#/learn?tab=map">${esc(tag)}</a>`).join('')}</div>
-       <button type="button" class="btn sm" data-action="edit" data-id="${esc(note.id)}">${icon('edit')} Editar</button>`
-    : `<select name="parent_id" aria-label="Curso" data-bind="faart-draft"><option value="">Sem curso</option>${courses.map(c => `<option value="${esc(c.id)}" ${draft.parent_id === c.id ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select>
-       <input name="d__tags" aria-label="Etiquetas" data-bind="faart-draft" placeholder="Etiquetas separadas por vírgulas" maxlength="400" value="${esc(draft.d__tags || '')}">
-       <button class="btn sm solid" type="submit">Salvar nota</button>`;
-  const content = `<header><span class="kick">Nota FAART</span>${heading}</header>
-    <h2 class="faart-title">${note ? esc(note.title) : `<input name="title" data-bind="faart-draft" aria-label="Tema" placeholder="Tema da nota" required maxlength="300" value="${esc(draft.title || '')}">`}</h2>
-    ${rows}<footer>${footer}</footer>`;
-  return `<article class="cornell faart" aria-label="Nota FAART">${binder()}${note ? content : `<form data-form="faart">${content}</form>`}</article>`;
+  return `<article class="cornell faart" aria-label="Nota FAART">${binder()}
+    <form data-form="faart" data-id="${esc(id)}">
+      <header><span class="kick">Nota FAART</span>
+        <input name="d__discipline" data-bind="faart-draft" aria-label="Subtema" placeholder="Subtema" maxlength="300" value="${value('d__discipline')}">
+        <input name="day" data-bind="faart-draft" type="date" aria-label="Data" required value="${esc(draft?.day ?? note?.day ?? today())}">
+      </header>
+      <h2 class="faart-title"><input name="title" data-bind="faart-draft" aria-label="Tema" placeholder="Tema da nota" required maxlength="300" value="${value('title')}"></h2>
+      ${rows}
+      <footer>
+        <select name="parent_id" aria-label="Curso" data-bind="faart-draft"><option value="">Sem curso</option>${courses.map(c => `<option value="${esc(c.id)}" ${parent === c.id ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select>
+        <input name="d__tags" aria-label="Etiquetas" data-bind="faart-draft" placeholder="Etiquetas separadas por vírgulas" maxlength="400" value="${esc(draft?.d__tags ?? tags.join(', '))}">
+        <button class="btn sm solid" type="submit">${note ? 'Salvar alterações' : 'Salvar nota'}</button>
+      </footer>
+      <div class="faart-tools">
+        <div class="tags">${tags.map(tag => `<a class="tag cn-tag-link" href="#/learn?tab=map">${esc(tag)}</a>`).join('')}</div>
+        <button type="button" class="link-plain" data-action="faart-reset" ${draft ? '' : 'hidden'}>Descartar alterações</button>
+        ${note ? '<button type="button" class="link-plain" data-action="faart-delete">Excluir nota</button>' : ''}
+      </div>
+    </form>
+  </article>`;
 }
 
 function tabNotes() {

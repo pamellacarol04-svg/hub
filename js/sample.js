@@ -301,5 +301,6 @@ export function sampleData({ homeShowcase = false } = {}) {
   entry('partyInvite','Convite para o baile','Rascunho',{group:'Família'},{body:'Vamos celebrar a formatura juntos? Confirme sua presença até a próxima semana.'});
   for(const [time,title] of [['20:00','Recepção'],['21:00','Brinde dos formandos'],['21:30','Jantar'],['23:00','Pista de dança']]) entry('partySlot',title,'Prevista',{time});
   add({kind:'celebration', title:'Almoço de aniversário', cat:'Aniversário', day:day(52), status:'Planejamento', data:{time:'12:30',venue:'Casa da família'}});
+  add({kind:'cnote', title:'Revisão da aula', day:day(-1), body:'Conceitos principais e objetivos da aula.', data:{format:'faart',discipline:'Resumo de exemplo',tags:['revisão'],takeaways:'Retomar as dúvidas na próxima sessão.'}});
   return { items, photos, settings };
 }
