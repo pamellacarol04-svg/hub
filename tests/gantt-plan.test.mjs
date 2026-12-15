@@ -25,8 +25,9 @@ test('Gantt rows use the reference surface and project color',()=>{
  assert.match(ganttCss,/\.gt-day \.gt-bar\{[^}]*border:3px solid color-mix\(in srgb,var\(--tone\) 82%,#7d394d\)!important/);
  assert.match(ganttView,/const palette = \['#D06A86','#7A5FD0','#C79A1E','#4F9468','#3B7EA1'\]/);
  assert.match(ganttView,/const toneFor = \(r, all\) => r\.color \|\| palette\[all\.indexOf\(r\.project\)%palette\.length\]/);
- assert.match(ganttView,/--tone:\$\{toneFor\(r,all\)\}/);
- assert.match(ganttView,/const tone=toneFor\(r,all\);[\s\S]*?style="stroke:\$\{tone\}"[\s\S]*?fill="\$\{tone\}"/);
+ assert.equal((ganttView.match(/const tone=toneFor\(r,all\);/g)||[]).length,2);
+ assert.match(ganttView,/style="\$\{rect\(r\)\};--tone:\$\{tone\}"/);
+ assert.match(ganttView,/style="stroke:\$\{tone\}"[\s\S]*?fill="\$\{tone\}"/);
  assert.match(ganttView,/class="gt-fill" style="width:\$\{r\.done\?100:0\}%"/);
 });
 test('Gantt grid follows the reference column and row dimensions',()=>{
@@ -70,9 +71,13 @@ test('hour view shows 24 columns, timed and all-day tasks, and navigates by day'
  const {ACTIONS,S,today,addDays}=await import('../js/core.js');
  const {ganttPage}=await import('../js/views/gantt.js');
  const day=today();
- S.items=[{kind:'project',id:'p',title:'Projeto'},...[
+ S.items=[{kind:'project',id:'p',title:'Projeto'},{kind:'project',id:'p2',title:'Projeto 2'},...[
    {ganttFrom:'09:15',ganttTo:'10:45'}, {}, {start:day,ganttFrom:'23:00',ganttTo:'02:00'}
  ].map((data,i)=>({kind:'task',id:String(i),title:'Teste',parent_id:'p',data:{...data,requires:i===1?['0']:[]},day:i===2?addDays(day,1):day}))];
+ S.items.push(
+  {kind:'task',id:'p2a',title:'Tarefa A',parent_id:'p2',day,data:{start:day}},
+  {kind:'task',id:'p2b',title:'Tarefa B',parent_id:'p2',day,data:{start:day,requires:['p2a']}}
+ );
  const defaultPage=ganttPage('');
  assert.match(defaultPage,/class="gt gt-day"/);
  assert.match(defaultPage,/--ticks:31/);
@@ -85,7 +90,12 @@ test('hour view shows 24 columns, timed and all-day tasks, and navigates by day'
  assert.match(page,/09:15 – 10:45/);
  assert.match(page,/Dia inteiro/);
  assert.match(page,/23:00 – 24:00/);
- assert.match(page,/<polygon points="-?[\d.]+,-?[\d.]+ -?[\d.]+,-?[\d.]+ -?[\d.]+,-?[\d.]+" fill="#A34F5F" stroke="none"\/>/);
+ assert.match(page,/data-task="0" style="[^"]*--tone:#D06A86"/);
+ assert.match(page,/data-task="p2a" style="[^"]*--tone:#7A5FD0"/);
+ assert.match(page,/style="stroke:#D06A86"/);
+ assert.match(page,/fill="#D06A86" stroke="none"/);
+ assert.match(page,/style="stroke:#7A5FD0"/);
+ assert.match(page,/fill="#7A5FD0" stroke="none"/);
  control('nav','1');
  assert.match(ganttPage(''),/00:00 – 02:00/);
  control('scale','day');
