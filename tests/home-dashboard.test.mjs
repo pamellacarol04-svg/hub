@@ -219,6 +219,7 @@ test('projects include indicators, filters, and archive actions', async () => {
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-active \{ background:#c8d9ff; \}/);
     assert.match(appCss, /\.pj-bento-task-list \.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
     assert.match(appCss, /\.pj-task-status\.is-pending \{ background:#ffeba3; \}/);
+    assert.match(appCss, /\.pj-dashboard \.pj-task-page \{ background:transparent; \}/);
     assert.match(appCss, /\.bento-cell:has\(\.pj-task-detail\),\.bento-cell:has\(\.pj-bento-task-card\),\.bento-cell:has\(\.pj-gantt\)\{grid-column:1\/-1;\}/);
     assert.match(appCss, /\.bento-cell \.pj-phase-card > button\[data-action="pj-stage"\]/);
     assert.match(appCss, /\.bento-tools select \{ height:31px; box-shadow:2px 2px 0 #000; \}/);

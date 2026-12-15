@@ -5697,6 +5697,7 @@ main:not(.is-editing-home-layout) .home-studio-widgets .home-knowledge-graph {
 .pj-task-filters,.pj-task-controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .pj-task-controls input { flex:1 1 180px; }
 .pj-task-filters button[aria-pressed="true"] { background:#e6d1f3; color:#262133; }
+.pj-dashboard .pj-task-page { background:transparent; }
 .pj-task-page .pj-task-detail { border-radius:8px; }
 .pj-dependency-list,.pj-calendar-summary ul { list-style:none; padding:0; margin:.55rem 0; }
 .pj-dependency-list li,.pj-calendar-summary li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; border-bottom:1px solid var(--hair); padding:.4rem 0; }
