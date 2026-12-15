@@ -17,8 +17,10 @@ test('trip folders isolate trips and exclude private documents and stops from pr
   const page = tripVault();
   assert.doesNotMatch(page,/secret|Other trip/);
   assert.match(page,/data-cat="other"[^>]*><span><img src="\.\/trip-vault-folder\.png" alt="" aria-hidden="true"><\/span>/);
+  assert.match(page,/data-cat="car"[^>]*><span><img src="\.\/trip-vault-car-folder\.png" alt="" aria-hidden="true"><\/span>/);
   assert.match(page,/data-cat="flight"[^>]*><span><svg/);
   assert.equal((page.match(/trip-vault-folder\.png/g)||[]).length,1);
+  assert.equal((page.match(/trip-vault-car-folder\.png/g)||[]).length,1);
   S.ui.tripFolder='identity';
   assert.doesNotMatch(tripVault(),/Hotel/);
   const pack = tripPack(trip);

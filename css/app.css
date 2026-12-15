@@ -7042,11 +7042,11 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   background:inherit; border:1.5px solid #000; border-bottom:0; border-radius:6px 9px 0 0;
 }
 .tv-folders span svg { width:36px; height:36px; }
-.tv-folders button[data-cat="other"] span {
+.tv-folders button:is([data-cat="other"],[data-cat="car"]) span {
   aspect-ratio:auto; background:transparent; border:0; border-radius:0; box-shadow:none;
 }
-.tv-folders button[data-cat="other"] span::before { content:none; }
-.tv-folders button[data-cat="other"] span img { display:block; width:100%; height:auto; }
+.tv-folders button:is([data-cat="other"],[data-cat="car"]) span::before { content:none; }
+.tv-folders button:is([data-cat="other"],[data-cat="car"]) span img { display:block; width:100%; height:auto; }
 .tv-folders button:is(:hover,:focus-visible) span { transform:translateY(-3px); }
 .tv-folders small { font-weight:500; margin-top:auto; padding:.15rem .45rem; border:1px solid transparent; border-radius:2rem; }
 .tv-folders button[aria-pressed=true] small { background:var(--t2); color:var(--on); border-color:#000; font-weight:700; }

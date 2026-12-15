@@ -79,7 +79,11 @@ export function tripVault() {
     <p>Reúna comprovantes, reservas e instruções. O resumo inclui todas as pastas, exceto itens privados e anexos.</p>
     <div class="tv-folders">${Object.entries({'':'Todos',...TRIP_FOLDERS}).map(([key,label]) => {
       const n = key ? docs.filter(d => d.cat === key).length : docs.length;
-      const folderIcon=key==='other'?'<img src="./trip-vault-folder.png" alt="" aria-hidden="true">':icon(symbols[key||'all']);
+      const folderIcon=key==='other'
+        ?'<img src="./trip-vault-folder.png" alt="" aria-hidden="true">'
+        :key==='car'
+          ?'<img src="./trip-vault-car-folder.png" alt="" aria-hidden="true">'
+          :icon(symbols[key||'all']);
       return `<button data-action="tv-folder" data-cat="${key}" aria-pressed="${filter === key}"><span>${folderIcon}</span>${label}<small>${n} ${n === 1 ? 'documento' : 'documentos'}</small></button>`;
     }).join('')}</div>
     ${pickButton('',DEMO ? 'Entre na sua conta para anexar fotos e PDFs. Na prévia, use dados fictícios.' : 'Arraste fotos ou PDFs aqui ou clique para escolher · até 8 MB por PDF',{hook:'tripVault',files:true,icon:'upload',cls:'tv-drop'})}
