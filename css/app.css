@@ -6464,10 +6464,6 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   min-height: 231px;
   padding: 1.1rem 1.2rem 1.1rem;
 }
-.pw-tone-sky { --pw-tone: #8EC5F2; }
-.pw-tone-lilac { --pw-tone: #C9B6F0; }
-.pw-tone-lime { --pw-tone: #C5D86D; }
-.pw-tone-butter { --pw-tone: #F7DD72; }
 .pw-spiral {
   position: absolute;
   left: 1.2rem;
