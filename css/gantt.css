@@ -19,7 +19,7 @@
 .gt-actions b{margin-left:8px}
 .gt-actions button[data-key=nav]:not([data-v="0"]){font-size:22px;line-height:16px}
 .gt-scroll{overflow:auto;max-height:72vh;color:#22323c;background:#fffffd;border:0;border-radius:0;box-shadow:0 1px 1px rgba(34,50,60,.05),0 12px 26px -16px rgba(34,50,60,.38)}
-.gt-grid{min-width:calc(var(--label) + 780px);margin:0 8px 8px 0;background:#fffffd;color:#22323c;font:400 .82rem/1.55 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 4px 0 #e3d7c9,0 8px 0 #c7b9a7}
+.gt-grid{min-width:calc(var(--label) + 780px);background:#fffffd;color:#22323c;font:400 .82rem/1.55 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-body{position:relative;overflow:clip}
 .gt-row{display:grid;grid-template-columns:var(--label) minmax(0,1fr);height:var(--gt-row-height);border-bottom:1px solid #e2dacb;background:#fffffd}
 .gt-name,.gt-track{position:relative;display:flex;align-items:center}
@@ -76,7 +76,7 @@
  body:has(.gt) #root>:not(.main-col),body:has(.gt) .main-col>:not(#main),body:has(.gt) #main>.ftabs,body:has(.gt) #main>.hub-head,.gt-tools,.gt-actions button,.gt-link,.gt-help{display:none!important}
  body:has(.gt) :is(#root,.main-col,#main,.gt-scroll){display:block!important;margin:0!important;padding:0!important;max-height:none!important;height:auto!important;width:100%!important;overflow:visible!important}
  .gt{--label:220px;print-color-adjust:exact}
- .gt-grid{min-width:0;margin:0;box-shadow:none}
+ .gt-grid{min-width:0}
  .gt-row{break-inside:avoid}
  .gt-axis,.gt-name{position:relative}
 }
