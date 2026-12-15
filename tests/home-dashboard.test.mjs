@@ -179,10 +179,8 @@ test('projects include indicators, filters, and archive actions', async () => {
     assert.match(html, /data-action="project-filter"/);
     assert.doesNotMatch(html, /<nav class="chips" aria-label="Visualização de projetos">/);
     assert.match(appCss, /\.pj-metrics \{ display: grid; grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); gap: 16\.5px; width: 100%; \}/);
-    assert.match(appCss, /\.pj-metric \{[^}]*width: 100%; min-width: 0; min-height: 110px;[^}]*box-shadow: 8px 8px 0 #000;/);
-    for (const [filter, color] of [['active', '#FF9E62'], ['done', '#FF475E'], ['paused', '#B980FA'], ['overdue', '#FF88E8']]) {
-      assert.match(appCss, new RegExp(String.raw`\.pj-metric\[data-v="${filter}"\] \{ box-shadow: 8px 8px 0 ${color}; \}`));
-    }
+    assert.match(appCss, /\.pj-metric \{[^}]*width: 100%; min-width: 0; min-height: 110px;[^}]*border-radius: 6px !important;[^}]*box-shadow: 4px 4px 0 #000;/);
+    assert.doesNotMatch(appCss, /\.pj-metric\[data-v="(?:active|done|paused|overdue)"\] \{ box-shadow:/);
     assert.match(appCss, /\.pj-metric span \{ font-size: 14px; font-weight: 700; \}/);
     assert.match(appCss, /\.pj-gallery \{[^}]*gap: 1\.6rem; margin-top: 2\.5rem;/);
     assert.match(appCss, /\.pj-gallery-card \.pj-progress > \.meter\.t-c1 \{ height: 11px; border-color: #000; \}/);
@@ -229,12 +227,12 @@ test('projects include indicators, filters, and archive actions', async () => {
     assert.match(appCss, /\.with-side \.bento-tools input\.input \{ height:31px; border-radius:0; \}/);
     assert.match(appCss, /\.bento-cell \.pj-roadmap-bento > button\[data-action="pj-stage"\] \{ position:static;/);
     assert.match(appCss, /\.bento-cell \.pj-bento-task-card > button\[data-action="pj-record"\]\[data-kind="task"\] \{ margin-top:\.4rem; \}/);
-    assert.match(appCss, /\.pj-metric \{[^}]*border-radius: 6px;/);
+    assert.match(appCss, /\.pj-metric \{[^}]*border-radius: 6px !important;/);
     assert.match(appCss, /\.meet-list \.meet\.card \{[^}]*border-radius: 6px;/);
     assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; border-radius: 6px; box-shadow: 8px 8px 0 #000; \}/);
     assert.match(appCss, /\.pj-workspace-card \{ box-shadow: 8px 8px 0 var\(--t2\); \}/);
     assert.match(appCss, /\.pj-metric b \{ font-family: "Fraunces", var\(--serif\); font-size: 32px; \}/);
-    assert.match(appCss, /\.pj-metric\.sel \{ height: 110px; background: #fff; box-shadow: 8px 8px 0 #D3E647; \}/);
+    assert.match(appCss, /\.pj-metric\.sel \{ height: 110px; background: #fff; \}/);
     assert.equal((html.match(/class="pj-metric /g) || []).length, 5);
     assert.match(html, /data-v="overdue"[^>]*><b>\d+<\/b><span>Atrasados<\/span>/);
     for (const removedFilter of ['upcoming', 'pending', 'favorites', 'archived', 'planned']) {

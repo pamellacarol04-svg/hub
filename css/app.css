@@ -716,14 +716,10 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .pj-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
 .pj-heading { margin: 0 0 .75rem; }
 .pj-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16.5px; width: 100%; }
-.pj-metric { display: grid; width: 100%; min-width: 0; min-height: 110px; gap: .1rem; padding: .55rem .7rem; border: 1px solid #000; border-radius: 6px; background: var(--surface); color: var(--ink); box-shadow: 8px 8px 0 #000; cursor: pointer; text-align: left; }
-.pj-metric[data-v="active"] { box-shadow: 8px 8px 0 #FF9E62; }
-.pj-metric[data-v="done"] { box-shadow: 8px 8px 0 #FF475E; }
-.pj-metric[data-v="paused"] { box-shadow: 8px 8px 0 #B980FA; }
-.pj-metric[data-v="overdue"] { box-shadow: 8px 8px 0 #FF88E8; }
+.pj-metric { display: grid; width: 100%; min-width: 0; min-height: 110px; gap: .1rem; padding: .55rem .7rem; border: 1px solid #000; border-radius: 6px !important; background: var(--surface); color: var(--ink); box-shadow: 4px 4px 0 #000; cursor: pointer; text-align: left; }
 .pj-metric b { font-family: "Fraunces", var(--serif); font-size: 32px; }
 .pj-metric span { font-size: 14px; font-weight: 700; }
-.pj-metric.sel { height: 110px; background: #fff; box-shadow: 8px 8px 0 #D3E647; }
+.pj-metric.sel { height: 110px; background: #fff; }
 .pj-toolbar-actions { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: .75rem; }
 .pj-board { display: grid; padding-block-start: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
 .pj-col { --pj-tone: #B980FA; min-width: 0; min-height: 260px; padding: .85rem; border: 1.5px solid #000; border-radius: 0; background: #F8F5F2; box-shadow: 8px 8px 0 var(--pj-tone); }
