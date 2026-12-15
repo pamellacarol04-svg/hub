@@ -21,11 +21,13 @@ test('trip folders isolate trips and exclude private documents and stops from pr
   assert.match(page,/data-cat="stay"[^>]*><span><img src="\.\/trip-vault-stay-folder\.png" alt="" aria-hidden="true"><\/span>/);
   assert.match(page,/data-cat="identity"[^>]*><span><img src="\.\/trip-vault-identity-folder\.png" alt="" aria-hidden="true"><\/span>/);
   assert.match(page,/data-cat="flight"[^>]*><span><img src="\.\/trip-vault-flight-folder\.png" alt="" aria-hidden="true"><\/span>/);
+  assert.match(page,/data-cat="insurance"[^>]*><span><img src="\.\/trip-vault-insurance-folder\.png" alt="" aria-hidden="true"><\/span>/);
   assert.equal((page.match(/trip-vault-folder\.png/g)||[]).length,1);
   assert.equal((page.match(/trip-vault-car-folder\.png/g)||[]).length,1);
   assert.equal((page.match(/trip-vault-stay-folder\.png/g)||[]).length,1);
   assert.equal((page.match(/trip-vault-identity-folder\.png/g)||[]).length,1);
   assert.equal((page.match(/trip-vault-flight-folder\.png/g)||[]).length,1);
+  assert.equal((page.match(/trip-vault-insurance-folder\.png/g)||[]).length,1);
   S.ui.tripFolder='identity';
   assert.doesNotMatch(tripVault(),/Hotel/);
   const pack = tripPack(trip);

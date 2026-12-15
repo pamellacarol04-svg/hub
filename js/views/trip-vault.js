@@ -4,7 +4,7 @@ import { nextTrip, trips } from '../hub.js';
 import { photosOf, pickButton, PICK_HOOKS } from '../photos.js';
 
 const symbols = { all:'folder', flight:'airplane', stay:'key', insurance:'shield', ticket:'ticket', identity:'passport', car:'car', other:'folder' };
-const folderImages = { other:'./trip-vault-folder.png', car:'./trip-vault-car-folder.png', stay:'./trip-vault-stay-folder.png', identity:'./trip-vault-identity-folder.png', flight:'./trip-vault-flight-folder.png' };
+const folderImages = { other:'./trip-vault-folder.png', car:'./trip-vault-car-folder.png', stay:'./trip-vault-stay-folder.png', identity:'./trip-vault-identity-folder.png', flight:'./trip-vault-flight-folder.png', insurance:'./trip-vault-insurance-folder.png' };
 const selected = () => trips().find(t => t.id === S.ui.trip) || nextTrip() || trips().at(-1);
 const documents = trip => items('tripDoc').filter(d => d.parent_id === trip.id);
 const reservations = trip => [...items('stop'), ...items('flight')].filter(s => s.parent_id === trip.id && !dget(s,'private') && (dget(s,'code') || safeUrl(s.url)))
