@@ -176,6 +176,7 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(html, /class="pj-metrics"/);
     assert.match(html, /placeholder="Pesquisar projetos"/);
     assert.match(html, /data-action="project-filter"/);
+    assert.doesNotMatch(html, /<nav class="chips" aria-label="Visualização de projetos">/);
     assert.match(appCss, /\.pj-metrics \{ display: grid; grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); gap: 16\.5px; width: 100%; \}/);
     assert.match(appCss, /\.pj-metric \{[^}]*width: 100%; min-width: 0; min-height: 110px;[^}]*box-shadow: 8px 8px 0 #000;/);
     for (const [filter, color] of [['active', '#FF9E62'], ['done', '#FF475E'], ['paused', '#B980FA'], ['overdue', '#FF88E8']]) {
@@ -184,8 +185,6 @@ test('projects include search, indicators, filters, and archive actions', async 
     assert.match(appCss, /\.pj-metric span \{ font-size: 14px; font-weight: 700; \}/);
     assert.match(appCss, /\.pj-tools > \.input \{ width: 220px; height: 35px; min-height: 35px; border: 1px solid #000; border-radius: 0; \}/);
     assert.match(appCss, /\.with-side \.pj-tools > \.input \{ border-radius: 0; \}/);
-    assert.match(appCss, /\.pj-tools \.chips \.chip \{ border-radius: 0; \}/);
-    assert.match(appCss, /\.pj-tools \.chips a\.chip \{ background: #FFBDE8; \}/);
     assert.match(appCss, /\.pj-gallery \{[^}]*gap: 1\.6rem; margin-top: 2\.5rem;/);
     assert.match(appCss, /\.pj-gallery-card \.pj-progress > \.meter\.t-c1 \{ height: 11px; border-color: #000; \}/);
     assert.match(appCss, /\.pj-project-folder \.pj-progress \{\s*display: flex;[\s\S]*?border-radius: 999px;/);
