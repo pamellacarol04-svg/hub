@@ -647,7 +647,7 @@ ${stream(project,'projectIdea',{hideAdd:true})}<p class="pj-ideas-empty" data-se
       S.ui.proj=project.id;
       content=projectFiles(project);
     }
-    return `<div class="pj-dashboard" style="--identity:${identity}">${projectHeading}${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
+    return `<div class="pj-dashboard" style="--identity:${identity}">${projectHeading}${folderTabs('career', CTABS, 'projects')}${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
 }
 ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields(), includePhotos:true });
 ACTIONS['proj-edit'] = button => {

@@ -312,6 +312,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.doesNotMatch(workspace, /pj-workspace-toolbar|pj-workspace-tabs|bento-grid/);
     assert.doesNotMatch(workspace, /pj-dash-header|pj-project-heading|pj-workspace-title/);
     assert.match(workspace, /<span class="nb-stamp">Construa Algo<\/span><\/span>\s*<h1 class="hh-title">Carreira e <em>Negócios<\/em><\/h1><p class="hh-lede">Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha\.<\/p>/);
+    assert.match(workspace, /<nav class="ftabs tabs" aria-label="Seções">[\s\S]*href="#\/career\?tab=projects" class="ftab" aria-current="page"[\s\S]*<\/nav><nav class="pj-workspace-nav"/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
     assert.match(workspace, /<section class="pj-workspace-content"><\/section>/);
     assert.match(appCss, /\.pj-notes-grid \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 1rem; margin-top: 1rem; \}/);
