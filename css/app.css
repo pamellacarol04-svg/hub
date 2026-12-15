@@ -6286,7 +6286,7 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 .document-detail-tabs .ftab + .ftab { margin-left: -6px; }
 .document-detail-tabs .ftab:nth-child(3n + 1) { background: #FCC8DF; }
 .document-detail-tabs .ftab:nth-child(3n + 2) { background: #ECFFA0; }
-.document-detail-tabs .ftab:nth-child(3n) { background: #CFE5FF; }
+.document-detail-tabs .ftab:nth-child(3n) { background: rgb(210, 215, 255); }
 .document-detail-tabs .ftab[aria-current="page"] {
   z-index: 2;
   border-bottom: 0 !important;
