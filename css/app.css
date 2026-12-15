@@ -6248,9 +6248,44 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 .document-detail-form.notebook .ed-photos { padding: .25rem 0; }
 .document-detail-actions { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 0; }
 .document-detail-page { width: 100%; max-width: 1360px; margin-inline: auto; }
-.document-detail-tabs { display:flex; gap:.25rem; overflow-x:auto; margin:0 0 1rem; border-bottom:1.5px solid var(--hair); }
-.document-detail-tabs button { border:0; border-bottom:3px solid transparent; background:none; padding:.7rem .9rem .55rem; color:var(--muted); font-weight:700; white-space:nowrap; cursor:pointer; }
-.document-detail-tabs button[aria-current="page"] { border-bottom-color:#FF8FC6; color:#000; }
+.document-detail-tabs.ftabs {
+  align-items: flex-end;
+  isolation: isolate;
+  gap: 0;
+  margin: 0 0 1.35rem;
+  padding: 4px .5rem 0;
+  border-bottom: 0;
+  background: linear-gradient(var(--edge), var(--edge)) bottom / 100% 1px no-repeat;
+}
+.document-detail-tabs .ftab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  margin: 0;
+  padding: 0 .95rem;
+  border: 1px solid var(--edge);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: none;
+  color: var(--ink);
+  font: 700 .88rem/1.2 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 150ms ease;
+}
+.document-detail-tabs .ftab + .ftab { margin-left: -6px; }
+.document-detail-tabs .ftab:nth-child(3n + 1) { background: #FCC8DF; }
+.document-detail-tabs .ftab:nth-child(3n + 2) { background: #ECFFA0; }
+.document-detail-tabs .ftab:nth-child(3n) { background: #CFE5FF; }
+.document-detail-tabs .ftab[aria-current="page"] {
+  z-index: 2;
+  border-bottom: 1px solid var(--edge);
+  background: #FF8FC6;
+  transform: translateY(-3px);
+}
+.document-detail-tabs .ftab:hover { transform: translateY(-3px); }
 .document-detail-layout { display:grid; grid-template-columns:minmax(0,65fr) minmax(240px,35fr); gap:1rem; align-items:start; }
 .document-detail-card { padding:1rem; border:1.5px solid var(--edge); border-radius:7px; background:#fff; box-shadow:3px 4px 0 color-mix(in srgb,var(--edge) 12%,transparent); }
 .document-detail-side { display:grid; gap:.8rem; }

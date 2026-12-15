@@ -131,7 +131,7 @@ export function viewDocumentDetail(id, tabs = '') {
   const historyTab = `<div class="document-history"><h2>Histórico</h2>${history.length ? `<div class="document-timeline">${history.map(entry=>`<article><span>${icon(entry.icon || 'clock')}</span><div><b>${esc(entry.title)}</b>${entry.description ? `<p>${esc(entry.description)}</p>` : ''}<small>${esc(fmtLong(entry.at.slice(0,10)))}</small></div></article>`).join('')}</div>` : `<div class="document-history-empty">${icon('clock')}<b>Sem alterações registradas</b><p>As próximas alterações aparecerão neste histórico.</p></div>`}</div>`;
   const tabBody = tab === 'files' ? files : tab === 'reminders' ? remindersTab : tab === 'history' ? historyTab : overview;
   return `<section class="document-detail-page">
-    <nav class="document-detail-tabs" aria-label="Seções do documento">${tabLinks.map(([id,label])=>`<button type="button" data-action="document-tab" data-tab="${id}" ${tab===id?'aria-current="page"':''}>${label}</button>`).join('')}</nav>
+    <nav class="ftabs document-detail-tabs" aria-label="Seções do documento">${tabLinks.map(([id,label])=>`<button type="button" class="ftab" data-action="document-tab" data-tab="${id}" ${tab===id?'aria-current="page"':''}>${label}</button>`).join('')}</nav>
     ${tabBody}
   </section>`;
 }
