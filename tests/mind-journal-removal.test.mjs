@@ -20,7 +20,6 @@ test('removes journal entries and linked photos while preserving other mental we
     { id: 'guided-entry', kind: 'journal', cat: 'prompt' },
     { id: 'gratitude-entry', kind: 'journal', cat: 'gratitude' },
     { id: 'free-entry', kind: 'journal', cat: 'free' },
-    { id: 'trigger', kind: 'trigger' },
     { id: 'therapy', kind: 'therapy' },
   ];
   S.photos = [
@@ -40,7 +39,7 @@ test('removes journal entries and linked photos while preserving other mental we
       ['items', 'free-entry'],
     ]);
     assert.deepEqual(removedFiles, ['user/journal.webp', 'user/journal-thumb.webp']);
-    assert.deepEqual(S.items.map(item => item.id), ['trigger', 'therapy']);
+    assert.deepEqual(S.items.map(item => item.id), ['therapy']);
     assert.deepEqual(S.photos.map(photo => photo.id), ['therapy-photo']);
     assert.deepEqual(S.settings.data, moodData);
   } finally {

@@ -72,8 +72,10 @@ test('relationship dates stay visible in planning without links to the removed p
   }
 });
 
-test('mental wellness retains mood, triggers, and therapy without gratitude', () => {
-  assert.deepEqual(HUB_TABS.mind.map(([tab]) => tab), ['mood', 'triggers', 'therapy', 'wheel']);
+test('mental wellness exposes therapy and wheel without mood or triggers', () => {
+  assert.deepEqual(HUB_TABS.mind.map(([tab]) => tab), ['therapy', 'wheel']);
+  assert.equal(HUB_TABS.mind.some(([tab]) => tab === 'mood'), false);
+  assert.equal(HUB_TABS.mind.some(([tab]) => tab === 'triggers'), false);
 });
 
 test('learning and knowledge are presented as one hub without the inspirational files page', () => {

@@ -7,7 +7,7 @@ export const HUBS = [
   ['career', 'Carreira e Negócios', 'briefcase', 'projetos, pessoas e portfólio', 'blue'],
   ['learn', 'Aprendizado e Conhecimento', 'graduation', 'cursos, notas, foco e mapa de conhecimento', 'brown'],
   ['mind', 'Bem-estar Mental', 'heartbeat', 'humor, gatilhos e terapia', 'pink'],
-  ['documents', 'Documentos', 'folder', 'arquivos e vencimentos', 'pink'],
+  ['documents', 'Cofre', 'folder', 'arquivos e vencimentos', 'pink'],
   ['events', 'Eventos', 'confetti', 'convidados, orçamento e programação', 'pink'],
   ['travel', 'Viagens e Aventuras', 'airplane', 'mapa, viagens e diário', 'blue'],
 ];
@@ -26,6 +26,6 @@ export const HUB_TABS = {
   money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos'], ['cards', 'Cartões de crédito']],
   career: [['projects', 'Projetos'], ['gantt', 'Gantt & Timeline'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']],
   learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'FAART'], ['certs', 'Certificados'], ['study', 'Tempo de estudo'], ['estimate', 'Temporizador de foco'], ['network', 'Notas'], ['tags', 'Gestão de etiquetas'], ['map', 'Mapa do Conhecimento']],
-  mind: [['mood', 'Humor'], ['triggers', 'Gatilhos'], ['therapy', 'Notas de terapia'], ['wheel', 'Roda da Vida']],
+  mind: [['therapy', 'Notas de terapia'], ['wheel', 'Roda da Vida']],
   travel: [['map', 'Mapa mundial'], ['memories', 'Mapa de memórias'], ['trips', 'Viagens'], ['itinerary', 'Roteiro de viagem'], ['tripvault', 'Cofre de documentos']],
 };

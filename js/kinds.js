@@ -116,8 +116,6 @@ export const FOLIO_KINDS = { brand: 'Marca', web: 'Web e UX', photo: 'Fotografia
 export const CARDIO_KINDS = { run: 'Corrida', walk: 'Caminhada', cycle: 'Ciclismo', swim: 'Natação', hike: 'Trilha', other: 'Outro' };
 export const MEAL_SLOTS = { b: 'Café da manhã', l: 'Almoço', d: 'Jantar', s: 'Lanche' };
 export const ANGLES = { front: 'Frontal', side: 'Lateral', back: 'Costas' };
-// 7 Mind
-export const TRIGGER_KINDS = { work: 'Trabalho', people: 'Pessoas', body: 'Corpo e sono', money: 'Dinheiro', online: 'Internet', family: 'Família', other: 'Outro' };
 // 8 Kitchen
 export const RECIPE_KINDS = { breakfast: 'Café da manhã', lunch: 'Almoço', dinner: 'Jantar', snack: 'Lanche', dessert: 'Sobremesa' };
 // 9 Home
@@ -260,7 +258,6 @@ export const DEFS = {
   measure:  { label: 'Medidas corporais', fields: [F.day('Data', true), num('weight', 'Peso (kg)', { min: 0, max: 500 }), num('waist', 'Cintura (cm)', { min: 0, max: 300 }), num('hips', 'Quadril (cm)', { min: 0, max: 300 }), num('chest', 'Peito (cm)', { min: 0, max: 300 }), num('arm', 'Braço (cm)', { min: 0, max: 150 })] },
   physique: { label: 'Foto de progresso', fields: [F.day('Data', true), F.cat('Ângulo', ANGLES), { k: 'title', label: 'Nota', type: 'text', max: 140, wide: true }], photos: 'one', photoLabel: 'Adicionar foto (privada)' },
   // 7 Mental Wellness
-  trigger:  { label: 'Gatilho', fields: [F.title('O que aconteceu', 'Ex.: A reunião passou do horário, sem almoço'), F.day('Data', true), F.cat('Tipo', TRIGGER_KINDS), num('intensity', 'Intensidade (1–5)', { min: 1, max: 5 }), F.d('felt', 'O que senti', 'text'), F.d('did', 'O que fiz', 'text'), F.d('helps', 'O que ajudaria na próxima vez', 'textarea', { wide: true, rows: 2 })] },
   therapy:  { label: 'Sessão de terapia', fields: [F.title('Sobre o que conversamos', 'Ex.: Limites no trabalho'), F.day('Data', true), F.d('who', 'Com quem', 'text'), F.body('Notas', '', 5), F.lines('takeaways', 'Aprendizados (um por linha)'), F.lines('homework', 'Para praticar até a próxima sessão (um por linha)')] },
   // 8 Kitchen & Nutrition
   recipe:   { label: 'Receita', fields: [F.title('Receita', 'Ex.: Bowl de salmão com missô'), F.cat('Refeição', RECIPE_KINDS), num('mins', 'Minutos', { min: 0, max: 1440 }), num('serves', 'Porções', { min: 1, max: 50 }), F.lines('ingredients', 'Ingredientes (um por linha)'), F.body('Modo de preparo', '', 4), F.url('Link da receita'), tags('Etiquetas (separadas por vírgulas)')], photos: 'one', photoLabel: 'Adicionar foto de capa' },
@@ -433,6 +430,13 @@ export function readForm(f, fields, base = {}) {
 /** Pages can adjust a row before it's saved (BEFORE[kind](row, old)) and react after (AFTER[kind](row, isNew)). */
 export const AFTER = {};
 export const BEFORE = {};
+AFTER.document = async (saved, isNew) => {
+  const history = dget(saved, 'history') || [];
+  await patch(saved, { data: { history: [
+    { at: new Date().toISOString(), icon: isNew ? 'plus' : 'edit', title: isNew ? 'Documento criado' : 'Documento atualizado', description: isNew ? 'Cadastro iniciado.' : 'Informações ou anexos foram alterados.' },
+    ...history
+  ].slice(0, 200) } });
+};
 BEFORE.block = (row) => { row.data.meet = row.data.appointmentType === 'reuniao'; };
 BINDS['hex-color-picker'] = (input, type) => {
   if (type !== 'input' && type !== 'change') return;

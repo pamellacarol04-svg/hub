@@ -145,8 +145,6 @@ export function sampleData({ homeShowcase = false } = {}) {
   [['front', 'fit'], ['side', 'pr-mirror'], ['back', 'pr-mat']].forEach(([a, p]) => { const o = add({ kind: 'physique', cat: a, day: md(-3, 2), title: 'Starting point' }); pic(o, p); const x = add({ kind: 'physique', cat: a, day: md(0, 1), title: '' }); pic(x, a === 'side' ? 'pr-trail' : p); });
 
   // ---------------- 7 Mental Wellness ----------------
-  [['Client changed the brief at 6pm', 'work', 4, 'Tight chest, annoyed', 'Replied straight away', 'Wait until morning. Reply with a scope note.', -3], ['Skipped lunch, back-to-back calls', 'body', 3, 'Snappy, foggy', 'Ate crisps at 4pm', 'Block lunch like a meeting', -6], ['Comparing myself on Instagram', 'online', 3, 'Small, behind', 'Kept scrolling', 'Close the app after five minutes', -9], ['Bill bigger than expected', 'money', 2, 'Worried', 'Checked the budget', 'It’s planned for. Breathe.', -15], ['Late reply from a friend', 'people', 2, 'Forgotten', 'Assumed the worst', 'Ask, don’t assume', -21], ['Another late scope change', 'work', 4, 'Exhausted', 'Said yes', 'Charge for changes', -28]]
-    .forEach(([t, c, i, felt, did, helps, d]) => add({ kind: 'trigger', title: t, cat: c, day: day(d), data: { intensity: i, felt, did, helps } }));
   add({ kind: 'therapy', title: 'Boundaries with clients', day: day(-5), body: 'Talked about saying yes before thinking. Where did I learn that being easy to work with means being endlessly available?', data: { who: 'Dr. Mendes', takeaways: ['A boundary is information, not a punishment', 'Pause before yes'], homework: ['Use “Let me check and come back to you”', 'Notice the urge to over-explain', 'One evening fully offline'], hwDone: [0] } });
   add({ kind: 'therapy', title: 'Rest without guilt', day: day(-19), body: 'Rest is not a reward for finishing. It’s part of the work.', data: { who: 'Dr. Mendes', takeaways: ['Schedule rest first'], homework: ['A slow Sunday, no plans'], hwDone: [0] } });
   // ---------------- 8 Kitchen ----------------
@@ -256,6 +254,10 @@ export function sampleData({ homeShowcase = false } = {}) {
   }
   // Append demo documents without changing the IDs of existing records.
   add({ kind: 'document', title: 'Passaporte', cat: 'identity', day: day(37), body: 'Original na pasta de viagem.' });
+  add({ kind: 'document', title: 'CRM', cat: 'health', body: 'Registro profissional e dados de consulta.', data: {
+    template: 'crm', issuer: 'CRM-SP', status: 'Informação cadastrada', cardColor: '#DDE8F7',
+    fields: { holder: 'Dra. Mariana Alves', number: 'CRM-SP 123456', issuer: 'CRM-SP', uf: 'São Paulo', status: 'Ativa', rqe: 'RQE 45821', url: 'https://www.crmsp.org.br' }
+  } });
   add({ kind: 'document', title: 'Carteira de vacinação', cat: 'health' });
   add({ kind: 'document', title: 'Contrato de aluguel', cat: 'home', day: day(240) });
   add({ kind: 'document', title: 'Seguro do carro', cat: 'car', day: day(115) });

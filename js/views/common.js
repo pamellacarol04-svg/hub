@@ -39,6 +39,13 @@ export const hubHead = (_n, kicker, title, lede = '', actions = '') => {
   return `<header class="hub-head page-head"><div class="ph-text"><span class="hub-stamp">${sparkle()}<span class="nb-stamp">${esc(kicker)}</span></span>
     <h1 class="hh-title">${title}</h1>${lede ? `<p class="hh-lede">${lede}</p>` : ''}</div>${actions ? `<div class="hh-actions">${actions}</div>` : ''}</header>`;
 };
+export const vaultHead = (actions = '') => hubHead(
+  null,
+  'Central de Informações',
+  'Cofre',
+  'Organize documentos pessoais e proteja senhas em um só lugar.',
+  actions
+);
 /** Section tabs: a row of underlined tabs, like the pages of a pillar. */
 const sectionTabIcons = {
   career: { projects: 'briefcase', crm: 'users', meetings: 'notebook', portfolio: 'image' },

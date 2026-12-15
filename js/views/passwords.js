@@ -1,6 +1,6 @@
 import { S, DEMO, esc, icon, ACTIONS, FORMS, rerender, toast, confirmButton, modalShell, openModal, closeModal } from '../core.js';
 import { allItems, save, remove, byId } from '../kinds.js';
-import { hubHead } from './common.js?v=knowledge-library-removed-v1';
+import { vaultHead } from './common.js?v=knowledge-library-removed-v1';
 import { newSalt, vaultKey, seal, unseal } from '../password-crypto.js';
 
 const types = ['Login', 'Wi-Fi', 'Identificação', 'Licença', 'Outro'];
@@ -44,17 +44,18 @@ function gate(existing) {
   </form>`;
 }
 
-export function viewPasswords(tabs = '') {
+export function viewPasswords(tabs = '', subheading = '') {
   if (session && (session.owner !== S.me || session.id !== header()?.id)) clearVault();
-  const heading = hubHead(null, 'Arquivo pessoal', 'Senhas', 'Guarde logins, códigos de Wi-Fi, identificações e chaves de licença. Os dados são criptografados neste dispositivo antes de serem salvos.',
+  const heading = vaultHead(
     session ? `<button class="btn" data-action="pw-lock">${icon('lock')} Bloquear</button>` : '') + tabs;
-  if (!globalThis.crypto?.subtle) return heading + '<p>Abra o HUB em uma conexão HTTPS para usar o cofre.</p>';
-  if (!session) return heading + gate(Boolean(header()));
+  const headingWithSubheading = heading + subheading;
+  if (!globalThis.crypto?.subtle) return headingWithSubheading + '<p>Abra o HUB em uma conexão HTTPS para usar o cofre.</p>';
+  if (!session) return headingWithSubheading + gate(Boolean(header()));
   const rows = [...session.records].map(([id, entry]) => `<article class="pw-row">
     <div><small>${esc(entry.type)}</small><h3>${esc(entry.name)}</h3></div>
     <button class="btn sm" data-action="pw-edit" data-id="${esc(id)}" aria-label="Abrir ${esc(entry.name)}">${icon('eye')} Abrir</button>
   </article>`).join('');
-  return heading + `<section class="pw-panel">
+  return headingWithSubheading + `<section class="pw-panel">
     <div class="pw-kicker">${icon('key')} Meu cofre</div>
     <p>O cofre se bloqueia ao sair desta aba ou após 5 minutos sem atividade.</p>${warning}
     <button class="btn solid" data-action="pw-edit">${icon('plus')} Adicionar registro</button>

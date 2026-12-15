@@ -20,8 +20,8 @@ import { saveSettings } from './ui.js';
 import { HUBS, HUB_TABS } from './hubs.js?v=events1';
 import { viewEvents } from './views/events.js';
 import { viewPasswords, clearVault } from './views/passwords.js?v=archive-header-v1';
-import { folderTabs } from './views/common.js?v=knowledge-library-removed-v1';
-import { viewDocuments } from './views/documents.js?v=archive-header-v1';
+import { folderTabs, vaultHead } from './views/common.js?v=knowledge-library-removed-v1';
+import { viewDocuments, viewDocumentDetail } from './views/documents.js?v=document-detail-v1';
 import { processRecurringTransactions } from './hub.js';
 import { completeWikilinkBrackets } from './wikilinks.js?v=selected-wikilink-wrap-v1';
 
@@ -34,7 +34,9 @@ const VIEWS = {
   documents: r => {
     const passwords = r.tab === 'passwords';
     const tabs = folderTabs('documents', HUB_TABS.documents, passwords ? 'passwords' : 'files');
-    return passwords ? viewPasswords(tabs) : viewDocuments(tabs);
+    const documentsHeading = `<header class="nb-heading document-tab-heading"><div><svg class="spk tab-spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2c1.5 9 4.6 13.4 18 18-13.4 4.6-16.5 9-18 18-1.5-9-4.6-13.4-18-18 13.4-4.6 16.5-9 18-18z"></path></svg><span class="nb-stamp">${passwords ? 'Proteção' : 'Organização'}</span><h2><mark>${passwords ? 'Senhas' : 'Documentos'}</mark></h2><p>${passwords ? 'Registros secretos protegidos por senha mestra e criptografia neste dispositivo.' : 'Guarde fotos e PDFs e acompanhe vencimentos e documentos importantes.'}</p></div></header>`;
+    if (r.parts[1]) return vaultHead() + tabs + documentsHeading + viewDocumentDetail(r.parts[1], '');
+    return passwords ? viewPasswords(tabs, documentsHeading) : viewDocuments(tabs, documentsHeading);
   },
   settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
   ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,
@@ -99,17 +101,17 @@ const menuLabels = {
   pt: { plan: 'Planejamento', learn: 'Aprendizado' },
   en: {
     'events': 'Events', 'events.overview': 'Overview', 'events.checklist': 'Tasks and team', 'events.guests': 'Guests', 'events.seating': 'Seating', 'events.budget': 'Budget', 'events.payments': 'Payments', 'events.vendors': 'Vendors', 'events.venue': 'Venue and menu', 'events.design': 'Mood board', 'events.invites': 'Invitations', 'events.schedule': 'Schedule', 'events.eventday': 'Event day', 'events.album': 'Memories',
-    home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', documents: 'Documents', travel: 'Travel and adventures',
+    home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', documents: 'Vault', travel: 'Travel and adventures',
     day: 'Daily', week: 'Weekly', month: 'Monthly calendar', flow: 'Income and expenses', subs: 'Subscriptions', debt: 'Debt payoff', worth: 'Net worth', wish: 'Wishlist', 'money.cards': 'Credit cards',
     projects: 'Projects', crm: 'Contacts', meetings: 'Meeting notes', portfolio: 'Portfolio and résumé', courses: 'Courses', certs: 'Certificates', study: 'Study time', estimate: 'Focus timer', 'learn.network': 'Notes', tags: 'Tags', 'learn.map': 'Knowledge map',
-    mood: 'Mood', triggers: 'Triggers', therapy: 'Therapy notes', wheel: 'Wheel of Life', map: 'World map', memories: 'Memory map', trips: 'Trips', itinerary: 'Itinerary', tripvault: 'Document vault',
+    therapy: 'Therapy notes', wheel: 'Wheel of Life', map: 'World map', memories: 'Memory map', trips: 'Trips', itinerary: 'Itinerary', tripvault: 'Document vault',
   },
   es: {
     'events': 'Eventos', 'events.overview': 'Resumen', 'events.checklist': 'Tareas y equipo', 'events.guests': 'Invitados', 'events.seating': 'Mesas', 'events.budget': 'Presupuesto', 'events.payments': 'Pagos', 'events.vendors': 'Proveedores', 'events.venue': 'Lugar y menú', 'events.design': 'Inspiración', 'events.invites': 'Invitaciones', 'events.schedule': 'Programa', 'events.eventday': 'Día del evento', 'events.album': 'Recuerdos',
-    home: 'Inicio', plan: 'Planificación', money: 'Finanzas', career: 'Carrera y negocios', learn: 'Aprendizaje', mind: 'Bienestar mental', travel: 'Viajes y aventuras',
+    home: 'Inicio', plan: 'Planificación', money: 'Finanzas', career: 'Carrera y negocios', learn: 'Aprendizaje', mind: 'Bienestar mental', documents: 'Caja fuerte', travel: 'Viajes y aventuras',
     day: 'Diario', week: 'Semanal', month: 'Calendario mensual', flow: 'Ingresos y gastos', subs: 'Suscripciones', debt: 'Pago de deudas', worth: 'Patrimonio neto', wish: 'Lista de deseos', 'money.cards': 'Tarjetas de crédito',
     projects: 'Proyectos', crm: 'Contactos', meetings: 'Notas de reuniones', portfolio: 'Portafolio y currículum', courses: 'Cursos', certs: 'Certificados', study: 'Tiempo de estudio', estimate: 'Temporizador de enfoque', 'learn.network': 'Notas', tags: 'Etiquetas', 'learn.map': 'Mapa de conocimiento',
-    mood: 'Ánimo', triggers: 'Desencadenantes', therapy: 'Notas de terapia', wheel: 'Rueda de la vida', map: 'Mapa mundial', memories: 'Mapa de recuerdos', trips: 'Viajes', itinerary: 'Itinerario', tripvault: 'Documentos de viaje',
+    therapy: 'Notas de terapia', wheel: 'Rueda de la vida', map: 'Mapa mundial', memories: 'Mapa de recuerdos', trips: 'Viajes', itinerary: 'Itinerario', tripvault: 'Documentos de viaje',
   },
 };
 let menuPref = 'pt';
@@ -197,7 +199,7 @@ const tabStamps = {
   money: { flow: 'Fluxo de caixa', subs: 'Recorrências', debt: 'Quitação', worth: 'Balanço', wish: 'Objetivos', cards: 'Faturas' },
   career: { projects: 'Gestão', gantt: 'Cronograma', crm: 'Relacionamentos', meetings: 'Registros', portfolio: 'Trajetória' },
   learn: { courses: 'Formação', network: 'Ideias', tags: 'Organização' },
-  mind: { mood: 'Emoções', triggers: 'Padrões', therapy: 'Reflexões', wheel: 'Equilíbrio' },
+  mind: { therapy: 'Reflexões', wheel: 'Equilíbrio' },
   travel: { map: 'Exploração', memories: 'Fotografias', trips: 'Roteiros', itinerary: 'Agenda da viagem', tripvault: 'Antes de viajar' },
   health: { train: 'Movimento', food: 'Nutrição', body: 'Medidas', gallery: 'Evolução' },
   kitchen: { recipes: 'Sabores', plan: 'Cardápio', grocery: 'Despensa' },
@@ -249,7 +251,7 @@ function renderShell() {
   $('#root').innerHTML = `
     ${db.mode === 'demo' ? `<div class="demo-band"><b>Prévia</b> · Experimente à vontade, mas nada será salvo. ${buyLink('demo-cta')}</div>` : ''}
     ${sidebar(cur)}<div class="main-col">${header(cur)}${drawer(cur)}
-    <main id="main" class="hub page-${cur}">${page}</main></div>
+    <main id="main" class="hub page-${cur}${cur === 'documents' && r.parts[1] ? ' page-document-detail' : ''}">${page}</main></div>
     <nav class="tabbar" aria-label="Shortcuts">
       <a href="#/home" ${cur === 'home' ? 'aria-current="page"' : ''}>${icon('house')}<span>Início</span></a>
       <a href="#/plan" ${cur === 'plan' ? 'aria-current="page"' : ''}>${icon('target')}<span>Semana</span></a>

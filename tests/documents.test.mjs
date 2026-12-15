@@ -3,14 +3,26 @@ import test from 'node:test';
 globalThis.location = { hash: '#/documents', pathname: '/', search: '?demo' };
 globalThis.document = { addEventListener() {} };
 const { S, today, addDays, addMonths } = await import('../js/core.js');
-const { viewDocuments } = await import('../js/views/documents.js');
+const { viewDocuments, viewDocumentDetail } = await import('../js/views/documents.js');
 const { DEFS, readForm } = await import('../js/kinds.js');
 const { HUBS } = await import('../js/hubs.js');
 const limit = addMonths(today(), 2);
+test('document tab has a secondary heading below the tabs', () => {
+  S.ui = {}; S.photos = []; S.items = [];
+  const subheading = '<header class="nb-heading document-tab-heading"><div><svg class="spk tab-spark" viewBox="0 0 40 40" aria-hidden="true"></svg><span class="nb-stamp">Organização</span><h2><mark>Documentos</mark></h2></div></header>';
+  const html = viewDocuments('<nav class="ftabs tabs"></nav>', subheading);
+  assert.match(html,/class="ftabs tabs"/);
+  assert.match(html,/Organização/);
+  assert.match(html,/class="spk tab-spark"/);
+  assert.match(html,/><mark>Documentos<\/mark><\/h2>/);
+});
 test('documents expose optional expiry, category and multiple attachments', () => {
   assert.ok(HUBS.some(([route]) => route === 'documents'));
+  assert.match(viewDocuments(),/<h1 class="hh-title">Cofre<\/h1>/);
   assert.equal(DEFS.document.files, true);
   assert.equal(DEFS.document.photos, 'many');
+  assert.match(viewDocuments(),/<span class="nb-stamp">Central de Informações<\/span>/);
+  assert.match(viewDocuments(),/doc-search-actions[\s\S]*Adicionar documento/);
   const {row} = readForm({elements:{title:{value:'Exame'},cat:{value:'health'},day:{value:''},d__reference:{value:'123'}}},DEFS.document.fields,{kind:'document'});
   assert.equal(row.day, null);
   assert.equal(row.data.reference, '123');
@@ -36,4 +48,69 @@ test('documents search and filters preserve file access and escape titles', () =
   assert.doesNotMatch(html,/Vacinação antiga/);
   assert.match(html,/2 arquivos/);
   assert.match(html,/data-action="photo-view" data-id="1"/);
+});
+
+test('PDF-only documents use the folder symbol and images become the cover', () => {
+  S.ui = {};
+  S.items = [
+    {kind:'document',id:'pdf-only',title:'RG',cat:'identity'},
+    {kind:'document',id:'with-image',title:'Passaporte',cat:'identity'}
+  ];
+  S.photos = [
+    {id:'pdf',item_id:'pdf-only',mime:'application/pdf',path:'demo/rg.pdf',name:'RG.pdf'},
+    {id:'pdf2',item_id:'with-image',mime:'application/pdf',path:'demo/passaporte.pdf',name:'Passaporte.pdf'},
+    {id:'image',item_id:'with-image',mime:'image/jpeg',path:'demo/passaporte.jpg',thumb:'demo/passaporte-thumb.jpg'}
+  ];
+
+  const html = viewDocuments();
+  const pdfFolder = html.match(/<article class="doc-folder"[^>]*data-category="identity"[^>]*>[\s\S]*?<h3><button[^>]*>RG/);
+  assert.ok(pdfFolder);
+  assert.doesNotMatch(pdfFolder[0], /pdf-chip/);
+  assert.match(pdfFolder[0], /doc-symbol/);
+  assert.match(html,/data-photo="demo\/passaporte-thumb\.jpg"/);
+  assert.doesNotMatch(html.match(/<article class="doc-folder"[^>]*data-category="identity"[^>]*>[\s\S]*?<h3><button[^>]*>Passaporte/)?.[0] || '',/pdf-chip/);
+});
+
+test('document cards open a full detail page with all document fields and attachments', () => {
+  S.ui = {};
+  S.items = [{kind:'document',id:'doc-1',title:'CNH',cat:'identity',day:'2027-01-10',data:{reference:'ABC123'},body:'Original guardado'}];
+  S.photos = [{id:'photo-1',item_id:'doc-1',mime:'application/pdf',path:'demo/cnh.pdf',name:'CNH.pdf'}];
+
+  const html = viewDocumentDetail('doc-1');
+  assert.match(html,/class="document-detail-page"/);
+  assert.match(html,/Informações do documento/);
+  assert.match(html,/Vencimento/);
+  assert.match(html,/Número de registro/);
+  assert.match(html,/Observações/);
+  assert.match(html,/Arquivos/);
+  assert.match(html,/Editar/);
+});
+
+test('document detail renders CRM fields, tabs and two-column overview', () => {
+  S.ui = {};
+  S.items = [{kind:'document',id:'crm-1',title:'CRM',cat:'health',body:'Registro profissional',data:{
+    template:'crm', issuer:'CRM-SP', status:'Ativa', cardColor:'#DDE8F7',
+    fields:{holder:'Dra. Mariana Alves',number:'CRM-SP 123456',issuer:'CRM-SP',uf:'São Paulo',status:'Ativa',rqe:'RQE 45821'}
+  }}];
+  S.photos = [{id:'crm-pdf',item_id:'crm-1',mime:'application/pdf',path:'demo/crm.pdf',name:'CRM.pdf'}];
+
+  const html = viewDocumentDetail('crm-1');
+  assert.match(html,/Dra\. Mariana Alves/);
+  assert.match(html,/•••• ••••/);
+  assert.match(html,/Visão geral/);
+  assert.match(html,/Arquivos/);
+  assert.match(html,/Lembretes/);
+  assert.match(html,/Histórico/);
+  assert.match(html,/document-detail-layout/);
+  assert.match(html,/document-detail-side/);
+});
+
+test('sensitive document numbers are masked by default', () => {
+  S.ui = {};
+  S.items = [{kind:'document',id:'crm-mask',title:'CRM',cat:'health',data:{template:'crm',fields:{holder:'Dra. Ana',number:'CRM-SP 987654'}}}];
+  S.photos = [];
+  const html = viewDocumentDetail('crm-mask');
+  assert.match(html,/•••• ••••/);
+  assert.match(html,/document-reveal/);
+  assert.doesNotMatch(html,/CRM-SP 987654/);
 });

@@ -31,7 +31,10 @@ test('vault form stores only encrypted fields, locks and reopens without reveali
   }};
   try {
     await FORMS['pw-open'](form);
-    assert.match(viewPasswords(), /Adicionar registro/);
+    const passwordsHtml = viewPasswords();
+    assert.match(passwordsHtml, /<h1 class="hh-title">Cofre<\/h1>/);
+    assert.match(passwordsHtml, /Central de Informações/);
+    assert.match(passwordsHtml, /Adicionar registro/);
     const values = {label:'Conta fictícia',category:'Login',login:'exemplo-falso',secret:'simulação-123',memo:'observação secreta'};
     await FORMS['pw-entry']({isConnected:false,reportValidity:()=>true,dataset:{},querySelector:()=>error,
       elements:Object.fromEntries(Object.entries(values).map(([name,value])=>[name,{value}]))});

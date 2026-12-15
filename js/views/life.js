@@ -1,10 +1,10 @@
-// 7 · Mental Wellness: a daily mood logger, a trigger tracker and therapy notes.
+// 7 · Mental Wellness: a trigger tracker and therapy notes.
 // 8 · Kitchen & Nutrition: a Pinterest-style recipe grid, a weekly meal planner that
 // points at those recipes, and a grocery list that writes itself.  9 · Home & Lifestyle: a chore
 // frequency matrix, plants that tell you when they're thirsty, a home inventory, a warranty and
 // manual vault, and interior mood boards.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, daysBetween, plural, relDay } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, TRIGGER_KINDS, RECIPE_KINDS, ROOMS, CHORE_FREQ, LIGHT } from '../kinds.js';
+import { items, byId, save, patch, remove, dget, sortBy, addBtn, RECIPE_KINDS, ROOMS, CHORE_FREQ, LIGHT } from '../kinds.js';
 import { photosOf, img, isPdf, PICK_HOOKS } from '../photos.js';
 import { lineChart, barChart } from '../ui.js';
 import { GROUPS } from './lightbox.js';
@@ -17,47 +17,6 @@ import { viewWheel } from './life-wheel.js';
 // 7 · Mental Wellness
 // =====================================================================
 const WTABS = HUB_TABS.mind;
-const validMindDay = (day) => {
-  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day > today()) return false;
-  const parsed = parseDay(day);
-  return parsed.getFullYear() === Number(day.slice(0, 4)) && parsed.getMonth() + 1 === Number(day.slice(5, 7)) && parsed.getDate() === Number(day.slice(8, 10));
-};
-const mindRecordDay = () => validMindDay(S.ui.mindDay) ? S.ui.mindDay : today();
-const mindDayPicker = (day) => `<label class="field mind-day-field"><span>Data do registro</span><input class="input" type="date" name="mind-day" value="${esc(day)}" max="${today()}" data-bind="mind-record-day"></label>`;
-BINDS['mind-record-day'] = (input, type) => {
-  if (type !== 'change') return;
-  if (!validMindDay(input.value)) { toast('Escolha uma data válida até hoje.', { error: true }); input.value = mindRecordDay(); return; }
-  S.ui.mindDay = input.value;
-  rerender();
-};
-ACTIONS['feel'] = async (b) => { const d = validMindDay(b.dataset.day) ? b.dataset.day : mindRecordDay(); const all = { ...(D().feelings || {}) }; const s = new Set(all[d] || []); s.has(b.dataset.v) ? s.delete(b.dataset.v) : s.add(b.dataset.v); all[d] = [...s]; await saveData({ feelings: all }); rerender(); };
-FORMS['mood-note'] = async (f) => {
-  const day = f.elements.day.value;
-  if (!validMindDay(day)) { toast('Escolha uma data válida até hoje.', { error: true }); return; }
-  await saveData({ moodNote: { ...(D().moodNote || {}), [day]: f.elements.note.value.trim().slice(0, 1000) } });
-  toast('Salvo.'); rerender();
-};
-function tabMood() {
-  const t = mindRecordDay(); const m = C.moodOn(t); const fs = new Set(C.feelingsOn(t)); const days = C.lastDays(30); const counts = {};
-  for (const d of days) for (const f of C.feelingsOn(d)) counts[f] = (counts[f] || 0) + 1;
-  const ms = new Date(parseDay(t).getFullYear(), parseDay(t).getMonth(), 1); const lead = (ms.getDay() + 6) % 7; const dim = new Date(ms.getFullYear(), ms.getMonth() + 1, 0).getDate();
-  const status = m ? `${t === today() ? 'Hoje' : 'Nesse dia'} você se sentiu ${FACE_WORDS[m].toLowerCase()}.` : (t === today() ? 'Toque em uma expressão. Não há resposta errada.' : 'Nenhum humor registrado nesta data.');
-  return `${twoCol(card(`Como você está, <em>de verdade?</em>`, `${mindDayPicker(t)}${faces('mood-set', m, `data-day="${t}"`)}<p class="small muted center">${status}</p>
-    <h3>Nomeie o sentimento</h3><div class="chips feel-chips">${C.FEELINGS.map(f => `<button class="chip" data-action="feel" data-day="${t}" data-v="${esc(f)}" aria-pressed="${fs.has(f)}">${esc(f)}</button>`).join('')}</div>
-    <form data-form="mood-note" class="mood-note"><input type="hidden" name="day" value="${esc(t)}"><label class="sr-only" for="mn">Uma nota sobre esta data</label><textarea class="input" id="mn" name="note" rows="2" placeholder="Há algo por trás disso?">${esc(C.moodNote(t))}</textarea><button class="btn sm solid">Salvar</button></form>`, { cls: 'lined', pin: true }),
-    card(`${esc(MONTHS_LONG[ms.getMonth()])} ${ms.getFullYear()} <em>em emoções</em>`, `<div class="mood-cal" role="img" aria-label="Humor em cada dia do mês selecionado">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(x => `<b>${x}</b>`).join('')}${Array(lead).fill('<i></i>').join('')}${Array.from({ length: dim }, (_, i) => { const d = `${t.slice(0, 8)}${String(i + 1).padStart(2, '0')}`; const v = C.moodOn(d); return `<i class="md m${v || 0} ${d === today() ? 'today' : ''} ${d === t ? 'selected' : ''}" data-tip="${esc(`${fmtShort(d)}: ${v ? FACE_WORDS[v] : 'não registrado'}`)}">${i + 1}</i>`; }).join('')}</div>
-      <div class="feel-top">${Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([f, n]) => label(`${f} ×${n}`, 'blue')).join('') || '<small class="muted">Os sentimentos mais frequentes aparecem aqui.</small>'}</div>`, { cls: 'mood-calendar-card' }))}
-  ${card(`Trinta <em>dias</em>`, lineChart(days.map(d => `${parseDay(d).getDate()}`), [{ name: 'Humor', tone: 'c2', values: days.map(C.moodOn) }], { min: 1, max: 5, ticks: [1, 3, 5], fmt: (x) => FACE_WORDS[Math.round(x)] || '', label: 'Humor nos últimos 30 dias', h: 200, w: 1000 }))}`;
-}
-function tabTriggers() {
-  const l = sortBy(items('trigger'), x => x.day || '', -1); const since = addDays(today(), -60); const recent = l.filter(x => x.day >= since); const by = {};
-  for (const x of recent) { const k = x.cat || 'other'; by[k] = by[k] || { n: 0, sum: 0 }; by[k].n++; by[k].sum += Number(dget(x, 'intensity')) || 0; }
-  const top = Object.entries(by).sort((a, b) => b[1].n - a[1].n);
-  return `<div class="okr-bar">${addBtn('trigger', 'Registrar gatilho', { cls: 'sm', preset: { day: today(), data: { intensity: 3 } } })}</div>
-  ${top.length ? card(`O <em>padrão</em>`, `<p class="small muted">Últimos 60 dias.</p><ul class="pattern">${top.map(([k, v]) => `<li><b>${esc(TRIGGER_KINDS[k] || k)}</b>${meter(v.n / top[0][1].n, 'c2')}<small>${plural(v.n, 'vez')} · média ${(v.sum / v.n).toFixed(1)} de 5</small></li>`).join('')}</ul>`, { cls: 'pattern-card', tape: 'blue' }) : ''}
-  <div class="trig-list">${l.map(x => `<article class="trig card"><header><span class="kick">${esc(fmtLong(x.day))} · ${esc(TRIGGER_KINDS[x.cat] || '')}</span><span class="intensity i${Number(dget(x, 'intensity')) || 0}" aria-label="Intensity ${dget(x, 'intensity') || 0} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < (Number(dget(x, 'intensity')) || 0) ? 'on' : ''}"></i>`).join('')}</span></header><h3><button class="link-plain" data-action="edit" data-id="${esc(x.id)}">${esc(x.title)}</button></h3>
-    <dl>${[['felt', 'Sentimento'], ['did', 'Resposta'], ['helps', 'Na próxima vez']].filter(([k]) => dget(x, k)).map(([k, l2]) => `<div><dt>${l2}</dt><dd>${esc(dget(x, k))}</dd></div>`).join('')}</dl></article>`).join('') || emptyNote('Perceber já é o primeiro passo. Registre o que aconteceu com gentileza.')}</div>`;
-}
 ACTIONS['hw-tick'] = async (b) => { const x = byId(b.dataset.id); if (!x) return; const s = new Set(dget(x, 'hwDone') || []); const i = Number(b.dataset.i); s.has(i) ? s.delete(i) : s.add(i); try { await patch(x, { data: { hwDone: [...s] } }); rerender(); } catch (e) { fail(e); } };
 function tabTherapy() {
   const l = sortBy(items('therapy'), x => x.day || '', -1);
@@ -67,7 +26,7 @@ function tabTherapy() {
 }
 function viewMind(r) {
   const tab = pickTab(WTABS, r.tab);
-  const pages = { mood: tabMood, triggers: tabTriggers, therapy: tabTherapy, wheel: viewWheel };
+  const pages = { therapy: tabTherapy, wheel: viewWheel };
   return `${hubHead(7, 'Com Cuidado, Sempre', 'Bem-estar <em>Mental</em>', 'Faça uma pausa, observe os padrões, guarde o que aprende na terapia. Privado para você.')}${folderTabs('mind', WTABS, tab)}<div class="tab-body">${pages[tab]()}</div>`;
 }
 

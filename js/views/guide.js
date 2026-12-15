@@ -10,7 +10,7 @@ const PARTS = [
   ['briefcase', 'career', 'Carreira e Negócios', 'Acompanhe projetos nos painéis Bento e Gantt. Organize contatos, reuniões, portfólio e currículo.'],
   ['graduation', 'learn', 'Aprendizado e Conhecimento', 'Importe aulas, revise flashcards e edite notas FAART e Cornell. Registre sessões de estudo, gerencie certificados e explore o mapa do conhecimento.'],
   ['heartbeat', 'mind', 'Bem-estar Mental', 'Registre o humor, identifique gatilhos e guarde notas de terapia. Ajuste as dez áreas da Roda da Vida nas barras ou no gráfico.'],
-  ['folder', 'documents', 'Documentos', 'Organize arquivos por categoria, consulte vencimentos e acesse o cofre de senhas.'],
+  ['folder', 'documents', 'Cofre', 'Organize arquivos por categoria, consulte vencimentos e acesse o cofre de senhas.'],
   ['confetti', 'events', 'Eventos', 'Escolha o evento e acompanhe tarefas, confirmações, mesas, despesas, fornecedores, programação e memórias.'],
   ['airplane', 'travel', 'Viagens e Aventuras', 'Marque destinos nos mapas, planeje um roteiro com voos e fusos e reúna reservas e documentos por viagem.'],
 ];
