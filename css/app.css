@@ -6444,8 +6444,19 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   width: 350px;
   height: 245px;
   min-height: 245px;
+  border-radius: 4px 4px 6px 6px;
+}
+.pw-tone-sky {
+  width: 350px;
+  height: 245px;
+  min-height: 245px;
+  border-radius: 4px 4px 6px 6px;
 }
 .pw-tone-pink .pw-playbook-in {
+  min-height: 231px;
+  padding: 1.1rem 1.2rem 1.1rem;
+}
+.pw-tone-sky .pw-playbook-in {
   min-height: 231px;
   padding: 1.1rem 1.2rem 1.1rem;
 }
@@ -6466,7 +6477,7 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 .pw-spiral i {
   width: 14px;
   height: 32px;
-  border: 4px solid var(--ink);
+  border: 5px solid var(--ink);
   border-radius: 7px;
   background: linear-gradient(90deg, var(--surface2), var(--surface));
 }
@@ -6478,6 +6489,13 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   margin: 0;
   padding: 1.1rem 1.2rem 1.1rem;
 }
+.pw-playbook-in::before {
+  content: "";
+  height: 18px;
+  margin: -1.1rem -1.2rem .25rem;
+  background: var(--pw-tone);
+  border-bottom: 1.5px solid var(--edge);
+}
 .pw-category {
   font: 700 .66rem/1.4 var(--sans);
   letter-spacing: .09em;
@@ -6486,7 +6504,7 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 }
 .pw-playbook h3 {
   margin: .15rem 0 0;
-  font: 400 24px/1.15 "Gloock", "DM Serif Display", Georgia, serif;
+  font: 400 28px/1.15 "Gloock", "DM Serif Display", Georgia, serif;
   overflow-wrap: anywhere;
 }
 .pw-login { margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
@@ -6497,7 +6515,7 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   overflow-wrap: anywhere;
 }
 .pw-secret.is-masked { letter-spacing: .12em; }
-.pw-value-row { display: grid; grid-template-columns:minmax(0,1fr) 28px; align-items:center; gap:.45rem; }
+.pw-value-row { display: grid; grid-template-columns:minmax(0,max-content) 28px; align-items:center; justify-content:start; gap:.15rem; }
 .pw-copy {
   all: unset;
   box-sizing:border-box;
@@ -6510,13 +6528,14 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   cursor:pointer;
 }
 .pw-copy:hover,.pw-copy:focus-visible { background:var(--surface2); color:var(--ink); outline:none; }
+.pw-copy:hover,.pw-copy:focus-visible,.pw-copy:active { transform:none; }
 .pw-copy .ic { width:16px; height:16px; }
 .pw-actions { display: flex; align-items: center; gap: .45rem; margin-top: auto; }
 .pw-edit {
   all: unset;
   box-sizing: border-box;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   border: 1px solid var(--hair);
