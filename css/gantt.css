@@ -101,7 +101,8 @@ body.with-side .main-col:has(.gt){transition:none}
 .gt-day .gt-axis{height:52px}
 .gt-day .gt-axis .gt-name{border-right:1px solid #d6d2c8;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-day .gt-axis .gt-day-label{top:29px;color:#000;text-transform:none;font:500 12px "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.gt-day .gt-axis .gt-month-label{top:0;height:20px;padding-left:4px;border-left:0 !important;background:#fffffd;color:#000;text-align:left;text-transform:none;font:600 10px "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gt-day .gt-axis .gt-month-label{top:0;height:20px;padding-left:4px;border-left:1px solid #d6d2c8;background:#fffffd;color:#000;text-align:left;text-transform:none;font:600 10px "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gt-day .gt-axis .gt-month-label:not(:first-of-type){border-left:0 !important}
 .gt-day .gt-axis .gt-month-label:not(:first-of-type)::before{content:"";position:absolute;left:-1px;top:0;width:1px;height:100%;background:#d6d2c8}
 .gt-day .gt-group .gt-name b{color:#365d73;text-transform:uppercase;font:700 .74rem/1.1 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.025em}
 .gt-day .gt-group small{background:#fff;border-color:#d6d2c8;color:#52616a}
