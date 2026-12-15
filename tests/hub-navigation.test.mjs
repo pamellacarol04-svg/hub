@@ -47,7 +47,13 @@ test('relationships page is removed from navigation, view routes, and guide', ()
   assert.equal('social' in HUB_TABS, false);
   assert.equal('social' in VIEWS_WORLD, false);
   assert.doesNotMatch(viewGuide(), /Relacionamentos|#\/social/);
-  assert.match(viewGuide(), /1 – 7/);
+});
+
+test('guide links follow numeric keyboard shortcuts', () => {
+  const guide = viewGuide();
+  const routes = Array.from(guide.matchAll(/href="#\/([^"]+)" class="guide-card/g), match => match[1]);
+  assert.deepEqual(routes, HUBS.map(([route]) => route));
+  assert.ok(guide.includes(`<kbd>1 a ${HUBS.length - 1}</kbd>`));
 });
 
 test('relationship dates stay visible in planning without links to the removed page', () => {

@@ -3,17 +3,24 @@ import { esc, icon } from '../core.js';
 import { card, hubHead } from './common.js?v=knowledge-library-removed-v1';
 
 const PARTS = [
-  ['house', 'home', 'Início', 'Uma saudação com a data, semana e trimestre, sua vibe atual, reuniões de hoje, principais tarefas e hábitos, caixa de entrada e mapa de consistência dos hábitos.'],
-  ['crystal', 'vision', 'Visão e Identidade', 'Um quadro de visão, tema do ano, valores essenciais, antiobjetivos e um diário que registra quando suas manifestações chegam.'],
-  ['target', 'plan', 'Planejamento Estratégico', 'Sua semana atual, tarefas que avançam automaticamente, revisão semanal, ano de 12 semanas, OKRs e revisões trimestrais.'],
-  ['wallet', 'money', 'Finanças', 'Entradas e saídas com gráfico de gastos, assinaturas, método de pagamento de dívidas, patrimônio líquido e lista de desejos.'],
-  ['briefcase', 'career', 'Carreira e Negócios', 'Projetos que avançam conforme as tarefas são concluídas, contatos, notas de reuniões com ações, foto profissional, currículo e portfólio.'],
-  ['graduation', 'learn', 'Aprendizado e Conhecimento', 'Cursos com grade curricular importável por JSON, flashcards de repetição espaçada, notas Cornell, cronômetro com heatmap de estudo, temporizador de foco com estimativas personalizadas, certificados, rede de etiquetas e mapa de conhecimento.'],
-  ['heartbeat', 'mind', 'Bem-estar Mental', 'Registro diário de humor e sentimentos, gatilhos e notas de terapia.'],
-  ['airplane', 'travel', 'Viagens e Aventuras', 'Mapa mundial, viagens com roteiro diário, orçamento, bagagem, cofre de documentos e mapa de memórias.'],
+  ['house', 'home', 'Início', 'Veja a agenda e as tarefas de hoje. Personalize os blocos, alterne entre layouts e use o Pomodoro.'],
+  ['crystal', 'vision', 'Visão e Identidade', 'Monte um quadro de visão com imagens e referências pessoais.'],
+  ['target', 'plan', 'Planejamento Estratégico', 'Organize tarefas e compromissos no diário, na semana e no calendário mensal. Capture ideias no Brain Dump.'],
+  ['wallet', 'money', 'Finanças', 'Registre entradas e saídas, acompanhe assinaturas, dívidas, patrimônio, desejos, cartões e faturas.'],
+  ['briefcase', 'career', 'Carreira e Negócios', 'Acompanhe projetos nos painéis Bento e Gantt. Organize contatos, reuniões, portfólio e currículo.'],
+  ['graduation', 'learn', 'Aprendizado e Conhecimento', 'Importe aulas, revise flashcards e edite notas FAART e Cornell. Registre sessões de estudo, gerencie certificados e explore o mapa do conhecimento.'],
+  ['heartbeat', 'mind', 'Bem-estar Mental', 'Registre o humor, identifique gatilhos e guarde notas de terapia. Ajuste as dez áreas da Roda da Vida nas barras ou no gráfico.'],
+  ['folder', 'documents', 'Documentos', 'Organize arquivos por categoria, consulte vencimentos e acesse o cofre de senhas.'],
+  ['confetti', 'events', 'Eventos', 'Escolha o evento e acompanhe tarefas, confirmações, mesas, despesas, fornecedores, programação e memórias.'],
+  ['airplane', 'travel', 'Viagens e Aventuras', 'Marque destinos nos mapas, planeje um roteiro com voos e fusos e reúna reservas e documentos por viagem.'],
 ];
-const LINKS = ['Tarefas pertencem a projetos e o progresso do projeto vem das tarefas concluídas.', 'Itens de ação das reuniões se tornam tarefas no projeto correspondente.', 'Baralhos de flashcards e notas Cornell pertencem aos cursos.', 'Viagens e registros no diário atualizam o mapa mundial.', 'Início e revisões trimestrais reúnem dados automaticamente.'];
-const KEYS = [['N', 'Captura rápida: caixa de entrada, tarefa, reunião ou dinheiro'], ['D', 'Abrir a caixa de captura da barra lateral'], ['/', 'Pesquisar em tudo'], ['H', 'Início'], ['P', 'Planejamento Estratégico (esta semana)'], ['F', 'Temporizador de foco'], ['1 – 7', 'Hubs 1 a 7'], ['0', 'Início']];
+const LINKS = [
+  'O painel do projeto e a lista de tarefas usam os mesmos registros vinculados.',
+  'Em Aprendizado, abra a capa de um curso para ver a grade e as sessões. Em FAART, selecione uma nota e salve as alterações na própria ficha.',
+  'Em Eventos, uma despesa aparece no orçamento e em pagamentos. Marque a parcela como paga em uma das duas abas.',
+  'Em Configurações, exporte os registros em JSON e baixe os anexos separadamente. A prévia usa dados fictícios.'
+];
+const KEYS = [['N', 'Captura rápida'], ['D', 'Caixa de captura da barra lateral'], ['/', 'Pesquisar'], ['H ou 0', 'Início'], ['P', 'Planejamento'], ['F', 'Temporizador de foco'], ['1 a 9', 'Abrir a área pelo número indicado acima']];
 export function viewGuide() {
   return `${hubHead(0, 'Como Tudo se Conecta', 'O <em>Guia</em>', 'Um sistema de hubs conectados. Registre algo uma vez e ele aparece onde for necessário.')}
   <div class="guide-grid">${PARTS.map(([ic, r, t, d], i) => `<a href="#/${r}" class="guide-card card"><span class="g-ic">${icon(ic)}</span><span class="kick">${i ? `Nº ${String(i).padStart(2, '0')}` : 'Comece aqui'}</span><b>${esc(t)}</b><p class="small">${esc(d)}</p></a>`).join('')}</div>
