@@ -44,6 +44,8 @@ test('vault form stores only encrypted fields, locks and reopens without reveali
     await FORMS['pw-entry']({isConnected:true,reportValidity:()=>true,dataset:{},querySelector:()=>error,
       elements:Object.fromEntries(Object.entries(values).map(([name,value])=>[name,{value}]))});
     assert.equal(S.items.length,2);
+    assert.match(viewPasswords(), /Mostrar senha/);
+    assert.doesNotMatch(viewPasswords(), /> Abrir</);
     const stored = JSON.stringify(S.items);
     for (const text of [...Object.values(values),form.elements.phrase.value]) assert.ok(!stored.includes(text));
     clearVault();

@@ -26,6 +26,13 @@ function lock() {
   rerender();
 }
 ACTIONS['pw-lock'] = lock;
+ACTIONS['pw-reveal'] = button => {
+  const id = button.dataset.id;
+  const revealed = new Set(S.ui.pwRevealed || []);
+  revealed.has(id) ? revealed.delete(id) : revealed.add(id);
+  S.ui.pwRevealed = [...revealed];
+  rerender();
+};
 for (const event of ['pointerdown','keydown','input']) document.addEventListener(event, touch, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) lock(); });
 window.addEventListener('pagehide', lock);
@@ -54,14 +61,16 @@ export function viewPasswords(tabs = '', subheading = '') {
   const toneByType = { 'Login': 'pink', 'Wi-Fi': 'sky', 'Identificação': 'lilac', 'Licença': 'lime', 'Outro': 'butter' };
   const rows = [...session.records].map(([id, entry]) => {
     const tone = toneByType[entry.type] || 'butter';
+    const revealed = (S.ui.pwRevealed || []).includes(id);
     return `<article class="pw-playbook pw-tone-${tone}">
       <div class="pw-spiral" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
       <div class="pw-playbook-in">
         <span class="pw-category">${esc(entry.type)}</span>
         <h3>${esc(entry.name)}</h3>
         ${entry.login ? `<p class="pw-login">${esc(entry.login)}</p>` : '<p class="pw-login muted">Sem usuário informado</p>'}
+        <p class="pw-secret ${revealed ? '' : 'is-masked'}">${esc(revealed ? entry.secret : '••••••••')}</p>
         <div class="pw-actions">
-          <button class="btn solid sm" data-action="pw-edit" data-id="${esc(id)}" aria-label="Abrir ${esc(entry.name)}">${icon('eye')} Abrir</button>
+          <button class="btn solid sm" data-action="pw-reveal" data-id="${esc(id)}" aria-label="${revealed ? 'Ocultar' : 'Mostrar'} senha de ${esc(entry.name)}">${icon(revealed ? 'eyeOff' : 'eye')} ${revealed ? 'Ocultar senha' : 'Mostrar senha'}</button>
         </div>
       </div>
     </article>`;
