@@ -3,6 +3,7 @@ import { addBtn, byId, dget, items, openEditor, TRIP_FOLDERS } from '../kinds.js
 import { nextTrip, trips } from '../hub.js';
 import { photosOf, pickButton, PICK_HOOKS } from '../photos.js';
 
+const symbols = { all:'folder', flight:'airplane', stay:'key', insurance:'shield', ticket:'ticket', identity:'passport', car:'car', other:'folder' };
 const selected = () => trips().find(t => t.id === S.ui.trip) || nextTrip() || trips().at(-1);
 const documents = trip => items('tripDoc').filter(d => d.parent_id === trip.id);
 const reservations = trip => [...items('stop'), ...items('flight')].filter(s => s.parent_id === trip.id && !dget(s,'private') && (dget(s,'code') || safeUrl(s.url)))
@@ -78,7 +79,8 @@ export function tripVault() {
     <p>Reúna comprovantes, reservas e instruções. O resumo inclui todas as pastas, exceto itens privados e anexos.</p>
     <div class="tv-folders">${Object.entries({'':'Todos',...TRIP_FOLDERS}).map(([key,label]) => {
       const n = key ? docs.filter(d => d.cat === key).length : docs.length;
-      return `<button data-action="tv-folder" data-cat="${key}" aria-pressed="${filter === key}"><span><img src="./trip-vault-folder.png" alt="" aria-hidden="true"></span>${label}<small>${n} ${n === 1 ? 'documento' : 'documentos'}</small></button>`;
+      const folderIcon=key==='other'?'<img src="./trip-vault-folder.png" alt="" aria-hidden="true">':icon(symbols[key||'all']);
+      return `<button data-action="tv-folder" data-cat="${key}" aria-pressed="${filter === key}"><span>${folderIcon}</span>${label}<small>${n} ${n === 1 ? 'documento' : 'documentos'}</small></button>`;
     }).join('')}</div>
     ${pickButton('',DEMO ? 'Entre na sua conta para anexar fotos e PDFs. Na prévia, use dados fictícios.' : 'Arraste fotos ou PDFs aqui ou clique para escolher · até 8 MB por PDF',{hook:'tripVault',files:true,icon:'upload',cls:'tv-drop'})}
     <div class="tv-grid">${visible.map(sheet).join('') || '<p>Nenhum documento nesta pasta.</p>'}</div>
