@@ -6261,6 +6261,13 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   flex: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  position: relative;
+  appearance: none;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.2;
   height: 32px;
   margin: 0;
   padding: 0 .95rem;
@@ -6286,7 +6293,12 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   background: #FF8FC6;
   transform: translateY(-3px);
 }
-.document-detail-tabs .ftab:hover { transform: translateY(-3px); }
+.document-detail-tabs .ftab:hover,
+.document-detail-tabs .ftab:focus-visible,
+.document-detail-tabs .ftab:active {
+  transform: translateY(-3px);
+  box-shadow: none !important;
+}
 .document-detail-layout { display:grid; grid-template-columns:minmax(0,65fr) minmax(240px,35fr); gap:1rem; align-items:start; }
 .document-detail-card { padding:1rem; border:1.5px solid var(--edge); border-radius:7px; background:#fff; box-shadow:3px 4px 0 color-mix(in srgb,var(--edge) 12%,transparent); }
 .document-detail-side { display:grid; gap:.8rem; }
