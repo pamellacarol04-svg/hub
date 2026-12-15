@@ -14,7 +14,7 @@ test('Gantt rows use the reference surface and project color',()=>{
  assert.match(ganttCss,/\.gt-group\{background:rgba\(241,236,225,\.8\);color:#22323c\}/);
  assert.match(ganttCss,/\.gt-group \.gt-name\{background:#f1ece1;border-color:transparent;color:#2b6485\}/);
  assert.match(ganttCss,/\.gt-track\{background:none;color:#000;font-family:"Inter Tight"/);
- assert.doesNotMatch(ganttCss,/\.gt-day \.gt-track\{background-image:linear-gradient/);
+ assert.match(ganttCss,/\.gt-day \.gt-track\{background-image:linear-gradient\(to right,#d6d2c8 1px,transparent 1px\);background-size:calc\(100% \/ var\(--ticks\)\) 100%\}/);
  assert.match(ganttCss,/\.gt-lines\{[^}]*z-index:4\}/);
  assert.match(ganttCss,/\.gt-day \.gt-lines\{[^}]*stroke-width:2\.4px\}/);
  assert.match(ganttCss,/\.gt-weekend\{[^}]*background:rgba\(241,236,225,\.7\)/);
@@ -38,7 +38,7 @@ test('Gantt text uses Inter Tight with black labels',()=>{
  assert.match(ganttCss,/\.gt-group a\{[^}]*font-size:14px/);
  assert.match(ganttCss,/\.gt-name \.gt-edit\{[^}]*font:400 12px\/1\.55 "Inter Tight"[^}]*color:#000/);
  assert.match(ganttCss,/\.gt-track\{[^}]*color:#000;font-family:"Inter Tight"/);
- assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label\{[^}]*background:#fff[^}]*color:#000[^}]*font:600 10px "Inter Tight"/);
+ assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label\{[^}]*background:#fffffd[^}]*color:#000[^}]*font:600 10px "Inter Tight"/);
  assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-day-label\{[^}]*font:500 12px "Inter Tight"/);
  assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-name\{[^}]*color:#000;font-family:"Inter Tight"/);
  assert.match(ganttCss,/\.gt footer\{[^}]*font-family:"Inter Tight"/);
