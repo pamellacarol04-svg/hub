@@ -311,7 +311,7 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /<span class="nb-stamp">Construa Algo<\/span><\/span>\s*<h1 class="hh-title">Carreira e <em>Negócios<\/em><\/h1><p class="hh-lede">Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha\.<\/p>/);
     assert.match(workspace, /<nav class="ftabs tabs" aria-label="Seções">[\s\S]*href="#\/career\?tab=projects" class="ftab" aria-current="page"/);
     assert.match(workspace, /<div class="tab-body"><div class="tab-page-stamp"><svg class="spk tab-spark"[\s\S]*?<span class="nb-stamp">Gestão<\/span><\/div><h2 class="pj-heading tab-page-title">Projetos<\/h2><\/div>/);
-    assert.match(workspace, /<h2 class="pj-heading tab-page-title">Projetos<\/h2><\/div><nav class="pj-workspace-nav"/);
+    assert.match(workspace, /<h2 class="pj-heading tab-page-title">Projetos<\/h2><\/div><nav class="pj-workspace-nav ftabs tabs"/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
     assert.match(workspace, /<section class="pj-workspace-content"><\/section>/);
     assert.match(appCss, /\.pj-dashboard > \.hub-head\.page-head \{ width:100%; height:195px; margin:0; \}/);

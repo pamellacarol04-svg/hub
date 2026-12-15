@@ -4748,25 +4748,6 @@ article.wish {
 .pj-workspace-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
 .pj-workspace-card { padding: 1rem; }
 .pj-workspace-card > p { overflow-wrap: anywhere; }
-.pj-workspace-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .15rem .5rem;
-  margin: 0 0 1rem;
-  padding-bottom: .55rem;
-  border-bottom: 1px solid var(--hair);
-}
-.pj-workspace-nav a {
-  padding: .38rem .55rem;
-  border-radius: 4px;
-  color: var(--muted);
-  font-size: .82rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-.pj-workspace-nav a:hover,
-.pj-workspace-nav a:focus-visible { background: var(--surface2); color: var(--ink); }
-.pj-workspace-nav a.is-active { background: #BFDCF5; color: #1F1C2C; }
 .pj-raci { display: grid; gap: 1rem; }
 .raci-heading,
 .raci-participants,

@@ -463,7 +463,7 @@ function projectWorkspace(project, requestedTab, previewType) {
     const nav=k=>projectRoute(project,k);
     const identity=normalizeHexColor(project.data?.gradientStart)||'#D8C9E8';
     const projectHeading=careerHeading();
-    const workspaceNav=`<nav class="pj-workspace-nav" aria-label="Navegação do projeto">${[['overview','Visão geral'],['tasks','Tarefas'],['raci','Matriz RACI']].filter(([key])=>tabs.some(([visible])=>visible===key)).map(([key,label])=>`<a href="${nav(key)}" class="${tab===key?'is-active':''}" ${tab===key?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
+    const workspaceNav=`<nav class="pj-workspace-nav ftabs tabs" aria-label="Navegação do projeto">${[['overview','Visão geral'],['tasks','Tarefas'],['raci','Matriz RACI']].filter(([key])=>tabs.some(([visible])=>visible===key)).map(([key,label])=>`<a href="${nav(key)}" class="ftab" ${tab===key?'aria-current="page"':''}><span>${label}</span></a>`).join('')}</nav>`;
     let content = '';
     if (tab === 'library') {
       content = projectLibrary(project);

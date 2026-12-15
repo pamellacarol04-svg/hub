@@ -33,7 +33,7 @@ test('project route renders an accessible RACI tab with blank cells and incomple
   for (const role of ['Responsável pela execução', 'Responsável final', 'Consultado', 'Informado', 'Executor e responsável final']) {
     assert.ok(html.includes(role));
   }
-  assert.match(html, /aria-label="Navegação do projeto"/);
+  assert.match(html, /<nav class="pj-workspace-nav ftabs tabs" aria-label="Navegação do projeto">[\s\S]*<a href="[^"]+" class="ftab" aria-current="page"><span>Matriz RACI<\/span><\/a>/);
 });
 
 test('only one participant may hold A or R/A in a task row', () => {
