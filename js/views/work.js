@@ -474,6 +474,8 @@ function projectWorkspace(project, requestedTab, previewType) {
     });
     const nav=k=>projectRoute(project,k);
     const identity=normalizeHexColor(project.data?.gradientStart)||'#D8C9E8';
+    const priority=({low:'Prioridade baixa',medium:'Prioridade média',high:'Prioridade alta'})[project.data?.priority];
+    const projectHeading=hubHead(null,project.data?.category||'Projeto',esc(project.title),esc(project.body||priority||'Acompanhe as tarefas e o progresso deste projeto.'));
     const workspaceNav=`<nav class="pj-workspace-nav" aria-label="Navegação do projeto">${[['overview','Visão geral'],['tasks','Tarefas'],['raci','Matriz RACI']].filter(([key])=>tabs.some(([visible])=>visible===key)).map(([key,label])=>`<a href="${nav(key)}" class="${tab===key?'is-active':''}" ${tab===key?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
     let content = '';
     if (tab === 'library') {
@@ -645,7 +647,7 @@ ${stream(project,'projectIdea',{hideAdd:true})}<p class="pj-ideas-empty" data-se
       S.ui.proj=project.id;
       content=projectFiles(project);
     }
-    return `<div class="pj-dashboard" style="--identity:${identity}">${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
+    return `<div class="pj-dashboard" style="--identity:${identity}">${projectHeading}${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
 }
 ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields(), includePhotos:true });
 ACTIONS['proj-edit'] = button => {
