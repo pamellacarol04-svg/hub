@@ -35,6 +35,7 @@ test('vault form stores only encrypted fields, locks and reopens without reveali
     assert.match(passwordsHtml, /<h1 class="hh-title">Cofre<\/h1>/);
     assert.match(passwordsHtml, /Central de Informações/);
     assert.match(passwordsHtml, /Adicionar registro/);
+    assert.match(passwordsHtml, /pw-grid/);
     const values = {label:'Conta fictícia',category:'Login',login:'exemplo-falso',secret:'simulação-123',memo:'observação secreta'};
     await FORMS['pw-entry']({isConnected:false,reportValidity:()=>true,dataset:{},querySelector:()=>error,
       elements:Object.fromEntries(Object.entries(values).map(([name,value])=>[name,{value}]))});
@@ -53,10 +54,6 @@ test('vault form stores only encrypted fields, locks and reopens without reveali
     form.elements.phrase.value = form.elements.repeat.value;
     await FORMS['pw-open'](form);
     assert.match(viewPasswords(),/Conta fictícia/);
-    const reopened = viewPasswords();
-    assert.match(reopened,/pw-vault-grid/);
-    assert.match(reopened,/pw-grid/);
-    assert.match(reopened,/pw-row/);
     assert.doesNotMatch(viewPasswords(),/simulação-123/);
   } finally { clearVault(); }
 });

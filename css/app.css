@@ -6407,29 +6407,94 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 .pw-error:empty { display: none; }
 .pw-fields { display: grid; gap: .8rem; }
 .pw-fields .btn { justify-self: start; }
-.pw-vault-grid { width: 100%; max-width: 1360px; margin-inline: auto; display: grid; gap: 1.1rem; }
-.pw-vault-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding-bottom: .9rem; border-bottom: 1.5px solid var(--edge); }
-.pw-vault-toolbar > div { display: grid; gap: .35rem; }
-.pw-vault-toolbar p { margin: 0; color: var(--muted); }
-.pw-vault-toolbar .btn { flex: none; }
-.pw-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 18px; padding: 3px; }
-.pw-row { display: grid; position: relative; grid-template-rows:auto 1fr auto; gap:.65rem; min-height:210px; padding:15px; border:1.5px solid #242138; border-radius:4px 5px 12px 4px; background:#e7dffd; box-shadow:2px 3px #242138; overflow-wrap:anywhere; }
-.pw-row:nth-child(even) { background:#fff1be; transform:rotate(1deg); }
-.pw-row:nth-child(3n) { background:#d8e8fc; }
-.pw-row:nth-child(4n) { background:#d6efe8; }
-.pw-row-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
-.pw-row-icon { display:grid; place-items:center; width:34px; height:34px; border:1.5px solid #242138; border-radius:50%; background:rgb(255 255 255 / .55); }
-.pw-row-icon .ic { width:18px; height:18px; }
-.pw-row small { color:#615b71; font:700 .68rem var(--sans); text-transform:uppercase; letter-spacing:.08em; }
-.pw-row h3 { align-self:center; margin:0; font:750 17px/1.25 var(--sans); }
-.pw-row .btn { justify-self:start; }
-.pw-empty { grid-column:1/-1; }
-@media (max-width: 960px) { .pw-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media (max-width: 680px) {
-  .pw-vault-toolbar { align-items:stretch; flex-direction:column; }
-  .pw-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.pw-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+.pw-row h3 { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.pw-row .btn { flex: none; }
+.pw-vault-toolbar {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
-@media (max-width: 420px) { .pw-grid { grid-template-columns:minmax(0,1fr); } }
+.pw-grid {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  gap: 2rem 1.3rem;
+  padding-top: 1rem;
+}
+.pw-playbook {
+  --pw-tone: #F7DD72;
+  position: relative;
+  min-height: 210px;
+  background: var(--surface);
+  border: 1.5px solid var(--edge);
+  border-top: 10px solid var(--pw-tone);
+  border-radius: 4px 4px 10px 10px;
+  box-shadow: 0 1px 1px rgba(30,25,40,.06), 0 12px 24px -16px rgba(30,25,40,.45);
+}
+.pw-tone-pink { --pw-tone: #F5A8C8; }
+.pw-tone-sky { --pw-tone: #8EC5F2; }
+.pw-tone-lilac { --pw-tone: #C9B6F0; }
+.pw-tone-lime { --pw-tone: #C5D86D; }
+.pw-tone-butter { --pw-tone: #F7DD72; }
+.pw-spiral {
+  position: absolute;
+  left: 1.2rem;
+  right: 1.2rem;
+  top: -20px;
+  height: 26px;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+}
+.pw-spiral i {
+  width: 11px;
+  height: 26px;
+  border: 2.5px solid var(--ink2);
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface2), var(--surface));
+}
+.pw-playbook-in {
+  min-height: 200px;
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+  padding: 1.3rem 1.2rem 1.1rem;
+}
+.pw-category {
+  font: 700 .66rem/1.4 var(--sans);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pw-playbook h3 {
+  margin: .15rem 0 0;
+  font: 400 1.35rem/1.15 var(--serif);
+  overflow-wrap: anywhere;
+}
+.pw-login { margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
+.pw-actions { display: flex; margin-top: .55rem; }
+.pw-empty {
+  grid-column: 1 / -1;
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: .55rem;
+  padding: 1.5rem;
+  border: 1.5px dashed var(--hair);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: center;
+}
+.pw-empty > span .ic { width: 38px; height: 38px; }
+.pw-empty p { margin: 0; color: var(--muted); }
 
 /* Bem-estar mental · Roda da Vida */
 .life-wheel { display: grid; gap: 1.65rem; container-type: inline-size; }
