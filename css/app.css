@@ -3062,6 +3062,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .knowledge-notes-layout .note-list .nl.on,
 .knowledge-notes-layout .note-list .nl.on:hover { background: #E1E3FF; }
 .notes-layout .cn-course-items .nl { display: flex; align-items: baseline; gap: .5rem; }
+.notes-layout .cn-course-items > li { background: #FFFFFF; }
 .notes-layout .cn-course-items .nl > b { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .notes-layout .cn-course-items .nl > small { white-space: nowrap; }
 .knowledge-notes-layout .nl { display: flex; align-items: baseline; gap: .5rem; }
