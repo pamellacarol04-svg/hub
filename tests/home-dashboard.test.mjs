@@ -315,6 +315,9 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /<nav class="ftabs tabs" aria-label="Seções">[\s\S]*href="#\/career\?tab=projects" class="ftab" aria-current="page"[\s\S]*<\/nav><nav class="pj-workspace-nav"/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
     assert.match(workspace, /<section class="pj-workspace-content"><\/section>/);
+    assert.match(appCss, /\.pj-dashboard > \.hub-head\.page-head \{ width:100%; height:195px; margin:0; \}/);
+    assert.match(appCss, /\.pj-dashboard > \.ftabs\.tabs \{ width:100%; height:36px; margin:0; \}/);
+    assert.match(appCss, /@media\(max-width:760px\) \{ \.pj-dashboard > \.hub-head\.page-head \{ height:auto; min-height:195px; \} \}/);
     assert.match(appCss, /\.pj-notes-grid \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 1rem; margin-top: 1rem; \}/);
     assert.doesNotMatch(workspace, /pj-emblem/);
     assert.doesNotMatch(appCss, /\.pj-emblem\s*\{/);
