@@ -53,6 +53,10 @@ test('vault form stores only encrypted fields, locks and reopens without reveali
     form.elements.phrase.value = form.elements.repeat.value;
     await FORMS['pw-open'](form);
     assert.match(viewPasswords(),/Conta fictícia/);
+    const reopened = viewPasswords();
+    assert.match(reopened,/pw-vault-grid/);
+    assert.match(reopened,/pw-grid/);
+    assert.match(reopened,/pw-row/);
     assert.doesNotMatch(viewPasswords(),/simulação-123/);
   } finally { clearVault(); }
 });

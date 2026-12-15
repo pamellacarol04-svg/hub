@@ -52,14 +52,18 @@ export function viewPasswords(tabs = '', subheading = '') {
   if (!globalThis.crypto?.subtle) return headingWithSubheading + '<p>Abra o HUB em uma conexão HTTPS para usar o cofre.</p>';
   if (!session) return headingWithSubheading + gate(Boolean(header()));
   const rows = [...session.records].map(([id, entry]) => `<article class="pw-row">
-    <div><small>${esc(entry.type)}</small><h3>${esc(entry.name)}</h3></div>
+    <div class="pw-row-head"><span class="pw-row-icon">${icon(entry.type === 'Wi-Fi' ? 'wifi' : entry.type === 'Login' ? 'key' : 'lock')}</span><small>${esc(entry.type)}</small></div>
+    <h3>${esc(entry.name)}</h3>
     <button class="btn sm" data-action="pw-edit" data-id="${esc(id)}" aria-label="Abrir ${esc(entry.name)}">${icon('eye')} Abrir</button>
   </article>`).join('');
-  return headingWithSubheading + `<section class="pw-panel">
-    <div class="pw-kicker">${icon('key')} Meu cofre</div>
-    <p>O cofre se bloqueia ao sair desta aba ou após 5 minutos sem atividade.</p>${warning}
-    <button class="btn solid" data-action="pw-edit">${icon('plus')} Adicionar registro</button>
-    ${rows || '<p class="muted">Nenhum registro salvo.</p>'}</section>`;
+  return headingWithSubheading + `<section class="pw-vault-grid">
+    <header class="pw-vault-toolbar">
+      <div><div class="pw-kicker">${icon('key')} Meu cofre</div><p>O cofre se bloqueia ao sair desta aba ou após 5 minutos sem atividade.</p></div>
+      <button class="btn solid" data-action="pw-edit">${icon('plus')} Adicionar registro</button>
+    </header>
+    ${warning}
+    <div class="pw-grid">${rows || '<p class="pw-empty muted">Nenhum registro salvo.</p>'}</div>
+  </section>`;
 }
 
 FORMS['pw-open'] = async form => {
