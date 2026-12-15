@@ -2,5 +2,6 @@
     "gitdoc.enabled": true,
     "gitdocAI.enabled": false,
     "gitdoc.ai.enabled": true,
-    "gitdoc.ai.useEmojis": true
+    "gitdoc.ai.useEmojis": true,
+    "liveServer.settings.port": 5501
 }
