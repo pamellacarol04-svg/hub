@@ -1,3 +1,4 @@
+.page-plan > .tab-body:has(> .gt){width:min(100%,1360px);margin-inline:auto;min-width:0}
 .gt{--gt-pink:#FFBDE8;--gt-paper:#FFFDF9;--navy:#000;--line:#000;--label:250px;--gt-row-height:34px;color:#22323c;min-width:0;font-family:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-project-tools{margin-left:auto;display:flex;align-items:center;gap:10px;max-width:100%;min-width:0}
 .gt .gt-project-tools :is(select,.gt-add){height:36px;border:1.5px solid #000;border-radius:3px;box-shadow:2px 2px #000;background:var(--gt-pink);color:#000;font:600 15px var(--sans);cursor:pointer}

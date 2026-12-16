@@ -101,3 +101,32 @@ test('hour view shows 24 columns, timed and all-day tasks, and navigates by day'
  control('scale','day');
  assert.match(ganttPage(''),/--ticks:31/);
 });
+
+test('Planning Gantt includes standalone tasks and keeps its filters separate from Career', async () => {
+ globalThis.location={hash:'#/plan?tab=gantt',pathname:'/',search:'?demo'};
+ globalThis.document={addEventListener(){},querySelector(){return null}};
+ globalThis.window={__testHarness:true,addEventListener(){}};
+ const {S,BINDS,today}=await import('../js/core.js');
+ const {VIEWS_VISION}=await import('../js/views/vision.js');
+ const {VIEWS_WORK}=await import('../js/views/work.js');
+ const day=today();
+ S.items=[
+  {kind:'project',id:'p',title:'Equipe'},
+  {kind:'task',id:'linked',title:'Reunião',parent_id:'p',day},
+  {kind:'task',id:'solo',title:'Revisão',day},
+  {kind:'task',id:'hidden',title:'Oculta',day,data:{hideTimeline:true}}
+ ];
+ const planning=()=>VIEWS_VISION.plan({tab:'gantt'});
+ const page=planning();
+ assert.match(page,/#\/plan\?tab=gantt/);
+ assert.match(page,/data-task="solo"/);
+ assert.match(page,/data-action="edit" data-id="solo"/);
+ assert.match(page,/data-task="linked"/);
+ assert.doesNotMatch(page,/Oculta|project=unassigned/);
+ BINDS['gt-project']({value:'unassigned'},'change');
+ assert.doesNotMatch(planning(),/data-task="linked"|data-action="gt-save"/);
+ const career=VIEWS_WORK.career({tab:'gantt'});
+ assert.match(career,/data-task="linked"/);
+ assert.doesNotMatch(career,/data-task="solo"|Sem projeto/);
+ assert.match(planning(),/value="unassigned" selected/);
+});
