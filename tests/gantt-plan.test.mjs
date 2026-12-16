@@ -244,3 +244,47 @@ test('hourly planning spans the full day only for untimed tasks on the selected 
  assert.match(html,/Definir data/);
  assert.doesNotMatch(html,/Amanhã/);
 });
+
+test('Agenda divider saves its width, adapts to narrow screens and resets',async()=>{
+ const {setupAgendaWidth}=await import('../js/views/gantt.js');
+ const old=globalThis.localStorage;
+ let saved,width;
+ const attrs=new Map();
+ const handle={setPointerCapture(){},setAttribute:(k,v)=>attrs.set(k,v),getAttribute:k=>attrs.get(k),removeAttribute:k=>attrs.delete(k)};
+ const grid={querySelector:()=>handle,parentElement:{clientWidth:1200},style:{setProperty:(k,v)=>width=v}};
+ try{
+  globalThis.localStorage={getItem:()=>saved,setItem:(k,v)=>saved=v};
+  setupAgendaWidth(grid);
+  assert.equal(width,'300px');
+  handle.onpointerdown({button:0,isPrimary:true,clientX:300});
+  handle.onpointerup({clientX:480});
+  assert.equal(saved,'480');
+  grid.parentElement.clientWidth=400;
+  setupAgendaWidth(grid);
+  assert.equal(width,'272px');
+  grid.parentElement.clientWidth=1200;
+  setupAgendaWidth(grid);
+  assert.equal(width,'480px');
+  handle.ondblclick();
+  assert.equal(saved,'300');
+ }finally{globalThis.localStorage=old;}
+});
+
+test('Agenda displays individual hex colors on labels and bars',async()=>{
+ const {S,today}=await import('../js/core.js');
+ const {fieldHtml,readForm}=await import('../js/kinds.js');
+ const {VIEWS_VISION}=await import('../js/views/vision.js');
+ const field={type:'color',k:'d.agendaColor',label:'Cor no Gantt'};
+ S.items=['task','block'].map((kind,i)=>{
+  const value=['#927ACE','#287E61'][i];
+  const {row}=readForm({elements:{d__agendaColor:{value}}},[field],{kind,id:kind,title:kind,day:today()});
+  assert.ok(fieldHtml(field,row).includes(value));
+  return row;
+ });
+ const html=VIEWS_VISION.plan({tab:'gantt'});
+ for(const color of ['#927ACE','#287E61']){
+  assert.ok(html.includes('--tone:'+color));
+  assert.ok(html.includes('--label-tone:'+color));
+ }
+ assert.match(html,/role="separator"/);
+});

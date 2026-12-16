@@ -1,4 +1,4 @@
-import { ganttPage } from './gantt.js?v=agenda-gantt7';
+import { ganttPage } from './gantt.js?v=agenda-gantt8';
 // 3 · Finance: money in and out with a spending pie, subscriptions that know if they're active and
 // when they charge next, a debt snowball calculator, net worth over time, and a wish list you save
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get

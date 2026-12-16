@@ -114,11 +114,67 @@ function timelineLine({pos,hour,start,finish,span}){
   return line;
 }
 
+const widthKey='hub.plan.gantt.labelWidth';
+const agendaHeading=`Agenda<div class="agenda-resize" role="separator" tabindex="0" aria-label="Largura da coluna Agenda" aria-orientation="vertical" title="Arraste para ajustar a largura ou clique duas vezes para restaurar"></div>`;
+
+export function setupAgendaWidth(grid){
+  const handle=grid.querySelector('.agenda-resize');
+  const container=grid.parentElement;
+  let preferred=300;
+  try { preferred=Number(localStorage.getItem(widthKey)) || preferred; } catch {}
+  function apply(value,save=false){
+    const max=Math.max(150,Math.min(780,Math.floor(container.clientWidth*.68)));
+    const width=Math.min(max,Math.max(150,Math.round(value)));
+    grid.style.setProperty('--label',width+'px');
+    handle.setAttribute('aria-valuemin',150);
+    handle.setAttribute('aria-valuemax',max);
+    handle.setAttribute('aria-valuenow',width);
+    handle.setAttribute('aria-valuetext',width+' pixels');
+    if(save){
+      preferred=width;
+      try { localStorage.setItem(widthKey,String(width)); } catch {}
+    }
+    return width;
+  }
+  apply(preferred);
+  if(typeof ResizeObserver!=='undefined'){
+    const observer=new ResizeObserver(()=>{
+      if(!grid.isConnected){observer.disconnect();return;}
+      if(!handle.hasAttribute('data-dragging')) apply(preferred);
+    });
+    observer.observe(container);
+  }
+  handle.ondblclick=()=>apply(300,true);
+  handle.onkeydown=e=>{
+    const width=Number(handle.getAttribute('aria-valuenow'));
+    const target={ArrowLeft:width-10,ArrowRight:width+10,Home:150,End:780,Enter:300}[e.key];
+    if(typeof target==='number'){e.preventDefault();apply(target,true);}
+  };
+  handle.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0) return;
+    const initial=Number(handle.getAttribute('aria-valuenow'));
+    handle.setPointerCapture(e.pointerId);
+    handle.setAttribute('data-dragging','');
+    const finish=()=>{
+      handle.removeAttribute('data-dragging');
+      handle.onpointermove=handle.onpointerup=handle.onlostpointercapture=handle.onpointercancel=null;
+    };
+    handle.onpointermove=move=>apply(initial+move.clientX-e.clientX);
+    handle.onpointerup=up=>{finish();apply(initial+up.clientX-e.clientX,true);};
+    handle.onlostpointercapture=handle.onpointercancel=()=>{finish();apply(preferred);};
+  };
+}
+
+function agendaTone(item){
+  return normalizeHexColor(item.data?.agendaColor) || blockColor(item) || (item.kind==='task'?'#BD5281':'#397E9B');
+}
+
 ACTIONS['agenda-entry'] = b => {
   const {id,kind} = b.dataset;
   const entry = id ? byId(id) : {kind, day:planningUI.anchor || today()};
   if (!entry) return;
   const fields = DEFS[entry.kind].fields.filter(f=>f.k!=='parent_id' && f.k!=='d.project');
+  fields.splice(1,0,{k:'d.agendaColor',type:'color',label:'Cor no Gantt',default:agendaTone(entry)});
   openEditor(entry.kind,entry,{fields});
 };
 
@@ -154,7 +210,7 @@ function agendaRows(range) {
       if(to==='00:00' && end>day) end=addDays(end,-1);
     }
     return {item,task,start,end,from,to,expires:task?Infinity:agendaExpiry(end,from,to),
-      tone:task?'#BD5281':blockColor(item)||'#397E9B'};
+      tone:agendaTone(item)};
   }).filter(r=>r.expires>now && (ui.type==='all'||ui.type===(r.task?'task':'appointment')) &&
     (r.start ? r.start<range.finish && r.end>=range.start : r.task))
     .sort((a,b)=>(a.start||'z').localeCompare(b.start||'z') || (a.from||'').localeCompare(b.from||''));
@@ -290,7 +346,7 @@ function agendaPage(range,line) {
     </div>
     <div class="gt-actions">${dateControls(range)}<button data-action="gt-print">Imprimir</button></div>
     <div class="gt-scroll" tabindex="0" aria-label="Tarefas e compromissos"><div class="gt-grid" style="--ticks:${hour?24:ui.scale==='day'?31:ui.scale==='month'?4:6};--gt-row-height:48px">
-      ${line('Agenda',axis,'gt-axis')}<div class="gt-body">${body}</div>
+      ${line(agendaHeading,axis,'gt-axis')}<div class="gt-body">${body}</div>
       ${rows.length?'':'<p class="gt-empty">Nenhum item neste período.</p>'}
     </div></div>
     <footer><span>Arraste pelo centro para mover ou pelas pontas para alterar a duração.</span></footer>
@@ -388,6 +444,7 @@ hooks.after.push(()=>{
   const grid=document.querySelector('.gt-grid');
   if(!grid) return;
   const {range,plan}=current;
+  if(!plan) setupAgendaWidth(grid);
   const scroller=grid.parentElement;
   scroller.scrollLeft=current.scroll?.left ?? (scroller.scrollWidth-scroller.clientWidth)*.4;
   scroller.scrollTop=current.scroll?.top || 0;
@@ -395,7 +452,7 @@ hooks.after.push(()=>{
     const next=current.rows.reduce((time,row)=>Math.min(time,row.expires),+parseDay(addDays(today(),1)));
     function refresh(){
       if(!grid.isConnected) return;
-      if(saving || grid.querySelector('.gt-bar:active') || document.querySelector('dialog[open]')){
+      if(saving || grid.querySelector('.gt-bar:active, .agenda-resize[data-dragging]') || document.querySelector('dialog[open]')){
         expiryTimer=setTimeout(refresh,1000);
       }else rerender();
     }
