@@ -6458,8 +6458,10 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 .doc-alert { padding: .9rem 1.1rem; background: #fff4c9; border: var(--bw) solid var(--edge); border-radius: 10px; }
 .doc-alert .link-plain { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .doc-tools .chips { flex: 1 1 43rem; flex-wrap: wrap; }
+.doc-tools .chips .chip { height: 30px; padding-block: 0; }
 .doc-tools .input { width: min(100%, 15rem); min-width: 0; }
 .doc-search-actions { display: flex; align-items: center; justify-content: flex-end; gap: .55rem; margin-left: auto; }
+.doc-search-actions :is(.input, .btn) { box-sizing: border-box; height: 32px; padding-block: 0; }
 .doc-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,245px),1fr)); gap: 1.6rem; padding: .25rem .4rem .5rem 0; align-items: start; }
 .doc-grid .empty { grid-column: 1 / -1; }
 .doc-folder {
