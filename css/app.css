@@ -4746,6 +4746,7 @@ article.wish {
 .pj-workspace-card { padding: 1rem; }
 .pj-workspace-card > p { overflow-wrap: anywhere; }
 .pj-raci { display: grid; gap: 1rem; }
+.pj-workspace-card.pj-raci { background: transparent; border: 0; box-shadow: none; }
 .raci-heading,
 .raci-participants,
 .raci-add-participant,
