@@ -102,7 +102,8 @@ test('hour view shows 24 columns, timed and all-day tasks, and navigates by day'
  assert.match(ganttPage(''),/--ticks:31/);
 });
 
-test('Planning combines tasks and appointments without project controls', async () => {
+test('Planning combines tasks and appointments without project controls', async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(2030,0,2,9,30)});
  globalThis.location={hash:'#/plan?tab=gantt',pathname:'/',search:'?demo'};
  globalThis.document={addEventListener(){},querySelector(){return null}};
  globalThis.window={__testHarness:true,addEventListener(){}};
@@ -156,7 +157,8 @@ test('agenda moves and resizes blocks and tasks across days, preserving times',a
  assert.equal(agendaChange(task,null,-15,true).data.ganttFrom,'21:45');
 });
 
-test('completed rows stay in history and cancelling a pointer drag leaves the item intact',async()=>{
+test('completed rows stay in history and cancelling a pointer drag leaves the item intact',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(2030,0,2,9,30)});
  const {S,ACTIONS,today}=await import('../js/core.js');
  const {ganttPage,attachAgendaDrag}=await import('../js/views/gantt.js');
  const row={id:'open',kind:'block',day:today(),title:'Consulta',data:{start:'10:00',end:'11:00'}};
@@ -190,4 +192,29 @@ test('completed rows stay in history and cancelling a pointer drag leaves the it
    assert.deepEqual(S.items[0].data,{start:'11:00',end:'12:00',endDay:null});
   } finally {db.save=originalSave;}
  }finally{globalThis.document=original;}
+});
+
+test('planning hides expired appointments and keeps unfinished tasks and ongoing blocks',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(2030,0,2,9,30)});
+ const {S,ACTIONS,today,addDays}=await import('../js/core.js');
+ const {ganttPage}=await import('../js/views/gantt.js');
+ const day=today(), yesterday=addDays(day,-1);
+ S.items=[
+  {kind:'event',day:yesterday,title:'Ontem'},
+  {kind:'event',day,title:'Dia inteiro'},
+  {kind:'meeting',day,title:'Anterior',data:{time:'08:30'}},
+  {kind:'block',day,title:'Encerrado',data:{start:'08:30',end:'09:30'}},
+  {kind:'block',day:yesterday,title:'Plantão',data:{start:'22:00',end:'10:00'}},
+  {kind:'event',day,title:'Futuro',data:{time:'15:00'}},
+  {kind:'task',day:yesterday,title:'Pendente',status:'todo'},
+  {kind:'task',day,title:'Finalizada',status:'done'}
+ ].map((item,i)=>({...item,id:String(i)}));
+ ganttPage('plan');
+ for(const [key,v] of [['scale','day'],['type','all'],['nav','0']]) ACTIONS['gt-control']({dataset:{key,v}});
+ const html=ganttPage('plan');
+ assert.doesNotMatch(html,/Ontem|Anterior|Encerrado|Finalizada/);
+ for(const name of ['Dia inteiro','Plantão','Futuro','Pendente']) assert.ok(html.includes(name));
+ t.mock.timers.tick(30*60000);
+ assert.doesNotMatch(ganttPage('plan'),/Plantão/);
+ assert.equal(S.items.length,8);
 });

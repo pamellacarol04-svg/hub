@@ -122,7 +122,16 @@ ACTIONS['agenda-entry'] = b => {
   openEditor(entry.kind,entry,{fields});
 };
 
+function agendaExpiry(end,from,to) {
+  if(!end) return 0;
+  const date=parseDay(end);
+  // The grid already treats midnight as the end of the previous visible day.
+  const cutoff=to ? (to==='00:00'?1440:minutes(to)) : from ? minutes(from)+1 : 1440;
+  return date.setHours(0,cutoff,0,0);
+}
+
 function agendaRows(range) {
+  const now=Date.now();
   const blocks = items('block');
   const linked = new Set(blocks.map(b=>JSON.stringify([b.day,b.title])));
   const entries = [
@@ -143,9 +152,9 @@ function agendaRows(range) {
       else if(from && to && to<from) end=addDays(day,1);
       if(to==='00:00' && end>day) end=addDays(end,-1);
     }
-    return {item,task,start,end,from,to,
+    return {item,task,start,end,from,to,expires:task?Infinity:agendaExpiry(end,from,to),
       tone:task?'#BD5281':blockColor(item)||'#397E9B'};
-  }).filter(r=>(ui.type==='all'||ui.type===(r.task?'task':'appointment')) &&
+  }).filter(r=>r.expires>now && (ui.type==='all'||ui.type===(r.task?'task':'appointment')) &&
     (r.start ? r.start<range.finish && r.end>=range.start : r.task))
     .sort((a,b)=>(a.start||'z').localeCompare(b.start||'z') || (a.from||'').localeCompare(b.from||''));
 }
@@ -371,14 +380,26 @@ export function ganttPage(view) {
     </section>`;
 }
 
+let expiryTimer;
 hooks.after.push(()=>{
+  clearTimeout(expiryTimer);
   const grid=document.querySelector('.gt-grid');
   if(!grid) return;
   const {range,plan}=current;
   const scroller=grid.parentElement;
   scroller.scrollLeft=current.scroll?.left ?? (scroller.scrollWidth-scroller.clientWidth)*.4;
   scroller.scrollTop=current.scroll?.top || 0;
-  if(!plan) return attachAgendaDrag(grid,range,current.rows);
+  if(!plan){
+    const next=current.rows.reduce((time,row)=>Math.min(time,row.expires),+parseDay(addDays(today(),1)));
+    function refresh(){
+      if(!grid.isConnected) return;
+      if(saving || grid.querySelector('.gt-bar:active') || document.querySelector('dialog[open]')){
+        expiryTimer=setTimeout(refresh,1000);
+      }else rerender();
+    }
+    expiryTimer=setTimeout(refresh,Math.max(0,next-Date.now()));
+    return attachAgendaDrag(grid,range,current.rows);
+  }
   grid.addEventListener('pointerdown',event=>{
     const bar=event.target.closest('.gt-bar');
     if(!bar||event.button!==0||!event.isPrimary||saving) return;
