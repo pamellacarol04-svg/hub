@@ -194,6 +194,7 @@ function agendaRows(range) {
     ...items('task'),
     ...blocks,
     ...items('event'),
+    ...items('celebration').filter(item=>!['Concluído','Cancelado'].includes(item.status)),
     ...items('meeting').filter(m=>!linked.has(JSON.stringify([m.day,m.title])))
   ];
   return entries.filter(item=>!isDone(item)).map(item=>{
@@ -201,7 +202,10 @@ function agendaRows(range) {
     const startDate=task && /^\d{4}-\d{2}-\d{2}$/.test(data.start) ? data.start : null;
     const day=task ? taskDay(item) || startDate : item.day;
     const from=task ? data.ganttFrom : block ? data.start : data.time;
-    const to=task ? data.ganttTo : block ? data.end : data.endTime;
+    const event=item.kind==='event' || item.kind==='celebration';
+    let to=task ? data.ganttTo : block ? data.end : data.endTime;
+    // Use the same one-hour default as the calendar export without changing the record.
+    if(event && from && !to && !data.endDay) to=clock((minutes(from)+60)%1440);
     const start=startDate && startDate<day && day===item.day ? startDate : day;
     let end=day;
     if(!task && day){
@@ -209,7 +213,7 @@ function agendaRows(range) {
       else if(from && to && to<from) end=addDays(day,1);
       if(to==='00:00' && end>day) end=addDays(end,-1);
     }
-    return {item,task,start,end,from,to,expires:task?Infinity:agendaExpiry(end,from,to),
+    return {item,task,event,start,end,from,to,expires:task?Infinity:agendaExpiry(end,from,to),
       tone:agendaTone(item)};
   }).filter(r=>r.expires>now && (ui.type==='all'||ui.type===(r.task?'task':'appointment')) &&
     (r.start ? r.start<range.finish && r.end>=range.start : r.task))
@@ -325,8 +329,8 @@ function agendaPage(range,line) {
   const rows=agendaRows(range);
   current.rows=rows;
   const body=rows.map(r=>{
-    const type=r.task?'Tarefa':'Compromisso';
-    const allDay=hour && r.task && r.start && (!r.from || r.from==='00:00') && (!r.to || r.to==='00:00' || r.to==='24:00');
+    const type=r.task?'Tarefa':r.event?'Evento':'Compromisso';
+    const allDay=hour && (r.task || r.event) && r.start && (!r.from || r.from==='00:00') && (!r.to || r.to==='00:00' || r.to==='24:00');
     const time=allDay?'Dia inteiro':[r.from,r.to].filter(Boolean).join(' – ');
     const title=esc([type,r.item.title,r.start && dateLabel(r.start),time].filter(Boolean).join(' · '));
     const edit=`data-action="agenda-entry" data-id="${esc(r.item.id)}" title="${title}"`;

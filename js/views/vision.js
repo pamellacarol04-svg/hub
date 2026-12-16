@@ -11,8 +11,8 @@ import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, 
 import { taskRow } from './home.js?v=home-widget-studio-v38';
 import { tabDay } from './planners.js?v=home-widget-studio-v4';
 import * as C from '../hub.js';
-import { HUB_TABS } from '../hubs.js?v=agenda-gantt8';
-import { ganttPage } from './gantt.js?v=agenda-gantt8';
+import { HUB_TABS } from '../hubs.js?v=agenda-gantt9';
+import { ganttPage } from './gantt.js?v=agenda-gantt9';
 
 // =====================================================================
 // 1 · Vision & Identity
@@ -201,7 +201,6 @@ function tabBrainDump() {
     </section>`;
   };
   return `<section class="brain-dump">
-    <header class="bd-intro"><div><span class="script-kicker">tire da cabeça, organize depois</span><h2>Brain <em>Dump</em></h2><p>Escreva sem filtrar. Uma ideia por linha; cada linha vira um item que você pode organizar depois.</p></div></header>
     <form class="bd-capture" data-form="plan-brain-dump" autocomplete="off">
       <label class="sr-only" for="plan-brain-dump">Brain Dump</label>
       <textarea class="input" id="plan-brain-dump" name="t" rows="3" maxlength="6000" placeholder="Ligar para o dentista… cancelar aquela assinatura… ideia para um projeto…"></textarea>

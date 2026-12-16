@@ -3388,10 +3388,8 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 }
 
 .brain-dump { display: grid; gap: 1.25rem; }
-.bd-intro, .bd-overview { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
-.bd-intro h2, .bd-overview h2 { margin: .15rem 0 .35rem; font: 600 clamp(1.7rem, 3vw, 2.45rem)/1.05 var(--serif); }
-.bd-intro h2 em { color: #FF8FC6; }
-.bd-intro p { max-width: 62ch; margin: 0; color: var(--ink2); }
+.bd-overview { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
+.bd-overview h2 { margin: .15rem 0 .35rem; font: 600 clamp(1.7rem, 3vw, 2.45rem)/1.05 var(--serif); }
 .bd-capture { display: grid; gap: .75rem; padding: 1.3rem 1.4rem; border: 1.8px solid var(--edge); border-radius: 0; background: var(--surface); box-shadow: 8px 8px 0 #ff8fc6; }
 .bd-capture textarea { min-height: 88px; resize: vertical; }
 .bd-capture #plan-brain-dump { border: var(--bw) solid #000; border-radius: 0; }
@@ -3427,7 +3425,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   box-shadow: 8px 8px 0 var(--bd-zone-color);
 }
 .bd-zone-now { background: #FFFFFF; box-shadow: 8px 8px 0 #7FCDA9; }
-.bd-zone-now .bd-zone-icon { background: #FF3EBB; }
+.bd-zone-now .bd-zone-icon { background: #FFFFFF; }
 .bd-zone-schedule { --bd-zone-color: #B980FA; }
 .bd-zone-delegate { --bd-zone-color: #D3E647; }
 .bd-zone-shiny { --bd-zone-color: #A6ACFF; }
@@ -3492,7 +3490,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 }
 @media (max-width: 560px) {
   .bd-matrix { grid-template-columns: 1fr; }
-  .bd-intro, .bd-overview { align-items: flex-start; flex-direction: column; }
+  .bd-overview { align-items: flex-start; flex-direction: column; }
   .bd-capture-foot { align-items: flex-start; flex-direction: column; }
   .bd-capture-foot .btn { align-self: stretch; justify-content: center; }
   .bd-task { grid-template-columns: 25px minmax(0, 1fr); }
@@ -4055,7 +4053,6 @@ main.hub,
   .event header,
   .record-head,
   .folio-top,
-  .bd-intro,
   .bd-overview,
   .bd-capture-foot {
     flex-wrap: wrap;

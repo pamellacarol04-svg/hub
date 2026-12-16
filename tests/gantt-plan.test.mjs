@@ -288,3 +288,26 @@ test('Agenda displays individual hex colors on labels and bars',async()=>{
  }
  assert.match(html,/role="separator"/);
 });
+
+test('Planning hours displays active Eventos, including untimed and ongoing ones', async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(2030,0,2,18,30)});
+ const {S,ACTIONS,today}=await import('../js/core.js');
+ const {VIEWS_VISION}=await import('../js/views/vision.js');
+ const day=today();
+ S.items=['Planejamento','Preparativos finais','Concluído','Cancelado','Planejamento'].map((status,i)=>({
+  id:'party'+i,kind:'celebration',title:'Festa '+i,day,status,data:{time:['18:00',null,'20:00','21:00','09:00'][i]}
+ }));
+ const render=()=>VIEWS_VISION.plan({tab:'gantt'});
+ render();
+ for(const [key,v] of [['scale','hour'],['nav','0'],['type','all']]) ACTIONS['gt-control']({dataset:{key,v}});
+ for(const filter of ['all','appointment']){
+  ACTIONS['gt-control']({dataset:{key:'type',v:filter}});
+  const html=render();
+  assert.match(html,/Evento · 18:00 – 19:00.*Festa 0/);
+  assert.match(html,/Evento · Dia inteiro.*Festa 1/);
+  assert.doesNotMatch(html,/Festa [234]/);
+ }
+ ACTIONS['gt-control']({dataset:{key:'type',v:'task'}});
+ assert.doesNotMatch(render(),/Festa/);
+ assert.equal(S.items[0].data.endTime,undefined);
+});
