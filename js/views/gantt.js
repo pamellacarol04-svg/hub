@@ -142,10 +142,11 @@ function agendaRows(range) {
   ];
   return entries.filter(item=>!isDone(item)).map(item=>{
     const task=item.kind==='task', block=item.kind==='block', data=item.data||{};
-    const day=task ? taskDay(item) : item.day;
+    const startDate=task && /^\d{4}-\d{2}-\d{2}$/.test(data.start) ? data.start : null;
+    const day=task ? taskDay(item) || startDate : item.day;
     const from=task ? data.ganttFrom : block ? data.start : data.time;
     const to=task ? data.ganttTo : block ? data.end : data.endTime;
-    const start=task && data.start && data.start<day && day===item.day ? data.start : day;
+    const start=startDate && startDate<day && day===item.day ? startDate : day;
     let end=day;
     if(!task && day){
       if(data.endDay>day) end=data.endDay;
@@ -269,14 +270,15 @@ function agendaPage(range,line) {
   current.rows=rows;
   const body=rows.map(r=>{
     const type=r.task?'Tarefa':'Compromisso';
-    const time=[r.from,r.to].filter(Boolean).join(' – ');
+    const allDay=hour && r.task && r.start && (!r.from || r.from==='00:00') && (!r.to || r.to==='00:00' || r.to==='24:00');
+    const time=allDay?'Dia inteiro':[r.from,r.to].filter(Boolean).join(' – ');
     const title=esc([type,r.item.title,r.start && dateLabel(r.start),time].filter(Boolean).join(' · '));
     const edit=`data-action="agenda-entry" data-id="${esc(r.item.id)}" title="${title}"`;
     const name=`<button class="gt-edit" ${edit}><span class="agenda-kind" style="--label-tone:${r.tone}">${type}${time?' · '+esc(time):''}</span>${esc(r.item.title)}</button>`;
     if(!r.start) return line(name,`<button ${edit}>Definir data</button>`);
     const point=hour && r.from && !r.to && !r.task && r.start===r.end;
-    const left=Math.max(0,hour?bounds(r,start)[0]/14.4:pos(r.start));
-    const right=Math.min(100,hour?bounds(r,start)[1]/14.4:pos(r.end)+100/span);
+    const left=allDay?0:Math.max(0,hour?bounds(r,start)[0]/14.4:pos(r.start));
+    const right=allDay?100:Math.min(100,hour?bounds(r,start)[1]/14.4:pos(r.end)+100/span);
     const width=point?'8px':Math.max(0,right-left)+'%';
     return line(name,`<button class="gt-bar" ${edit} aria-label="${title}" style="left:${left}%;width:${width};--tone:${r.tone}"><i data-edge="start"></i><i data-edge="end"></i><span>${hour?esc(time||'Dia inteiro'):''}</span></button>`);
   }).join('');

@@ -218,3 +218,29 @@ test('planning hides expired appointments and keeps unfinished tasks and ongoing
  assert.doesNotMatch(ganttPage('plan'),/Plantão/);
  assert.equal(S.items.length,8);
 });
+
+test('hourly planning spans the full day only for untimed tasks on the selected date',async()=>{
+ const {S,ACTIONS,today,addDays}=await import('../js/core.js');
+ const {VIEWS_VISION}=await import('../js/views/vision.js');
+ const planning=()=>VIEWS_VISION.plan({tab:'gantt'});
+ const day=today();
+ S.items=[
+  {kind:'task',id:'full',title:'Estudar',day},
+  {kind:'task',id:'start',title:'Ler',data:{start:day}},
+  {kind:'task',id:'timed',title:'Aula',day,data:{ganttFrom:'12:00',ganttTo:'15:00'}},
+  {kind:'task',id:'future',title:'Amanhã',day:addDays(day,1)},
+  {kind:'task',id:'undated',title:'Sem data'}
+ ];
+ planning();
+ for(const [key,v] of [['scale','hour'],['type','all'],['nav','0']]) ACTIONS['gt-control']({dataset:{key,v}});
+ const html=planning();
+ const bars=html.match(/<button class="gt-bar"[^>]*>/g);
+ for(const id of ['full','start']){
+  const bar=bars.find(b=>b.includes(`data-id="${id}"`));
+  assert.match(bar,/left:0%;width:100%/);
+ }
+ assert.equal(html.match(/Tarefa · Dia inteiro/g)?.length,2);
+ assert.match(html,/left:50%;width:12.5%/);
+ assert.match(html,/Definir data/);
+ assert.doesNotMatch(html,/Amanhã/);
+});
