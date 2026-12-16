@@ -3425,7 +3425,6 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
   box-shadow: 8px 8px 0 var(--bd-zone-color);
 }
 .bd-zone-now { background: #FFFFFF; box-shadow: 8px 8px 0 #7FCDA9; }
-.bd-zone-now .bd-zone-icon { background: #FFFFFF; }
 .bd-zone-schedule { --bd-zone-color: #B980FA; }
 .bd-zone-delegate { --bd-zone-color: #D3E647; }
 .bd-zone-shiny { --bd-zone-color: #A6ACFF; }
@@ -3433,7 +3432,7 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .bd-zone-now .bd-zone-head h3, .bd-zone-schedule .bd-zone-head h3,
 .bd-zone-delegate .bd-zone-head h3, .bd-zone-shiny .bd-zone-head h3 { font: 700 1.1rem/1.2 var(--serif); }
 .bd-zone-head { display: flex; align-items: center; gap: .5rem; }
-.bd-zone-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; background: #FF3EBB; color: var(--ink); }
+.bd-zone-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; background: #FFFFFF; color: var(--ink); }
 .bd-zone-icon { border: 1.5px solid #000; }
 .bd-zone-icon .ic { width: 16px; height: 16px; }
 .bd-zone-head h3 { flex: 1 1 auto; margin: 0; font: 700 1rem/1.2 var(--sans); }
