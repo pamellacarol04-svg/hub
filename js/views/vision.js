@@ -11,8 +11,8 @@ import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, 
 import { taskRow } from './home.js?v=home-widget-studio-v38';
 import { tabDay } from './planners.js?v=home-widget-studio-v4';
 import * as C from '../hub.js';
-import { HUB_TABS } from '../hubs.js?v=plan-gantt1';
-import { ganttPage } from './gantt.js?v=plan-gantt1';
+import { HUB_TABS } from '../hubs.js?v=agenda-gantt2';
+import { ganttPage } from './gantt.js?v=agenda-gantt2';
 
 // =====================================================================
 // 1 · Vision & Identity

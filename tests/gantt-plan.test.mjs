@@ -102,11 +102,11 @@ test('hour view shows 24 columns, timed and all-day tasks, and navigates by day'
  assert.match(ganttPage(''),/--ticks:31/);
 });
 
-test('Planning Gantt includes standalone tasks and keeps its filters separate from Career', async () => {
+test('Planning combines tasks and appointments without project controls', async () => {
  globalThis.location={hash:'#/plan?tab=gantt',pathname:'/',search:'?demo'};
  globalThis.document={addEventListener(){},querySelector(){return null}};
  globalThis.window={__testHarness:true,addEventListener(){}};
- const {S,BINDS,today}=await import('../js/core.js');
+ const {S,ACTIONS,today}=await import('../js/core.js');
  const {VIEWS_VISION}=await import('../js/views/vision.js');
  const {VIEWS_WORK}=await import('../js/views/work.js');
  const day=today();
@@ -114,19 +114,29 @@ test('Planning Gantt includes standalone tasks and keeps its filters separate fr
   {kind:'project',id:'p',title:'Equipe'},
   {kind:'task',id:'linked',title:'Reunião',parent_id:'p',day},
   {kind:'task',id:'solo',title:'Revisão',day},
-  {kind:'task',id:'hidden',title:'Oculta',day,data:{hideTimeline:true}}
+  {kind:'block',id:'apt',title:'Consulta',day,data:{start:'09:00',end:'10:30'}},
+  {kind:'meeting',id:'duplicate',title:'Consulta',day,data:{time:'09:00'}},
+  {kind:'event',id:'event',title:'Formatura',day,data:{time:'19:00'}},
+  {kind:'task',id:'archived',title:'Arquivada',day,data:{archived:true}}
  ];
  const planning=()=>VIEWS_VISION.plan({tab:'gantt'});
  const page=planning();
  assert.match(page,/#\/plan\?tab=gantt/);
- assert.match(page,/data-task="solo"/);
- assert.match(page,/data-action="edit" data-id="solo"/);
- assert.match(page,/data-task="linked"/);
- assert.doesNotMatch(page,/Oculta|project=unassigned/);
- BINDS['gt-project']({value:'unassigned'},'change');
- assert.doesNotMatch(planning(),/data-task="linked"|data-action="gt-save"/);
+ assert.match(page,/data-action="agenda-entry" data-id="solo"/);
+ assert.match(page,/data-id="linked"/);
+ assert.match(page,/09:00 – 10:30/);
+ assert.match(page,/Formatura/);
+ assert.doesNotMatch(page,/Arquivada|duplicate|Equipe|projeto|gt-save|Caminho crítico|Dependências|Fase|Responsável/i);
+ const control=(key,v)=>ACTIONS['gt-control']({dataset:{key,v}});
+ control('scale','hour');
+ assert.match(planning(),/left:37.5%;width:6.25%/);
+ control('type','task');
+ assert.doesNotMatch(planning(),/Consulta|Formatura/);
+ control('type','appointment');
+ assert.match(planning(),/Consulta/);
+ assert.doesNotMatch(planning(),/Revisão|data-id="linked"/);
  const career=VIEWS_WORK.career({tab:'gantt'});
  assert.match(career,/data-task="linked"/);
- assert.doesNotMatch(career,/data-task="solo"|Sem projeto/);
- assert.match(planning(),/value="unassigned" selected/);
+ assert.doesNotMatch(career,/Consulta|Formatura|Revisão/);
+ assert.match(planning(),/data-v="appointment" aria-pressed="true"/);
 });

@@ -9,15 +9,15 @@ import { items, byId, dget, openEditor, removeMemoryArchiveData, removeMindJourn
 import { viewSettings } from './views/settings.js?v=custom-plan-categories';
 import { viewGuide } from './views/guide.js?v=hub-guide2';
 import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-widget-studio-v38';
-import { VIEWS_VISION } from './views/vision.js?v=plan-gantt1';
-import { VIEWS_WORK } from './views/work.js?v=plan-gantt1';
+import { VIEWS_VISION } from './views/vision.js?v=agenda-gantt2';
+import { VIEWS_WORK } from './views/work.js?v=agenda-gantt2';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
 import { VIEWS_LIFE } from './views/life.js?v=wheel-v1';
 import { VIEWS_WORLD } from './views/world.js?v=trips15';
 import { VIEWS_VAULT } from './views/mindvault.js?v=focus-restore-v1';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { saveSettings } from './ui.js';
-import { HUBS, HUB_TABS } from './hubs.js?v=plan-gantt1';
+import { HUBS, HUB_TABS } from './hubs.js?v=agenda-gantt2';
 import { viewEvents } from './views/events.js';
 import { viewPasswords, clearVault } from './views/passwords.js?v=archive-header-v1';
 import { folderTabs, vaultHead } from './views/common.js?v=knowledge-library-removed-v1';

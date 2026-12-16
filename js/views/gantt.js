@@ -1,16 +1,14 @@
 import { ACTIONS, BINDS, hooks, esc, icon, rerender, toast, fail, today, addDays, addMonths, daysBetween, parseDay, fmtShort, MONTHS, openModal, modalShell, closeModal } from '../core.js';
-import { items, byId, patch, normalizeHexColor } from '../kinds.js';
-import { projectTasks, isDone } from '../hub.js';
+import { items, byId, patch, normalizeHexColor, blockColor, openEditor, DEFS } from '../kinds.js';
+import { projectTasks, isDone, taskDay } from '../hub.js';
 import { analyze, shifts } from './gantt-plan.js?v=hours1';
 
 const careerUI = { scale:'day', group:'project', filter:'', compare:false, anchor:'' };
-const planningUI = { ...careerUI };
-let ui = careerUI;
-const unassigned = { id:'unassigned', title:'Sem projeto' };
-const groupsForView = () => ui === planningUI ? [...items('project'), unassigned] : items('project');
+const planningUI = {scale:'day',type:'all',anchor:''};
+let ui=careerUI;
 const palette = ['#D06A86','#7A5FD0','#C79A1E','#4F9468','#3B7EA1'];
 const toneFor = (r, all) => r.color || palette[all.indexOf(r.project)%palette.length];
-const projects = () => groupsForView().filter(p => !ui.filter || p.id === ui.filter);
+const projects = () => items('project').filter(p => !ui.filter || p.id === ui.filter);
 const dateLabel = d => fmtShort(d)+' '+d.slice(0,4);
 const minutes = time => Number(time.slice(0,2))*60+Number(time.slice(3));
 const clock = n => [Math.floor(n/60),n%60].map(v=>String(v).padStart(2,'0')).join(':');
@@ -25,8 +23,7 @@ function unpack(day,a,b){
     ganttFrom:clock(a-first*dayMinutes),ganttTo:b-last*dayMinutes===dayMinutes?null:clock(b-last*dayMinutes)}};
 }
 function rowsFor(p) {
-  const tasks = p === unassigned ? items('task').filter(t => !t.parent_id) : projectTasks(p);
-  return tasks.filter(t => !t.data?.hideTimeline).map(t => {
+  return projectTasks(p).filter(t => !t.data?.hideTimeline).map(t => {
     const d = t.data || {}, end = t.day || d.start;
     const start = d.start && d.start <= end ? d.start : end;
     return { from:d.ganttFrom, to:d.ganttTo, project:p, id:t.id, title:t.title, start, end, duration:start ? daysBetween(start,end)+1 : 0,
@@ -69,7 +66,7 @@ ACTIONS['gt-control'] = b => {
   if (key==='nav') ui.anchor = !Number(v) ? '' : ui.scale==='month' ? addMonths(ui.anchor||today(),3*Number(v)) : addDays(ui.anchor||today(),Number(v)*(ui.scale==='hour'?1:ui.scale==='day'?7:28));
   else if (key==='compare') ui.compare=!ui.compare;
   else if (key==='jump') ui.anchor=v;
-  else if (key==='scale'||key==='group') ui[key]=v;
+  else if (key==='scale'||key==='group'||key==='type') ui[key]=v;
   rerender();
 };
 BINDS['gt-project'] = (el,type) => {
@@ -82,18 +79,16 @@ BINDS['gt-project'] = (el,type) => {
 ACTIONS['gt-print']=()=>window.print();
 ACTIONS['gt-add']=()=>{
   const list=projects();
-  if(ui===planningUI && (!ui.filter || ui.filter===unassigned.id)) return ACTIONS.add({dataset:{kind:'task'}});
   if(list.length===1) return ACTIONS['pj-record']({dataset:{kind:'task',id:list[0].id}});
   openModal(modalShell('Escolha o projeto',list.map(p=>`<p><button class="btn ghost" data-action="pj-record" data-id="${esc(p.id)}" data-kind="task">${esc(p.title)}</button></p>`).join('')));
 };
-const baselineProjects = () => projects().filter(p => p !== unassigned);
 ACTIONS['gt-save']=()=>{
-  openModal(modalShell('Salvar linha de base',`<p>Guardar as datas atuais de ${baselineProjects().length} projeto(s) para comparar depois? Isso substitui a linha de base anterior dos projetos selecionados.</p><button class="btn solid" data-action="gt-confirm">Salvar linha de base</button>`));
+  openModal(modalShell('Salvar linha de base',`<p>Guardar as datas atuais de ${projects().length} projeto(s) para comparar depois? Isso substitui a linha de base anterior dos projetos selecionados.</p><button class="btn solid" data-action="gt-confirm">Salvar linha de base</button>`));
 };
 ACTIONS['gt-confirm']=async b=>{
   b.disabled=true;
   try {
-    for(const p of baselineProjects()){
+    for(const p of projects()){
       const tasks=Object.fromEntries(rowsFor(p).filter(r=>r.start).map(r=>[r.id,{start:r.start,end:r.end,from:r.from,to:r.to}]));
       await patch(p,{data:{ganttBaseline:{day:today(),tasks}}});
     }
@@ -102,17 +97,100 @@ ACTIONS['gt-confirm']=async b=>{
   } catch(e){b.disabled=false;fail(e);}
 };
 
+const scaleTabs=()=>segment('scale',[['hour','Horas'],['day','Dias'],['week','Semanas'],['month','Meses']]);
+const dateControls=({hour,start,finish})=>`<div>${button('nav','-1','‹')}${button('nav','0','Hoje')}${button('nav','1','›')} <b>${hour?dateLabel(start):fmtShort(start)+' – '+dateLabel(addDays(finish,-1))}</b></div>`;
+function timelineLine({pos,hour,start,finish,span}){
+  const instant=new Date();
+  const now=pos(today())+(hour?(instant.getHours()*60+instant.getMinutes())/14.4:50/span);
+  const todayLine=now>=0&&now<100?`<i class="gt-today" style="left:${now}%"></i>`:'';
+  let weekends='';
+  for(let day=start;day<finish;day=addDays(day,1)){
+    if([0,6].includes(parseDay(day).getDay())){
+      const from=hour?0:pos(day),to=hour?100:Math.min(100,pos(addDays(day,1)));
+      weekends+=`<i class="gt-weekend" style="left:${from}%;width:${to-from}%"></i>`;
+    }
+  }
+  const line=(label,content,cls='')=>`<div class="gt-row ${cls}"><div class="gt-name">${label}</div><div class="gt-track">${weekends}${content}${todayLine}</div></div>`;
+  return line;
+}
+
+ACTIONS['agenda-entry'] = b => {
+  const {id,kind} = b.dataset;
+  const entry = id ? byId(id) : {kind, day:planningUI.anchor || today()};
+  if (!entry) return;
+  const fields = DEFS[entry.kind].fields.filter(f=>f.k!=='parent_id' && f.k!=='d.project');
+  openEditor(entry.kind,entry,{fields});
+};
+
+function agendaRows(range) {
+  const blocks = items('block');
+  const linked = new Set(blocks.map(b=>JSON.stringify([b.day,b.title])));
+  const entries = [
+    ...items('task'),
+    ...blocks,
+    ...items('event'),
+    ...items('meeting').filter(m=>!linked.has(JSON.stringify([m.day,m.title])))
+  ];
+  return entries.map(item=>{
+    const task=item.kind==='task', block=item.kind==='block', data=item.data||{};
+    const done=task && isDone(item);
+    const day=task ? (done ? data.doneOn || item.day : taskDay(item)) : item.day;
+    const from=task ? data.ganttFrom : block ? data.start : data.time;
+    const to=task ? data.ganttTo : block ? data.end : null;
+    const overnight=block && day && from && to && to<from;
+    const start=task && data.start && data.start<day && day===item.day ? data.start : day;
+    return {item,task,done,start,end:overnight?addDays(day,1):day,from,to,
+      tone:task?'#BD5281':blockColor(item)||'#397E9B'};
+  }).filter(r=>(ui.type==='all'||ui.type===(r.task?'task':'appointment')) &&
+    (r.start ? r.start<range.finish && r.end>=range.start : r.task))
+    .sort((a,b)=>(a.start||'z').localeCompare(b.start||'z') || (a.from||'').localeCompare(b.from||''));
+}
+
+function agendaPage(range,line) {
+  const {start,finish,hour,pos,axis,span}=range;
+  const rows=agendaRows(range);
+  const body=rows.map(r=>{
+    const type=r.task?'Tarefa':'Compromisso';
+    const time=[r.from,r.to].filter(Boolean).join(' – ');
+    const title=esc([type,r.item.title,r.start && dateLabel(r.start),time].filter(Boolean).join(' · '));
+    const edit=`data-action="agenda-entry" data-id="${esc(r.item.id)}" title="${title}"`;
+    const name=`<button class="gt-edit" ${edit}><span class="agenda-kind" style="color:${r.tone}">${type}${time?' · '+esc(time):''}</span>${r.done?'✓ ':''}${esc(r.item.title)}</button>`;
+    if(!r.start) return line(name,`<button ${edit}>Definir data</button>`);
+    const point=hour && r.from && !r.to && !r.task;
+    const left=Math.max(0,hour?bounds(r,start)[0]/14.4:pos(r.start));
+    const right=Math.min(100,hour?bounds(r,start)[1]/14.4:pos(r.end)+100/span);
+    const width=point?'8px':Math.max(0,right-left)+'%';
+    return line(name,`<button class="gt-bar" ${edit} aria-label="${title}" style="left:${left}%;width:${width};--tone:${r.tone}"><span>${hour?esc(time||'Dia inteiro'):''}</span></button>`);
+  }).join('');
+  return `<section class="gt gt-agenda${hour?' gt-hour':''}${ui.scale==='day'?' gt-day':''}">
+    <div class="gt-tools">${scaleTabs()}
+      ${segment('type',[['all','Todos'],['task','Tarefas'],['appointment','Compromissos']])}
+      <div class="gt-agenda-add"><button class="gt-add" data-action="agenda-entry" data-kind="task">+ Tarefa</button>
+      <button class="gt-add" data-action="agenda-entry" data-kind="block">+ Compromisso</button></div>
+    </div>
+    <div class="gt-actions">${dateControls(range)}<button data-action="gt-print">Imprimir</button></div>
+    <div class="gt-scroll" tabindex="0" aria-label="Tarefas e compromissos"><div class="gt-grid" style="--ticks:${hour?24:ui.scale==='day'?31:ui.scale==='month'?4:6};--gt-row-height:34px">
+      ${line('Agenda',axis,'gt-axis')}<div class="gt-body">${body}</div>
+      ${rows.length?'':'<p class="gt-empty">Nenhum item neste período.</p>'}
+    </div></div>
+    <footer><span>✓ Tarefa concluída</span><span>Clique no nome ou na barra para editar.</span></footer>
+  </section>`;
+}
+
 let current, saving=false;
 export function ganttPage(view) {
-  ui = view === 'plan' ? planningUI : careerUI;
-  const all=groupsForView(), rowHeight=34;
-  if(!all.some(p=>p.id===ui.filter)) ui.filter='';
-  const list=projects(), rows=list.flatMap(rowsFor), range=period();
+  ui=view==='plan'?planningUI:careerUI;
+  const range=period(), line=timelineLine(range);
   const prev=document.querySelector('.gt-scroll');
-  const scroll=prev && current?.range.start===range.start && current?.range.span===range.span
+  const scroll=prev && current?.ui===ui && current.range.start===range.start && current.range.span===range.span
     ? {left:prev.scrollLeft,top:prev.scrollTop} : null;
+  current={ui,range,scroll};
+  if(ui===planningUI) return agendaPage(range,line);
+  const all=items('project'), rowHeight=34;
+  if(!all.some(p=>p.id===ui.filter)) ui.filter='';
+  const list=projects(), rows=list.flatMap(rowsFor);
   const plan=analyze(rows);
-  current={plan,range,scroll};
+  current.plan=plan;
   const groups=new Map();
   if(ui.group==='project') list.forEach(p=>groups.set(p,[]));
   for(const r of rows){
@@ -126,37 +204,26 @@ export function ganttPage(view) {
   const right=r=>Math.min(100,hour?bounds(r,start)[1]/14.4:pos(r.end)+100/range.span);
   const rect=r=>`left:${left(r)}%;width:${right(r)-left(r)}%`;
   const hours=r=>!r.from&&!r.to?'Dia inteiro':`${r.start<start?'00:00':r.from||'00:00'} – ${r.end>start?'24:00':r.to||'24:00'}`;
-  const instant=new Date();
-  const now=pos(today())+(hour?(instant.getHours()*60+instant.getMinutes())/14.4:50/range.span);
-  const todayLine=now>=0&&now<100?`<i class="gt-today" style="left:${now}%"></i>`:'';
-  let weekends='';
-  for(let day=start;day<finish;day=addDays(day,1)){
-    if([0,6].includes(parseDay(day).getDay())){
-      const from=hour?0:pos(day),to=hour?100:Math.min(100,pos(addDays(day,1)));
-      weekends+=`<i class="gt-weekend" style="left:${from}%;width:${to-from}%"></i>`;
-    }
-  }
-  const line=(label,content,cls='')=>`<div class="gt-row ${cls}"><div class="gt-name">${label}</div><div class="gt-track">${weekends}${content}${todayLine}</div></div>`;
   const positions=new Map();
   let count=0, body='';
   for(const [key,group] of groups){
     const p=ui.group==='project'?key:null;
     if(key){
       const title=p?p.title:key;
-      const name=p && p!==unassigned?`<a href="#/career?tab=projects&project=${encodeURIComponent(p.id)}&projectTab=overview">${esc(title)}</a>`:esc(title);
+      const name=p?`<a href="#/career?tab=projects&project=${encodeURIComponent(p.id)}&projectTab=overview">${esc(title)}</a>`:esc(title);
       const mark=p?.day && visible({start:p.day,end:p.day})?`<span class="gt-milestone" style="left:${hour?99:pos(p.day)+50/range.span}%" title="Entrega · ${dateLabel(p.day)}">◆</span>`:'';
       body+=line(`<b title="${esc(title)}">${name}</b><small>${group.length}</small>`,mark,'gt-group');
       count++;
     }
     for(const r of group.sort((a,b)=>(a.start||'z').localeCompare(b.start||'z'))){
       const tone=toneFor(r,all);
-      const critical=r.project!==unassigned && plan.critical.has(r.id)&&!r.done;
+      const critical=plan.critical.has(r.id)&&!r.done;
       const label=esc(r.title), id=esc(r.id), project=esc(r.project.id);
       const info=esc([r.project.title,r.phase,r.owner,r.start?dateLabel(r.start)+' '+(r.from||'')+' – '+dateLabel(r.end)+' '+(r.to||''):'Sem datas'].filter(Boolean).join(' · '));
-      const edit=r.project===unassigned ? `data-action="edit" data-id="${id}"` : `data-action="pj-record" data-kind="task" data-record="${id}" data-id="${project}"`;
+      const edit=`data-action="pj-record" data-kind="task" data-record="${id}" data-id="${project}"`;
       const name=`<button class="gt-edit" ${edit} title="${info}">${r.done?'✓ ':''}${label}</button>
         ${r.owner?`<small title="${esc(r.owner)}">${esc(r.owner.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase())}</small>`:''}
-        ${r.project===unassigned ? '' : `<button class="gt-link" data-action="pj-deps" data-id="${id}" title="Dependências de ${label}" aria-label="Dependências de ${label}">${icon('link')}</button>`}`;
+        <button class="gt-link" data-action="pj-deps" data-id="${id}" title="Dependências de ${label}" aria-label="Dependências de ${label}">${icon('link')}</button>`;
       let content='';
       if(ui.compare && r.base && visible(r.base)) content+=`<i class="gt-base" style="${rect(r.base)}" title="Plano original · ${dateLabel(r.base.start)} – ${dateLabel(r.base.end)}"></i>`;
       if(visible(r)){
@@ -177,22 +244,21 @@ export function ganttPage(view) {
     const path=a.right<b.x?`H${bend} V${b.y}`:`H${bend} V${mid} H${b.x-0.65} V${b.y}`;
     paths+=`<path d="M${a.right} ${a.y} ${path} H${b.x}" vector-effect="non-scaling-stroke" style="stroke:${tone}"/><polygon points="${b.x},${b.y} ${b.x-0.9},${b.y-5} ${b.x-0.9},${b.y+5}" fill="${tone}" stroke="none"/>`;
   }
-  const hasProjects=list.some(p=>p!==unassigned);
   const saved=list.some(p=>p.data?.ganttBaseline);
   return `<section class="gt${hour?' gt-hour':''}${ui.scale==='day'?' gt-day':''}">
-    <div class="gt-tools">${segment('scale',[['hour','Horas'],['day','Dias'],['week','Semanas'],['month','Meses']])}
+    <div class="gt-tools">${scaleTabs()}
     ${segment('group',[['project','Projeto'],['phase','Fase'],['owner','Responsável'],['none','Sem grupos']])}
-    <div class="gt-project-tools"><select aria-label="Filtrar por projeto" data-bind="gt-project"><option value="">${ui===planningUI?'Todas as tarefas':'Todos os projetos'}</option>${all.map(p=>`<option value="${esc(p.id)}" ${ui.filter===p.id?'selected':''}>${esc(p.title)}</option>`).join('')}</select>
+    <div class="gt-project-tools"><select aria-label="Filtrar por projeto" data-bind="gt-project"><option value="">Todos os projetos</option>${all.map(p=>`<option value="${esc(p.id)}" ${ui.filter===p.id?'selected':''}>${esc(p.title)}</option>`).join('')}</select>
     <button class="gt-add" data-action="${list.length?'gt-add':'proj-add'}">+ ${list.length?'Tarefa':'Projeto'}</button></div></div>
-    <div class="gt-actions"><div>${button('nav','-1','‹')}${button('nav','0','Hoje')}${button('nav','1','›')} <b>${hour?dateLabel(start):fmtShort(start)+' – '+dateLabel(addDays(finish,-1))}</b></div>
+    <div class="gt-actions">${dateControls(range)}
     ${saved?button('compare','','Comparar plano',ui.compare):''}
-    ${hasProjects?`<button data-action="gt-save">Salvar linha de base${ui===planningUI?' dos projetos':''}</button>`:''}<button data-action="gt-print">Imprimir</button></div>
+    ${list.length?'<button data-action="gt-save">Salvar linha de base</button>':''}<button data-action="gt-print">Imprimir</button></div>
     <div class="gt-scroll" tabindex="0" aria-label="Cronograma de tarefas"><div class="gt-grid" style="--ticks:${hour?24:ui.scale==='day'?31:ui.scale==='month'?4:6};--gt-row-height:${rowHeight}px">
     ${line('Tarefa',axis,'gt-axis')}
     <div class="gt-body">${body}
     ${paths?`<svg class="gt-lines" viewBox="0 0 100 ${count*rowHeight}" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`:''}</div>
-    ${rows.length?'':`<p class="gt-empty">${ui===planningUI?'Adicione tarefas para montar o cronograma.':'Crie um projeto e adicione tarefas com datas para montar o cronograma.'}</p>`}</div></div>
-    <footer><span>◆ Prazo do projeto</span><span>✓ Concluída</span><span title="Sequência de tarefas com maior duração total em cada projeto">▢ Caminho crítico</span>${saved && ui.compare?'<span>━ Linha de base</span>':''}<span>${hasProjects?'Clique no nome para editar ou no elo para definir dependências.':'Clique no nome para editar a tarefa.'}</span></footer>
+    ${rows.length?'':'<p class="gt-empty">Crie um projeto e adicione tarefas com datas para montar o cronograma.</p>'}</div></div>
+    <footer><span>◆ Prazo do projeto</span><span>✓ Concluída</span><span title="Sequência de tarefas com maior duração total em cada projeto">▢ Caminho crítico</span>${ui.compare?'<span>━ Linha de base</span>':''}<span>Clique no nome para editar ou no elo para definir dependências.</span></footer>
     </section>`;
 }
 
@@ -203,6 +269,7 @@ hooks.after.push(()=>{
   const scroller=grid.parentElement;
   scroller.scrollLeft=current.scroll?.left ?? (scroller.scrollWidth-scroller.clientWidth)*.4;
   scroller.scrollTop=current.scroll?.top || 0;
+  if(!plan) return;
   grid.addEventListener('pointerdown',event=>{
     const bar=event.target.closest('.gt-bar');
     if(!bar||event.button!==0||!event.isPrimary||saving) return;
