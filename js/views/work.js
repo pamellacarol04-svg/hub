@@ -15,7 +15,7 @@ import { familySheet } from './family-sheet.js';
 
 import { readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=project-task-pastel-v2';
 import { focusPanel, taskPanel, projectTasksView, dependenciesPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, ideaQuickActions, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=hours1-project-editor-v2';
-import { projectRaciView } from './project-raci.js?v=project-raci-v1';
+import { projectRaciView } from './project-raci.js?v=project-raci-v3';
 
 // =====================================================================
 // 3 · Finance
