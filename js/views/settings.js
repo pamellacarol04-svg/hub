@@ -135,6 +135,10 @@ export function viewSettings() {
         ${calendarFeedback ? `<p class="small" role="status">${esc(calendarFeedback)}</p>` : ''}
         <p class="small muted">A integração usa a agenda principal. A conexão segura e a sincronização automática só funcionarão depois que o OAuth do Google e a função do Supabase forem configurados.</p>` : `<p class="small muted">A sincronização com Google Agenda exige uma conta HUB conectada, não está disponível na prévia.</p>`}
       <button class="btn sm ghost" data-action="calendar-export">${icon('download')} Exportar agenda (.ics)</button></section>
+    ${db.mode === 'cloud' ? `<section class="card box"><h2>Lembretes neste dispositivo</h2>
+      <p>Reuniões com 15 minutos de antecedência, tarefas às 8h e revisões às 18h, no horário de Brasília.</p>
+      <div class="inline"><button class="btn" data-action="push-enable">Ativar notificações</button>
+      <button class="btn ghost" data-action="push-disable">Desativar</button></div></section>` : ''}
     <section class="card box"><h2>Seus dados</h2>
       <div class="inline"><button class="btn" data-action="backup">${icon('download')} Exportar tudo</button><button class="btn" data-action="csv" data-v="money">${icon('download')} Dinheiro (.csv)</button><button class="btn" data-action="photos-zip">${icon('download')} Fotos (.zip)</button></div>
       <p class="small muted">${S.photos.length} fotos, ${fmtBytes(photoBytes())}. As fotos são reduzidas no dispositivo e guardadas em uma pasta privada.</p>
@@ -323,4 +327,31 @@ ACTIONS['photos-zip'] = async (b) => {
     for (const p of S.photos) { i++; b.textContent = `Preparando ${i} de ${S.photos.length}…`; const blob = await db.download(p.path); if (!blob) continue; const it = S.items.find(x => x.id === p.item_id); const base = `${it?.kind || 'foto'}-${(it?.title || 'sem-titulo').replace(/[^\w-]+/g, '-').slice(0, 40)}-${p.id.slice(0, 6)}`; files.push({ name: `${base}.${isPdf(p) ? 'pdf' : (blob.type.split('/')[1] || 'jpg')}`, data: new Uint8Array(await blob.arrayBuffer()) }); }
     download(`${APP.toLowerCase()}-photos-${today()}.zip`, makeZip(files));
   } catch (e) { fail(e); } finally { b.disabled = false; b.innerHTML = old; }
+};
+
+ACTIONS['push-enable'] = async () => {
+  try {
+    if (!window.Notification || !window.PushManager || !navigator.serviceWorker) {
+      throw new Error('No iPad, abra o HUB pela Tela de Início para ativar os lembretes.');
+    }
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Permita as notificações do HUB nos ajustes do dispositivo.');
+    const {publicKey} = await db.reminderAction('key');
+    const reg = await navigator.serviceWorker.ready;
+    const keyBytes = Uint8Array.from(atob(publicKey.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes});
+    await db.reminderAction('subscribe',sub.toJSON());
+    toast('Notificações ativadas neste dispositivo.');
+  } catch (error) { fail(error); }
+};
+ACTIONS['push-disable'] = async () => {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    if (sub) {
+      await sub.unsubscribe();
+      await db.reminderAction('unsubscribe',{endpoint:sub.endpoint});
+    }
+    toast('Notificações desativadas neste dispositivo.');
+  } catch (error) { fail(error); }
 };
