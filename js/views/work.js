@@ -231,6 +231,15 @@ ACTIONS['project-duplicate'] = async button => {
     rerender();
   } catch (e) { fail(e); }
 };
+ACTIONS['project-delete'] = button => confirmButton(button, 'Excluir permanentemente?', async () => {
+  const project = byId(button.dataset.id);
+  if (!project || project.kind !== 'project') return;
+  try {
+    await remove(project.id);
+    toast('Projeto excluído.');
+    location.hash = '#/career?tab=projects';
+  } catch (e) { fail(e); }
+});
 
 function projectBoard(projects, open) {
   return `<div class="pj-board" aria-label="Quadro de projetos">${STAGES.map(stage => {
@@ -634,7 +643,7 @@ ${stream(project,'projectIdea',{hideAdd:true})}<p class="pj-ideas-empty" data-se
       S.ui.proj=project.id;
       content=projectFiles(project);
     }
-    return `<div class="pj-dashboard" style="--identity:${identity}">${projectHeading}${folderTabs('career', CTABS, 'projects')}<div class="tab-body"><div class="tab-page-stamp">${sparkle('tab-spark')}<span class="nb-stamp">Gestão</span></div><h2 class="pj-heading tab-page-title">Projetos</h2></div>${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
+    return `<div class="pj-dashboard" style="--identity:${identity}">${projectHeading}${folderTabs('career', CTABS, 'projects')}<div class="tab-body"><div class="tab-page-stamp">${sparkle('tab-spark')}<span class="nb-stamp">Gestão</span></div><div class="sec-head"><h2 class="pj-heading tab-page-title">Projetos</h2></div><button class="btn sm ghost danger" style="float: right; margin-top: -2.5rem;" data-action="project-delete" data-id="${esc(project.id)}" aria-label="Excluir projeto">${icon('trash')} Excluir</button><div style="clear: both;"></div></div>${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
 }
 ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields(), includePhotos:true });
 ACTIONS['proj-edit'] = button => {

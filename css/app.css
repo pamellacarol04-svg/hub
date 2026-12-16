@@ -292,7 +292,7 @@ button.hilite { cursor: pointer; } .hilite.hl-blue { background: #ecffa0; } .hil
 .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; margin-bottom: 1.4rem; }
 .two-col > *, .three-col > * { min-width: 0; }
 .tab-body > .card, .tab-body > section.card { margin-bottom: 1.4rem; }
-.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 2.2rem 0 1rem; } .sec-head h2 { font-size: 2.3rem; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 2.2rem 0 1rem; } .sec-head h2 { font-size: 2.3rem; }
 .okr-bar, .wk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 1.1rem; }
 .wk-bar b { font: 600 1.5rem var(--serif); color: var(--ink); }
 .page-money .wk-bar b { font-family: "DM Serif Display", serif; }
