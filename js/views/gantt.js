@@ -171,7 +171,6 @@ export function ganttPage() {
   }
   const saved=list.some(p=>p.data?.ganttBaseline);
   return `<section class="gt${hour?' gt-hour':''}${ui.scale==='day'?' gt-day':''}">
-    <p class="gt-help">Arraste uma barra para mover a tarefa ou ajuste as pontas para mudar as datas. As tarefas dependentes em aberto acompanham a mudança.</p>
     <div class="gt-tools">${segment('scale',[['hour','Horas'],['day','Dias'],['week','Semanas'],['month','Meses']])}
     ${segment('group',[['project','Projeto'],['phase','Fase'],['owner','Responsável'],['none','Sem grupos']])}
     <div class="gt-project-tools"><select aria-label="Filtrar por projeto" data-bind="gt-project"><option value="">Todos os projetos</option>${all.map(p=>`<option value="${esc(p.id)}" ${ui.filter===p.id?'selected':''}>${esc(p.title)}</option>`).join('')}</select>

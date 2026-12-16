@@ -39,7 +39,7 @@ test('Gantt grid follows the reference column and row dimensions',()=>{
 });
 test('Gantt text uses Inter Tight with black labels',()=>{
  assert.match(ganttCss,/\.gt-tools\{font-family:"Inter Tight"[^}]*font-size:13px;color:#000\}/);
- assert.match(ganttCss,/\.gt-help\{[^}]*font-family:"Inter Tight"/);
+ assert.doesNotMatch(ganttView,/gt-help|Arraste uma barra/);
  assert.match(ganttCss,/\.gt-actions\{[^}]*font:13px "Inter Tight"/);
  assert.match(ganttCss,/\.gt-group a\{color:#000[^}]*font-family:"Inter Tight"/);
  assert.match(ganttCss,/\.gt-group a\{[^}]*font-size:14px/);

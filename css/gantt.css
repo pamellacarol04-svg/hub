@@ -1,5 +1,4 @@
 .gt{--gt-pink:#FFBDE8;--gt-paper:#FFFDF9;--navy:#000;--line:#000;--label:250px;--gt-row-height:34px;color:#22323c;min-width:0;font-family:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.gt-help{margin:0 0 1rem;line-height:1.5;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-project-tools{margin-left:auto;display:flex;align-items:center;gap:10px;max-width:100%;min-width:0}
 .gt .gt-project-tools :is(select,.gt-add){height:36px;border:1.5px solid #000;border-radius:3px;box-shadow:2px 2px #000;background:var(--gt-pink);color:#000;font:600 15px var(--sans);cursor:pointer}
 .gt-project-tools select{min-width:0;max-width:260px;padding:0 9px;text-overflow:ellipsis}
@@ -72,7 +71,7 @@
 }
 @media print{
  @page{size:landscape;margin:10mm}
- body:has(.gt) #root>:not(.main-col),body:has(.gt) .main-col>:not(#main),body:has(.gt) #main>.ftabs,body:has(.gt) #main>.hub-head,.gt-tools,.gt-actions button,.gt-link,.gt-help{display:none!important}
+ body:has(.gt) #root>:not(.main-col),body:has(.gt) .main-col>:not(#main),body:has(.gt) #main>.ftabs,body:has(.gt) #main>.hub-head,.gt-tools,.gt-actions button,.gt-link{display:none!important}
  body:has(.gt) :is(#root,.main-col,#main,.gt-scroll){display:block!important;margin:0!important;padding:0!important;max-height:none!important;height:auto!important;width:100%!important;overflow:visible!important}
  .gt{--label:220px;print-color-adjust:exact}
  .gt-grid{min-width:0}
