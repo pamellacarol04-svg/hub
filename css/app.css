@@ -714,7 +714,7 @@ main.hub { padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 3vw, 2.6rem) 4rem; ma
 .wish-ph { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: var(--card2); color: var(--muted); } .wish-ph img { width: 100%; height: 100%; object-fit: contain; } .wish-ph .ic { width: 40px; height: 40px; }
 .wish.add { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; align-content: center; gap: .4rem; min-height: 260px; border: 1.5px dashed var(--accent); color: var(--accent-ink); text-transform: uppercase; letter-spacing: .1em; font-size: .78rem; } .wish.add:focus-visible { outline: 2.5px solid var(--accent); }
 .pj-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
-.pj-heading { margin: 0 0 .75rem; }
+.pj-heading { margin: 0 0 .75rem; font-family: "Gloock", "DM Serif Display", Georgia, serif; font-size: 46px; }
 .pj-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16.5px; width: 100%; }
 .pj-metric { display: grid; width: 100%; min-width: 0; min-height: 110px; gap: .1rem; padding: .55rem .7rem; border: 1px solid #000; border-radius: 6px !important; background: var(--surface); color: var(--ink); box-shadow: 4px 4px 0 #000; cursor: pointer; text-align: left; }
 .pj-metric b { font-family: "Fraunces", var(--serif); font-size: 38px; }
