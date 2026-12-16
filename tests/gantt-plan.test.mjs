@@ -140,3 +140,54 @@ test('Planning combines tasks and appointments without project controls', async 
  assert.doesNotMatch(career,/Consulta|Formatura|Revisão/);
  assert.match(planning(),/data-v="appointment" aria-pressed="true"/);
 });
+
+test('agenda moves and resizes blocks and tasks across days, preserving times',async()=>{
+ const {agendaChange}=await import('../js/views/gantt.js');
+ const row={item:{kind:'block'},task:false,start:'2030-01-01',end:'2030-01-01',from:'22:00',to:'23:30'};
+ assert.deepEqual(agendaChange(row,null,2,false),{day:'2030-01-03',data:{endDay:null}});
+ assert.equal(agendaChange(row,'end',2,false).data.endDay,'2030-01-03');
+ assert.equal(agendaChange(row,'start',-1,false).day,'2029-12-31');
+ assert.deepEqual(agendaChange(row,null,60,true).data,{start:'23:00',end:'00:30',endDay:'2030-01-02'});
+ assert.deepEqual(agendaChange(row,'end',30,true).data,{start:'22:00',end:'00:00',endDay:'2030-01-02'});
+ assert.equal(agendaChange({...row,to:'00:00'},'end',-30,true).data.end,'23:30');
+ assert.equal(agendaChange(row,'start',30,true).data.start,'22:30');
+ const task={...row,task:true,item:{kind:'task'}};
+ assert.deepEqual(agendaChange(task,'end',1,false),{day:'2030-01-02',data:{start:'2030-01-01'}});
+ assert.equal(agendaChange(task,null,-15,true).data.ganttFrom,'21:45');
+});
+
+test('completed rows stay in history and cancelling a pointer drag leaves the item intact',async()=>{
+ const {S,ACTIONS,today}=await import('../js/core.js');
+ const {ganttPage,attachAgendaDrag}=await import('../js/views/gantt.js');
+ const row={id:'open',kind:'block',day:today(),title:'Consulta',data:{start:'10:00',end:'11:00'}};
+ S.items=[row,{kind:'task',id:'done',status:'done',day:today(),title:'Terminada'}];
+ const before=structuredClone(S.items);
+ ganttPage('plan');
+ ACTIONS['gt-control']({dataset:{key:'type',v:'all'}});
+ const html=ganttPage('plan');
+ assert.doesNotMatch(html,/Terminada|Tarefa concluída/);
+ assert.match(html,/data-edge="start"/);
+ const original=globalThis.document;
+ let down;
+ const grid={parentElement:{scrollWidth:100,clientWidth:100},addEventListener(k,fn){if(k==='pointerdown') down=fn;}};
+ const bar={dataset:{id:'open'},style:{cssText:'left:0'},parentElement:{getBoundingClientRect:()=>({width:1440})},setPointerCapture(){}};
+ try {
+  globalThis.document={querySelector:sel=>sel==='.gt-grid'?grid:null,body:{append(){}},createElement:()=>({style:{},remove(){}})};
+  attachAgendaDrag(grid,{hour:true,span:1,start:row.day},[{item:row,start:row.day,end:row.day,from:'10:00',to:'11:00'}]);
+  down({target:{closest:()=>bar,dataset:{}},isPrimary:true,button:0,clientX:50});
+  bar.onpointermove({clientX:110,clientY:100});
+  bar.onpointercancel();
+  assert.equal(bar.style.cssText,'left:0');
+  assert.deepEqual(S.items,before);
+  const {db}=await import('../js/data.js');
+  const originalSave=db.save;
+  try {
+   db.save=async (_,value)=>value;
+   bar.addEventListener=bar.removeEventListener=()=>{};
+   document.querySelector=()=>({appendChild(){}});
+   down({target:{closest:()=>bar,dataset:{}},isPrimary:true,button:0,clientX:50});
+   await bar.onpointerup({clientX:110,clientY:100});
+   assert.deepEqual(S.items[0].data,{start:'11:00',end:'12:00',endDay:null});
+  } finally {db.save=originalSave;}
+ }finally{globalThis.document=original;}
+});

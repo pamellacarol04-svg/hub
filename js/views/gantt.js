@@ -15,7 +15,7 @@ const clock = n => [Math.floor(n/60),n%60].map(v=>String(v).padStart(2,'0')).joi
 const dayMinutes = 1440;
 function bounds(row,day) {
   return [daysBetween(day,row.start)*dayMinutes+minutes(row.from||'00:00'),
-    daysBetween(day,row.end)*dayMinutes+minutes(row.to||'24:00')];
+    daysBetween(day,row.end)*dayMinutes+minutes(row.to==='00:00' && row.item ? '24:00' : row.to||'24:00')];
 }
 function unpack(day,a,b){
   const first=Math.floor(a/dayMinutes),last=Math.ceil(b/dayMinutes)-1;
@@ -131,36 +131,145 @@ function agendaRows(range) {
     ...items('event'),
     ...items('meeting').filter(m=>!linked.has(JSON.stringify([m.day,m.title])))
   ];
-  return entries.map(item=>{
+  return entries.filter(item=>!isDone(item)).map(item=>{
     const task=item.kind==='task', block=item.kind==='block', data=item.data||{};
-    const done=task && isDone(item);
-    const day=task ? (done ? data.doneOn || item.day : taskDay(item)) : item.day;
+    const day=task ? taskDay(item) : item.day;
     const from=task ? data.ganttFrom : block ? data.start : data.time;
-    const to=task ? data.ganttTo : block ? data.end : null;
-    const overnight=block && day && from && to && to<from;
+    const to=task ? data.ganttTo : block ? data.end : data.endTime;
     const start=task && data.start && data.start<day && day===item.day ? data.start : day;
-    return {item,task,done,start,end:overnight?addDays(day,1):day,from,to,
+    let end=day;
+    if(!task && day){
+      if(data.endDay>day) end=data.endDay;
+      else if(from && to && to<from) end=addDays(day,1);
+      if(to==='00:00' && end>day) end=addDays(end,-1);
+    }
+    return {item,task,start,end,from,to,
       tone:task?'#BD5281':blockColor(item)||'#397E9B'};
   }).filter(r=>(ui.type==='all'||ui.type===(r.task?'task':'appointment')) &&
     (r.start ? r.start<range.finish && r.end>=range.start : r.task))
     .sort((a,b)=>(a.start||'z').localeCompare(b.start||'z') || (a.from||'').localeCompare(b.from||''));
 }
 
+// Dates in the grid are inclusive. A timed appointment stores its actual end date.
+export function agendaChange(row,edge,delta,hour){
+  const {item,task,start,end,from,to}=row;
+  const block=item.kind==='block';
+  let first=start,last=end,begin=from,finish=to;
+  if(hour){
+    const [a,b]=bounds(row,start);
+    const point=from && !to && !task && start===end;
+    let x=a,y=point?a:b;
+    if(edge==='start') x=Math.min(a+delta,y-Math.min(15,b-a));
+    else if(edge==='end') y=Math.max(x+Math.min(15,b-a),y+delta);
+    else { x+=delta; y+=delta; }
+    if(point && edge) { x=Math.min(a,a+delta); y=Math.max(a,a+delta); }
+    first=addDays(start,Math.floor(x/1440));
+    last=addDays(start,point&&!edge?Math.floor(x/1440):Math.ceil(y/1440)-1);
+    const time=n=>clock((n%1440+1440)%1440);
+    begin=time(x);
+    finish=point&&!edge?null:time(y);
+  }else{
+    if(edge!=='end') first=addDays(start,delta);
+    if(edge!=='start') last=addDays(end,delta);
+    if(first>last){
+      if(edge==='start') first=last;
+      else last=first;
+    }
+    if(first===last && begin && finish && finish!=='00:00' && begin>=finish) return null;
+  }
+  if(task){
+    const data={start:first};
+    if(hour) Object.assign(data,{ganttFrom:begin,ganttTo:finish==='00:00'?null:finish});
+    if(last<today()) data.fixedDate=true;
+    return {day:last,data};
+  }
+  const endDay=finish==='00:00'?addDays(last,1):last;
+  const data={endDay:endDay===first?null:endDay};
+  if(hour) Object.assign(data,block?{start:begin,end:finish}:{time:begin,endTime:finish});
+  return {day:first,data};
+}
+
+export function attachAgendaDrag(grid,range,rows){
+  grid.addEventListener('pointerdown',event=>{
+    const bar=event.target.closest('.gt-bar');
+    if(!bar || saving || !event.isPrimary || event.button!==0) return;
+    const row=rows.find(r=>r.item.id===bar.dataset.id);
+    if(!row) return;
+    const edge=event.target.dataset.edge;
+    const track=bar.parentElement;
+    const unit=track.getBoundingClientRect().width/(range.hour?96:range.span);
+    const oldStyle=bar.style.cssText;
+    const tip=document.createElement('output');
+    tip.className='gt-tip';
+    let moved=false,change=null;
+    bar.setPointerCapture(event.pointerId);
+    function preview(e){
+      const dx=e.clientX-event.clientX;
+      if(!moved && Math.abs(dx)<4) return;
+      if(!moved){ moved=true; document.body.append(tip); }
+      const delta=Math.round(dx/unit)*(range.hour?15:1);
+      change=delta?agendaChange(row,edge,delta,range.hour):null;
+      bar.style.cssText=oldStyle;
+      if(change){
+        const data=change.data;
+        const first=row.task?data.start:change.day;
+        const last=row.task?change.day:data.endDay||first;
+        const from=range.hour?(row.task?data.ganttFrom:data.start||data.time):row.from;
+        const to=range.hour?(row.task?data.ganttTo:data.end||data.endTime):row.to;
+        const [a,b]=range.hour?bounds({start:first,end:to==='00:00'?addDays(last,-1):last,from,to:to==='00:00'?null:to},range.start):
+          [daysBetween(range.start,first)*1440,(daysBetween(range.start,last)+1)*1440];
+        const length=range.span*1440;
+        const left=Math.max(0,Math.min(100,a*100/length));
+        bar.style.left=left+'%';
+        bar.style.width=range.hour && from && !to && !row.task?'8px':Math.max(0,Math.min(100,b*100/length)-left)+'%';
+        tip.textContent=[fmtShort(first),from,first!==last?'– '+fmtShort(last):'–',to].filter(Boolean).join(' ').replace(/ –$/,'');
+      }else tip.textContent=delta?'Ajuste os horários antes de reduzir para um dia.':'Sem alteração';
+      tip.style.left=Math.max(4,Math.min(window.innerWidth-230,e.clientX-80))+'px';
+      tip.style.top=Math.max(0,e.clientY-48)+'px';
+    }
+    function cleanup(){
+      tip.remove();
+      bar.style.cssText=oldStyle;
+      bar.onpointermove=bar.onpointerup=bar.onpointercancel=bar.onlostpointercapture=null;
+    }
+    bar.onpointermove=preview;
+    bar.onpointercancel=bar.onlostpointercapture=cleanup;
+    bar.onpointerup=async e=>{
+      preview(e);
+      cleanup();
+      if(!moved) return;
+      const suppress=click=>{click.preventDefault();click.stopPropagation();};
+      bar.addEventListener('click',suppress,{once:true,capture:true});
+      setTimeout(()=>bar.removeEventListener('click',suppress,true),0);
+      if(!change || saving) return;
+      saving=true;
+      try{
+        await patch(byId(row.item.id),change);
+        const focus=row.task && edge==='start'?change.data.start:change.day;
+        if(focus<range.start || focus>=range.finish) planningUI.anchor=focus;
+        toast('Agenda atualizada.');
+      }catch(error){fail(error);}
+      finally{saving=false;rerender();}
+    };
+  });
+}
+
 function agendaPage(range,line) {
   const {start,finish,hour,pos,axis,span}=range;
   const rows=agendaRows(range);
+  current.rows=rows;
   const body=rows.map(r=>{
     const type=r.task?'Tarefa':'Compromisso';
     const time=[r.from,r.to].filter(Boolean).join(' – ');
     const title=esc([type,r.item.title,r.start && dateLabel(r.start),time].filter(Boolean).join(' · '));
     const edit=`data-action="agenda-entry" data-id="${esc(r.item.id)}" title="${title}"`;
-    const name=`<button class="gt-edit" ${edit}><span class="agenda-kind" style="color:${r.tone}">${type}${time?' · '+esc(time):''}</span>${r.done?'✓ ':''}${esc(r.item.title)}</button>`;
+    const name=`<button class="gt-edit" ${edit}><span class="agenda-kind" style="--label-tone:${r.tone}">${type}${time?' · '+esc(time):''}</span>${esc(r.item.title)}</button>`;
     if(!r.start) return line(name,`<button ${edit}>Definir data</button>`);
-    const point=hour && r.from && !r.to && !r.task;
+    const point=hour && r.from && !r.to && !r.task && r.start===r.end;
     const left=Math.max(0,hour?bounds(r,start)[0]/14.4:pos(r.start));
     const right=Math.min(100,hour?bounds(r,start)[1]/14.4:pos(r.end)+100/span);
     const width=point?'8px':Math.max(0,right-left)+'%';
-    return line(name,`<button class="gt-bar" ${edit} aria-label="${title}" style="left:${left}%;width:${width};--tone:${r.tone}"><span>${hour?esc(time||'Dia inteiro'):''}</span></button>`);
+    return line(name,`<button class="gt-bar" ${edit} aria-label="${title}" style="left:${left}%;width:${width};--tone:${r.tone}"><i data-edge="start"></i><i data-edge="end"></i><span>${hour?esc(time||'Dia inteiro'):''}</span></button>`);
   }).join('');
   return `<section class="gt gt-agenda${hour?' gt-hour':''}${ui.scale==='day'?' gt-day':''}">
     <div class="gt-tools">${scaleTabs()}
@@ -169,11 +278,11 @@ function agendaPage(range,line) {
       <button class="gt-add" data-action="agenda-entry" data-kind="block">+ Compromisso</button></div>
     </div>
     <div class="gt-actions">${dateControls(range)}<button data-action="gt-print">Imprimir</button></div>
-    <div class="gt-scroll" tabindex="0" aria-label="Tarefas e compromissos"><div class="gt-grid" style="--ticks:${hour?24:ui.scale==='day'?31:ui.scale==='month'?4:6};--gt-row-height:34px">
+    <div class="gt-scroll" tabindex="0" aria-label="Tarefas e compromissos"><div class="gt-grid" style="--ticks:${hour?24:ui.scale==='day'?31:ui.scale==='month'?4:6};--gt-row-height:48px">
       ${line('Agenda',axis,'gt-axis')}<div class="gt-body">${body}</div>
       ${rows.length?'':'<p class="gt-empty">Nenhum item neste período.</p>'}
     </div></div>
-    <footer><span>✓ Tarefa concluída</span><span>Clique no nome ou na barra para editar.</span></footer>
+    <footer><span>Arraste pelo centro para mover ou pelas pontas para alterar a duração.</span></footer>
   </section>`;
 }
 
@@ -269,7 +378,7 @@ hooks.after.push(()=>{
   const scroller=grid.parentElement;
   scroller.scrollLeft=current.scroll?.left ?? (scroller.scrollWidth-scroller.clientWidth)*.4;
   scroller.scrollTop=current.scroll?.top || 0;
-  if(!plan) return;
+  if(!plan) return attachAgendaDrag(grid,range,current.rows);
   grid.addEventListener('pointerdown',event=>{
     const bar=event.target.closest('.gt-bar');
     if(!bar||event.button!==0||!event.isPrimary||saving) return;
