@@ -11,6 +11,8 @@ import { D, saveData, card, hubHead, folderTabs, pickTab, emptyNote, photoDrop, 
 import { taskRow } from './home.js?v=home-widget-studio-v38';
 import { tabDay } from './planners.js?v=home-widget-studio-v4';
 import * as C from '../hub.js';
+import { HUB_TABS } from '../hubs.js?v=agenda-gantt9';
+import { ganttPage } from './gantt.js?v=agenda-gantt9';
 
 // =====================================================================
 // 1 · Vision & Identity
@@ -58,7 +60,7 @@ function viewVision(r) {
 // =====================================================================
 // 2 · Strategic Planning
 // =====================================================================
-const PTABS = [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['dump', 'Brain Dump']];
+const PTABS = HUB_TABS.plan;
 const DUMP_ZONES = [
   { id: 'inbox', title: 'A pilha', hint: 'Ainda não organizado.', icon: 'listChecks', className: 'inbox' },
   { id: 'now', title: 'Fazer agora', hint: 'Urgente e importante.', icon: 'lightning', className: 'now' },
@@ -199,7 +201,6 @@ function tabBrainDump() {
     </section>`;
   };
   return `<section class="brain-dump">
-    <header class="bd-intro"><div><span class="script-kicker">tire da cabeça, organize depois</span><h2>Brain <em>Dump</em></h2><p>Escreva sem filtrar. Uma ideia por linha; cada linha vira um item que você pode organizar depois.</p></div></header>
     <form class="bd-capture" data-form="plan-brain-dump" autocomplete="off">
       <label class="sr-only" for="plan-brain-dump">Brain Dump</label>
       <textarea class="input" id="plan-brain-dump" name="t" rows="3" maxlength="6000" placeholder="Ligar para o dentista… cancelar aquela assinatura… ideia para um projeto…"></textarea>
@@ -502,7 +503,7 @@ function tabQuarter() {
 }
 function viewPlan(r) {
   const tab = pickTab(PTABS, r.tab);
-  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal e mensal, com um espaço para despejar ideias e organizar o que importa.')}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
+  return `${hubHead(2, 'Estratégia, sem Estresse', 'Planejamento <em>Estratégico</em>', 'Planejadores diário, semanal e mensal, com um espaço para despejar ideias e organizar o que importa.')}${folderTabs('plan', PTABS, tab)}<div class="tab-body">${{ day: tabDay, week: tabWeek, month: tabMonthCalendar, gantt: () => ganttPage('plan'), dump: tabBrainDump, twelve: tabTwelve, okr: tabOkr, review: tabQuarter }[tab]()}</div>`;
 }
 export const VIEWS_VISION = { vision: viewVision, plan: viewPlan };
 

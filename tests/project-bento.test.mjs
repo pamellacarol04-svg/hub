@@ -1127,3 +1127,30 @@ test('free coordinates allow overlap and layer changes preserve block dimensions
     ACTIONS['bento-cancel']();
   }
 });
+
+test('project deletion requires confirmation and preserves unrelated projects', async () => {
+  await db.init();
+  const project = await save({kind:'project', title:'Exemplo'});
+  const task = await save({kind:'task', title:'Tarefa', parent_id:project.id});
+  const other = await save({kind:'project', title:'Outro'});
+  const button = {dataset:{id:project.id}};
+  const originalDocument = globalThis.document;
+  const originalHash = location.hash;
+  try {
+    location.hash = '#/career?tab=projects&project=' + project.id;
+    globalThis.document = {...originalDocument, createElement:()=>({remove(){}}), querySelector:()=>({appendChild(){}})};
+    window.confirm = () => false;
+    await ACTIONS['project-delete'](button);
+    assert.ok(byId(project.id) && byId(task.id));
+    window.confirm = message => message.includes(project.title);
+    await ACTIONS['project-delete'](button);
+    assert.equal(location.hash, '#/career?tab=projects');
+    const {items} = await db.loadAll();
+    assert.ok(!items.some(item => [project.id,task.id].includes(item.id)));
+    assert.ok(items.some(item => item.id === other.id));
+  } finally {
+    globalThis.document = originalDocument;
+    location.hash = originalHash;
+    delete window.confirm;
+  }
+});

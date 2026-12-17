@@ -3,5 +3,6 @@
     "gitdocAI.enabled": false,
     "gitdoc.ai.enabled": true,
     "gitdoc.ai.useEmojis": true,
-    "livePreview.defaultPreviewPath": "/index.html"
+    "livePreview.defaultPreviewPath": "/index.html",
+    "liveServer.settings.port": 5501
 }

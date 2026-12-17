@@ -125,8 +125,12 @@ export function projectRaciView(project) {
   }).join('');
   const emptyRow = `<tr><td class="raci-empty-row" colspan="${Math.max(1, participants.length + 1)}">${tasks.length ? 'Adicione participantes para preencher as responsabilidades.' : 'Nenhuma tarefa vinculada a este projeto. Adicione tarefas na aba Tarefas.'}</td></tr>`;
   return `<section class="pj-workspace-card pj-raci">
-    <header class="raci-heading"><div><h3>${icon('check')} <em>Matriz RACI</em></h3><p>Defina quem executa, responde, é consultado ou informado em cada tarefa.</p></div><a class="btn sm ghost" href="#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=tasks">Ver tarefas</a></header>
-    <div class="raci-participants">${addParticipant}${participantHelp}</div>
+    <header class="raci-heading">
+      <div><h3>${icon('check')} <em>Matriz RACI</em></h3><p>Defina quem executa, responde, é consultado ou informado em cada tarefa.</p></div>
+      ${addParticipant}
+      <a class="btn sm ghost" href="#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=tasks">Ver tarefas</a>
+    </header>
+    ${participantHelp}
     <div class="raci-table-scroll" role="region" aria-label="Matriz RACI de ${esc(project.title)}" tabindex="0">
       <table class="raci-table"><thead><tr><th scope="col">Tarefa</th>${header}</tr></thead>
       <tbody>${tasks.length && participants.length ? rows : emptyRow}</tbody></table>

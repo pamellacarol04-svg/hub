@@ -1,4 +1,4 @@
-import { ganttPage } from './gantt.js?v=gantt-controls4-reference-grid-v1';
+import { ganttPage } from './gantt.js?v=agenda-gantt9';
 // 3 · Finance: money in and out with a spending pie, subscriptions that know if they're active and
 // when they charge next, a debt snowball calculator, net worth over time, and a wish list you save
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get
@@ -15,7 +15,7 @@ import { familySheet } from './family-sheet.js';
 
 import { readLayout, currentLayout, templateTypes, updateLibrary } from './project-bento.js?v=project-task-pastel-v2';
 import { focusPanel, taskPanel, projectTasksView, dependenciesPanel, stagePanel, roadmapPanel, stream, gantt, moduleList, linked, projectRoute, ideaQuickActions, PROJECT_IDEA_CATEGORIES } from './project-records.js?v=hours1-project-editor-v2';
-import { projectRaciView } from './project-raci.js?v=project-raci-v1';
+import { projectRaciView } from './project-raci.js?v=project-raci-v3';
 
 // =====================================================================
 // 3 · Finance
@@ -230,6 +230,17 @@ ACTIONS['project-duplicate'] = async button => {
     toast('Projeto duplicado.');
     rerender();
   } catch (e) { fail(e); }
+};
+ACTIONS['project-delete'] = async button => {
+  const project = byId(button.dataset.id);
+  if (!project || project.kind !== 'project' || button.disabled) return;
+  if (!window.confirm(`Excluir permanentemente o projeto “${project.title}” e as tarefas, arquivos e demais registros que pertencem a ele? Esta ação não pode ser desfeita.`)) return;
+  button.disabled = true;
+  try {
+    await remove(project.id);
+    toast('Projeto excluído.');
+    location.hash = '#/career?tab=projects';
+  } catch (e) { button.disabled = false; fail(e); }
 };
 
 function projectBoard(projects, open) {
@@ -634,7 +645,7 @@ ${stream(project,'projectIdea',{hideAdd:true})}<p class="pj-ideas-empty" data-se
       S.ui.proj=project.id;
       content=projectFiles(project);
     }
-    return `<div class="pj-dashboard" style="--identity:${identity}">${projectHeading}${folderTabs('career', CTABS, 'projects')}<div class="tab-body"><div class="tab-page-stamp">${sparkle('tab-spark')}<span class="nb-stamp">Gestão</span></div><h2 class="pj-heading tab-page-title">Projetos</h2></div>${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
+    return `<div class="pj-dashboard" style="--identity:${identity}">${projectHeading}${folderTabs('career', CTABS, 'projects')}<div class="tab-body"><div class="tab-page-stamp">${sparkle('tab-spark')}<span class="nb-stamp">Gestão</span></div><div class="sec-head"><h2 class="pj-heading pj-workspace-title tab-page-title" style="margin-top: 1rem;">Projetos</h2></div><button class="btn sm ghost danger" style="float: right; margin-top: -0.5rem;" data-action="project-delete" data-id="${esc(project.id)}" aria-label="Excluir projeto">${icon('trash')} Excluir</button><div style="clear: both;"></div></div>${workspaceNav}<section class="pj-workspace-content">${content}</section></div>`;
 }
 ACTIONS['proj-add'] = () => openEditor('project', { kind: 'project', status: 'backlog' }, { fields: projectEditorFields(), includePhotos:true });
 ACTIONS['proj-edit'] = button => {

@@ -39,7 +39,7 @@ test('Gantt grid follows the reference column and row dimensions',()=>{
 });
 test('Gantt text uses Inter Tight with black labels',()=>{
  assert.match(ganttCss,/\.gt-tools\{font-family:"Inter Tight"[^}]*font-size:13px;color:#000\}/);
- assert.match(ganttCss,/\.gt-help\{[^}]*font-family:"Inter Tight"/);
+ assert.doesNotMatch(ganttView,/gt-help|Arraste uma barra/);
  assert.match(ganttCss,/\.gt-actions\{[^}]*font:13px "Inter Tight"/);
  assert.match(ganttCss,/\.gt-group a\{color:#000[^}]*font-family:"Inter Tight"/);
  assert.match(ganttCss,/\.gt-group a\{[^}]*font-size:14px/);
@@ -100,4 +100,214 @@ test('hour view shows 24 columns, timed and all-day tasks, and navigates by day'
  assert.match(ganttPage(''),/00:00 – 02:00/);
  control('scale','day');
  assert.match(ganttPage(''),/--ticks:31/);
+});
+
+test('Planning combines tasks and appointments without project controls', async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(2030,0,2,9,30)});
+ globalThis.location={hash:'#/plan?tab=gantt',pathname:'/',search:'?demo'};
+ globalThis.document={addEventListener(){},querySelector(){return null}};
+ globalThis.window={__testHarness:true,addEventListener(){}};
+ const {S,ACTIONS,today}=await import('../js/core.js');
+ const {VIEWS_VISION}=await import('../js/views/vision.js');
+ const {VIEWS_WORK}=await import('../js/views/work.js');
+ const day=today();
+ S.items=[
+  {kind:'project',id:'p',title:'Equipe'},
+  {kind:'task',id:'linked',title:'Reunião',parent_id:'p',day},
+  {kind:'task',id:'solo',title:'Revisão',day},
+  {kind:'block',id:'apt',title:'Consulta',day,data:{start:'09:00',end:'10:30'}},
+  {kind:'meeting',id:'duplicate',title:'Consulta',day,data:{time:'09:00'}},
+  {kind:'event',id:'event',title:'Formatura',day,data:{time:'19:00'}},
+  {kind:'task',id:'archived',title:'Arquivada',day,data:{archived:true}}
+ ];
+ const planning=()=>VIEWS_VISION.plan({tab:'gantt'});
+ const page=planning();
+ assert.match(page,/#\/plan\?tab=gantt/);
+ assert.match(page,/data-action="agenda-entry" data-id="solo"/);
+ assert.match(page,/data-id="linked"/);
+ assert.match(page,/09:00 – 10:30/);
+ assert.match(page,/Formatura/);
+ assert.doesNotMatch(page,/Arquivada|duplicate|Equipe|projeto|gt-save|Caminho crítico|Dependências|Fase|Responsável/i);
+ const control=(key,v)=>ACTIONS['gt-control']({dataset:{key,v}});
+ control('scale','hour');
+ assert.match(planning(),/left:37.5%;width:6.25%/);
+ control('type','task');
+ assert.doesNotMatch(planning(),/Consulta|Formatura/);
+ control('type','appointment');
+ assert.match(planning(),/Consulta/);
+ assert.doesNotMatch(planning(),/Revisão|data-id="linked"/);
+ const career=VIEWS_WORK.career({tab:'gantt'});
+ assert.match(career,/data-task="linked"/);
+ assert.doesNotMatch(career,/Consulta|Formatura|Revisão/);
+ assert.match(planning(),/data-v="appointment" aria-pressed="true"/);
+});
+
+test('agenda moves and resizes blocks and tasks across days, preserving times',async()=>{
+ const {agendaChange}=await import('../js/views/gantt.js');
+ const row={item:{kind:'block'},task:false,start:'2030-01-01',end:'2030-01-01',from:'22:00',to:'23:30'};
+ assert.deepEqual(agendaChange(row,null,2,false),{day:'2030-01-03',data:{endDay:null}});
+ assert.equal(agendaChange(row,'end',2,false).data.endDay,'2030-01-03');
+ assert.equal(agendaChange(row,'start',-1,false).day,'2029-12-31');
+ assert.deepEqual(agendaChange(row,null,60,true).data,{start:'23:00',end:'00:30',endDay:'2030-01-02'});
+ assert.deepEqual(agendaChange(row,'end',30,true).data,{start:'22:00',end:'00:00',endDay:'2030-01-02'});
+ assert.equal(agendaChange({...row,to:'00:00'},'end',-30,true).data.end,'23:30');
+ assert.equal(agendaChange(row,'start',30,true).data.start,'22:30');
+ const task={...row,task:true,item:{kind:'task'}};
+ assert.deepEqual(agendaChange(task,'end',1,false),{day:'2030-01-02',data:{start:'2030-01-01'}});
+ assert.equal(agendaChange(task,null,-15,true).data.ganttFrom,'21:45');
+});
+
+test('completed rows stay in history and cancelling a pointer drag leaves the item intact',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(2030,0,2,9,30)});
+ const {S,ACTIONS,today}=await import('../js/core.js');
+ const {ganttPage,attachAgendaDrag}=await import('../js/views/gantt.js');
+ const row={id:'open',kind:'block',day:today(),title:'Consulta',data:{start:'10:00',end:'11:00'}};
+ S.items=[row,{kind:'task',id:'done',status:'done',day:today(),title:'Terminada'}];
+ const before=structuredClone(S.items);
+ ganttPage('plan');
+ ACTIONS['gt-control']({dataset:{key:'type',v:'all'}});
+ const html=ganttPage('plan');
+ assert.doesNotMatch(html,/Terminada|Tarefa concluída/);
+ assert.match(html,/data-edge="start"/);
+ const original=globalThis.document;
+ let down;
+ const grid={parentElement:{scrollWidth:100,clientWidth:100},addEventListener(k,fn){if(k==='pointerdown') down=fn;}};
+ const bar={dataset:{id:'open'},style:{cssText:'left:0'},parentElement:{getBoundingClientRect:()=>({width:1440})},setPointerCapture(){}};
+ try {
+  globalThis.document={querySelector:sel=>sel==='.gt-grid'?grid:null,body:{append(){}},createElement:()=>({style:{},remove(){}})};
+  attachAgendaDrag(grid,{hour:true,span:1,start:row.day},[{item:row,start:row.day,end:row.day,from:'10:00',to:'11:00'}]);
+  down({target:{closest:()=>bar,dataset:{}},isPrimary:true,button:0,clientX:50});
+  bar.onpointermove({clientX:110,clientY:100});
+  bar.onpointercancel();
+  assert.equal(bar.style.cssText,'left:0');
+  assert.deepEqual(S.items,before);
+  const {db}=await import('../js/data.js');
+  const originalSave=db.save;
+  try {
+   db.save=async (_,value)=>value;
+   bar.addEventListener=bar.removeEventListener=()=>{};
+   document.querySelector=()=>({appendChild(){}});
+   down({target:{closest:()=>bar,dataset:{}},isPrimary:true,button:0,clientX:50});
+   await bar.onpointerup({clientX:110,clientY:100});
+   assert.deepEqual(S.items[0].data,{start:'11:00',end:'12:00',endDay:null});
+  } finally {db.save=originalSave;}
+ }finally{globalThis.document=original;}
+});
+
+test('planning hides expired appointments and keeps unfinished tasks and ongoing blocks',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(2030,0,2,9,30)});
+ const {S,ACTIONS,today,addDays}=await import('../js/core.js');
+ const {ganttPage}=await import('../js/views/gantt.js');
+ const day=today(), yesterday=addDays(day,-1);
+ S.items=[
+  {kind:'event',day:yesterday,title:'Ontem'},
+  {kind:'event',day,title:'Dia inteiro'},
+  {kind:'meeting',day,title:'Anterior',data:{time:'08:30'}},
+  {kind:'block',day,title:'Encerrado',data:{start:'08:30',end:'09:30'}},
+  {kind:'block',day:yesterday,title:'Plantão',data:{start:'22:00',end:'10:00'}},
+  {kind:'event',day,title:'Futuro',data:{time:'15:00'}},
+  {kind:'task',day:yesterday,title:'Pendente',status:'todo'},
+  {kind:'task',day,title:'Finalizada',status:'done'}
+ ].map((item,i)=>({...item,id:String(i)}));
+ ganttPage('plan');
+ for(const [key,v] of [['scale','day'],['type','all'],['nav','0']]) ACTIONS['gt-control']({dataset:{key,v}});
+ const html=ganttPage('plan');
+ assert.doesNotMatch(html,/Ontem|Anterior|Encerrado|Finalizada/);
+ for(const name of ['Dia inteiro','Plantão','Futuro','Pendente']) assert.ok(html.includes(name));
+ t.mock.timers.tick(30*60000);
+ assert.doesNotMatch(ganttPage('plan'),/Plantão/);
+ assert.equal(S.items.length,8);
+});
+
+test('hourly planning spans the full day only for untimed tasks on the selected date',async()=>{
+ const {S,ACTIONS,today,addDays}=await import('../js/core.js');
+ const {VIEWS_VISION}=await import('../js/views/vision.js');
+ const planning=()=>VIEWS_VISION.plan({tab:'gantt'});
+ const day=today();
+ S.items=[
+  {kind:'task',id:'full',title:'Estudar',day},
+  {kind:'task',id:'start',title:'Ler',data:{start:day}},
+  {kind:'task',id:'timed',title:'Aula',day,data:{ganttFrom:'12:00',ganttTo:'15:00'}},
+  {kind:'task',id:'future',title:'Amanhã',day:addDays(day,1)},
+  {kind:'task',id:'undated',title:'Sem data'}
+ ];
+ planning();
+ for(const [key,v] of [['scale','hour'],['type','all'],['nav','0']]) ACTIONS['gt-control']({dataset:{key,v}});
+ const html=planning();
+ const bars=html.match(/<button class="gt-bar"[^>]*>/g);
+ for(const id of ['full','start']){
+  const bar=bars.find(b=>b.includes(`data-id="${id}"`));
+  assert.match(bar,/left:0%;width:100%/);
+ }
+ assert.equal(html.match(/Tarefa · Dia inteiro/g)?.length,2);
+ assert.match(html,/left:50%;width:12.5%/);
+ assert.match(html,/Definir data/);
+ assert.doesNotMatch(html,/Amanhã/);
+});
+
+test('Agenda divider saves its width, adapts to narrow screens and resets',async()=>{
+ const {setupAgendaWidth}=await import('../js/views/gantt.js');
+ const old=globalThis.localStorage;
+ let saved,width;
+ const attrs=new Map();
+ const handle={setPointerCapture(){},setAttribute:(k,v)=>attrs.set(k,v),getAttribute:k=>attrs.get(k),removeAttribute:k=>attrs.delete(k)};
+ const grid={querySelector:()=>handle,parentElement:{clientWidth:1200},style:{setProperty:(k,v)=>width=v}};
+ try{
+  globalThis.localStorage={getItem:()=>saved,setItem:(k,v)=>saved=v};
+  setupAgendaWidth(grid);
+  assert.equal(width,'300px');
+  handle.onpointerdown({button:0,isPrimary:true,clientX:300});
+  handle.onpointerup({clientX:480});
+  assert.equal(saved,'480');
+  grid.parentElement.clientWidth=400;
+  setupAgendaWidth(grid);
+  assert.equal(width,'272px');
+  grid.parentElement.clientWidth=1200;
+  setupAgendaWidth(grid);
+  assert.equal(width,'480px');
+  handle.ondblclick();
+  assert.equal(saved,'300');
+ }finally{globalThis.localStorage=old;}
+});
+
+test('Agenda displays individual hex colors on labels and bars',async()=>{
+ const {S,today}=await import('../js/core.js');
+ const {fieldHtml,readForm}=await import('../js/kinds.js');
+ const {VIEWS_VISION}=await import('../js/views/vision.js');
+ const field={type:'color',k:'d.agendaColor',label:'Cor no Gantt'};
+ S.items=['task','block'].map((kind,i)=>{
+  const value=['#927ACE','#287E61'][i];
+  const {row}=readForm({elements:{d__agendaColor:{value}}},[field],{kind,id:kind,title:kind,day:today()});
+  assert.ok(fieldHtml(field,row).includes(value));
+  return row;
+ });
+ const html=VIEWS_VISION.plan({tab:'gantt'});
+ for(const color of ['#927ACE','#287E61']){
+  assert.ok(html.includes('--tone:'+color));
+  assert.ok(html.includes('--label-tone:'+color));
+ }
+ assert.match(html,/role="separator"/);
+});
+
+test('Planning hours displays active Eventos, including untimed and ongoing ones', async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(2030,0,2,18,30)});
+ const {S,ACTIONS,today}=await import('../js/core.js');
+ const {VIEWS_VISION}=await import('../js/views/vision.js');
+ const day=today();
+ S.items=['Planejamento','Preparativos finais','Concluído','Cancelado','Planejamento'].map((status,i)=>({
+  id:'party'+i,kind:'celebration',title:'Festa '+i,day,status,data:{time:['18:00',null,'20:00','21:00','09:00'][i]}
+ }));
+ const render=()=>VIEWS_VISION.plan({tab:'gantt'});
+ render();
+ for(const [key,v] of [['scale','hour'],['nav','0'],['type','all']]) ACTIONS['gt-control']({dataset:{key,v}});
+ for(const filter of ['all','appointment']){
+  ACTIONS['gt-control']({dataset:{key:'type',v:filter}});
+  const html=render();
+  assert.match(html,/Evento · 18:00 – 19:00.*Festa 0/);
+  assert.match(html,/Evento · Dia inteiro.*Festa 1/);
+  assert.doesNotMatch(html,/Festa [234]/);
+ }
+ ACTIONS['gt-control']({dataset:{key:'type',v:'task'}});
+ assert.doesNotMatch(render(),/Festa/);
+ assert.equal(S.items[0].data.endTime,undefined);
 });

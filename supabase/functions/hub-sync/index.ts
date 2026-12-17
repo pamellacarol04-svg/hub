@@ -8,7 +8,8 @@
 // Escopo minimo, por desenho:
 //   - Somente kinds "task" e "block" (tarefas e compromissos do Planner).
 //   - Todas as queries sao filtradas por user_id resolvido via Admin API.
-//   - NUNCA apaga nada: nao existe acao de delete.
+//   - Delete somente via op explicita do apply, apos confirmacao da usuaria
+//     na fila de exclusoes do sincronizador (kind + hub_id + user_id).
 //   - Sem HUB_SYNC_SECRET configurado, tudo falha fechado (500).
 //   - Campos de escrita passam por whitelist (ROW_FIELDS).
 //
@@ -18,6 +19,7 @@
 //   { "action": "apply", "ops": [...] }        -> { results: [...] }
 //     op create: { op, kind: "task"|"block", row }
 //     op update: { op, kind, hub_id, row }
+//     op delete: { op, kind, hub_id }
 //
 // Deploy (feito fora daqui, pelo agente principal / Pâmella):
 //   supabase link --project-ref oqdamiwsojxzijskehnn
@@ -161,12 +163,35 @@ async function doApply(
     const op = raw as Record<string, unknown>;
     const kind = op.kind as string;
     if (
-      (op.op !== "create" && op.op !== "update") ||
+      (op.op !== "create" && op.op !== "update" && op.op !== "delete") ||
       !(ALLOWED_KINDS as readonly string[]).includes(kind) ||
-      typeof op.row !== "object" ||
-      op.row === null
+      (op.op !== "delete" &&
+        (typeof op.row !== "object" || op.row === null))
     ) {
-      throw new Error("Operacao invalida no apply (so create/update de task/block).");
+      throw new Error(
+        "Operacao invalida no apply (so create/update/delete de task/block).",
+      );
+    }
+    if (op.op === "delete") {
+      if (typeof op.hub_id !== "string" || !op.hub_id) {
+        throw new Error("delete exige hub_id.");
+      }
+      const { data, error } = await admin
+        .from("hub_items")
+        .delete()
+        .eq("id", op.hub_id)
+        .eq("user_id", userId)
+        .eq("kind", kind)
+        .select("id,title")
+        .single();
+      if (error) throw error;
+      results.push({
+        op: "delete",
+        kind,
+        hub_id: data.id,
+        title: data.title,
+      });
+      continue;
     }
     const row = cleanRow(kind as Kind, op.row as Record<string, unknown>);
     if (op.op === "create") {

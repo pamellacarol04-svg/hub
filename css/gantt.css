@@ -1,5 +1,5 @@
+.page-plan > .tab-body:has(> .gt){width:min(100%,1360px);margin-inline:auto;min-width:0}
 .gt{--gt-pink:#FFBDE8;--gt-paper:#FFFDF9;--navy:#000;--line:#000;--label:250px;--gt-row-height:34px;color:#22323c;min-width:0;font-family:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.gt-help{margin:0 0 1rem;line-height:1.5;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-project-tools{margin-left:auto;display:flex;align-items:center;gap:10px;max-width:100%;min-width:0}
 .gt .gt-project-tools :is(select,.gt-add){height:36px;border:1.5px solid #000;border-radius:3px;box-shadow:2px 2px #000;background:var(--gt-pink);color:#000;font:600 15px var(--sans);cursor:pointer}
 .gt-project-tools select{min-width:0;max-width:260px;padding:0 9px;text-overflow:ellipsis}
@@ -72,7 +72,7 @@
 }
 @media print{
  @page{size:landscape;margin:10mm}
- body:has(.gt) #root>:not(.main-col),body:has(.gt) .main-col>:not(#main),body:has(.gt) #main>.ftabs,body:has(.gt) #main>.hub-head,.gt-tools,.gt-actions button,.gt-link,.gt-help{display:none!important}
+ body:has(.gt) #root>:not(.main-col),body:has(.gt) .main-col>:not(#main),body:has(.gt) #main>.ftabs,body:has(.gt) #main>.hub-head,.gt-tools,.gt-actions button,.gt-link{display:none!important}
  body:has(.gt) :is(#root,.main-col,#main,.gt-scroll){display:block!important;margin:0!important;padding:0!important;max-height:none!important;height:auto!important;width:100%!important;overflow:visible!important}
  .gt{--label:220px;print-color-adjust:exact}
  .gt-grid{min-width:0}
@@ -111,3 +111,25 @@ body.with-side .main-col:has(.gt){transition:none}
 .gt-day .gt-lines{stroke-width:2.4px}
 @media(max-width:760px){.gt-day .gt-grid{min-width:calc(var(--label) + 780px)}}
 @media print{.gt-day .gt-grid{min-width:0}}
+.gt-agenda-add { margin-left:auto; display:flex; flex-wrap:wrap; gap:10px }
+#main .gt-agenda-add .gt-add { height:36px; padding:0 14px; background:var(--gt-pink); border:1.5px solid #000; border-radius:6px; box-shadow:2px 2px #000; font-size:15px }
+.gt-agenda .agenda-kind { display:block; font:600 10px/1.1 var(--sans) }
+.gt-agenda .gt-track button.gt-bar { margin:0; cursor:grab; touch-action:none; background:color-mix(in srgb,var(--tone) 30%,#fff); overflow:visible; height:28px; top:9px }
+.gt-agenda .gt-track button.gt-bar:hover { background:color-mix(in srgb,var(--tone) 50%,#fff) }
+
+.gt-agenda .gt-weekend { background:#E7E5EC }
+.gt-agenda .gt-axis .gt-track > span { color:#B482BE; font-weight:700; z-index:2 }
+.gt-agenda .gt-body .gt-name .gt-edit { font-size:17px; line-height:1.25 }
+.gt-agenda .gt-body .agenda-kind { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px; color:color-mix(in srgb,var(--label-tone) 55%,#171321) }
+.gt-agenda .gt-track button.gt-bar:active { cursor:grabbing }
+.gt-agenda .gt-bar i { width:min(10px,calc(25% + 4px)); z-index:2; touch-action:none }
+.gt-agenda .gt-bar i[data-edge=start] { left:-5px }
+.gt-agenda .gt-bar i[data-edge=end] { right:-5px }
+.gt-agenda .gt-bar span { max-width:100%; overflow:hidden }
+@media screen { .gt-agenda.gt-hour .gt-grid { min-width:calc(var(--label) + 1728px) } }
+
+.gt-agenda .gt-axis .gt-name { font-size:16px; font-weight:650; color:#252231 }
+.gt-agenda .agenda-resize { position:absolute; inset:0 0 0 auto; width:20px; display:grid; place-items:center; cursor:col-resize; touch-action:none; user-select:none }
+.gt-agenda .agenda-resize::after { content:""; width:3px; height:22px; border-inline:2px solid #9673a1 }
+.gt-agenda .agenda-resize:is(:hover,:focus-visible,[data-dragging]) { background:#E7E5EC; outline:1px solid #B482BE }
+@media print { .gt-agenda .agenda-resize { display:none } .gt-agenda .gt-grid { --label:220px!important } }
