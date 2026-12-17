@@ -2,7 +2,7 @@ import { photosOf, img } from '../photos.js';
 import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
 import { byId, patch, save, items, DEFS, openEditor, addBtn, dget, normalizeHexColor, planCategories, hasDependencyCycle } from '../kinds.js';
 import { widgetHandle } from './home.js?v=home-widget-studio-v38';
-import { projectTasks, isDone, stepPct, taskDay } from '../hub.js';
+import { projectTasks, projectProgress, isDone, stepPct, taskDay } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
 
 const opt=(v,label,choice)=>`<option value="${esc(v)}" ${choice===v?'selected':''}>${esc(label)}</option>`;
@@ -129,33 +129,102 @@ const taskFilters={
 };
 const taskViews=new Map();
 const taskSorts=['Personalizada','Prazo','Prioridade','Nome'];
-const taskLayouts=['Lista detalhada','Tabela compacta','Mini Kanban','Próximas ações'];
+const taskLayouts=['Lista simples','Lista detalhada','Tabela compacta','Mini Kanban','Próximas ações'];
+function projectTaskQuickAdd(p){
+  return `<form class="pj-task-quick-add" data-form="pj-task-quick-add" ${idAttr(p)} autocomplete="off">
+    <label class="sr-only" for="pj-task-quick-${esc(p.id)}">Nova tarefa</label>
+    <input class="input" id="pj-task-quick-${esc(p.id)}" name="title" maxlength="300" required placeholder="Adicionar próxima tarefa">
+    <button class="btn sm" aria-label="Adicionar tarefa">${icon('plus')}</button>
+  </form>`;
+}
+FORMS['pj-task-quick-add']=async form=>{
+  const title=form.elements.title.value.trim();
+  if(!title)return;
+  try{
+    await save({kind:'task',parent_id:form.dataset.id,title:title.slice(0,300),status:'todo',cat:'med'});
+    form.reset();
+    rerender();
+  }catch(error){fail(error);}
+};
 export function projectTasksView(p){
   const tasks=projectTasks(p);
   const view=taskViews.get(p.id)||{};
   const filters=['Todas','A fazer','Em andamento','Concluídas','Atrasadas','Bloqueadas'];
-  return `<section class="pj-workspace-card pj-pastel-panel pj-task-page">
-    <div class="pj-tone-metrics">${['Concluídas','Em andamento','Atrasadas','Bloqueadas'].map((name,i)=>`<div data-tone="${i}"><strong>${tasks.filter(task=>taskFilters[name](task,p)).length}</strong><span>${name}</span></div>`).join('')}</div>
-    <div class="pj-task-filters" aria-label="Filtrar por status">${filters.map(name=>{
-      const count=name==='Todas'?tasks.length:tasks.filter(task=>taskFilters[name](task,p)).length;
-      return btn('pj-task-filter',`${name} (${count})`,`${idAttr(p)} data-value="${name}" aria-pressed="${(view.filter||'Todas')===name}"`);
-    }).join('')}</div>
-    <form class="pj-task-controls" data-form="pj-task-view" ${idAttr(p)}>
-      <input class="input" type="search" name="query" value="${esc(view.query||'')}" placeholder="Buscar tarefa…" aria-label="Buscar tarefa">
-      <select class="input" name="sort" aria-label="Ordenar tarefas">${taskSorts.map(key=>opt(key,key,view.sort)).join('')}</select>
-      <select class="input" name="variant" aria-label="Visualização das tarefas">${taskLayouts.map(key=>opt(key,key,view.variant)).join('')}</select>
-      <button class="btn sm">Aplicar</button>
-    </form>${taskPanel(p,{variant:'Lista detalhada',...view,limit:Infinity})}</section>`;
+  const completed=tasks.filter(isDone).length;
+  const progress=Math.round(projectProgress(p)*100);
+  const stageOrder=['backlog','doing','review','done'];
+  const stageIndex=stageOrder.indexOf(p.status);
+  const moveSteps=stageIndex<0?3:stageOrder.length-1-stageIndex;
+  const notes=ordered(p,'zettel');
+  const archived=Boolean(p.data?.archived);
+  const noteCards=notes.map(note=>{
+    const preview=String(note.data?.summary||note.body||'').trim();
+    const tags=Array.isArray(note.data?.tags)?note.data.tags:[];
+    return `<button type="button" class="pj-task-note-card" data-action="pj-record" ${idAttr(p)} data-kind="zettel" data-record="${esc(note.id)}">
+      <span class="pj-task-note-icon" aria-hidden="true">${icon('notePencil')}</span>
+      <strong>${esc(note.title)}</strong>
+      ${preview?`<span class="pj-task-note-preview">${esc(preview.slice(0,120))}${preview.length>120?'…':''}</span>`:''}
+      ${tags.length?`<span class="pj-task-note-tags">${tags.slice(0,3).map(tag=>`<i>${esc(tag)}</i>`).join('')}</span>`:''}
+    </button>`;
+  }).join('');
+  return `<div class="pj-task-workspace">
+    <section class="pj-task-project-card" style="--project-tone:${normalizeHexColor(p.data?.gradientStart)||'#F9C9DF'}">
+      <div class="pj-task-project-copy">
+        <small>PROJETO${p.data?.category?` · ${esc(p.data.category)}`:''}</small>
+        <h2>${esc(p.title)}</h2>
+        ${p.day?`<span class="pj-task-project-deadline">Prazo · ${esc(fmtShort(p.day))}</span>`:''}
+      </div>
+      <div class="pj-task-project-progress" role="img" aria-label="Projeto ${progress}% concluído"><strong>${progress}%</strong><span>concluído</span></div>
+    </section>
+    <div class="pj-task-project-actions" role="group" aria-label="Ações do projeto">
+      <button type="button" class="btn sm ghost" data-action="proj-edit" ${idAttr(p)}>${icon('edit')} Editar</button>
+      ${p.status==='done'?`<button type="button" class="btn sm ghost" disabled aria-pressed="true">${icon('check')} Projeto concluído</button>`:`<button type="button" class="btn sm ghost" data-action="pj-project-done" ${idAttr(p)}>${icon('check')} Concluir projeto</button>`}
+      ${archived?`<button type="button" class="btn sm ghost" data-action="project-restore" ${idAttr(p)}>${icon('archive')} Restaurar</button>`:`<button type="button" class="btn sm ghost" data-action="project-archive" ${idAttr(p)}>${icon('archive')} Arquivar</button>`}
+    </div>
+    <div class="pj-task-layout grid-2">
+      <section class="pj-workspace-card pj-pastel-panel pj-task-page">
+        <header class="pj-task-section-head"><h3>${icon('checkCircle')} Tarefas</h3><span class="pj-task-count">${completed}/${tasks.length}</span></header>
+        <details class="pj-task-tools" ${view.optionsOpen?'open':''}>
+          <summary>Filtrar e organizar</summary>
+          <div class="pj-tone-metrics">${['Concluídas','Em andamento','Atrasadas','Bloqueadas'].map((name,i)=>`<div data-tone="${i}"><strong>${tasks.filter(task=>taskFilters[name](task,p)).length}</strong><span>${name}</span></div>`).join('')}</div>
+          <div class="pj-task-filters" aria-label="Filtrar por status">${filters.map(name=>{
+            const count=name==='Todas'?tasks.length:tasks.filter(task=>taskFilters[name](task,p)).length;
+            return btn('pj-task-filter',`${name} (${count})`,`${idAttr(p)} data-value="${name}" aria-pressed="${(view.filter||'Todas')===name}"`);
+          }).join('')}</div>
+          <form class="pj-task-controls" data-form="pj-task-view" ${idAttr(p)}>
+            <input class="input" type="search" name="query" value="${esc(view.query||'')}" placeholder="Buscar tarefa…" aria-label="Buscar tarefa">
+            <select class="input" name="sort" aria-label="Ordenar tarefas">${taskSorts.map(key=>opt(key,key,view.sort)).join('')}</select>
+            <select class="input" name="variant" aria-label="Visualização das tarefas">${taskLayouts.map(key=>opt(key,key,view.variant||'Lista simples')).join('')}</select>
+            <button class="btn sm">Aplicar</button>
+          </form>
+        </details>
+        ${taskPanel(p,{variant:'Lista simples',...view,limit:Infinity,projectPage:true})}
+      </section>
+      <section class="pj-workspace-card pj-task-notes">
+        <header class="pj-task-section-head"><h3>${icon('notePencil')} Notas</h3>
+          ${btn('pj-record',`${icon('plus')} Nota`,`${idAttr(p)} data-kind="zettel"`)}
+        </header>
+        ${noteCards?`<div class="pj-task-note-grid">${noteCards}</div>`:`<p class="pj-task-notes-empty">Nenhuma nota vinculada a este projeto.</p>`}
+        ${btn('pj-link-record','Vincular nota existente',`${idAttr(p)} data-kind="zettel"`)}
+      </section>
+    </div>
+  </div>`;
 }
+ACTIONS['pj-project-done']=async button=>{
+  const project=byId(button.dataset.id);
+  if(project?.kind!=='project')return;
+  try{await patch(project,{status:'done'});rerender();}
+  catch(error){fail(error);}
+};
 ACTIONS['pj-task-filter']=button=>{
   const {id,value,scope=id}=button.dataset;
-  taskViews.set(scope,{...taskViews.get(scope),filter:value});
+  taskViews.set(scope,{...taskViews.get(scope),filter:value,optionsOpen:true});
   rerender();
 };
 FORMS['pj-task-view']=form=>{
   const {query,sort,variant}=Object.fromEntries(new FormData(form));
   const id=form.dataset.scope||form.dataset.id;
-  taskViews.set(id,{...taskViews.get(id),query:query.trim(),sort,variant});
+  taskViews.set(id,{...taskViews.get(id),query:query.trim(),sort,variant,optionsOpen:true});
   rerender();
 };
 export function dependenciesPanel(p){
@@ -271,7 +340,19 @@ export function taskPanel(p,l={}){
       </div>
     </li>`;
   }
+  function projectPageTaskRow(t){
+    const done=isDone(t),[status,statusClass]=taskStatus(t),day=taskDay(t),priority=Boolean(t.data?.keyTask);
+    return `<li class="pj-project-task-row ${done?'is-done':''}">
+      <button type="button" class="tick" data-action="task-done" ${idAttr(t)} aria-pressed="${done}" aria-label="${done?'Marcar como pendente':'Concluir'}: ${esc(t.title)}">${icon('check')}</button>
+      <div class="pj-project-task-info">
+        <button type="button" class="link-plain" data-action="pj-record" ${idAttr(p)} data-kind="task" data-record="${esc(t.id)}">${esc(t.title)}</button>
+        <div class="pj-project-task-meta"><span class="pj-task-status ${statusClass}">${status}</span>${day?`<span class="pj-project-task-date">${icon('calendar')} ${esc(fmtShort(day))}</span>`:''}<span class="pj-project-task-project">${esc(p.title)}</span></div>
+      </div>
+      <button type="button" class="pj-project-task-star ${priority?'is-active':''}" data-action="pj-task-key" ${idAttr(t)} aria-label="${priority?'Remover':'Definir'} tarefa-chave" aria-pressed="${priority}">${icon('star')}</button>
+    </li>`;
+  }
   let body=rows.map(t=>row(t,{open:variant==='Lista detalhada',bento:l.bentoCard})).join('');
+  if(l.projectPage&&variant==='Lista simples')body=rows.map(projectPageTaskRow).join('');
   if(variant==='Mini Kanban')body=`<div class="pj-mini-board">${[['Pendentes',t=>!isDone(t)&&!['doing','in_progress'].includes(t.status)],['Em andamento',t=>!isDone(t)&&['doing','in_progress'].includes(t.status)],['Concluídas',isDone]].map(([title,predicate])=>`<section class="pj-mini-board-column"><b>${title} · ${rows.filter(predicate).length}</b>${rows.filter(predicate).map(t=>row(t,{bento:l.bentoCard})).join('')||'<p class="small muted">Nenhuma tarefa.</p>'}</section>`).join('')}</div>`;
   if(variant==='Tabela compacta'){
     const detailsHeading=l.bentoCard?'':'<th>Detalhes</th>';
@@ -290,8 +371,18 @@ export function taskPanel(p,l={}){
     const content=rows.length?body:`<p class="small muted">${empty}</p>`;
     return `<section class="pj-workspace-card pj-bento-task-card"><div class="pj-bento-task-heading"><div><h3>Tarefas do projeto</h3><span>${count} ${count===1?'tarefa':'tarefas'}</span></div></div><div class="pj-bento-task-content" data-variant="${esc(variant)}">${taskBlockControls(p,tasks,{...l,variant},categories)}${content}</div>${filteredCount>rows.length?`<a class="pj-bento-task-more" href="${projUrl(p,'tasks')}">Ver todas as tarefas (${filteredCount})</a>`:''}</section>`;
   }
+  if(l.projectPage&&variant==='Lista simples'){
+    const empty=variant==='Próximas ações'?'Nenhuma tarefa executável sem bloqueios.':tasks.length?'Nenhuma tarefa corresponde aos filtros.':'Nenhuma tarefa neste projeto.';
+    return `${rows.length?`<ul class="pj-project-task-list">${body}</ul>`:`<p class="pj-task-empty">${empty}</p>`}${projectTaskQuickAdd(p)}`;
+  }
   return `${p.data?.nextAction?`<p><b>Próxima ação</b> ${esc(p.data.nextAction)}</p>`:''}${rows.length?body:'<p>Nenhuma tarefa nesta seleção.</p>'}${add(p,'task','Adicionar tarefa')}`;
 }
+ACTIONS['pj-task-key']=async button=>{
+  const task=byId(button.dataset.id);
+  if(task?.kind!=='task')return;
+  try{await patch(task,{data:{keyTask:!task.data?.keyTask}});rerender();}
+  catch(error){fail(error);}
+};
 export function focusPanel(p){
   const d=p.data||{};
   return `<strong>${esc(d.focus||'Defina o foco do projeto.')}</strong>${['weekPriority','outcome','focusNote'].map(k=>d[k]?`<p>${esc(d[k])}</p>`:'').join('')}<details><summary>Editar foco</summary><form data-form="pj-focus" ${idAttr(p)}><select name="period" aria-label="Período">${['Semanal','Diário','Personalizado'].map(v=>opt(v,v,d.focusPeriod)).join('')}</select>${[['focus','Objetivo atual'],['weekPriority','Prioridade da semana'],['outcome','Resultado esperado'],['focusNote','Anotação']].map(([k,label])=>`<label class="field">${label}<input name="${k}" class="input" value="${esc(d[k]||'')}"></label>`).join('')}<button class="btn sm">Salvar foco</button></form></details>`;

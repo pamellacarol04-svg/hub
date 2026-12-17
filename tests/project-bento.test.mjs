@@ -7,12 +7,78 @@ globalThis.window = { __testHarness: true, addEventListener() {} };
 const memory = new Map();
 globalThis.sessionStorage = { getItem: k => memory.get(k), setItem: (k,v) => memory.set(k,v) };
 globalThis.localStorage = { removeItem() {} };
-const { ACTIONS, BINDS, S, today, addDays } = await import('../js/core.js');
+const { ACTIONS, BINDS, FORMS, S, today, addDays } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm, fieldHtml, hasDependencyCycle } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, applyTemplateStyle } = await import('../js/views/project-bento.js?v=project-task-pastel-v2');
-const { gantt, taskPanel, stagePanel, roadmapPanel, stream } = await import('../js/views/project-records.js?v=hours1');
+const { gantt, taskPanel, stagePanel, roadmapPanel, stream, projectTasksView } = await import('../js/views/project-records.js?v=hours1');
 const { VIEWS_WORK } = await import('../js/views/work.js');
+
+test('project task tab presents tasks and linked notes in a two-column layout', () => {
+  const previousItems = S.items;
+  const project = { id: 'task-notes-layout-project', kind: 'project', title: 'Projeto', data: {} };
+  S.items = [
+    project,
+    { id: 'task-notes-layout-task', kind: 'task', parent_id: project.id, title: 'Próxima entrega', status: 'todo', data: {} },
+    { id: 'task-notes-layout-note', kind: 'zettel', title: 'Briefing', body: 'Referências do projeto', data: { project: project.id } },
+  ];
+  try {
+    const html = projectTasksView(project);
+    assert.match(html, /class="pj-task-layout grid-2"/);
+    assert.match(html, /Tarefas<\/h3>/);
+    assert.match(html, /Notas<\/h3>/);
+    assert.match(html, /<section class="pj-task-project-card"[\s\S]*?<\/section>\s*<div class="pj-task-project-actions"/);
+    assert.match(html, /Próxima entrega/);
+    assert.match(html, /Briefing/);
+    assert.doesNotMatch(html, /Acompanhe as tarefas, notas e próximos passos deste projeto/);
+    assert.match(html, /data-action="pj-record"[^>]*data-kind="zettel"/);
+    assert.match(html, /data-action="pj-link-record"[^>]*data-kind="zettel"/);
+    assert.match(html, /data-action="pj-project-done"/);
+    assert.match(html, /data-action="pj-task-key"/);
+    assert.match(html, /data-form="pj-task-quick-add"/);
+    assert.match(html, /<option value="Lista simples" selected>Lista simples<\/option>/);
+  } finally {
+    S.items = previousItems;
+  }
+});
+
+test('completed project actions show the completed state instead of a completion action', () => {
+  const previousItems = S.items;
+  const project = { id: 'completed-project-actions', kind: 'project', title: 'Concluído', status: 'done', data: {} };
+  S.items = [project];
+  try {
+    const html = projectTasksView(project);
+    assert.match(html, /<button type="button" class="btn sm ghost" disabled aria-pressed="true">[\s\S]*Projeto concluído<\/button>/);
+    assert.doesNotMatch(html, /data-action="pj-project-done"/);
+  } finally {
+    S.items = previousItems;
+  }
+});
+
+test('project task cards toggle key tasks and add tasks inline', async () => {
+  const previousItems = S.items;
+  const previousSave = db.save;
+  const project = { id: 'quick-task-project', kind: 'project', data: {} };
+  const task = { id: 'quick-task-existing', kind: 'task', parent_id: project.id, title: 'Rascunho', status: 'todo', data: {} };
+  S.items = [project, task];
+  db.save = async (_kind, row) => ({ ...row, id: row.id || 'quick-task-created' });
+  try {
+    await ACTIONS['pj-task-key']({ dataset: { id: task.id } });
+    assert.equal(S.items.find(item => item.id === task.id).data.keyTask, true);
+
+    const title = { value: ' Revisar proposta ' };
+    const form = { dataset: { id: project.id }, elements: { title }, reset: () => { title.value = ''; } };
+    await FORMS['pj-task-quick-add'](form);
+    const created = S.items.find(item => item.id === 'quick-task-created');
+    assert.equal(created.title, 'Revisar proposta');
+    assert.equal(created.parent_id, project.id);
+    assert.equal(created.status, 'todo');
+    assert.equal(title.value, '');
+  } finally {
+    db.save = previousSave;
+    S.items = previousItems;
+  }
+});
 
 test('universal grid groups the overview cards above the execution area', () => {
   const cells = readLayout({data:{}},templateTypes.Universal).cells;
