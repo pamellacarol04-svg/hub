@@ -29,7 +29,7 @@
 .gt-name small{flex:none;display:grid;place-items:center;background:#d2e4cb;border:1px solid #fffffd;border-radius:50%;width:20px;height:20px;box-shadow:0 0 0 1px rgba(34,50,60,.14);font:400 8.8px "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#22323c}
 .gt-link{display:grid;place-items:center;width:22px;height:26px}
 .gt-link svg{width:15px;height:15px;color:#4c5961}
-.gt-track{background:none;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gt-track{background:#fff;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-weekend{position:absolute;top:0;bottom:0;background:rgba(241,236,225,.7);pointer-events:none;z-index:0}
 .gt-axis{height:52px;background:#fffffd;position:sticky;top:0;z-index:6;font:400 10.56px "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#66727a;border-bottom:1px solid rgba(34,50,60,.14)}
 .gt-axis .gt-name{background:inherit;border-color:transparent;text-transform:uppercase;letter-spacing:.04em}

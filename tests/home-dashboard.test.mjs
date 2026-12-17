@@ -239,7 +239,13 @@ test('projects include indicators, filters, and archive actions', async () => {
     assert.match(appCss, /\.meet-list \.meet\.card \{[^}]*border-radius: 6px;/);
     assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; border-radius: 6px; box-shadow: 8px 8px 0 #000; \}/);
     assert.match(appCss, /\.pj-workspace-card \{ box-shadow: 8px 8px 0 var\(--t2\); \}/);
+    assert.match(appCss, /\.meeting-note-reader \.nb-body,\s*\.pj-note-editor \.nb-body \{ font-size: 16px; font-weight: 400; text-align: left; line-height: 1\.55; \}/);
+    assert.match(appCss, /\.meeting-note-reader \.nb-body :is\(\.nb-link, \.meet-note-tag\),\s*\.pj-note-editor \.nb-body :is\(\.nb-link, \.meet-note-tag\) \{ display: inline-flex; padding: \.04em \.35em; border: 0 !important; border-radius: 6px !important; background-color: rgb\(220, 207, 250\); color: #4E3596; font-weight: 700; text-decoration: none; vertical-align: baseline; \}/);
+    assert.match(appCss, /\.pj-task-layout\.grid-2 \{ display:grid; grid-template-columns:minmax\(0,3fr\) minmax\(0,4fr\); gap:1rem;/);
     assert.match(appCss, /\.pj-task-layout\.grid-2 > \.pj-workspace-card\.pj-task-page,[\s\S]*?\.pj-task-layout\.grid-2 > \.pj-workspace-card\.pj-task-notes,[\s\S]*?\{ padding:1\.15rem 1\.2rem; border:1\.25px solid[^;]*; border-radius:14px !important; background:var\(--surface\); box-shadow:/);
+    assert.match(appCss, /\.pj-task-layout\.grid-2 > \.pj-workspace-card\.pj-task-page \{ width:100%; min-height:448px; \}/);
+    assert.match(appCss, /@media \(max-width:600px\) \{\s*\.pj-task-layout\.grid-2 > \.pj-workspace-card\.pj-task-page \{ width:100%; height:auto; \}/);
+    assert.match(appCss, /@media \(max-width:900px\) \{\s*\.pj-task-layout\.grid-2 \{ grid-template-columns:minmax\(0,1fr\); \}/);
     assert.match(appCss, /\.pj-metric b \{ font-family: "Fraunces", var\(--serif\); font-size: 38px; \}/);
     assert.match(appCss, /\.pj-metric\.sel \{ height: 110px; background: #fff; \}/);
     assert.equal((html.match(/class="pj-metric /g) || []).length, 5);
@@ -715,8 +721,8 @@ test('Brain Dump task cards have a 4px shadow in every zone', () => {
   assert.match(appCss, /\.bd-zone-inbox \.bd-task\s*\{[\s\S]*?box-shadow: 4px 4px 0 #000;/);
 });
 
-test('Brain Dump zone icons use pink', () => {
-  assert.match(appCss, /\.bd-zone-icon\s*\{[^}]*background: #FF3EBB;/);
+test('Brain Dump zone icons use white', () => {
+  assert.match(appCss, /\.bd-zone-icon\s*\{[^}]*background: #FFFFFF;/);
 });
 
 test('project timeline container has square corners', () => {
