@@ -316,11 +316,11 @@ test('project views render the gallery, templates, and an individual project wor
       params: new URLSearchParams('tab=projects&project=project-workspace-test&projectTab=overview'),
     });
     assert.doesNotMatch(workspace, /pj-workspace-toolbar|pj-workspace-tabs|bento-grid/);
-    assert.doesNotMatch(workspace, /pj-dash-header|pj-project-heading|pj-workspace-title/);
+    assert.doesNotMatch(workspace, /pj-dash-header|pj-project-heading/);
+    assert.match(workspace, /class="pj-heading pj-workspace-title tab-page-title"/);
     assert.match(workspace, /<span class="nb-stamp">Construa Algo<\/span><\/span>\s*<h1 class="hh-title">Carreira e <em>Negócios<\/em><\/h1><p class="hh-lede">Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha\.<\/p>/);
     assert.match(workspace, /<nav class="ftabs tabs" aria-label="Seções">[\s\S]*href="#\/career\?tab=projects" class="ftab" aria-current="page"/);
-    assert.match(workspace, /<div class="tab-body"><div class="tab-page-stamp"><svg class="spk tab-spark"[\s\S]*?<span class="nb-stamp">Gestão<\/span><\/div><h2 class="pj-heading tab-page-title">Projetos<\/h2><\/div>/);
-    assert.match(workspace, /<h2 class="pj-heading tab-page-title">Projetos<\/h2><\/div><nav class="pj-workspace-nav ftabs tabs"/);
+    assert.match(workspace, /<div class="tab-body"><div class="tab-page-stamp"><svg class="spk tab-spark"[\s\S]*?<span class="nb-stamp">Gestão<\/span><\/div><div class="sec-head"><h2 class="pj-heading pj-workspace-title tab-page-title" style="margin-top: 1rem;">Projetos<\/h2><\/div>/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
     assert.match(workspace, /<a href="#\/career\?tab=projects&project=project-workspace-test&projectTab=tasks" class="ftab" aria-current="page"><span>Tarefas<\/span><\/a>/);
     assert.doesNotMatch(workspace, /<span>Visão geral<\/span>/);
@@ -341,7 +341,8 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(calendar, /class="pj-month-grid"><b>Dom<\/b><b>Seg<\/b>/);
     assert.match(calendar, /class="pj-month-outside" aria-hidden="true"/);
     assert.match(calendar, /class="pj-month-event" style="--mc-color:var\(--t5\)" data-action="edit" data-id="project-workspace-task">Revisar página inicial<\/button>/);
-    assert.doesNotMatch(appCss, /pj-dash-header|pj-project-heading|pj-workspace-title/);
+    assert.doesNotMatch(appCss, /pj-dash-header|pj-project-heading/);
+    assert.match(appCss, /\.pj-heading\.pj-workspace-title \{ font-family:/);
     assert.doesNotMatch(appCss, /\.bento-cell\[data-type="timeline"\] \.pj-workspace-card > h3/);
     assert.match(appCss, /\.bento-cell\[data-type="timeline"\] \{ padding-top:12px; \}/);
     assert.match(appCss, /\.pj-gantt \{ background:#FFFDF9; \}/);

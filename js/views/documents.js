@@ -25,13 +25,14 @@ const documentFields = doc => {
 
 function folder(doc, now, limit) {
   const cat = category(doc), files = photosOf(doc.id);
+  const cover = files.find(file => !isPdf(file));
   const ref = dget(doc, 'reference');
   const expired = doc.day && doc.day < now;
   const status = !doc.day ? 'Sem vencimento' : `${expired ? 'Venceu em' : 'Vence em'} ${dateLabel(doc.day)}`;
   return `<article class="doc-folder" data-category="${cat}" data-action="document-open" data-id="${esc(doc.id)}" role="button" tabindex="0" aria-label="Abrir ${esc(doc.title)}">
     <span class="doc-tab">${DOCUMENT_CATEGORIES[cat]}</span>
     <button class="doc-cover" type="button" aria-label="Abrir ${esc(doc.title)}">
-      <span class="doc-symbol">${icon(symbols[cat])}</span>
+      ${cover ? img(cover, { alt: doc.title }) : `<span class="doc-symbol">${icon(symbols[cat])}</span>`}
     </button>
     <h3><button type="button" class="link-plain">${esc(doc.title)} ${icon('edit')}</button></h3>
     <small>${files.length ? files.length === 1 ? '1 arquivo' : files.length + ' arquivos' : 'Sem anexos'}${ref ? ' · ' + esc(ref) : ''}</small>
