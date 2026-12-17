@@ -2779,7 +2779,7 @@ body.with-side .side {
 .hub-row:hover { background: color-mix(in srgb, var(--hub-active) 18%, var(--surface)); }
 .hub-group[data-hub="home"] .hub-row.is-current { font-size: 18px; }
 .hub-row.is-current { height: 45px; font-size: 14.88px; background: var(--hub-active); border-color: #201d31; color: #201d31; box-shadow: 2px 2px 0 #201d31; }
-.hub-row a { display: flex; align-items: center; gap: .65rem; flex: 1; min-width: 0; padding: .52rem 0 .52rem .6rem; color: inherit; text-decoration: none; }
+.hub-row a { display: flex; align-items: center; gap: .65rem; flex: 1; min-width: 0; padding: .52rem 0 .52rem .6rem; color: inherit; text-decoration: none; font-size: 14.88px; }
 .hub-badge {
   display: grid; place-items: center; width: 28px; height: 28px; flex: none;
   border: 1.5px solid; border-radius: 7px; color: #201d31; background: var(--hub-active);
