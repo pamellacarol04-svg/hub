@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 globalThis.location = { hash: '#/career', pathname: '/', search: '?demo' };
-globalThis.document = { addEventListener() {} };
+const documentListeners = new Map();
+globalThis.document = { addEventListener(type, listener) { documentListeners.set(type, listener); } };
 globalThis.window = { __testHarness: true, addEventListener() {} };
 const memory = new Map();
 globalThis.sessionStorage = { getItem: k => memory.get(k), setItem: (k,v) => memory.set(k,v) };
@@ -11,32 +12,40 @@ const { ACTIONS, BINDS, FORMS, S, today, addDays } = await import('../js/core.js
 const { db } = await import('../js/data.js');
 const { byId, save, DEFS, readForm, fieldHtml, hasDependencyCycle } = await import('../js/kinds.js');
 const { readLayout, pack, bentoGrid, bentoEditing, currentLayout, updateLibrary, reconcileBlocks, templateTypes, applyTemplateStyle } = await import('../js/views/project-bento.js?v=project-task-pastel-v2');
-const { gantt, taskPanel, stagePanel, roadmapPanel, stream, projectTasksView } = await import('../js/views/project-records.js?v=hours1');
+const { gantt, taskPanel, stagePanel, roadmapPanel, stream, projectTasksView } = await import('../js/views/project-records.js?v=hours1-project-editor-v2');
 const { VIEWS_WORK } = await import('../js/views/work.js');
 
 test('project task tab presents tasks and linked notes in a two-column layout', () => {
   const previousItems = S.items;
-  const project = { id: 'task-notes-layout-project', kind: 'project', title: 'Projeto', data: {} };
+  const project = { id: 'task-notes-layout-project', kind: 'project', title: 'Projeto', day: '2026-12-17', data: {} };
   S.items = [
     project,
     { id: 'task-notes-layout-task', kind: 'task', parent_id: project.id, title: 'Próxima entrega', status: 'todo', data: {} },
-    { id: 'task-notes-layout-note', kind: 'zettel', title: 'Briefing', body: 'Referências do projeto', data: { project: project.id } },
+    { id: 'task-notes-layout-note', kind: 'zettel', title: 'Briefing', body: 'Referências [[Plano]] e [[Plano]]', data: { project: project.id, stage: 'highlighted' } },
   ];
   try {
     const html = projectTasksView(project);
     assert.match(html, /class="pj-task-layout grid-2"/);
-    assert.match(html, /Tarefas<\/h3>/);
-    assert.match(html, /Notas<\/h3>/);
+    assert.match(html, /<em>Tarefas<\/em><\/h3>/);
+    assert.match(html, /<em>Notas<\/em><\/h3>/);
+    assert.match(html, /<g transform="scale\(10\.6666667\)" fill="none" stroke="currentColor" stroke-width="1\.75"[^>]*><path d="M5\.5 3\.5h9l4 4v13h-13zM14 3\.5v4\.5h4\.5M8\.5 12h7M8\.5 16h4\.5"\/><\/g>/);
     assert.match(html, /<section class="pj-task-project-card"[\s\S]*?<\/section>\s*<div class="pj-task-project-actions"/);
+    assert.match(html, /<div class="pj-task-project-metric">\s*<div class="pj-task-project-progress"[^>]*><strong>\d+%<\/strong><span>FEITO<\/span><\/div>\s*<span class="pj-task-project-deadline">Prazo · [^<]+<\/span>/);
     assert.match(html, /Próxima entrega/);
     assert.match(html, /Briefing/);
+    assert.match(html, /aria-label="Camada 3">(?:<i class="on"><\/i>){3}<i class=""><\/i>/);
+    assert.match(html, /<span class="pj-task-note-links"><svg[\s\S]*?<\/svg> 1<\/span>/);
     assert.doesNotMatch(html, /Acompanhe as tarefas, notas e próximos passos deste projeto/);
     assert.match(html, /data-action="pj-record"[^>]*data-kind="zettel"/);
     assert.match(html, /data-action="pj-link-record"[^>]*data-kind="zettel"/);
+    assert.match(html, /class="pj-project-task-row[^"]*"[\s\S]*class="pj-project-task-main"[\s\S]*class="pj-project-task-badges"[\s\S]*class="pj-project-task-project"/);
+    assert.match(html, /class="pj-task-note-actions">[\s\S]*data-action="pj-record"[\s\S]*data-action="pj-link-record"/);
+    assert.match(html, /data-action="project-archive"[^>]*>[\s\S]*?<\/button>\s*<div class="pj-task-note-actions">/);
+    assert.doesNotMatch(html, /<section class="pj-workspace-card pj-task-notes">[\s\S]*?<div class="pj-task-note-actions">/);
     assert.match(html, /data-action="pj-project-done"/);
     assert.match(html, /data-action="pj-task-key"/);
     assert.match(html, /data-form="pj-task-quick-add"/);
-    assert.match(html, /<option value="Lista simples" selected>Lista simples<\/option>/);
+    assert.doesNotMatch(html, /class="pj-tone-metrics"|class="pj-task-filters"|class="pj-task-controls"|Filtrar e organizar/);
   } finally {
     S.items = previousItems;
   }
@@ -53,6 +62,235 @@ test('completed project actions show the completed state instead of a completion
   } finally {
     S.items = previousItems;
   }
+});
+
+test('opening a project note shows the detail view and its actions', () => {
+  const previousItems = S.items;
+  const previousDocument = globalThis.document;
+  const project = { id: 'note-modal-project', kind: 'project', title: 'Projeto da nota', data: {} };
+  const note = { id: 'note-modal-record', kind: 'zettel', title: 'Nota de teste', body: 'Conteúdo', created_at: today(), data: { project: project.id } };
+  const modal = {
+    innerHTML: '',
+    className: '',
+    open: false,
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+    querySelector() { return null; },
+  };
+  S.items = [project, note];
+  globalThis.document = { ...previousDocument, querySelector: selector => selector === '#modal' ? modal : null };
+  try {
+    ACTIONS['pj-record']({ dataset: { id: project.id, kind: 'zettel', record: note.id } });
+    assert.equal(modal.className, 'pj-note-editor');
+    assert.match(modal.innerHTML, /<h1 id="nb-title">Nota de teste<\/h1>/);
+    assert.match(modal.innerHTML, /data-action="pj-note-modal-archive"/);
+    assert.match(modal.innerHTML, /data-action="pj-note-modal-pin"/);
+    assert.match(modal.innerHTML, /data-action="pj-note-modal-edit"/);
+    assert.doesNotMatch(modal.innerHTML, /Voltar ao mural/);
+  } finally {
+    S.items = previousItems;
+    globalThis.document = previousDocument;
+  }
+});
+
+test('project note editor provides formatting and persists its custom fields', () => {
+  const previousItems = S.items;
+  const previousDocument = globalThis.document;
+  const project = { id: 'note-editor-project', kind: 'project', title: 'Projeto da nota', data: {} };
+  const note = {
+    id: 'note-editor-record', kind: 'zettel', title: 'Nota editável', parent_id: 'course-kept',
+    body: 'Texto inicial', data: { project: project.id, noteType: 'note', stage: 'captured' },
+  };
+  const modal = {
+    innerHTML: '',
+    className: '',
+    open: false,
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+    querySelector() { return null; },
+  };
+  S.items = [project, note];
+  globalThis.document = { ...previousDocument, querySelector: selector => selector === '#modal' ? modal : null };
+  try {
+    ACTIONS['pj-note-modal-edit']({ dataset: { id: note.id, project: project.id } });
+    assert.equal(modal.className, 'pj-note-form pj-note-form-edit');
+    assert.match(modal.innerHTML, /data-format="wikilink"/);
+    assert.match(modal.innerHTML, /name="d__project"/);
+    assert.match(modal.innerHTML, /name="d__stage"/);
+    assert.match(modal.innerHTML, /name="d__noteColor"/);
+    assert.match(modal.innerHTML, /name="d__pinned"/);
+
+    const form = {
+      elements: {
+        title: { value: 'Título atualizado' },
+        d__noteType: { value: 'idea' },
+        d__project: { value: project.id },
+        d__stage: { value: 'highlighted' },
+        body: { value: 'Novo conteúdo' },
+        d__summary: { value: 'Resumo atualizado' },
+        d__tags: { value: 'planejamento, revisão' },
+        d__noteColor: { value: '#DDEFE4' },
+        d__pinned: { checked: true },
+      },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+    };
+    const { row, error } = readForm(form, S.ui.editFields, note);
+    assert.equal(error, undefined);
+    assert.equal(row.title, 'Título atualizado');
+    assert.equal(row.parent_id, 'course-kept');
+    assert.equal(row.body, 'Novo conteúdo');
+    assert.deepEqual(row.data, {
+      project: project.id, noteType: 'idea', stage: 'highlighted',
+      summary: 'Resumo atualizado', tags: ['planejamento', 'revisão'],
+      noteColor: '#DDEFE4', pinned: true,
+    });
+
+    ACTIONS['pj-record']({ dataset: { id: project.id, kind: 'zettel' } });
+    assert.equal(modal.className, 'pj-note-form');
+    assert.match(modal.innerHTML, /Nova nota/);
+    assert.match(modal.innerHTML, /name="d__project"[^>]*><option value="" >Sem projeto<\/option><option value="note-editor-project" selected>Projeto da nota<\/option>/);
+  } finally {
+    S.items = previousItems;
+    globalThis.document = previousDocument;
+  }
+});
+
+test('meeting note editor saves its color and renders interactive checklist items', async () => {
+  const previousItems = S.items;
+  const previousSave = db.save;
+  const color = '#DDEFE4';
+  const meeting = {
+    id: 'meeting-color-note',
+    kind: 'meeting',
+    title: 'Reunião colorida',
+    day: '2026-12-17',
+    body: '- [ ] Próxima ação\n- [x] Feita\n[[Nota vinculada]]',
+    data: { time: '10:00', noteColor: color, stage: 'highlighted', project: 'meeting-linked-project' },
+  };
+  const project = { id: 'meeting-linked-project', kind: 'project', title: 'Projeto vinculado' };
+  S.items = [meeting, project];
+
+  try {
+    const palette = DEFS.meeting.fields.find(field => field.type === 'palette');
+    const noteField = DEFS.meeting.fields.find(field => field.k === 'body');
+    const stageField = DEFS.meeting.fields.find(field => field.k === 'd.stage');
+    assert.ok(palette);
+    assert.ok(noteField?.noteToolbar && noteField.wikilinks);
+    assert.ok(stageField?.render === false);
+    assert.match(fieldHtml(palette, meeting), new RegExp(`name="d__noteColor" value="${color}" checked`));
+    assert.match(fieldHtml(noteField, meeting), /data-format="bold"[\s\S]*data-format="wikilink"[\s\S]*aria-label="Etapa da nota"[\s\S]*data-note-editor/);
+
+    const { row, error } = readForm({
+      elements: {
+        title: { value: meeting.title },
+        day: { value: meeting.day },
+        d__time: { value: '10:00' },
+        d__project: { value: project.id },
+        d__who: { value: '' },
+        d__stage: { value: 'highlighted' },
+        body: { value: meeting.body },
+        d__actions: { value: '' },
+        d__noteColor: { value: color },
+      },
+    }, DEFS.meeting.fields, meeting);
+    assert.equal(error, undefined);
+    assert.equal(row.data.noteColor, color);
+    assert.equal(row.data.stage, 'highlighted');
+    const html = VIEWS_WORK.career({ tab: 'meetings' });
+    assert.match(html, /class="meeting-grid-container"><div class="meet-list nb-grid"/);
+    assert.match(html, new RegExp(`<article class="meet card lined" data-action="meeting-note-open" data-id="${meeting.id}"`));
+    assert.match(html, new RegExp(`data-action="meeting-note-open" data-id="${meeting.id}"`));
+    assert.match(html, new RegExp(`style="--pj-note-color:${color}"`));
+    assert.match(html, /type="checkbox"[^>]*data-action="meeting-note-check"[^>]*data-line="0"/);
+    assert.match(html, /type="checkbox"[^>]*data-line="1" checked/);
+    assert.match(html, /class="pj-task-note-foot">[\s\S]*class="pj-task-note-layers"[^>]*aria-label="Camada 3: Destacada"/);
+    assert.match(html, /class="pj-task-note-links" title="1 nota vinculada"/);
+    assert.match(html, /class="pj-task-note-links" title="1 nota vinculada"[\s\S]*?<\/span><button type="button" class="hilite hl-blue pj-task-note-project" data-action="proj-open" data-id="meeting-linked-project">Projeto vinculado<\/button>/);
+
+    db.save = async (_table, saved) => saved;
+    await ACTIONS['meeting-note-check']({ dataset: { id: meeting.id, line: '0' }, checked: true });
+    assert.equal(S.items.find(item => item.id === meeting.id).body, '- [x] Próxima ação\n- [x] Feita\n[[Nota vinculada]]');
+  } finally {
+    S.items = previousItems;
+    db.save = previousSave;
+  }
+});
+
+test('meeting reader exposes archive and pin controls with working list states', async () => {
+  const previousItems = S.items;
+  const previousSave = db.save;
+  const previousDocument = globalThis.document;
+  const previousUi = { ...S.ui };
+  const modal = {
+    innerHTML: '',
+    className: '',
+    open: false,
+    showModal() { this.open = true; },
+    querySelector() { return null; },
+  };
+  globalThis.document = { addEventListener() {}, querySelector: () => modal };
+  S.items = [
+    { id: 'meeting-archive-pin-a', kind: 'meeting', title: 'Reunião recente', day: '2026-12-18', body: '**Negrito**\n==Realce==\n[[Nota vinculada]]\n> Citação\n#etiqueta', data: {} },
+    { id: 'meeting-archive-pin-b', kind: 'meeting', title: 'Reunião fixada', day: '2026-12-17', data: {} },
+  ];
+  db.save = async (_table, meeting) => meeting;
+
+  try {
+    ACTIONS['meeting-note-open']({ dataset: { id: 'meeting-archive-pin-a' } });
+    assert.match(modal.innerHTML, /data-action="meeting-note-archive"[^>]*>[\s\S]*Arquivar/);
+    assert.match(modal.innerHTML, /data-action="meeting-note-pin"[^>]*>[\s\S]*Fixar/);
+    assert.match(modal.innerHTML, /class="nb-reader nb-note meeting-note-reader"/);
+    assert.match(modal.innerHTML, /<strong>Negrito<\/strong>/);
+    assert.match(modal.innerHTML, /<mark>Realce<\/mark>/);
+    assert.match(modal.innerHTML, /data-action="z-open" data-v="Nota vinculada">Nota vinculada<\/button>/);
+    assert.match(modal.innerHTML, /<div class="nb-connections">[\s\S]*?<button type="button" class="nb-link" data-action="z-open" data-v="Nota vinculada">Nota vinculada<\/button>/);
+    assert.match(modal.innerHTML, /<blockquote class="meet-note-quote">Citação<\/blockquote>/);
+    assert.match(modal.innerHTML, /data-action="tag" data-v="etiqueta">#etiqueta<\/button>/);
+
+    await ACTIONS['meeting-note-archive']({ dataset: { id: 'meeting-archive-pin-a' } });
+    assert.equal(byId('meeting-archive-pin-a').data.archived, true);
+    assert.doesNotMatch(VIEWS_WORK.career({ tab: 'meetings' }), /Reunião recente/);
+    ACTIONS['meeting-archive-view']();
+    assert.match(VIEWS_WORK.career({ tab: 'meetings' }), /Reunião recente/);
+
+    await ACTIONS['meeting-note-archive']({ dataset: { id: 'meeting-archive-pin-a' } });
+    assert.equal(byId('meeting-archive-pin-a').data.archived, false);
+    await ACTIONS['meeting-note-pin']({ dataset: { id: 'meeting-archive-pin-b' } });
+    const activeHtml = VIEWS_WORK.career({ tab: 'meetings' });
+    assert.equal(byId('meeting-archive-pin-b').data.pinned, true);
+    assert.ok(activeHtml.indexOf('Reunião fixada') < activeHtml.indexOf('Reunião recente'));
+  } finally {
+    S.items = previousItems;
+    S.ui = previousUi;
+    db.save = previousSave;
+    globalThis.document = previousDocument;
+  }
+});
+
+test('note toolbar keeps selected text when its button takes focus', () => {
+  const textarea = {
+    value: 'Selecionado',
+    selectionStart: 0,
+    selectionEnd: 11,
+    setRangeText(text, start, end) {
+      this.value = this.value.slice(0, start) + text + this.value.slice(end);
+    },
+    setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },
+    focus() {},
+    dispatchEvent() {},
+  };
+  const form = { elements: { body: textarea } };
+  const button = {
+    dataset: { format: 'bold' },
+    closest(selector) { return selector === 'form' ? form : null; },
+  };
+  const pointerdown = documentListeners.get('pointerdown');
+  assert.equal(typeof pointerdown, 'function');
+  pointerdown({ target: { closest: () => button } });
+  textarea.selectionStart = textarea.selectionEnd = textarea.value.length;
+  ACTIONS['pj-note-format'](button);
+  assert.equal(textarea.value, '**Selecionado**');
 });
 
 test('project task cards toggle key tasks and add tasks inline', async () => {
@@ -825,7 +1063,8 @@ test('project settings persist while the workspace omits dashboard content',asyn
   assert.deepEqual(byId(p.id).data.bento.cells.map(c=>c.type),['tasks','progress']);
   const html=VIEWS_WORK.career({tab:'projects',params:new URLSearchParams({project:p.id})});
   assert.match(html,/<h2>Projeto A<\/h2>/);
-  assert.doesNotMatch(html,/Tarefa do A|Tarefa privada do B|Conteúdo privado do B|bento-grid|bento-cell/);
+  assert.match(html,/Tarefa do A/);
+  assert.doesNotMatch(html,/Tarefa privada do B|Conteúdo privado do B|bento-grid|bento-cell/);
 });
 
 test('library preserves duplicates, styles and intentional empty dashboards',()=>{

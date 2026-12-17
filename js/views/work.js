@@ -4,7 +4,7 @@ import { ganttPage } from './gantt.js?v=gantt-controls4-reference-grid-v1';
 // towards.  4 · Career & Business: a project board whose cards fill up as their linked tasks get
 // done, a networking CRM, meeting notes whose action items become tasks, a portfolio and résumé.
 import { S, esc, icon, sparkle, openModal, closeModal, modalShell, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, addMonths, parseDay, MONTHS, MONTHS_LONG, fmtShort, fmtLong, fmtDay, daysBetween, plural, moneyWhole, money, round2, monthKey, fmtMonth, relDay } from '../core.js';
-import { items, byId, save, patch, remove, dget, sortBy, addBtn, normalizeHexColor, RECURRENCE_CYCLES, SUB_CYCLES, SUB_STATUS, ACCOUNT_KINDS, WISH_STATUS, PROJECT_STAGES, CONTACT_KINDS, FOLIO_KINDS, EXP_CATS, INC_CATS, BEFORE, AFTER, DEFS, openEditor } from '../kinds.js';
+import { items, allItems, byId, save, patch, remove, dget, sortBy, addBtn, normalizeHexColor, NOTE_COLORS, NOTE_STAGES, RECURRENCE_CYCLES, SUB_CYCLES, SUB_STATUS, ACCOUNT_KINDS, WISH_STATUS, PROJECT_STAGES, CONTACT_KINDS, FOLIO_KINDS, EXP_CATS, INC_CATS, BEFORE, AFTER, DEFS, openEditor } from '../kinds.js';
 import { photosOf, img, PICK_HOOKS, addPhotos } from '../photos.js';
 import { donut, lineChart, groupBars, dragCards } from '../ui.js';
 import { GROUPS } from './lightbox.js';
@@ -150,7 +150,7 @@ function viewMoney(r) {
 const CTABS = [['projects', 'Projetos'], ['gantt', 'Gantt & Timeline'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']];
 const careerHeading = () => hubHead(4, 'Construa Algo', 'Carreira e <em>Negócios</em>', 'Projetos que acompanham o próprio progresso, pessoas importantes, reuniões que se transformam em ações e trabalhos dos quais você se orgulha.');
 const STAGES = Object.keys(PROJECT_STAGES);
-ACTIONS['proj-open'] = (b) => { location.hash = `#/career?tab=projects&project=${encodeURIComponent(b.dataset.id)}&projectTab=overview`; };
+ACTIONS['proj-open'] = (b) => { location.hash = `#/career?tab=projects&project=${encodeURIComponent(b.dataset.id)}&projectTab=tasks`; };
 ACTIONS['proj-move'] = async (b) => { const x = byId(b.dataset.id); const i = STAGES.indexOf(x ? projectStage(x) : STAGES[0]) + Number(b.dataset.v); if (!x || i < 0 || i >= STAGES.length) return; try { await patch(x, { status: STAGES[i] }); if (STAGES[i] === 'done') bigWin('Projeto concluído.'); rerender(); } catch (e) { fail(e); } };
 let dragOn = false;
 function projDrag() { if (dragOn) return; dragOn = true; dragCards({ sel: '.pj-card', zones: '.pj-col', onDrop: async (id, z) => { const x = byId(id); if (!x || x.status === z.dataset.zone) return; try { await patch(x, { status: z.dataset.zone }); if (z.dataset.zone === 'done') bigWin('Projeto concluído.'); rerender(); } catch (e) { fail(e); } } }); }
@@ -318,7 +318,7 @@ function projectTemplates() {
       <button class="btn sm" data-action="project-template" data-template="${template.id}">Usar template</button>
     </article>`).join('')}</div>`;
 }
-const PROJECT_TABS = [['overview', 'Visão geral'], ['tasks', 'Tarefas'], ['raci', 'Matriz RACI'], ['roadmap', 'Fases'], ['timeline', 'Timeline'], ['calendar','Calendário'], ['notes', 'Notas'], ['files', 'Arquivos'], ['refs','Referências'], ['finance','Finanças'], ['knowledge','Knowledge'], ['library', 'Biblioteca de blocos'], ['settings','Configurações']];
+const PROJECT_TABS = [['tasks', 'Tarefas'], ['raci', 'Matriz RACI'], ['roadmap', 'Fases'], ['timeline', 'Timeline'], ['calendar','Calendário'], ['notes', 'Notas'], ['files', 'Arquivos'], ['refs','Referências'], ['finance','Finanças'], ['knowledge','Knowledge'], ['library', 'Biblioteca de blocos'], ['settings','Configurações']];
 ACTIONS['project-template-open'] = () => { location.hash = '#/career?tab=projects&view=templates'; };
 ACTIONS['project-template'] = button => {
     const template = PROJECT_TEMPLATES.find(item => item.id === button.dataset.template);
@@ -379,7 +379,7 @@ FORMS['project-library'] = async form => {
   if (project?.kind !== 'project') return;
   const visibleBlocks = new FormData(form).getAll('blocks').filter(key => Object.hasOwn(blockLabels, key));
   await updateLibrary(project,projectBlockOrder(project),visibleBlocks);
-  location.hash = `#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=overview`;
+  location.hash = `#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=tasks`;
 };
 ACTIONS['project-block-edit'] = button => {
   const project = byId(button.dataset.id);
@@ -448,8 +448,8 @@ function projectFiles(project){
   </section>`;
 }
 function projectWorkspace(project, requestedTab, previewType) {
-    const tabs = orderedTabs(project).filter(([k])=>!(project.data?.hiddenTabs||[]).includes(k)||k==='settings'||k==='overview');
-    const tab = tabs.some(([k])=>k===requestedTab)?requestedTab:'overview';
+    const tabs = orderedTabs(project).filter(([k])=>!(project.data?.hiddenTabs||[]).includes(k)||k==='settings');
+    const tab = previewType ? 'overview' : tabs.some(([k])=>k===requestedTab)?requestedTab:tabs.find(([k])=>k!=='settings')?.[0]||'settings';
     const tasks = C.projectTasks(project);
     const openTasks = tasks.filter(task => !C.isDone(task));
     const completed = tasks.filter(C.isDone).length;
@@ -463,7 +463,7 @@ function projectWorkspace(project, requestedTab, previewType) {
     const nav=k=>projectRoute(project,k);
     const identity=normalizeHexColor(project.data?.gradientStart)||'#D8C9E8';
     const projectHeading=careerHeading();
-    const workspaceNav=`<nav class="pj-workspace-nav ftabs tabs" aria-label="Navegação do projeto">${[['overview','Visão geral'],['tasks','Tarefas'],['raci','Matriz RACI']].filter(([key])=>tabs.some(([visible])=>visible===key)).map(([key,label])=>`<a href="${nav(key)}" class="ftab" ${tab===key?'aria-current="page"':''}><span>${label}</span></a>`).join('')}</nav>`;
+    const workspaceNav=`<nav class="pj-workspace-nav ftabs tabs" aria-label="Navegação do projeto">${[['tasks','Tarefas'],['raci','Matriz RACI']].filter(([key])=>tabs.some(([visible])=>visible===key)).map(([key,label])=>`<a href="${nav(key)}" class="ftab" ${tab===key?'aria-current="page"':''}><span>${label}</span></a>`).join('')}</nav>`;
     let content = '';
     if (tab === 'library') {
       content = projectLibrary(project);
@@ -607,7 +607,7 @@ ${stream(project,'projectIdea',{hideAdd:true})}<p class="pj-ideas-empty" data-se
     } else if (tab === 'raci') {
       content = projectRaciView(project);
     } else if(tab==='settings'){
-      content=`<section class="pj-workspace-card"><h3>Abas deste projeto</h3>${orderedTabs(project).map(([k,label],index)=>`<div class="pj-tab-setting"><label><input type="checkbox" data-bind="pj-tab-visible" value="${k}" data-id="${esc(project.id)}" ${tabs.some(t=>t[0]===k)?'checked':''} ${['settings','overview'].includes(k)?'disabled':''}> ${label}</label><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" ${index?'':'disabled'} aria-label="Subir ${esc(label)}">Subir</button><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" data-direction="down" ${index<PROJECT_TABS.length-1?'':'disabled'} aria-label="Descer ${esc(label)}">Descer</button></div>`).join('')}</section>`;
+      content=`<section class="pj-workspace-card"><h3>Abas deste projeto</h3>${orderedTabs(project).map(([k,label],index)=>`<div class="pj-tab-setting"><label><input type="checkbox" data-bind="pj-tab-visible" value="${k}" data-id="${esc(project.id)}" ${tabs.some(t=>t[0]===k)?'checked':''} ${k==='settings'?'disabled':''}> ${label}</label><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" ${index?'':'disabled'} aria-label="Subir ${esc(label)}">Subir</button><button class="btn sm" data-action="pj-tab-up" data-id="${esc(project.id)}" data-v="${k}" data-direction="down" ${index<PROJECT_TABS.length-1?'':'disabled'} aria-label="Descer ${esc(label)}">Descer</button></div>`).join('')}</section>`;
     } else if (tab === 'tasks') {
       content = projectTasksView(project);
     } else if (tab === 'roadmap') {
@@ -783,11 +783,111 @@ function tabCrm() {
   }).join('') || emptyNote('Sua rede de contatos também é parte do seu patrimônio.')}</div>`;
 }
 ACTIONS['act-task'] = async (b) => { const m = byId(b.dataset.id); if (!m) return; const a = (dget(m, 'actions') || [])[Number(b.dataset.i)]; if (!a) return; try { await save({ kind: 'task', title: a, day: today(), cat: 'med', status: 'todo', parent_id: dget(m, 'project') || null, data: { from: m.id } }); await patch(m, { data: { sent: [...(dget(m, 'sent') || []), Number(b.dataset.i)] } }); toast(dget(m, 'project') ? 'Agora é uma tarefa do projeto.' : 'Agora é uma tarefa para hoje.'); rerender(); } catch (e) { fail(e); } };
+function meetingNotes(m) {
+  return String(m.body || '').split(/\r?\n/).map((line, index) => {
+    const check = line.match(/^- \[([ xX])\] (.*)$/);
+    const quote = !check && line.match(/^>\s?(.*)$/);
+    const content = check ? check[2] : quote ? quote[1] : line;
+    const formatted = esc(content).replace(
+      /\[\[([^\]]{1,120})\]\]|\*\*(.+?)\*\*|==(.+?)==|(^|\s)#([\p{L}\p{N}_-]+)/gu,
+      (_, title, bold, highlight, space, tag) => title
+        ? `<button type="button" class="nb-link" data-action="z-open" data-v="${title}">${title}</button>`
+        : bold ? `<strong>${bold}</strong>`
+          : highlight ? `<mark>${highlight}</mark>`
+            : `${space}<button type="button" class="meet-note-tag" data-action="tag" data-v="${tag}">#${tag}</button>`,
+    );
+    if (!check && !quote) return `<span class="meet-note-line">${formatted || '<br>'}</span>`;
+    if (quote) return `<blockquote class="meet-note-quote">${formatted || '<br>'}</blockquote>`;
+    const label = check[2] || 'Marcar item';
+    return `<label class="meet-note-check"><input type="checkbox" aria-label="${esc(label)}" data-action="meeting-note-check" data-id="${esc(m.id)}" data-line="${index}" ${check[1] !== ' ' ? 'checked' : ''}><span>${formatted}</span></label>`;
+  }).join('<br>');
+}
+function meetingNoteFoot(meeting, project) {
+  const stages = Object.keys(NOTE_STAGES);
+  const stage = Object.hasOwn(NOTE_STAGES, dget(meeting, 'stage')) ? dget(meeting, 'stage') : stages[0];
+  const stageIndex = stages.indexOf(stage);
+  const links = new Set(C.linksIn(meeting.body)).size;
+  const layer = `<span class="pj-task-note-layers" role="img" title="${esc(NOTE_STAGES[stage])}" aria-label="Camada ${stageIndex + 1}: ${esc(NOTE_STAGES[stage])}">${stages.map((_, index) => `<i class="${index <= stageIndex ? 'on' : ''}"></i>`).join('')}</span>`;
+  const projectLink = project ? `<button type="button" class="hilite hl-blue pj-task-note-project" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)}</button>` : '';
+  return `<span class="pj-task-note-foot">${layer}<span class="pj-task-note-links" title="${links} ${links === 1 ? 'nota vinculada' : 'notas vinculadas'}" aria-label="${links} ${links === 1 ? 'nota vinculada' : 'notas vinculadas'}">${icon('link')} ${links}</span>${projectLink}</span>`;
+}
+function meetingNoteReader(meeting) {
+  const project = byId(dget(meeting, 'project'));
+  const stage = Object.hasOwn(NOTE_STAGES, dget(meeting, 'stage')) ? dget(meeting, 'stage') : Object.keys(NOTE_STAGES)[0];
+  const actions = dget(meeting, 'actions') || [];
+  const sent = new Set(dget(meeting, 'sent') || []);
+  const links = [...new Set(C.linksIn(meeting.body))];
+  const color = normalizeHexColor(dget(meeting, 'noteColor')) || NOTE_COLORS[0][0];
+  const meetingTime = [fmtLong(meeting.day), dget(meeting, 'time')].filter(Boolean).join(' · ');
+  return `<section class="note-board nb-page" aria-labelledby="nb-title" data-id="${esc(meeting.id)}">
+      <article class="nb-reader nb-note meeting-note-reader" style="--nb-note-color:${esc(color)}">
+        <div class="nb-labels"><span>☕ Reunião</span>${project ? `<span>Projeto · ${esc(project.title)}</span>` : ''}${dget(meeting, 'who') ? `<span>${icon('users')} ${esc(dget(meeting, 'who'))}</span>` : ''}${meetingTime ? `<time datetime="${esc(meeting.day || '')}">${esc(meetingTime)}</time>` : ''}</div>
+        <h1 id="nb-title">${esc(meeting.title)}</h1>
+        <ol class="nb-progress">${Object.entries(NOTE_STAGES).map(([key, label]) => `<li class="${key === stage ? 'done' : ''}" ${key === stage ? 'aria-current="step"' : ''}><b>${Object.keys(NOTE_STAGES).indexOf(key) + 1}</b> ${esc(label)}</li>`).join('')}</ol>
+        <div class="nb-body"><div class="meet-notes">${meeting.body ? meetingNotes(meeting) : '<span class="meet-note-line">Nenhuma nota registrada.</span>'}</div></div>
+        ${actions.length ? `<section class="nb-summary"><h3>Itens de ação</h3><ul class="acts">${actions.map((action, index) => `<li>${esc(action)}${sent.has(index) ? `<span class="small good">${icon('check')} tarefa criada</span>` : `<button class="btn sm ghost" data-action="act-task" data-id="${esc(meeting.id)}" data-i="${index}">${icon('fwd')} Transformar em tarefa</button>`}</li>`).join('')}</ul></section>` : ''}
+        <div class="nb-connections"><section><h3>Links para · ${links.length}</h3>${links.map(link => `<button type="button" class="nb-link" data-action="z-open" data-v="${esc(link)}">${esc(link)}</button>`).join('') || 'Nenhum link'}</section></div>
+      </article>
+    </section>`;
+}
+function openMeetingNote(meeting) {
+  const archived = Boolean(dget(meeting, 'archived'));
+  const pinned = Boolean(dget(meeting, 'pinned'));
+  const attrs = `data-id="${esc(meeting.id)}"`;
+  const footer = `<div class="left">
+      <button type="button" class="btn ghost" data-action="meeting-note-archive" ${attrs}>${icon('archive')} ${archived ? 'Restaurar' : 'Arquivar'}</button>
+      <button type="button" class="btn ghost" data-action="meeting-note-pin" ${attrs}>${icon('pin')} ${pinned ? 'Desafixar' : 'Fixar'}</button>
+    </div>
+    <div class="right"><button type="button" class="btn solid" data-action="edit" ${attrs}>${icon('edit')} Editar</button></div>`;
+  openModal(modalShell(meeting.title, meetingNoteReader(meeting), footer), { size: 'pj-note-editor' });
+}
+ACTIONS['meeting-note-open'] = button => {
+  const meeting = byId(button.dataset.id);
+  if (!meeting || meeting.kind !== 'meeting') return;
+  openMeetingNote(meeting);
+};
+async function updateMeetingFlag(button, key) {
+  const meeting = byId(button.dataset.id);
+  if (!meeting || meeting.kind !== 'meeting') return;
+  const value = !Boolean(dget(meeting, key));
+  try {
+    await patch(meeting, { data: { [key]: value } });
+    if (key === 'archived' && !value) S.ui.meetingArchive = false;
+    rerender();
+    openMeetingNote(byId(meeting.id));
+  } catch (error) {
+    fail(error);
+  }
+}
+ACTIONS['meeting-note-archive'] = button => updateMeetingFlag(button, 'archived');
+ACTIONS['meeting-note-pin'] = button => updateMeetingFlag(button, 'pinned');
+ACTIONS['meeting-archive-view'] = () => {
+  S.ui.meetingArchive = !S.ui.meetingArchive;
+  rerender();
+};
+ACTIONS['meeting-note-check'] = async button => {
+  const meeting = byId(button.dataset.id);
+  const index = Number(button.dataset.line);
+  if (!meeting || meeting.kind !== 'meeting' || !Number.isInteger(index)) return;
+  const lines = String(meeting.body || '').split(/\r?\n/);
+  if (!/^- \[[ xX]\] /.test(lines[index] || '')) return;
+  lines[index] = lines[index].replace(/^- \[[ xX]\]/, button.checked ? '- [x]' : '- [ ]');
+  try {
+    await patch(meeting, { body: lines.join('\n') });
+    rerender();
+  } catch (error) {
+    button.checked = !button.checked;
+    fail(error);
+  }
+};
 function tabMeetings() {
-  const l = sortBy(items('meeting'), m => (m.day || '') + (dget(m, 'time') || ''), -1);
-  return `<div class="okr-bar">${addBtn('meeting', 'Notas da reunião', { cls: 'sm', preset: { day: today() } })}</div>
-  <div class="meet-list">${l.map(m => { const p = dget(m, 'project') && byId(dget(m, 'project')); const sent = new Set(dget(m, 'sent') || []); return `<article class="meet card lined">${pin()}<header><span class="kick">${esc(fmtLong(m.day))}${dget(m, 'time') ? ` · ${esc(dget(m, 'time'))}` : ''}</span><h3><button class="link-plain" data-action="edit" data-id="${esc(m.id)}">${esc(m.title)}</button></h3>${p ? `<button class="hilite hl-blue" data-action="proj-open" data-id="${esc(p.id)}">${esc(p.title)}</button>` : ''}${dget(m, 'who') ? `<small class="muted">${icon('users')} ${esc(dget(m, 'who'))}</small>` : ''}</header>
-    ${m.body ? `<p class="meet-notes">${esc(m.body)}</p>` : ''}${(dget(m, 'actions') || []).length ? `<h4>Itens de ação</h4><ul class="acts">${dget(m, 'actions').map((a, i) => `<li>${esc(a)}${sent.has(i) ? `<span class="small good">${icon('check')} tarefa criada</span>` : `<button class="btn sm ghost" data-action="act-task" data-id="${esc(m.id)}" data-i="${i}">${icon('fwd')} Transformar em tarefa</button>`}</li>`).join('')}</ul>` : ''}</article>`; }).join('') || emptyNote('Notas de todas as reuniões, com itens de ação que se transformam em tarefas.')}</div>`;
+  const archiveView = Boolean(S.ui.meetingArchive);
+  const archivedCount = allItems('meeting').filter(meeting => dget(meeting, 'archived')).length;
+  const meetings = archiveView ? allItems('meeting').filter(meeting => dget(meeting, 'archived')) : items('meeting');
+  const l = sortBy(meetings, meeting => `${dget(meeting, 'pinned') ? '1' : '0'}${meeting.day || ''}${dget(meeting, 'time') || ''}`, -1);
+  return `<div class="okr-bar">${addBtn('meeting', 'Notas da reunião', { cls: 'sm', preset: { day: today() } })}${archivedCount || archiveView ? `<button type="button" class="btn sm ghost" data-action="meeting-archive-view" aria-pressed="${archiveView}">${icon('archive')} ${archiveView ? 'Voltar às reuniões' : `Arquivadas · ${archivedCount}`}</button>` : ''}</div>
+  <div class="meeting-grid-container"><div class="meet-list nb-grid">${l.map(m => { const p = dget(m, 'project') && byId(dget(m, 'project')); const sent = new Set(dget(m, 'sent') || []); const color = normalizeHexColor(dget(m, 'noteColor')) || NOTE_COLORS[0][0]; return `<article class="meet card lined" data-action="meeting-note-open" data-id="${esc(m.id)}" style="--pj-note-color:${esc(color)}">${pin()}<header><span class="kick">${esc(fmtLong(m.day))}${dget(m, 'time') ? ` · ${esc(dget(m, 'time'))}` : ''}</span><h3><button type="button" class="link-plain" data-action="meeting-note-open" data-id="${esc(m.id)}">${esc(m.title)}</button></h3>${dget(m, 'who') ? `<small class="muted">${icon('users')} ${esc(dget(m, 'who'))}</small>` : ''}</header>
+    ${m.body ? `<div class="meet-notes">${meetingNotes(m)}</div>` : ''}${(dget(m, 'actions') || []).length ? `<h4>Itens de ação</h4><ul class="acts">${dget(m, 'actions').map((a, i) => `<li>${esc(a)}${sent.has(i) ? `<span class="small good">${icon('check')} tarefa criada</span>` : `<button class="btn sm ghost" data-action="act-task" data-id="${esc(m.id)}" data-i="${i}">${icon('fwd')} Transformar em tarefa</button>`}</li>`).join('')}</ul>` : ''}${meetingNoteFoot(m, p)}</article>`; }).join('') || emptyNote(archiveView ? 'Nenhuma nota arquivada.' : 'Notas de todas as reuniões, com itens de ação que se transformam em tarefas.')}</div></div>`;
 }
 const resume = () => ({ headline: '', summary: '', email: '', site: '', skills: [], education: '', ...(D().resume || {}) });
 FORMS['resume'] = async (f) => { const v = (n) => f.elements[n].value.trim(); await saveData({ resume: { headline: v('headline').slice(0, 120), summary: v('summary').slice(0, 1200), email: v('email').slice(0, 120), site: v('site').slice(0, 200), education: v('education').slice(0, 400), skills: v('skills').split(',').map(s => s.trim()).filter(Boolean).slice(0, 30) } }); toast('Currículo salvo.'); rerender(); };

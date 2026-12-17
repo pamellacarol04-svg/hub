@@ -26,7 +26,7 @@ test('project route renders an accessible RACI tab with blank cells and incomple
     params: new URLSearchParams(`project=${project.id}&projectTab=raci`),
   });
 
-  assert.match(html, /Matriz RACI/);
+  assert.match(html, /<h3><svg class="ic "[^>]*aria-hidden="true"><path d="M229\.66,[\s\S]*?<\/svg> <em>Matriz RACI<\/em><\/h3>/);
   assert.match(html, /Preparar protótipo/);
   assert.match(html, /class="raci-cell-value is-empty"/);
   assert.match(html, /Falta atribuir R ou A/);
@@ -34,6 +34,18 @@ test('project route renders an accessible RACI tab with blank cells and incomple
     assert.ok(html.includes(role));
   }
   assert.match(html, /<nav class="pj-workspace-nav ftabs tabs" aria-label="Navegação do projeto">[\s\S]*<a href="[^"]+" class="ftab" aria-current="page"><span>Matriz RACI<\/span><\/a>/);
+});
+
+test('project workspace removes overview and routes legacy overview links to tasks', () => {
+  const { project } = makeProject([]);
+  const html = VIEWS_WORK.career({
+    tab: 'projects',
+    params: new URLSearchParams(`project=${project.id}&projectTab=overview`),
+  });
+
+  assert.match(html, /<a href="#\/career\?tab=projects&project=raci-project&projectTab=tasks" class="ftab" aria-current="page"><span>Tarefas<\/span><\/a>/);
+  assert.doesNotMatch(html, /<span>Visão geral<\/span>/);
+  assert.match(html, /class="pj-task-layout grid-2"/);
 });
 
 test('only one participant may hold A or R/A in a task row', () => {

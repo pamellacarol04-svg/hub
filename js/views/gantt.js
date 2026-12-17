@@ -135,7 +135,7 @@ export function ganttPage() {
     const p=ui.group==='project'?key:null;
     if(key){
       const title=p?p.title:key;
-      const name=p?`<a href="#/career?tab=projects&project=${encodeURIComponent(p.id)}&projectTab=overview">${esc(title)}</a>`:esc(title);
+      const name=p?`<a href="#/career?tab=projects&project=${encodeURIComponent(p.id)}&projectTab=tasks">${esc(title)}</a>`:esc(title);
       const mark=p?.day && visible({start:p.day,end:p.day})?`<span class="gt-milestone" style="left:${hour?99:pos(p.day)+50/range.span}%" title="Entrega · ${dateLabel(p.day)}">◆</span>`:'';
       body+=line(`<b title="${esc(title)}">${name}</b><small>${group.length}</small>`,mark,'gt-group');
       count++;

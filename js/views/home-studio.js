@@ -397,7 +397,7 @@ function renderConnectedWidget(item, preview) {
         <p><b>${esc(project.title)}</b> · ${progress}%</p>
         ${project.day ? `<p>Prazo: ${fmtDay(project.day)}</p>` : ''}
         ${task ? `<p>Próxima tarefa: ${esc(task.title)}</p>` : ''}
-        ${link(`#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=overview`, 'Abrir projeto')}`;
+        ${link(`#/career?tab=projects&project=${encodeURIComponent(project.id)}&projectTab=tasks`, 'Abrir projeto')}`;
     }
     case 'projects': {
       const projects = sortBy(items('project').filter(project => project.status !== 'done'), project => project.day || '9999').slice(0, 5);

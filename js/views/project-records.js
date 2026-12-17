@@ -1,9 +1,10 @@
 import { photosOf, img } from '../photos.js';
 import { S, esc, icon, ACTIONS, FORMS, BINDS, hooks, rerender, today, addDays, daysBetween, fmtShort, money, openModal, modalShell, closeModal, toast, fail } from '../core.js';
-import { byId, patch, save, items, DEFS, openEditor, addBtn, dget, normalizeHexColor, planCategories, hasDependencyCycle } from '../kinds.js';
+import { byId, patch, save, items, DEFS, openEditor, addBtn, dget, normalizeHexColor, planCategories, hasDependencyCycle, NOTE_TYPES, NOTE_STAGES, NOTE_COLORS } from '../kinds.js';
 import { widgetHandle } from './home.js?v=home-widget-studio-v38';
-import { projectTasks, projectProgress, isDone, stepPct, taskDay } from '../hub.js';
+import { projectTasks, projectProgress, isDone, stepPct, taskDay, linksIn } from '../hub.js';
 import { meter } from './common.js?v=knowledge-library-removed-v1';
+import { noteReader } from './mindvault.js?v=focus-restore-v1';
 
 const opt=(v,label,choice)=>`<option value="${esc(v)}" ${choice===v?'selected':''}>${esc(label)}</option>`;
 const sel=(k,label,options)=>({k,label,type:'select',options});
@@ -67,14 +68,88 @@ function recordFields(p,kind,record){
   if(kind==='projectJournal')fields.push(ref('d.task','Tarefa',tasks),sel('d.phase','Fase',stages('phases')),ref('d.document','Referência',linked(p,'clip')));
   return fields;
 }
+function projectNoteFields(){
+  const projectOptions=items('project').map(project=>[project.id,project.title]);
+  return [
+    {...titleField('Título'),wide:true},
+    sel('d.noteType','Tipo',Object.entries(NOTE_TYPES)),
+    sel('d.project','Projeto',[['','Sem projeto'],...projectOptions]),
+    {...sel('d.stage','Etapa',Object.entries(NOTE_STAGES)),render:false},
+    {k:'body',label:'Conteúdo',type:'textarea',rows:10,wide:true,wikilinks:true,noteToolbar:true,stageKey:'d.stage',stageOptions:Object.entries(NOTE_STAGES),ph:'Escreva sua nota...'},
+    {k:'d.summary',label:'Com minhas palavras',type:'textarea',rows:3,wide:true,ph:'Escreva seu resumo'},
+    {k:'d.tags',label:'Etiquetas',type:'csv',wide:true,ph:'Separe por vírgulas'},
+    {k:'d.noteColor',label:'Cor',type:'palette',options:NOTE_COLORS},
+    {k:'d.pinned',label:'Fixar no topo',type:'check'},
+  ];
+}
+function openProjectNote(p,n){
+  const attrs=`data-id="${esc(n.id)}" data-project="${esc(p.id)}"`;
+  const footer=`<div class="left">
+      <button type="button" class="btn ghost" data-action="pj-note-modal-archive" ${attrs}>${icon('archive')} ${n.data?.archived?'Restaurar':'Arquivar'}</button>
+      <button type="button" class="btn ghost" data-action="pj-note-modal-pin" ${attrs}>${icon('pin')} ${n.data?.pinned?'Desafixar':'Fixar'}</button>
+    </div>
+    <div class="right"><button type="button" class="btn solid" data-action="pj-note-modal-edit" ${attrs}>${icon('edit')} Editar</button></div>`;
+  openModal(modalShell(n.title,noteReader(n,{project:p,modal:true}),footer),{size:'pj-note-editor'});
+}
 ACTIONS['pj-record']=b=>{
   const p=byId(b.dataset.id),kind=b.dataset.kind,r=byId(b.dataset.record);
   if(!p||!Object.hasOwn(DEFS,kind))return;
+  if(kind==='zettel'&&r){openProjectNote(p,r);return;}
   const parent=['task','projectIdea','projectWait','projectJournal','projectLink','project'].includes(kind);
   const base=r||{kind,day:today(),...(parent?{parent_id:p.id}:{}),data:{project:p.id,...(kind==='projectWait'?{start:today()}: {})},...(kind==='task'?{status:'todo',cat:'med'}:{})};
   if(!r&&b.dataset.wait){const wait=byId(b.dataset.wait);base.title=wait.title;base.day=wait.day||today();base.data.wait=wait.id;base.data.appointmentType='lembrete';}
+  if(kind==='zettel'){
+    openEditor(kind,base,{fields:projectNoteFields(),title:'Nova nota',size:'pj-note-form'});
+    return;
+  }
   openEditor(kind,base,{fields:recordFields(p,kind,r),includePhotos:true});
 };
+ACTIONS['pj-note-modal-edit']=b=>{
+  const project=byId(b.dataset.project),note=byId(b.dataset.id);
+  if(project?.kind!=='project'||note?.kind!=='zettel')return;
+  closeModal();
+  openEditor('zettel',note,{fields:projectNoteFields(),title:'Editar nota',size:'pj-note-form pj-note-form-edit'});
+};
+const noteFormatSelections = new WeakMap();
+document.addEventListener('pointerdown', event => {
+  const button = event.target.closest?.('[data-action="pj-note-format"]');
+  const textarea = button?.closest('form')?.elements.body;
+  if (textarea) noteFormatSelections.set(textarea, { start: textarea.selectionStart, end: textarea.selectionEnd });
+});
+ACTIONS['pj-note-format']=button=>{
+  const form=button.closest('form'),textarea=form?.elements.body;
+  if(!textarea)return;
+  const selection=noteFormatSelections.get(textarea);
+  noteFormatSelections.delete(textarea);
+  const format=button.dataset.format,start=selection?.start??textarea.selectionStart,end=selection?.end??textarea.selectionEnd,value=textarea.value;
+  if(format==='check'||format==='quote'){
+    const lineStart=start===0?0:value.lastIndexOf('\n',start-1)+1;
+    const prefix=format==='check'?'- [ ] ':'> ';
+    textarea.setRangeText(prefix,lineStart,lineStart,'end');
+    textarea.setSelectionRange(start+prefix.length,end+prefix.length);
+  }else{
+    const [before,after,placeholder]={
+      bold:['**','**','texto'],highlight:['==','==','destaque'],
+      wikilink:['[[',']]','nota'],tag:['#','','etiqueta'],
+    }[format]||[];
+    if(before===undefined)return;
+    const selected=value.slice(start,end),content=selected||placeholder;
+    textarea.setRangeText(`${before}${content}${after}`,start,end,'end');
+    textarea.setSelectionRange(start+before.length,start+before.length+content.length);
+  }
+  textarea.focus();
+  textarea.dispatchEvent(new Event('input',{bubbles:true}));
+};
+async function toggleProjectNoteState(button,key){
+  const project=byId(button.dataset.project),note=byId(button.dataset.id);
+  if(project?.kind!=='project'||note?.kind!=='zettel')return;
+  try{
+    await patch(note,{data:{[key]:!note.data?.[key]}});
+    openProjectNote(project,byId(note.id));
+  }catch(error){fail(error);}
+}
+ACTIONS['pj-note-modal-pin']=button=>toggleProjectNoteState(button,'pinned');
+ACTIONS['pj-note-modal-archive']=button=>toggleProjectNoteState(button,'archived');
 ACTIONS['pj-deps']=b=>{
   const t=byId(b.dataset.id),p=byId(t.parent_id);
   const choices=projectTasks(p).filter(x=>x.id!==t.id);
@@ -148,8 +223,6 @@ FORMS['pj-task-quick-add']=async form=>{
 };
 export function projectTasksView(p){
   const tasks=projectTasks(p);
-  const view=taskViews.get(p.id)||{};
-  const filters=['Todas','A fazer','Em andamento','Concluídas','Atrasadas','Bloqueadas'];
   const completed=tasks.filter(isDone).length;
   const progress=Math.round(projectProgress(p)*100);
   const stageOrder=['backlog','doing','review','done'];
@@ -158,13 +231,17 @@ export function projectTasksView(p){
   const notes=ordered(p,'zettel');
   const archived=Boolean(p.data?.archived);
   const noteCards=notes.map(note=>{
-    const preview=String(note.data?.summary||note.body||'').trim();
-    const tags=Array.isArray(note.data?.tags)?note.data.tags:[];
-    return `<button type="button" class="pj-task-note-card" data-action="pj-record" ${idAttr(p)} data-kind="zettel" data-record="${esc(note.id)}">
+    const color=normalizeHexColor(note.data?.noteColor);
+    const stage=Object.hasOwn(NOTE_STAGES,note.data?.stage)?note.data.stage:'captured';
+    const stageIndex=Object.keys(NOTE_STAGES).indexOf(stage);
+    const linkCount=new Set(linksIn(note.body)).size;
+    return `<button type="button" class="pj-task-note-card" ${color?`style="--pj-note-color:${color}"`:''} data-action="pj-record" ${idAttr(p)} data-kind="zettel" data-record="${esc(note.id)}">
       <span class="pj-task-note-icon" aria-hidden="true">${icon('notePencil')}</span>
       <strong>${esc(note.title)}</strong>
-      ${preview?`<span class="pj-task-note-preview">${esc(preview.slice(0,120))}${preview.length>120?'…':''}</span>`:''}
-      ${tags.length?`<span class="pj-task-note-tags">${tags.slice(0,3).map(tag=>`<i>${esc(tag)}</i>`).join('')}</span>`:''}
+      <span class="pj-task-note-foot">
+        <span class="pj-task-note-layers" title="${esc(NOTE_STAGES[stage])}" aria-label="Camada ${stageIndex+1}">${Object.keys(NOTE_STAGES).map((_,i)=>`<i class="${i<=stageIndex?'on':''}"></i>`).join('')}</span>
+        <span class="pj-task-note-links">${icon('link')} ${linkCount}</span>
+      </span>
     </button>`;
   }).join('');
   return `<div class="pj-task-workspace">
@@ -172,40 +249,29 @@ export function projectTasksView(p){
       <div class="pj-task-project-copy">
         <small>PROJETO${p.data?.category?` · ${esc(p.data.category)}`:''}</small>
         <h2>${esc(p.title)}</h2>
+      </div>
+      <div class="pj-task-project-metric">
+        <div class="pj-task-project-progress" role="img" aria-label="Projeto ${progress}% concluído"><strong>${progress}%</strong><span>FEITO</span></div>
         ${p.day?`<span class="pj-task-project-deadline">Prazo · ${esc(fmtShort(p.day))}</span>`:''}
       </div>
-      <div class="pj-task-project-progress" role="img" aria-label="Projeto ${progress}% concluído"><strong>${progress}%</strong><span>concluído</span></div>
     </section>
     <div class="pj-task-project-actions" role="group" aria-label="Ações do projeto">
       <button type="button" class="btn sm ghost" data-action="proj-edit" ${idAttr(p)}>${icon('edit')} Editar</button>
       ${p.status==='done'?`<button type="button" class="btn sm ghost" disabled aria-pressed="true">${icon('check')} Projeto concluído</button>`:`<button type="button" class="btn sm ghost" data-action="pj-project-done" ${idAttr(p)}>${icon('check')} Concluir projeto</button>`}
       ${archived?`<button type="button" class="btn sm ghost" data-action="project-restore" ${idAttr(p)}>${icon('archive')} Restaurar</button>`:`<button type="button" class="btn sm ghost" data-action="project-archive" ${idAttr(p)}>${icon('archive')} Arquivar</button>`}
+      <div class="pj-task-note-actions">
+        ${btn('pj-record',`${icon('plus')} Nota`,`${idAttr(p)} data-kind="zettel"`)}
+        ${btn('pj-link-record','Vincular nota existente',`${idAttr(p)} data-kind="zettel"`)}
+      </div>
     </div>
     <div class="pj-task-layout grid-2">
       <section class="pj-workspace-card pj-pastel-panel pj-task-page">
-        <header class="pj-task-section-head"><h3>${icon('checkCircle')} Tarefas</h3><span class="pj-task-count">${completed}/${tasks.length}</span></header>
-        <details class="pj-task-tools" ${view.optionsOpen?'open':''}>
-          <summary>Filtrar e organizar</summary>
-          <div class="pj-tone-metrics">${['Concluídas','Em andamento','Atrasadas','Bloqueadas'].map((name,i)=>`<div data-tone="${i}"><strong>${tasks.filter(task=>taskFilters[name](task,p)).length}</strong><span>${name}</span></div>`).join('')}</div>
-          <div class="pj-task-filters" aria-label="Filtrar por status">${filters.map(name=>{
-            const count=name==='Todas'?tasks.length:tasks.filter(task=>taskFilters[name](task,p)).length;
-            return btn('pj-task-filter',`${name} (${count})`,`${idAttr(p)} data-value="${name}" aria-pressed="${(view.filter||'Todas')===name}"`);
-          }).join('')}</div>
-          <form class="pj-task-controls" data-form="pj-task-view" ${idAttr(p)}>
-            <input class="input" type="search" name="query" value="${esc(view.query||'')}" placeholder="Buscar tarefa…" aria-label="Buscar tarefa">
-            <select class="input" name="sort" aria-label="Ordenar tarefas">${taskSorts.map(key=>opt(key,key,view.sort)).join('')}</select>
-            <select class="input" name="variant" aria-label="Visualização das tarefas">${taskLayouts.map(key=>opt(key,key,view.variant||'Lista simples')).join('')}</select>
-            <button class="btn sm">Aplicar</button>
-          </form>
-        </details>
-        ${taskPanel(p,{variant:'Lista simples',...view,limit:Infinity,projectPage:true})}
+        <header class="pj-task-section-head"><h3>${icon('check')} <em>Tarefas</em></h3><span class="pj-task-count">${completed}/${tasks.length}</span></header>
+        ${taskPanel(p,{variant:'Lista simples',limit:Infinity,projectPage:true})}
       </section>
       <section class="pj-workspace-card pj-task-notes">
-        <header class="pj-task-section-head"><h3>${icon('notePencil')} Notas</h3>
-          ${btn('pj-record',`${icon('plus')} Nota`,`${idAttr(p)} data-kind="zettel"`)}
-        </header>
+        <header class="pj-task-section-head"><h3>${icon('file')} <em>Notas</em></h3></header>
         ${noteCards?`<div class="pj-task-note-grid">${noteCards}</div>`:`<p class="pj-task-notes-empty">Nenhuma nota vinculada a este projeto.</p>`}
-        ${btn('pj-link-record','Vincular nota existente',`${idAttr(p)} data-kind="zettel"`)}
       </section>
     </div>
   </div>`;
@@ -345,8 +411,11 @@ export function taskPanel(p,l={}){
     return `<li class="pj-project-task-row ${done?'is-done':''}">
       <button type="button" class="tick" data-action="task-done" ${idAttr(t)} aria-pressed="${done}" aria-label="${done?'Marcar como pendente':'Concluir'}: ${esc(t.title)}">${icon('check')}</button>
       <div class="pj-project-task-info">
-        <button type="button" class="link-plain" data-action="pj-record" ${idAttr(p)} data-kind="task" data-record="${esc(t.id)}">${esc(t.title)}</button>
-        <div class="pj-project-task-meta"><span class="pj-task-status ${statusClass}">${status}</span>${day?`<span class="pj-project-task-date">${icon('calendar')} ${esc(fmtShort(day))}</span>`:''}<span class="pj-project-task-project">${esc(p.title)}</span></div>
+        <div class="pj-project-task-main">
+          <button type="button" class="link-plain" data-action="pj-record" ${idAttr(p)} data-kind="task" data-record="${esc(t.id)}">${esc(t.title)}</button>
+          <div class="pj-project-task-badges"><span class="pj-task-status ${statusClass}">${status}</span>${day?`<span class="pj-project-task-date">${icon('calendar')} ${esc(fmtShort(day))}</span>`:''}</div>
+        </div>
+        <span class="pj-project-task-project">${esc(p.title)}</span>
       </div>
       <button type="button" class="pj-project-task-star ${priority?'is-active':''}" data-action="pj-task-key" ${idAttr(t)} aria-label="${priority?'Remover':'Definir'} tarefa-chave" aria-pressed="${priority}">${icon('star')}</button>
     </li>`;

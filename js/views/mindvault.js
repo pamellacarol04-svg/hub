@@ -3,7 +3,7 @@ import { learnHeading } from './learn-heading.js?v=tag-links-v2';
 // 13 · The Knowledge Vault: a tag network, linked notes and a knowledge map.
 // 14 · Focus: a timer with a personal estimator.
 import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, dayOf, fmtShort, fmtLong, daysBetween, plural, dur, hhmm, hooks, $, confirmButton } from '../core.js';
-import { items, allItems, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, NOTE_TYPES, NOTE_STAGES, CLIP_KINDS } from '../kinds.js';
+import { items, allItems, byId, save, patch, remove, dget, sortBy, addBtn, openEditor, NOTE_TYPES, NOTE_STAGES, CLIP_KINDS, normalizeHexColor } from '../kinds.js';
 import { db } from '../data.js';
 import { photosOf, img } from '../photos.js';
 import { barChart, lineChart } from '../ui.js';
@@ -82,21 +82,23 @@ function noteText(body) {
     return `<div class="nb-task"><input type="checkbox" aria-label="${esc(line.slice(check[0].length))}" data-action="note-check" data-line="${i}" ${done ? 'checked' : ''}><span>${text}</span></div>`;
   }).join('');
 }
-function noteReader(z) {
+export function noteReader(z, { project = null, modal = false } = {}) {
   const type = noteType(z), stage = Object.keys(NOTE_STAGES).indexOf(noteStage(z));
   const links = [...new Set(C.linksIn(z.body))], refs = C.backlinks(z);
   const days = z.created_at ? daysBetween(dayOf(z.created_at), today()) : null;
   const date = days === 0 ? 'Hoje' : days === 1 ? 'Ontem' : days > 1 ? 'Há ' + days + ' dias' : '';
   const { pinned, archived, summary } = z.data || {};
+  const noteColor=normalizeHexColor(z.data?.noteColor);
   const course = noteCourse(z);
+  const projectLabel = project ? `<span>Projeto · ${esc(project.title)}</span>` : '';
   return `<section class="note-board nb-page" aria-labelledby="nb-title" data-id="${esc(z.id)}">
-      <header class="nb-actions"><a href="${noteBase}">${icon('back')} ${wallState().archive ? 'Voltar às arquivadas' : 'Voltar ao mural'}</a>
+      ${modal ? '' : `<header class="nb-actions"><a href="${noteBase}">${icon('back')} ${wallState().archive ? 'Voltar às arquivadas' : 'Voltar ao mural'}</a>
         <button data-action="note-archive">${icon('archive')} ${archived ? 'Restaurar' : 'Arquivar'}</button>
         <button data-action="note-pin">${icon('pin')} ${pinned ? 'Desafixar' : 'Fixar'}</button>
-        <button class="nb-edit" data-action="edit" data-id="${esc(z.id)}">${icon('edit')} Editar</button></header>
-      <article class="nb-reader nb-${type}">
+        <button class="nb-edit" data-action="edit" data-id="${esc(z.id)}">${icon('edit')} Editar</button></header>`}
+      <article class="nb-reader nb-${type}" ${noteColor?`style="--nb-note-color:${noteColor}"`:''}>
         <div class="nb-labels"><span>${noteIcons[type]} ${NOTE_TYPES[type]}</span>
-          ${course ? `<span>Curso · ${esc(course)}</span>` : ''}${date ? `<time datetime="${esc(z.created_at)}">Escrita ${date.toLowerCase()}</time>` : ''}
+          ${course ? `<span>Curso · ${esc(course)}</span>` : ''}${projectLabel}${date ? `<time datetime="${esc(z.created_at)}">Escrita ${date.toLowerCase()}</time>` : ''}
           ${pinned ? '<span>📌 Fixada</span>' : ''}${archived ? '<span>Arquivada</span>' : ''}</div>
         <h1 id="nb-title">${esc(z.title)}</h1>
         <ol class="nb-progress">${Object.values(NOTE_STAGES).map((label,i) => `<li class="${i <= stage ? 'done' : ''}" ${i === stage ? 'aria-current="step"' : ''}><b>${i+1}</b> ${label}</li>`).join('')}</ol>

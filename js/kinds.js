@@ -176,6 +176,10 @@ const planCategoryOptions = () => opts(planCategories());
 const num = (name, label, x = {}) => F.d(name, label, 'number', x);
 export const NOTE_TYPES = { note: 'Nota', idea: 'Ideia', quote: 'Citação', meeting: 'Reunião', guide: 'Guia', reflection: 'Reflexão', list: 'Lista' };
 export const NOTE_STAGES = { captured: 'Capturada', bold: 'Em negrito', highlighted: 'Destacada', summarized: 'Resumida' };
+export const NOTE_COLORS = [
+  ['#F9E5D6', 'Pêssego'], ['#E8DFF8', 'Lilás'], ['#DDEFE4', 'Sálvia'],
+  ['#F7DCE7', 'Rosa'], ['#DCE8F8', 'Azul'], ['#FFF0C2', 'Amarelo'], ['#F1EBDD', 'Creme'],
+];
 const tags = (label = 'Tags (comma separated)', ph = 'e.g. focus, habits, writing') => ({ k: 'd.tags', label, type: 'csv', wide: true, ph });
 export const faartSections = [
   { k: 'body', label: 'Fundamentos', ph: 'Defina a condição e explique suas causas e mecanismos.' },
@@ -253,7 +257,7 @@ export const DEFS = {
   // 4 Career & Business
   project:  { label: 'Projeto', fields: [F.title('Projeto', 'Ex.: Nova identidade da marca'), F.status('Etapa', PROJECT_STAGES), F.day('Prazo'), F.d('category', 'Categoria'), F.d('portfolio', 'Portfólio'), F.d('priority', 'Prioridade', 'select', { options: [['low', 'Baixa'], ['medium', 'Média'], ['high', 'Alta']], default: 'medium' }), F.d('start', 'Data de início', 'date'), F.d('plannedEnd', 'Previsão de conclusão', 'date'), F.d('progressMethod', 'Cálculo do progresso', 'select', { options: [['tasks', 'Automático por tarefas'], ['phases', 'Por fases'], ['manual', 'Manual']], default: 'tasks' }), F.d('manualProgress', 'Progresso manual (%)', 'number', { min: 0, max: 100 }), F.d('budget', 'Orçamento previsto', 'money'), F.d('nextAction', 'Próxima ação'), F.lines('phases', 'Fases (uma por linha)'), F.lines('waitingFor', 'Aguardando terceiros (um por linha)'), F.lines('quickLinks', 'Links rápidos (um URL por linha)'), F.d('journal', 'Diário do projeto', 'textarea', { rows: 3 }), F.check('favorite', 'Projeto favorito'), F.d('timelineColor', 'Cor da barra na linha do tempo (HEX)', 'color', { req: true, default: '#DCCEF3' }), F.body('Resumo', '', 3)], photos: 'many', photoLabel: 'Adicionar imagens de referência' },
   contact:  { label: 'Contato', fields: [F.title('Nome', 'Ex.: Priya Shah'), F.cat('Relacionamento', CONTACT_KINDS), F.d('coverColor', 'Cor do degradê (HEX)', 'contactTone'), F.body('Notas', '', 2)] },
-  meeting:  { label: 'Notas da reunião', fields: [F.title('Reunião', 'Ex.: Reunião inicial'), F.day('Data', true), F.d('time', 'Hora', 'time'), sel('d.project', 'Projeto', refOpts('project', 'Sem projeto')), F.d('who', 'Participantes', 'text'), F.body('Notas', '', 5), F.lines('actions', 'Itens de ação (um por linha)')] },
+  meeting:  { label: 'Notas da reunião', fields: [F.title('Reunião', 'Ex.: Reunião inicial'), F.day('Data', true), F.d('time', 'Hora', 'time'), sel('d.project', 'Projeto', refOpts('project', 'Sem projeto')), F.d('who', 'Participantes', 'text'), { ...sel('d.stage', 'Etapa', Object.entries(NOTE_STAGES)), render: false }, { ...F.body('Notas', '', 5), wikilinks: true, noteToolbar: true, stageKey: 'd.stage', stageOptions: Object.entries(NOTE_STAGES) }, F.lines('actions', 'Itens de ação (um por linha)'), { k: 'd.noteColor', label: 'Cor', type: 'palette', options: NOTE_COLORS }] },
   headshot: { label: 'Foto profissional', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 120, wide: true }], photos: 'one', photoLabel: 'Adicionar foto profissional' },
   folio:    { label: 'Projeto do portfólio', fields: [F.title('Projeto', 'Ex.: Nova identidade da Juniper'), F.cat('Tipo', FOLIO_KINDS), F.day('Concluído em'), F.url('Link do projeto'), F.body('A história (problema, processo e resultado)', '', 4)], photos: 'many', photoLabel: 'Adicionar imagens' },
   role:     { label: 'Experiência', fields: [F.title('Cargo', 'Ex.: Designer sênior'), F.d('company', 'Empresa', 'text', { req: true }), F.d('from', 'De', 'month'), F.d('to', 'Até (vazio para o cargo atual)', 'month'), F.lines('points', 'Principais resultados (um por linha)')] },
@@ -344,7 +348,24 @@ export function fieldHtml(f, x = {}) {
   const lab = `<span>${esc(f.label)}${f.req ? '' : ''}</span>`;
   const wide = f.wide || ['textarea', 'lines', 'tags', 'members', 'dependencies'].includes(f.type) ? ' wide' : '';
   switch (f.type) {
-    case 'textarea': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="${f.rows || 3}" maxlength="${f.max || 20000}"${f.req ? ' required' : ''}${f.wikilinks ? ' data-wikilink-input' : ''} placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea></label>`;
+    case 'textarea': {
+      const stageName = (f.stageKey || '').replace('.', '__');
+      const stageValue = f.stageKey ? getv(x, f.stageKey) : '';
+      const toolbar = f.noteToolbar ? `<div class="pj-note-editor-toolbar">
+        <div class="pj-note-editor-tools" aria-label="Formatação da nota">
+          <button type="button" data-action="pj-note-format" data-format="bold" aria-label="Negrito"><b>B</b></button>
+          <button type="button" data-action="pj-note-format" data-format="highlight" aria-label="Realce">H</button>
+          <button type="button" data-action="pj-note-format" data-format="wikilink" aria-label="Vincular nota">[[ ]]</button>
+          <button type="button" data-action="pj-note-format" data-format="tag" aria-label="Etiqueta">#</button>
+          <button type="button" data-action="pj-note-format" data-format="check" aria-label="Lista de tarefas">□</button>
+          <button type="button" data-action="pj-note-format" data-format="quote" aria-label="Citação">“</button>
+        </div>
+        ${stageName ? `<div class="pj-note-editor-stage"><span>Etapa</span><select class="input" name="${stageName}" aria-label="Etapa da nota">${((f.stageOptions || [])).map(([key,label]) => `<option value="${esc(key)}" ${String(stageValue || '') === String(key) ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></div>` : ''}
+      </div>` : '';
+      const textarea = `<textarea class="input" id="${id}" name="${name}" rows="${f.rows || 3}" maxlength="${f.max || 20000}"${f.req ? ' required' : ''}${f.wikilinks ? ' data-wikilink-input' : ''}${f.noteToolbar ? ' data-note-editor' : ''} placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea>`;
+      if (f.noteToolbar) return `<div class="field${wide} pj-note-body-field">${lab}<label class="sr-only" for="${id}">${esc(f.label)}</label>${toolbar}${textarea}</div>`;
+      return `<label class="field${wide}">${lab}${textarea}</label>`;
+    }
     case 'lines': return `<label class="field${wide}">${lab}<textarea class="input" id="${id}" name="${name}" rows="5" placeholder="${esc(f.ph || 'One per line')}">${esc((v || []).join('\n'))}</textarea></label>`;
     case 'date': return `<label class="field">${lab}<input class="input" type="date" id="${id}" name="${name}" value="${esc(v || '')}" ${f.req ? 'required' : ''}></label>`;
     case 'month': return `<label class="field">${lab}<input class="input" type="month" id="${id}" name="${name}" value="${esc(String(v || x.__default?.month || '').slice(0, 7))}" ${f.req ? 'required' : ''}></label>`;
@@ -367,6 +388,10 @@ export function fieldHtml(f, x = {}) {
     case 'url': return `<label class="field${wide}">${lab}<input class="input" type="url" id="${id}" name="${name}" value="${esc(v || '')}" placeholder="https://"></label>`;
     case 'check': return `<label class="switch${wide}"><input type="checkbox" name="${name}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
     case 'rating': return `<div class="field">${lab}${ratingInput(name, v, f.label)}</div>`;
+    case 'palette': {
+      const selected = normalizeHexColor(v) || f.options[0]?.[0];
+      return `<div class="field pj-note-palette-field"><span>${esc(f.label)}</span><div class="pj-note-palette" role="radiogroup" aria-label="${esc(f.label)}">${f.options.map(([color,label]) => `<label class="pj-note-color-choice" title="${esc(label)}"><input type="radio" name="${name}" value="${esc(color)}" ${selected === color ? 'checked' : ''} aria-label="${esc(label)}"><span style="--note-choice:${esc(color)}"></span></label>`).join('')}</div></div>`;
+    }
     case 'select': return `<label class="field${wide}">${lab}<select class="input" id="${id}" name="${name}" ${f.bind ? `data-bind="${esc(f.bind)}"` : ''} ${f.req ? 'required' : ''}>${((typeof f.options === 'function' ? f.options() : f.options) || []).map(([k, l]) => `<option value="${esc(k)}" ${String(v ?? x.__default?.[f.k] ?? '') === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}</label>`;
     case 'tags': return `<div class="field wide">${lab}<div class="chips">${f.options.map(t => `<label class="chip"><input type="checkbox" name="${name}" value="${esc(t)}" ${(v || []).includes(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div></div>`;
     case 'dependencies': { const selected = Array.isArray(v) ? v : []; return `<div class="field wide task-dependencies-field">${lab}<div class="task-dependency-options">${f.options.map(([id, title]) => `<label class="task-dependency-chip"><input type="checkbox" name="${name}" value="${esc(id)}" ${selected.includes(id) ? 'checked' : ''}> ${esc(title)}</label>`).join('') || '<small class="muted">Nenhuma outra tarefa neste projeto.</small>'}</div></div>`; }
@@ -518,6 +543,7 @@ export function openEditor(kind, x = null, opts = {}) {
   const shown = { ...displayBase, __default: opts.defaults || {} };
   const photos = def.photos && !isNew ? photosOf(base.id) : [];
   const editorFields = fields.map(f => {
+    if (f.render === false) return '';
     const field = fieldHtml(f, shown);
     if (kind !== 'deck' || f.k !== 'parent_id') return field;
     const course = byId(displayBase.parent_id || opts.defaults?.parent_id);
@@ -533,7 +559,7 @@ export function openEditor(kind, x = null, opts = {}) {
     `<div class="form-grid">${editorFields}${photoBox}${opts.extra || ''}</div>`,
     `${!isNew && !opts.noDelete ? `<button type="button" class="btn ghost danger" data-action="ed-del" data-id="${esc(base.id)}">${icon('trash')} Excluir</button>` : '<span></span>'}
      <div class="right"><button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">${isNew ? 'Adicionar' : 'Salvar'}</button></div>`,
-    { form: 'item', attrs: `data-kind="${esc(kind)}" data-id="${esc(base.id || '')}" data-parent="${esc(opts.parent || base.parent_id || '')}"` }), { size: opts.size || (fields.length > 5 || def.photos ? '' : 'narrow') });
+    { form: 'item', attrs: `data-kind="${esc(kind)}" data-id="${esc(base.id || '')}" data-parent="${esc(opts.parent || base.parent_id || '')}"` }), { size: opts.size || (kind === 'meeting' ? 'pj-note-form-edit' : fields.length > 5 || def.photos ? '' : 'narrow') });
   if (kind === 'contact') {
     const form = document.querySelector('form[data-kind="contact"]');
     refreshContactTone(form);

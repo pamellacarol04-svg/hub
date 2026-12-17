@@ -32,7 +32,8 @@ test('career page lede uses Inter Tight', () => {
 test('project task page omits the pastel heading', () => {
   const page = projectTasksView({ id: 'empty-project', title: 'Empty project' });
   assert.doesNotMatch(page, /<header class="pj-pastel-heading"/);
-  assert.match(page, /class="pj-tone-metrics"/);
+  assert.match(page, /class="pj-task-project-card"/);
+  assert.match(page, /class="pj-task-project-progress"/);
 });
 
 test('home widget layout save persists edited positions and sizes', async () => {
@@ -238,7 +239,7 @@ test('projects include indicators, filters, and archive actions', async () => {
     assert.match(appCss, /\.meet-list \.meet\.card \{[^}]*border-radius: 6px;/);
     assert.match(appCss, /\.pj-gallery-card \{ overflow: hidden; border-radius: 6px; box-shadow: 8px 8px 0 #000; \}/);
     assert.match(appCss, /\.pj-workspace-card \{ box-shadow: 8px 8px 0 var\(--t2\); \}/);
-    assert.match(appCss, /section\.pj-workspace-card\.pj-pastel-panel\.pj-task-page \{ background:transparent; border:0 !important; box-shadow:none; \}/);
+    assert.match(appCss, /\.pj-task-layout\.grid-2 > \.pj-workspace-card\.pj-task-page,[\s\S]*?\.pj-task-layout\.grid-2 > \.pj-workspace-card\.pj-task-notes,[\s\S]*?\{ padding:1\.15rem 1\.2rem; border:1\.25px solid[^;]*; border-radius:14px !important; background:var\(--surface\); box-shadow:/);
     assert.match(appCss, /\.pj-metric b \{ font-family: "Fraunces", var\(--serif\); font-size: 38px; \}/);
     assert.match(appCss, /\.pj-metric\.sel \{ height: 110px; background: #fff; \}/);
     assert.equal((html.match(/class="pj-metric /g) || []).length, 5);
@@ -268,6 +269,7 @@ test('project editor includes portfolio and planning fields', async () => {
 test('project views render the gallery, templates, and an individual project workspace', () => {
   const originalItems = S.items;
   const originalProjectMonth = S.ui.projectMonth;
+  const originalDocument = globalThis.document;
   const project = {
     id: 'project-workspace-test',
     kind: 'project',
@@ -296,6 +298,7 @@ test('project views render the gallery, templates, and an individual project wor
   };
   S.items = [project, task];
   S.ui.projectMonth = '2026-07-01';
+  globalThis.document = { addEventListener() {} };
   try {
     const gallery = VIEWS_WORK.career({ tab: 'projects', params: new URLSearchParams('tab=projects&view=gallery') });
     assert.match(gallery, /class="pj-gallery"/);
@@ -319,7 +322,9 @@ test('project views render the gallery, templates, and an individual project wor
     assert.match(workspace, /<div class="tab-body"><div class="tab-page-stamp"><svg class="spk tab-spark"[\s\S]*?<span class="nb-stamp">Gestão<\/span><\/div><h2 class="pj-heading tab-page-title">Projetos<\/h2><\/div>/);
     assert.match(workspace, /<h2 class="pj-heading tab-page-title">Projetos<\/h2><\/div><nav class="pj-workspace-nav ftabs tabs"/);
     assert.match(workspace, /class="pj-dashboard" style="--identity:#FF9E62"/);
-    assert.match(workspace, /<section class="pj-workspace-content"><\/section>/);
+    assert.match(workspace, /<a href="#\/career\?tab=projects&project=project-workspace-test&projectTab=tasks" class="ftab" aria-current="page"><span>Tarefas<\/span><\/a>/);
+    assert.doesNotMatch(workspace, /<span>Visão geral<\/span>/);
+    assert.match(workspace, /pj-task-page/);
     assert.match(appCss, /\.pj-dashboard > \.hub-head\.page-head \{ width:100%; height:195px; margin:0; \}/);
     assert.match(appCss, /\.pj-dashboard > \.ftabs\.tabs \{ width:100%; height:36px; margin:0; \}/);
     assert.match(appCss, /\.pj-dashboard > \.tab-body \{ width:min\(100%,1360px\); min-width:0; margin-inline:auto; \}/);
@@ -468,6 +473,7 @@ test('project views render the gallery, templates, and an individual project wor
   } finally {
     S.items = originalItems;
     S.ui.projectMonth = originalProjectMonth;
+    globalThis.document = originalDocument;
   }
 });
 
