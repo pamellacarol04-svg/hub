@@ -293,6 +293,25 @@ test('note toolbar keeps selected text when its button takes focus', () => {
   assert.equal(textarea.value, '**Selecionado**');
 });
 
+test('note formatting targets named FAART textareas', () => {
+   const textarea = {
+     value: 'Texto',
+     selectionStart: 0,
+     selectionEnd: 5,
+     setRangeText(text, start, end) { this.value = this.value.slice(0, start) + text + this.value.slice(end); },
+     setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },
+     focus() {},
+     dispatchEvent() {},
+   };
+   const form = { elements: { namedItem(name) { return name === 'body__faart' ? textarea : null; } } };
+   const button = {
+     dataset: { format: 'bold', target: 'body__faart' },
+     closest(selector) { return selector === 'form' ? form : null; },
+   };
+   ACTIONS['pj-note-format'](button);
+   assert.equal(textarea.value, '**Texto**');
+});
+
 test('project task cards toggle key tasks and add tasks inline', async () => {
   const previousItems = S.items;
   const previousSave = db.save;

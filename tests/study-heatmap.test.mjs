@@ -423,6 +423,17 @@ test('selected flashcard boxes use a thicker border without a double outline', (
   assert.match(appCss, /\.lbox:focus-visible:not\(\[aria-pressed="true"\]\) \{ outline: 2px solid var\(--ink\); outline-offset: 2px; \}/);
 });
 
+test('flashcard boxes use the compact ticket-strip layout', () => {
+  assert.match(appCss, /\.boxes \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(120px, 1fr\)\); gap: \.7rem;/);
+  assert.match(appCss, /\.lbox \{[^}]*border-radius: 8px !important;[^}]*height: 80px;[^}]*border: 1px solid #221D33 !important;[^}]*box-shadow: 2px 2px 0 #221D33;/);
+  assert.match(appCss, /\.lbox b \{ font: 800 30px\/1 "Fraunces", var\(--serif\); \}/);
+  assert.match(appCss, /\.lbox small \{[^}]*font: 400 11px\/1\.55 "DM Mono", ui-monospace, monospace;/);
+  assert.match(appCss, /\.lbox::before, \.lbox::after \{[^}]*width: 14px; height: 14px;[^}]*border: 0;[^}]*border-radius: 50%; background: var\(--paper\);/);
+  assert.match(appCss, /\.lbox::before \{[^}]*border-right: 2px solid #221D33 !important;/);
+  assert.match(appCss, /\.lbox::after \{[^}]*border-left: 2px solid #221D33 !important;/);
+  assert.match(appCss, /\.lbox small:not\(:last-child\) \{[^}]*border-top: 1px dashed #221D33;/);
+});
+
 test('flashcard JSON import appends new cards to the selected deck and offers its template', async () => {
   const originalItems = S.items;
   const originalStudy = S.ui.study;

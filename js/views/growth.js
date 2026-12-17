@@ -22,6 +22,62 @@ const SYLLABUS_IMPORT_FORMAT = 'hub-course-syllabus-v1';
 const FLASHCARD_IMPORT_FORMAT = 'hub-flashcards-v1';
 const JSON_IMPORT_MAX_BYTES = 2 * 1024 * 1024;
 const JSON_IMPORT_MAX_ENTRIES = 1000;
+function faartFormattedPreview(text) {
+  return String(text || '').split(/\r?\n/).map(line => {
+    const check = line.match(/^- \[([ xX])\] (.*)$/);
+    const quote = !check && line.match(/^>\s?(.*)$/);
+    const content = check ? check[2] : quote ? quote[1] : line;
+    const formatted = esc(content).replace(
+      /\[\[([^\]]{1,120})\]\]|\*\*(.+?)\*\*|==(.+?)==/g,
+      (_, link, bold, highlight) => link ? `<button type="button" class="faart-preview-link" data-action="z-open" data-v="${esc(link)}">${esc(link)}</button>`
+        : bold ? `<strong>${bold}</strong>` : `<mark>${highlight}</mark>`,
+    );
+    if (check) return `<div class="faart-preview-check">${check[1] === ' ' ? '□' : '✓'} ${formatted}</div>`;
+    if (quote) return `<blockquote>${formatted}</blockquote>`;
+    return `<div>${formatted || '<br>'}</div>`;
+  }).join('');
+}
+const faartFormatSelections = new WeakMap();
+document.addEventListener('pointerdown', event => {
+  const button = event.target.closest?.('[data-action="pj-note-format"]');
+  const form = button?.closest('form');
+  const textarea = button?.dataset.target ? form?.elements.namedItem(button.dataset.target) : form?.elements.body;
+  if (textarea) faartFormatSelections.set(textarea, { start: textarea.selectionStart, end: textarea.selectionEnd });
+});
+ACTIONS['pj-note-format'] = button => {
+  const form = button.closest('form');
+  const textarea = button.dataset.target ? form?.elements.namedItem(button.dataset.target) : form?.elements.body;
+  if (!textarea) return;
+  const selection = faartFormatSelections.get(textarea);
+  faartFormatSelections.delete(textarea);
+  const format = button.dataset.format;
+  const start = selection?.start ?? textarea.selectionStart;
+  const end = selection?.end ?? textarea.selectionEnd;
+  const value = textarea.value;
+  if (format === 'check' || format === 'quote') {
+    const lineStart = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1;
+    const prefix = format === 'check' ? '- [ ] ' : '> ';
+    textarea.setRangeText(prefix, lineStart, lineStart, 'end');
+    textarea.setSelectionRange(start + prefix.length, end + prefix.length);
+  } else {
+    const [before, after, placeholder] = {
+      bold: ['**', '**', 'texto'], highlight: ['==', '==', 'destaque'],
+      wikilink: ['[[', ']]', 'nota'], tag: ['#', '', 'etiqueta'],
+    }[format] || [];
+    if (before === undefined) return;
+    const selected = value.slice(start, end), content = selected || placeholder;
+    textarea.setRangeText(`${before}${content}${after}`, start, end, 'end');
+    textarea.setSelectionRange(start + before.length, start + before.length + content.length);
+  }
+  textarea.focus();
+  textarea.dispatchEvent(new Event('input', { bubbles: true }));
+};
+document.addEventListener('input', event => {
+  const textarea = event.target.closest?.('.faart-editor textarea');
+  if (!textarea) return;
+  const preview = textarea.closest('.faart-editor')?.querySelector('.faart-editor-preview');
+  if (preview) preview.innerHTML = faartFormattedPreview(textarea.value);
+});
 ACTIONS['cn-edit'] = (button) => {
   S.ui.cnoteEditing = button.dataset.id;
   rerender();
@@ -384,8 +440,17 @@ const noteTopics = (body) => String(body || '').split(/\r?\n/)
 
 ACTIONS['faart-new'] = () => {
   S.ui.cnote = null;
+  delete S.ui.cnoteEditing;
   rerender();
   document.querySelector('.faart-title input')?.focus();
+};
+ACTIONS['faart-edit'] = button => {
+  S.ui.cnoteEditing = button.dataset.id;
+  rerender();
+};
+ACTIONS['faart-edit-cancel'] = button => {
+  if (S.ui.cnoteEditing === button.dataset.id) delete S.ui.cnoteEditing;
+  rerender();
 };
 
 function faartDrafts() {
@@ -427,10 +492,12 @@ FORMS.faart = async form => {
     const saved = await save(row);
     if (submitted === drafts.get(id)) {
       drafts.delete(id);
+      delete S.ui.cnoteEditing;
       if ((S.ui.cnote || '') === id) S.ui.cnote = saved.id;
     } else if (!id) {
       drafts.set(saved.id, drafts.get(id));
       drafts.delete(id);
+      delete S.ui.cnoteEditing;
       if (!S.ui.cnote) S.ui.cnote = saved.id;
     }
     S.ui.cnOpenCourses = [...new Set([...(S.ui.cnOpenCourses || []), saved.parent_id || 'uncategorized'])];
@@ -447,9 +514,20 @@ function faartNote(note, courses) {
   const tags = note ? C.tagsOf(note) : [];
   const rows = faartSections.map(({ k, label, ph }) => {
     const name = k.replace('.', '__');
+    const rawValue = draft?.[name] ?? (name.startsWith('d__') ? note?.data?.[name.slice(3)] : note?.[name]);
+    const toolbar = `<div class="pj-note-editor-toolbar faart-editor-toolbar">
+      <div class="pj-note-editor-tools" aria-label="Formatação da seção">
+        <button type="button" data-action="pj-note-format" data-format="bold" data-target="${name}" aria-label="Negrito"><b>B</b></button>
+        <button type="button" data-action="pj-note-format" data-format="highlight" data-target="${name}" aria-label="Realce">H</button>
+        <button type="button" data-action="pj-note-format" data-format="wikilink" data-target="${name}" aria-label="Vincular nota">[[ ]]</button>
+        <button type="button" data-action="pj-note-format" data-format="tag" data-target="${name}" aria-label="Etiqueta">#</button>
+        <button type="button" data-action="pj-note-format" data-format="check" data-target="${name}" aria-label="Lista de tarefas">□</button>
+        <button type="button" data-action="pj-note-format" data-format="quote" data-target="${name}" aria-label="Citação">“</button>
+      </div>
+    </div>`;
     return `<div class="faart-row">
       <div class="cn-cues"><h3>${label}</h3><small id="faart-tip-${name}">${esc(ph)}</small></div>
-      <textarea name="${name}" aria-label="${label}" data-bind="faart-draft" rows="3" maxlength="20000" aria-describedby="faart-tip-${name}">${value(name)}</textarea>
+      <div class="faart-editor">${toolbar}<textarea name="${name}" aria-label="${label}" data-bind="faart-draft" rows="3" maxlength="20000" aria-describedby="faart-tip-${name}">${value(name)}</textarea><div class="faart-editor-preview" aria-label="Prévia da formatação">${faartFormattedPreview(rawValue)}</div></div>
     </div>`;
   }).join('');
   return `<article class="cornell faart" aria-label="Nota FAART">${binder()}
@@ -467,10 +545,39 @@ function faartNote(note, courses) {
       </footer>
       <div class="faart-tools">
         <div class="tags">${tags.map(tag => `<a class="tag cn-tag-link" href="#/learn?tab=map">${esc(tag)}</a>`).join('')}</div>
-        <button type="button" class="link-plain" data-action="faart-reset" ${draft ? '' : 'hidden'}>Descartar alterações</button>
+        ${note ? `<button type="button" class="link-plain" data-action="faart-edit-cancel" data-id="${esc(note.id)}">Descartar alterações</button>` : `<button type="button" class="link-plain" data-action="faart-reset" ${draft ? '' : 'hidden'}>Descartar alterações</button>`}
         ${note ? '<button type="button" class="link-plain" data-action="faart-delete">Excluir nota</button>' : ''}
       </div>
     </form>
+  </article>`;
+}
+
+function faartReader(note, courses) {
+  const course = note.parent_id && byId(note.parent_id);
+  const tags = C.tagsOf(note);
+  const discipline = dget(note, 'discipline');
+  const rows = faartSections.map(({ k, label }) => {
+    const name = k.replace('.', '__');
+    const raw = name.startsWith('d__') ? dget(note, name.slice(3)) : note[name];
+    return `<div class="faart-final-row">
+      <div class="cn-cues"><h3>${esc(label)}</h3></div>
+      <div class="faart-final-content">${faartFormattedPreview(raw)}</div>
+    </div>`;
+  }).join('');
+  return `<article class="cornell faart faart-final" aria-label="Nota FAART">
+    ${binder()}
+    <header>
+      <span class="kick">Nota FAART</span>
+      ${discipline ? `<span class="faart-final-discipline">${esc(discipline)}</span>` : ''}
+      ${note.day ? `<time datetime="${esc(note.day)}">${esc(fmtLong(note.day))}</time>` : ''}
+    </header>
+    <h2 class="faart-title">${esc(note.title)}</h2>
+    ${rows}
+    <footer>
+      ${course ? `<span>${esc(course.title)}</span>` : '<span>Sem curso</span>'}
+      ${tags.length ? `<div class="tags">${tags.map(tag => `<a class="tag cn-tag-link" href="#/learn?tab=map">${esc(tag)}</a>`).join('')}</div>` : ''}
+    </footer>
+    <div class="faart-tools"><button type="button" class="btn sm ghost" data-action="faart-edit" data-id="${esc(note.id)}">${icon('edit')} Editar</button></div>
   </article>`;
 }
 
@@ -488,7 +595,7 @@ function tabNotes() {
     const notes = group.notes.map(n => { const c = n.parent_id && byId(n.parent_id); return `<li><button class="nl ${open?.id === n.id ? 'on' : ''}" data-action="cn-open" data-group="${esc(group.key)}" data-id="${esc(n.id)}"><b>${esc(n.title)}</b><small>${esc(c ? c.title : '')}${n.day ? ` · ${esc(fmtShort(n.day))}` : ''}</small></button></li>`; }).join('');
     return `<li class="cn-course-group"><button class="cn-course-toggle" data-action="cn-course-toggle" data-group="${esc(group.key)}" aria-expanded="${expanded}" aria-controls="${groupId}"><b>${esc(group.title)}</b><small>${plural(group.notes.length, 'nota', 'notas')}</small><span aria-hidden="true">${expanded ? '−' : '+'}</span></button><ul class="cn-course-items" id="${groupId}"${expanded ? '' : ' hidden'}>${notes || '<li class="small muted cn-course-empty">Nenhuma nota neste curso.</li>'}</ul></li>`;
   }).join('')}</ul></aside>
-  ${!open || open.data?.format === 'faart' ? faartNote(open, courses) : S.ui.cnoteEditing === open.id ? (() => {
+  ${!open ? faartNote(open, courses) : open.data?.format === 'faart' ? (S.ui.cnoteEditing === open.id ? faartNote(open, courses) : faartReader(open, courses)) : S.ui.cnoteEditing === open.id ? (() => {
     const cues = (dget(open, 'cues') || []).join('\n');
     const summary = dget(open, 'summary') || '';
     return `<article class="cornell faart" aria-label="Editar Nota Cornell">${binder()}<form data-form="cnote-inline" data-id="${esc(open.id)}">

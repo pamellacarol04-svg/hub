@@ -113,11 +113,12 @@ ACTIONS['pj-note-modal-edit']=b=>{
 const noteFormatSelections = new WeakMap();
 document.addEventListener('pointerdown', event => {
   const button = event.target.closest?.('[data-action="pj-note-format"]');
-  const textarea = button?.closest('form')?.elements.body;
+  const form = button?.closest('form');
+  const textarea = button?.dataset.target ? form?.elements.namedItem(button.dataset.target) : form?.elements.body;
   if (textarea) noteFormatSelections.set(textarea, { start: textarea.selectionStart, end: textarea.selectionEnd });
 });
 ACTIONS['pj-note-format']=button=>{
-  const form=button.closest('form'),textarea=form?.elements.body;
+  const form=button.closest('form'),textarea=button.dataset.target ? form?.elements.namedItem(button.dataset.target) : form?.elements.body;
   if(!textarea)return;
   const selection=noteFormatSelections.get(textarea);
   noteFormatSelections.delete(textarea);

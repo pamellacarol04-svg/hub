@@ -18,12 +18,12 @@
 .gt-actions>div{margin-right:auto;gap:0}
 .gt-actions b{margin-left:8px}
 .gt-actions button[data-key=nav]:not([data-v="0"]){font-size:22px;line-height:16px}
-.gt-scroll{overflow:auto;max-height:72vh;color:#22323c;background:#fffffd;border:0;border-radius:0;box-shadow:0 1px 1px rgba(34,50,60,.05),0 12px 26px -16px rgba(34,50,60,.38)}
+.gt-scroll{overflow:auto;max-height:72vh;color:#22323c;background:#fffffd;border:0;border-radius:0;box-shadow:0 2px 3px rgba(34,50,60,.12),0 14px 30px -18px rgba(34,50,60,.55),0 28px 44px -34px rgba(34,50,60,.28)}
 .gt-grid{min-width:calc(var(--label) + 780px);background:#fffffd;color:#22323c;font:400 .82rem/1.55 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-body{position:relative;overflow:clip}
 .gt-row{display:grid;grid-template-columns:var(--label) minmax(0,1fr);height:var(--gt-row-height);border-bottom:1px solid #e2dacb;background:#fffffd}
 .gt-name,.gt-track{position:relative;display:flex;align-items:center}
-.gt-name{position:sticky;left:0;background:inherit;z-index:4;gap:6px;padding:0 10px;border-right:0}
+.gt-name{position:sticky;left:0;background:inherit;z-index:4;gap:6px;padding:0 10px;border-right:0;font-size:14px}
 .gt-name b,.gt-name .gt-edit{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;line-height:32px}
 .gt-name .gt-edit{font:400 12px/1.55 "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#000}
 .gt-name small{flex:none;display:grid;place-items:center;background:#d2e4cb;border:1px solid #fffffd;border-radius:50%;width:20px;height:20px;box-shadow:0 0 0 1px rgba(34,50,60,.14);font:400 8.8px "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#22323c}

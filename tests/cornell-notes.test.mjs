@@ -36,28 +36,47 @@ test('Cornell note tags link to the knowledge map', () => {
   }
 });
 
-test('Saved FAART notes remain editable inline with separate drafts', () => {
+test('Saved FAART notes use a final reader and switch to inline editing', () => {
   const {items, ui} = S;
   try {
     S.items = [{kind:'cnote',id:'saved',title:'A & B',body:'Texto inicial',day:'2026-12-14',data:{format:'faart',presentation:'Exemplo',tags:['aula']}}];
     S.ui = {cnote:'saved'};
     const render = () => VIEWS_GROWTH.learn({tab:'notes',params:new URLSearchParams()});
     const html = render();
-    assert.match(html, /data-form="faart" data-id="saved"/);
-    assert.match(html, /value="A &amp; B"/);
-    assert.match(html, />Texto inicial<\/textarea>/);
-    assert.match(html, />Exemplo<\/textarea>/);
-    assert.match(html, /value="aula"/);
-    assert.match(html, /Salvar alterações/);
+    assert.match(html, /class="cornell faart faart-final"/);
+    assert.match(html, /data-action="faart-edit" data-id="saved"/);
+    assert.match(html, /data-action="faart-edit" data-id="saved"[\s\S]*>.*Editar/);
+    assert.match(html, /Texto inicial/);
+    assert.match(html, /Exemplo/);
+    assert.doesNotMatch(html, /data-form="faart" data-id="saved"/);
+
+    S.ui.cnoteEditing = 'saved';
+    const editing = render();
+    assert.match(editing, /data-form="faart" data-id="saved"/);
+    assert.match(editing, /value="A &amp; B"/);
+    assert.match(editing, />Texto inicial<\/textarea>/);
+    assert.match(editing, />Exemplo<\/textarea>/);
+    assert.match(editing, /value="aula"/);
+    assert.match(editing, /Salvar alterações/);
+
+    S.ui.faartDrafts ||= new Map();
     S.ui.faartDrafts.set('saved',{body:'Em edição'});
+    assert.match(render(),/>Em edição<\/textarea>/);
+    delete S.ui.cnoteEditing;
     S.ui.cnote = null;
     assert.doesNotMatch(render(),/Em edição/);
     S.ui.cnote = 'saved';
-    assert.match(render(),/>Em edição<\/textarea>/);
+    assert.doesNotMatch(render(),/Em edição/);
   } finally {
     S.items = items;
     S.ui = ui;
   }
+});
+
+test('FAART final reader actions remain visible', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../css/app.css', import.meta.url), 'utf8');
+  assert.match(css, /\.faart-tools:not\(:has\(:is\(\.link-plain,.btn\):not\(\[hidden\]\)\)\) \{ display: none; \}/);
 });
 
 test('Cornell note editing uses the inline article form', () => {

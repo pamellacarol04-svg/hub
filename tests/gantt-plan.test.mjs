@@ -11,6 +11,7 @@ const plan=analyze([d,c,b,a]);
 const move=(r,n)=>shifts(plan,r,n,(from,to)=>to-from,(day,v)=>day+v);
 test('Gantt rows use the reference surface and project color',()=>{
  assert.match(ganttCss,/\.gt-row\{[^}]*background:#fffffd\}/);
+ assert.match(ganttCss,/\.gt-scroll\{[^}]*box-shadow:0 2px 3px rgba\(34,50,60,\.12\),0 14px 30px -18px rgba\(34,50,60,\.55\),0 28px 44px -34px rgba\(34,50,60,\.28\)/);
  assert.match(ganttCss,/\.gt-group\{background:rgba\(241,236,225,\.8\);color:#22323c\}/);
  assert.match(ganttCss,/\.gt-group \.gt-name\{background:#f1ece1;border-color:transparent;color:#2b6485\}/);
  assert.match(ganttCss,/\.gt-track\{background:#fff;color:#000;font-family:"Inter Tight"/);
@@ -35,7 +36,7 @@ test('Gantt grid follows the reference column and row dimensions',()=>{
  assert.match(ganttCss,/--gt-row-height:34px/);
  assert.match(ganttCss,/grid-template-columns:var\(--label\) minmax\(0,1fr\)/);
  assert.match(ganttCss,/height:52px/);
- assert.match(ganttCss,/box-shadow:0 1px 1px rgba\(34,50,60,\.05\),0 12px 26px -16px rgba\(34,50,60,\.38\)/);
+ assert.match(ganttCss,/box-shadow:0 2px 3px rgba\(34,50,60,\.12\),0 14px 30px -18px rgba\(34,50,60,\.55\),0 28px 44px -34px rgba\(34,50,60,\.28\)/);
 });
 test('Gantt text uses Inter Tight with black labels',()=>{
  assert.match(ganttCss,/\.gt-tools\{font-family:"Inter Tight"[^}]*font-size:13px;color:#000\}/);
@@ -44,6 +45,7 @@ test('Gantt text uses Inter Tight with black labels',()=>{
  assert.match(ganttCss,/\.gt-group a\{color:#000[^}]*font-family:"Inter Tight"/);
  assert.match(ganttCss,/\.gt-group a\{[^}]*font-size:14px/);
  assert.match(ganttCss,/\.gt-name \.gt-edit\{[^}]*font:400 12px\/1\.55 "Inter Tight"[^}]*color:#000/);
+ assert.match(ganttCss,/\.gt-name\{[^}]*font-size:14px/);
  assert.match(ganttCss,/\.gt-track\{[^}]*background:#fff;color:#000;font-family:"Inter Tight"/);
  assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label\{top:0;[^}]*background:#fffffd[^}]*color:#000[^}]*font:600 10px "Inter Tight"/);
  assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label:not\(:first-of-type\)\{border-left:0 !important\}/);

@@ -45,6 +45,15 @@ const normalizeNote = value => value.normalize('NFD').replace(/\p{M}/gu, '').toL
 ACTIONS['tag'] = b => { S.ui.kmapSearch = b.dataset.v; location.hash = '#/learn?tab=map'; };
 ACTIONS['z-open'] = b => {
   const title = b.dataset.v.trim();
+  const studyNote = allItems('cnote').find(n => n.title.trim().toLowerCase() === title.toLowerCase());
+  if (studyNote) {
+    S.ui.cnote = studyNote.id;
+    const expanded = new Set(S.ui.cnOpenCourses || []);
+    expanded.add(studyNote.parent_id || 'uncategorized');
+    S.ui.cnOpenCourses = [...expanded];
+    location.hash = '#/learn?tab=notes';
+    return;
+  }
   const note = allItems('zettel').find(z => z.title.trim().toLowerCase() === title.toLowerCase());
   if (note) location.hash = noteBase + '&note=' + encodeURIComponent(note.id);
   else openEditor('zettel', { kind: 'zettel', title, data: { tags: [] } });
