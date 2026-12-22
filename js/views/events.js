@@ -54,6 +54,12 @@ BINDS['party-select'] = (el,type) => {
   S.ui.partyId = el.value;
   rerender();
 };
+ACTIONS['party-status'] = async button => {
+  const ev=byId(button.dataset.id);
+  if(!ev || !['Planejamento','Reservado','Preparativos finais','Concluído','Cancelado'].includes(button.dataset.status)) return;
+  try { await patch(ev,{status:button.dataset.status}); rerender(); }
+  catch(e) { fail(e); }
+};
 const eventEnd=ev=>ev.data?.endDay>ev.day?ev.data.endDay:ev.day;
 const eventDates=ev=>eventEnd(ev)===ev.day?fmtLong(ev.day):fmtLong(ev.day)+' – '+fmtLong(eventEnd(ev));
 const hasArrived=(g,day)=>day?!!g.data?.arrivalDays?.includes(day):!!g.data?.arrived;
@@ -557,27 +563,69 @@ export function viewEvents(r) {
       ${overviewCard('calendar','Programação',link('schedule','Ver tudo'),schedule)}
     </div>`;
   };
+  const galaOverview=()=>{
+    const cover=photosOf(ev.id)[0];
+    const target=new Date(`${ev.day}T${data.time||'00:00'}:00`);
+    const diff=Math.max(0,target.getTime()-Date.now());
+    const cdDays=Math.floor(diff/86400000);
+    const cdHours=Math.floor(diff%86400000/3600000);
+    const cdMinutes=Math.floor(diff%3600000/60000);
+    const used=sum(costs);
+    const budget=ev.amount==null?null:Number(ev.amount);
+    const statusOptions=['Planejamento','Reservado','Preparativos finais','Concluído','Cancelado'];
+    const statusButtons=statusOptions.map(status=>`<button type="button" class="ev-gala-status" data-action="party-status" data-id="${esc(ev.id)}" data-status="${esc(status)}" aria-pressed="${ev.status===status}">${status}</button>`).join('');
+    const eventPicker=`<label class="ev-gala-pick">${icon('calendar')}<select data-bind="party-select" aria-label="Escolher evento">${events.map(x=>`<option value="${esc(x.id)}" ${x.id===ev.id?'selected':''}>${esc(x.title)} · ${eventDates(x)}</option>`).join('')}</select></label>`;
+    const photo=cover?img(cover,{alt:ev.title}):icon('camera');
+    const profile=[
+      ['Tipo',ev.cat||'Evento'],
+      ['Data',fmtLong(ev.day)],
+      ['Horário',data.time||'—'],
+      ['Local',data.venue||'—'],
+      ['Endereço',data.address||'—'],
+      ['Convidados',headcount(guests)?String(headcount(guests)):'—'],
+      ['Capacidade',data.capacity||'—'],
+      ['Orçamento',budget==null?'—':money(budget)],
+      ['Observações',ev.body||'—']
+    ];
+    const contacts=vendors.slice(0,5).map(v=>`<li><span class="ev-gala-avatar">${esc(v.title?.trim().charAt(0)||'?')}</span><div><b>${esc(v.title)}</b><small>${esc(v.data?.service||v.status||'Contato')}</small></div>${v.data?.contact?`<span class="ev-gala-contact">${esc(v.data.contact)}</span>`:''}</li>`).join('');
+    return `<div class="ev-gala-overview">
+      <div class="ev-gala-eventbar">${eventPicker}<span class="ev-gala-countdownbar">${cdDays} d ${String(cdHours).padStart(2,'0')} h ${String(cdMinutes).padStart(2,'0')} min</span><span class="ev-gala-spacer"></span>${addBtn('celebration','Novo evento',{cls:'sm ghost'})}</div>
+      <section class="ev-gala-head ov-head">
+        <label class="ev-gala-photo polaroid big empty${cover?' has-cover':''}" data-drop="${esc(ev.id)}"><i class="pushpin p-blue" aria-hidden="true"></i>${photo}<span class="ev-gala-photo-text">${cover?'Trocar capa':'Adicionar uma capa'}</span><input type="file" accept="image/*" class="sr-only" data-bind="photo-pick" data-item="${esc(ev.id)}"></label>
+        <div class="ev-gala-card std-block ov-card">
+          <span class="ev-gala-day">${esc(fmtShort(ev.day).split(' ')[0])}</span><h1>${esc(ev.title)}</h1>
+          <p>${esc(fmtLong(ev.day))}${data.time?` · ${esc(data.time)}`:''}</p>
+          <div class="ev-gala-countdown" aria-label="Contagem regressiva">
+            <span><b>${cdDays}</b><small>dias</small></span><span><b>${String(cdHours).padStart(2,'0')}</b><small>horas</small></span><span><b>${String(cdMinutes).padStart(2,'0')}</b><small>minutos</small></span>
+          </div>
+          <div class="ev-gala-actions">${edit(ev,'Editar detalhes')}${addBtn('celebration','Novo evento',{cls:'ghost'})}</div>
+        </div>
+      </section>
+      <div class="ev-gala-statuses status-seg" role="group" aria-label="Fase do evento">${statusButtons}</div>
+      <div class="ev-gala-metrics metrics">
+        <a class="metric" href="#/events?tab=checklist"><span>Tarefas</span><b>${plannedTasks.length-open.length}/${plannedTasks.length}</b><small>${open.length?open.length+' pendentes':'Nenhuma pendente'}</small></a>
+        <a class="metric" href="#/events?tab=guests"><span>Confirmações</span><b>${headcount(confirmed)}</b><small>${headcount(guests)} convidados · ${guests.length-headcount(confirmed)} pendentes</small></a>
+        <a class="metric" href="#/events?tab=vendors"><span>Fornecedores</span><b>${vendors.filter(v=>v.status==='Contratado').length}/${vendors.length}</b><small>${vendors.filter(v=>v.status!=='Contratado').length} aguardando</small></a>
+        <a class="metric" href="#/events?tab=payments"><span>Orçamento usado</span><b>${money(used)}</b><small>${budget?`de ${money(budget)}`:'Orçamento não definido'}</small></a>
+      </div>
+      <div class="ev-gala-grid grid two">
+        <section class="ev-gala-profile card"><dl class="profile">${profile.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>
+        <section class="ev-gala-contacts card"><ul>${contacts||`<li class="ev-gala-empty">${add('partyVendor','Adicionar fornecedor')}</li>`}</ul></section>
+      </div>
+    </div>`;
+  };
   const content={
-    overview:()=>stats([['Tarefas concluídas',plannedTasks.length-open.length+' de '+plannedTasks.length,'checklist'],['Confirmados',headcount(confirmed)+' de '+headcount(guests),'guests'],['A pagar',money(sum(unpaid)),'payments']])
-      +overdueSummary+`<div class="ev-quick">${add('partyTask','Tarefa')}${add('partyGuest','Convidado')}${add('partyCost','Despesa')}${add('partyVendor','Fornecedor')}</div>`
-      +overview(),
+    overview:galaOverview,
     checklist:()=>progress(plannedTasks.length-open.length,plannedTasks.length,'Tarefas concluídas')+`<div class="ev-grid ev-board ev-task-board">${board()}</div>`,
     guests:()=>guestPage(ev,guests,add('partyGuest','Convidado')),
     seating:()=>roomsPage(ev,active,r.params?.get('view')==='list'),
-    budget:()=>budgetStats()+grid(panel('Por categoria',group(costs,x=>x.cat||'Outros').map(([cat,entries])=>progress(sum(entries),sum(costs),cat+' · '+money(sum(entries)))).join('')
-      +`<p class="${remaining<0&&ev.amount!=null?'ev-warn':''}">${ev.amount==null?'Defina o orçamento no evento.':(remaining<0?'Acima do orçamento em ':'Saldo previsto de ')+money(Math.abs(remaining))}</p>`,edit(ev,'Ajustar orçamento')),panel('Despesas e parcelas',costsList(costs))),
     payments:()=>budgetStats()+progress(sum(paid),sum(costs),'Despesas pagas')+`<div class="ev-grid ev-board">${costPanel('Vencidos',overdue)}${costPanel('A vencer ou sem prazo',upcoming)}${costPanel('Pagamentos feitos',paid)}</div>`,
     vendors:()=>panel('Contatos e contratos',vendorsList(vendors),badge(vendors.filter(v=>v.status==='Contratado').length+' contratados')),
     venue:()=>grid(venue(),panel('Cardápio',list(of('partyMenu'),x=>[x.cat,x.data?.quantity,x.data?.diet])),
       panel('Refeições confirmadas',group(confirmed,g=>g.data?.meal||'A definir').map(([meal,members])=>`<p>${esc(meal)} · <b>${headcount(members)}</b></p>`).join('')||'<p>Aguardando confirmações.</p>',link('guests','Convidados')),
       panel('Restrições e acessibilidade',list(active.filter(g=>g.data?.diet),g=>[g.data.diet,g.status],undefined,'Nenhuma restrição informada.'))),
     design:()=>gallery(of('partyDesign')),
-    travel:()=>panel('Convidados de fora',list(outOfTown,x=>[x.data.arrivalDay&&'Chegada '+fmtShort(x.data.arrivalDay),x.data.departureDay&&'Saída '+fmtShort(x.data.departureDay),x.data.stay]),link('guests','Ver convidados'))
-      +grid(panel('Hospedagens',list(of('partyHotel'),x=>[x.data?.contact,x.data?.code,x.day&&fmtShort(x.day)]),add('partyHotel','Hotel')),panel('Transportes',list(of('partyTransport').sort((a,b)=>byDay(a,b)||byTime(a,b)),x=>[x.day&&fmtShort(x.day),x.data?.time,x.data?.place,x.data?.contact]),add('partyTransport','Transporte'))),
-    entertainment:()=>dayPicker(ev,selected,true,false)+panel('Atrações',slotsList(selected?entertainment.filter(onDay(selected)):entertainment),link('schedule','Ver na programação')),
     gifts:()=>progress(gifts.filter(g=>['Pronto','Entregue'].includes(g.status)).length,gifts.length,'Itens prontos ou entregues')+panel('Controle de itens',list(gifts,x=>[x.data?.quantity,x.data?.owner],stageSelect)),
-    clients:()=>stats([['Clientes',clients.length,'clients'],['Faturado',money(sum(invoices)),'clients'],['Recebido',money(sum(invoices.filter(x=>x.status==='Paga'))),'clients'],['A receber',money(sum(invoices.filter(x=>x.status!=='Paga'))),'clients']])
-      +grid(panel('Clientes',list(clients,x=>[x.data?.contact]),add('partyClient','Cliente')),panel('Faturas',list(invoices,x=>[x.data?.client,money(x.amount),due(x)],x=>toggle(x,'Em aberto','Paga')),add('partyInvoice','Fatura'))),
     schedule:()=>dayPicker(ev,isGantt?calendar.anchor:selected,!isGantt,isGantt)+schedulePage(ev,
       !isGantt && selected?slots.filter(onDay(selected)):slots,isGantt),
     eventday:()=>dayPicker(ev,day,false,false)+progress(headcount(arrived),headcount(active),'Check-in dos convidados')+grid(panel('Roteiro do dia',slotsList(multi?slots.filter(onDay(day)):slots),link('schedule','Programação')),panel('Chegadas · '+headcount(arrived)+' de '+headcount(active),list(active,guestInfo,g=>checkin(g,checkDay))),panel('Contatos da equipe',vendorsList(vendors.filter(x=>x.status==='Contratado'))),panel('Pendências',tasksList(open)))
@@ -585,10 +633,10 @@ export function viewEvents(r) {
   const quick={
     checklist:['partyTask','Tarefa'],budget:['partyCost','Despesa'],payments:['partyCost','Parcela'],
     vendors:['partyVendor','Fornecedor'],venue:['partyMenu','Item do cardápio'],design:['partyDesign','Inspiração'],
-    entertainment:['partyEntertainment','Atração'],gifts:['partyGift','Item'],schedule:['partySlot','Atividade']
+    gifts:['partyGift','Item'],schedule:['partySlot','Atividade']
   };
   const body=content[tab]();
-  const tools=(tab==='schedule'?link('entertainment','Atrações'):'')+(tab!=='overview'&&(isGantt||tab==='seating'||body.includes('class="ev-list"')||body.includes('class="ev-grid ev-gallery"'))?eventSearch(tab,ev.id):'')
+  const tools=(tab!=='overview'&&(isGantt||tab==='seating'||body.includes('class="ev-list"')||body.includes('class="ev-grid ev-gallery"'))?eventSearch(tab,ev.id):'')
     +(!isGantt&&quick[tab]?add(...quick[tab]):tab==='seating'?link('guests','Gerenciar convidados')+add('partyRoom','Quarto'):'');
   const navigation=folderTabs('events',tabs,tab)+`<select class="input ev-page" aria-label="Página do evento" data-bind="party-page">${tabs.map(([key,title])=>`<option value="${key}" ${key===tab?'selected':''}>${title}</option>`).join('')}</select>`;
   return banner+navigation+`<div class="tab-body" data-event-page="${tab}"><h2>${label}</h2>${tools?`<div class="ev-toolbar">${tools}</div>`:''}<div class="ev-content">${body}</div></div>`;
