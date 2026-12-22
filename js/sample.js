@@ -293,7 +293,9 @@ export function sampleData({ homeShowcase = false } = {}) {
   entry('partyTask','Escolher as flores','Concluída',{owner:'Bia',priority:'Baixa'},{day:day(-4),body:'Escolher as cores dos arranjos com a floricultura.'});
   entry('partyTask','Confirmar o cardápio','Em andamento',{owner:'Marina',priority:'Alta'},{day:day(2),body:'Revisar as opções vegetarianas e confirmar as restrições com o buffet.'});
   entry('partyTask','Imprimir os cartões de mesa','A fazer',{owner:'Bia',priority:'Média'},{day:day(7),body:'Conferir os nomes e a numeração das mesas antes de enviar à gráfica.'});
-  for (const [title,table,group] of [['Clara Lima','01','Família'],['Lucas Lima','01','Família'],['Ana Reis','02','Amigos'],['Caio Luz','','Amigos']]) entry('partyGuest',title,table?'Confirmado':'Pendente',{table,group});
+  const suite=entry('partyRoom','Suíte da varanda',null,{capacity:2},{body:'1 cama de casal'});
+  const gardenRoom=entry('partyRoom','Quarto do jardim',null,{capacity:3},{body:'3 camas de solteiro'});
+  for (const [title,roomId,group] of [['Clara Lima',suite.id,'Família'],['Lucas Lima',suite.id,'Família'],['Ana Reis',gardenRoom.id,'Amigos'],['Caio Luz','','Amigos']]) entry('partyGuest',title,roomId?'Confirmado':'Pendente',{roomId,group});
   entry('partyVendor','Flor de Maio','Contratado',{service:'Decoração',arrival:'14:00'});
   entry('partyCost','Reserva do salão','Pago',{},{day:day(-14),amount:2000,cat:'Espaço'});
   entry('partyCost','Arranjos das mesas','Em aberto',{supplier:'Flor de Maio'},{day:day(4),amount:850,cat:'Decoração'});

@@ -13,7 +13,7 @@ test('Event planner handles empty accounts, all pages and event isolation',()=>{
   Object.assign(S,sampleData());
   for (const [tab,label] of HUB_TABS.events) assert.ok(viewEvents({tab}).includes('<h2>'+label+'</h2>'));
   assert.match(viewEvents({tab:'guests'}),/Clara Lima/);
-  assert.match(viewEvents({tab:'seating'}),/Mesa 01/);
+  assert.match(viewEvents({tab:'seating'}),/Suíte da varanda/);
   assert.match(viewEvents({tab:'budget'}),/Arranjos das mesas/);
   assert.match(viewEvents({tab:'payments'}),/Arranjos das mesas/);
   S.ui.partyId=S.items.find(x=>x.title==='Almoço de aniversário').id;
@@ -37,7 +37,9 @@ test('Guest list counts people separately from replies and filters without chang
   assert.match(html,/Convidados<\/span><strong>4/);
   assert.match(html,/Presente recebido · Ágata" checked/);
   assert.match(render('overview'),/Capacidade ultrapassada/);
-  assert.match(render('seating'),/Mesa 03 · 3/);
+  assert.match(render('seating'),/Sem quarto/);
+  assert.doesNotMatch(render('seating'),/Mesa 03/);
+  assert.equal(a.data.table,'03');
   assert.match(render('eventday'),/Chegadas · 3 de 4/);
   Object.assign(S.ui.guestFilters,{search:'jose',meal:'Massa',group:'Família',status:'Confirmado'});
   assert.doesNotMatch(render('guests'),/Bia/);
@@ -192,4 +194,69 @@ test('Three-day event supports daily schedules, overnight activities and separat
   assert.match(list(),/Baile/);
   assert.doesNotMatch(list(),/Abertura|Colação/);
   assert.match(list(),/scheduleDate.*2027-01-23/);
+});
+
+test('Rooms provide individual places, isolate events, and preserve legacy tables',()=>{
+  const ev={id:'farm',kind:'celebration',title:'Formatura',day:'2027-01-21'};
+  const room={kind:'partyRoom',id:'r',parent_id:'farm',title:'Suíte azul',data:{capacity:1}};
+  const guest={kind:'partyGuest',id:'a',parent_id:'farm',title:'Ana',status:'Confirmado',data:{roomId:'r',table:'01',partySize:3,companions:'Bia, Clara',companionRooms:{'["bia",1]':'r','["clara",1]':'offsite'}}};
+  S.items=[ev,room,guest,{...room,id:'other',parent_id:'elsewhere',title:'Outro evento'},{...guest,id:'b',title:'Ausente',status:'Recusou'}];
+  S.ui={};
+  const render=()=>viewEvents({tab:'seating'});
+  const html=render();
+  assert.match(html,/Quarto de Bia/);
+  assert.match(html,/Quarto de Clara/);
+  assert.match(html,/Não pernoitam/);
+  assert.match(html,/Capacidade ultrapassada em 1/);
+  assert.doesNotMatch(html,/Outro evento|Ausente|Mesa 01/);
+  assert.match(viewEvents({tab:'guests'}),/Suíte azul/);
+  assert.ok(DEFS.partyRoom.validate({...room,id:'copy'}));
+  assert.ok(DEFS.partyRoom.validate({...room,data:{capacity:1.5}}));
+  room.data.archived=true;
+  assert.doesNotMatch(render(),/Suíte azul/);
+  assert.match(render(),/Sem quarto/);
+  assert.equal(guest.data.table,'01');
+});
+
+test('Room map and list share independent companion assignments',async t=>{
+  const {hooks,BINDS}=await import('../js/core.js');
+  const {db}=await import('../js/data.js');
+  const event={id:'farm2',kind:'celebration',title:'Festa',day:'2027-01-21'};
+  const room={kind:'partyRoom',id:'room',parent_id:event.id,title:'Jardim',data:{capacity:2}};
+  const guest={kind:'partyGuest',id:'g',parent_id:event.id,title:'Ana',status:'Confirmado',data:{roomId:'room',partySize:2,companions:'Bia'}};
+  S.items=[event,room,guest];
+  S.ui={};
+  const render=(view='map')=>viewEvents({tab:'seating',params:new URLSearchParams({view})});
+  assert.match(render(),/class="rm-map"/);
+  t.mock.method(db,'save',async (_,row)=>row);
+  const prev=hooks.rerender;
+  hooks.rerender=()=>render();
+  t.after(()=>{hooks.rerender=prev});
+  const member=JSON.stringify(['bia',1]);
+  const assign=value=>BINDS['guest-room']({dataset:{id:'g',member},value,closest:()=>({querySelectorAll:()=>[]})},'change');
+  await assign('room');
+  assert.match(render(),/2 de 2 vagas ocupadas/);
+  assert.match(render('list'),/2 de 2 vagas ocupadas/);
+  await assign('offsite');
+  assert.match(render(),/1 de 2 vagas ocupadas/);
+  assert.equal(S.items[2].data.roomId,'room');
+  assert.equal(S.items[2].data.companionRooms[member],'offsite');
+  await assign('');
+  assert.equal(S.items[2].data.companionRooms[member],'');
+});
+
+test('Cancelled event tasks remain movable but do not count toward progress or deadlines',()=>{
+  const ev={id:'party',kind:'celebration',title:'Festa',day:'2027-01-21'};
+  const task={kind:'partyTask',parent_id:ev.id,day:'2020-01-01',data:{}};
+  S.items=[ev,{...task,id:'done',title:'Feita',status:'Concluída'},{...task,id:'cancel',title:'Reserva antiga',status:'Cancelado'}];
+  S.ui={};
+  const board=viewEvents({tab:'checklist'});
+  assert.match(board,/data-task-stage="Cancelado"[\s\S]*Reserva antiga/);
+  assert.match(board,/100%/);
+  assert.doesNotMatch(board,/Atrasada há/);
+  assert.doesNotMatch(board,/Prazos até o evento/i);
+  assert.match(board,/title="Prazo"/);
+  const overview=viewEvents({tab:'overview'});
+  assert.match(overview,/1 de 1/);
+  assert.doesNotMatch(overview,/Reserva antiga/);
 });

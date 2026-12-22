@@ -1,6 +1,6 @@
 import { eventTimeline, scheduleCalendar } from './gantt.js?v=agenda-gantt9';
 import { hooks, S, FORMS, openModal, closeModal, modalShell, toast, ACTIONS, BINDS, esc, icon, today, addDays, daysBetween, fmtLong, fmtShort, money, safeUrl, rerender, fail } from '../core.js';
-import { scheduleParents, items, byId, kids, saveMany, patch, addBtn, AFTER, normalizeHexColor } from '../kinds.js';
+import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, AFTER, normalizeHexColor } from '../kinds.js';
 import { photosOf, img } from '../photos.js';
 import { HUB_TABS } from '../hubs.js?v=events1';
 import { hubHead, folderTabs } from './common.js?v=knowledge-library-removed-v1';
@@ -100,10 +100,10 @@ BINDS['party-rsvp'] = async (el,type) => {
 };
 const rsvp = g => `<select class="input" data-response="${esc(g.status || 'Pendente')}" aria-label="Presença de ${esc(g.title)}" data-bind="party-rsvp" data-id="${esc(g.id)}">${['Pendente','Confirmado','Recusou'].map(s=>`<option ${s===g.status?'selected':''}>${s}</option>`).join('')}</select>`;
 const checkin = (g,day) => `<button class="ev-state" data-action="party-arrival" data-day="${esc(day)}" data-id="${esc(g.id)}" aria-pressed="${hasArrived(g,day)}">${hasArrived(g,day)?'✓ Chegou':'Check-in'}</button>`;
-const guestInfo = g => [size(g)>1 && size(g)+' pessoas',g.data?.companions,g.data?.meal,g.data?.group,g.data?.table && 'Mesa '+g.data.table,g.data?.diet,g.data?.contact];
+const guestInfo = g => [size(g)>1 && size(g)+' pessoas',g.data?.companions,g.data?.meal,g.data?.group,roomSummary(g),g.data?.diet,g.data?.contact];
 
 const stageOptions = {
-  partyTask:['A fazer','Em andamento','Concluída'],
+  partyTask:eventTaskStages,
   partyVendor:['Em cotação','Contratado','Dispensado'],
   partyGift:['A planejar','Encomendado','Pronto','Entregue']
 };
@@ -117,29 +117,50 @@ async function saveStage(x,status){
   await patch(x,{status});
   rerender();
 }
+BINDS['party-stage']=async (el,type)=>{
+  if(type!=='change') return;
+  const x=byId(el.dataset.id);
+  if(!x) return;
+  el.disabled=true;
+  try { await saveStage(x,el.value); }
+  catch(e) { el.value=x.status||stageOptions[x.kind][0]; fail(e); }
+  finally { el.disabled=false; }
+};
 function taskCard(x) {
   const owner=x.data?.owner?.trim()||'';
   const initials=owner.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
-  const priority=x.data?.priority;
-  const days=x.day?daysBetween(today(),x.day):null;
+  const priority=x.data?.priority||'';
+  const priorityTag=priority?`<span data-priority="${esc(priority)}">Prioridade ${esc(priority.toLowerCase())}</span>`:'';
+  const days=x.day && x.status!=='Cancelado'?daysBetween(today(),x.day):null;
   const timing=days===null||x.status==='Concluída'?'':days<0?`Atrasada há ${-days} ${days===-1?'dia':'dias'}`:
     days===0?'Vence hoje':days===1?'Vence amanhã':`Faltam ${days} dias`;
-  return `<li>
+  return `<li${days!==null && days<0 && x.status!=='Concluída'?' class="is-overdue"':''}>
     <div>${edit(x)}</div>
     <span class="ev-grip" data-task-id="${esc(x.id)}" title="Arraste para outra coluna">${icon('dotsSix')}</span>
     ${x.body?`<p class="ev-task-note">${esc(x.body)}</p>`:''}
     ${safeUrl(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener">Abrir link ↗</a>`:''}
-    <small class="ev-task-tags">${priority?`<span data-priority="${esc(priority)}">Prioridade ${esc(priority.toLowerCase())}</span>`:''}${timing?`<span class="${days<=0?'ev-warn':''}">${esc(timing)}</span>`:''}</small>
+    <small class="ev-task-tags">${priorityTag}${timing?`<span class="${days<=0?'ev-warn':''}">${esc(timing)}</span>`:''}</small>
     <small class="ev-task-meta">
       <span title="Responsável"><b aria-hidden="true">${esc(initials||'–')}</b>${esc(owner||'Sem responsável')}</span>
       <span title="Prazo">${icon('calendar')}${x.day?fmtLong(x.day):'Sem prazo'}</span>
     </small>
   </li>`;
 }
+const taskStages = {
+  'A fazer':'Para começar',
+  'Em andamento':'Em execução',
+  'Concluída':'Tudo pronto',
+  'Cancelado':'Fora do planejamento'
+};
 function taskColumn(stage,rows) {
+  const caption=taskStages[stage];
   const cards=rows.length?`<ul class="ev-list">${rows.map(taskCard).join('')}</ul>`:'<p class="muted">Solte uma tarefa aqui</p>';
-  return `<section class="ev-panel" data-task-stage="${esc(stage)}"><header><h3>${stage}</h3>${badge(rows.length)}</header>${cards}</section>`;
+  return `<section class="ev-panel" data-task-stage="${esc(stage)}"><header>
+    <div><h3>${stage}</h3><small>${caption}</small></div>
+    ${badge(rows.length)}
+  </header>${cards}</section>`;
 }
+
 hooks.after.push(()=>{
   const board=document.querySelector?.('.ev-task-board');
   if(!board) return;
@@ -176,7 +197,7 @@ hooks.after.push(()=>{
       card.style.removeProperty('transform');
       target?.classList.remove('is-target');
       if(!dragging || e.type!=='pointerup') return;
-      const suppress=click=>{click.preventDefault(); click.stopPropagation();};
+      const suppress=click=>{ click.preventDefault(); click.stopPropagation(); };
       board.addEventListener('click',suppress,{once:true,capture:true});
       setTimeout(()=>board.removeEventListener('click',suppress,true),0);
       if(target){
@@ -184,31 +205,182 @@ hooks.after.push(()=>{
         saveStage(task,target.dataset.taskStage).catch(fail).finally(()=>card.removeAttribute('aria-busy'));
       }
     }
+    // Capture the initial element so a simple click still opens the task editor.
     start.target.setPointerCapture(pointer);
     card.addEventListener('pointermove',move);
     for(const type of ['pointerup','pointercancel','lostpointercapture']) card.addEventListener(type,finish);
   };
 });
-BINDS['party-stage']=async (el,type)=>{
-  if(type!=='change') return;
-  const x=byId(el.dataset.id);
-  if(!stageOptions[x?.kind]?.includes(el.value) || x.parent_id!==S.ui.partyId) return;
-  el.disabled=true;
-  try { await saveStage(x,el.value); }
-  catch(e) { el.value=x.status||stageOptions[x.kind][0]; fail(e); }
-  finally { el.disabled=false; }
-};
-FORMS['ev-seat']=async form=>{
-  const guest=byId(form.dataset.id);
-  if(guest?.kind!=='partyGuest'||guest.parent_id!==S.ui.partyId) return;
+function roomSummary(g){
+  if(g.status==='Recusou') return '';
+  const id=g.data?.roomId;
+  if(id==='offsite') return 'Não pernoita';
+  const room=id && byId(id);
+  return room?.kind==='partyRoom' && room.parent_id===g.parent_id && !room.data?.archived?room.title:'';
+}
+function roomGuests(guest) {
+  const names=String(guest.data?.companions||'').split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
+  const seen=new Map();
+  const members=[{guest,name:guest.title,key:'',room:guest.data?.roomId}];
+  for(let i=1;i<size(guest);i++){
+    const name=names[i-1]||'Acompanhante '+i;
+    const label=name.toLowerCase();
+    const occurrence=(seen.get(label)||0)+1;
+    seen.set(label,occurrence);
+    const key=JSON.stringify([label,occurrence]);
+    members.push({guest,name,key,room:guest.data?.companionRooms?.[key]});
+  }
+  return members;
+}
+let movingGuest=false;
+async function assignRoom({id,member:key},room){
+  const guest=byId(id);
+  if(movingGuest || guest?.kind!=='partyGuest' || guest.parent_id!==S.ui.partyId || guest.status==='Recusou' || guest.data?.archived) return false;
+  const member=roomGuests(guest).find(m=>m.key===key);
+  if(!member || (room && room!=='offsite' && !eventRooms(guest.parent_id).some(r=>r.id===room))) return false;
+  if((member.room||'')===room) return true;
+  movingGuest=true;
   try {
-    await patch(guest,{data:{table:form.elements.seat.value.trim()}});
+    await patch(guest,{data:key?{companionRooms:{...guest.data?.companionRooms,[key]:room}}:{roomId:room}});
     rerender();
-  } catch(e) { fail(e); }
+    return true;
+  } catch(e){ fail(e); return false; }
+  finally { movingGuest=false; }
+}
+BINDS['guest-room']=async (el,type)=>{
+  if(type!=='change') return;
+  const controls=el.closest('.ev-content').querySelectorAll('[data-bind="guest-room"]');
+  controls.forEach(c=>c.disabled=true);
+  try { if(!await assignRoom(el.dataset,el.value)) el.value=el.dataset.current; }
+  finally { controls.forEach(c=>c.disabled=false); }
 };
-const seatForm=g=>`<form class="ev-seat" data-form="ev-seat" data-id="${esc(g.id)}">
-  <input class="input" name="seat" list="ev-tables" aria-label="Mesa de ${esc(g.title)}" value="${esc(g.data?.table)}" placeholder="Mesa" maxlength="60">
-  <button class="btn sm" aria-label="Salvar mesa de ${esc(g.title)}">✓</button></form>`;
+ACTIONS['room-move']=button=>{
+  if(movingGuest) return;
+  const {id,member}=button.dataset;
+  const guest=byId(id);
+  if(guest?.parent_id!==S.ui.partyId) return;
+  const person=roomGuests(guest).find(p=>p.key===member);
+  if(!person) return;
+  openModal(modalShell('Mover '+person.name,
+    `<label class="field"><span>Destino</span><select class="input" name="room">${roomOptions(eventRooms(guest.parent_id),person.room)}</select></label>`,
+    '<button type="submit" class="btn solid">Mover</button>',
+    {form:'room-move',attrs:`data-id="${esc(id)}" data-member="${esc(member)}"`}));
+};
+FORMS['room-move']=async form=>{
+  if(await assignRoom(form.dataset,form.elements.room.value)) closeModal();
+};
+function roomMap(rooms,groups){
+  const chip=({guest,name,key})=>{
+    const initials=name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
+    const detail=[key?'Com '+guest.title:guest.data?.group,guest.status||'Pendente'].filter(Boolean).join(' · ');
+    return `<button class="rm-person" data-action="room-move" data-id="${esc(guest.id)}" data-member="${esc(key)}" aria-label="Quarto de ${esc(name)} · ${esc(detail)}">
+      <b>${esc(initials)}</b><span>${esc(name)}<small>${esc(detail)}</small></span>${icon('dotsSix')}</button>`;
+  };
+  const tray=(key,title)=>{
+    const members=groups.get(key);
+    return `<section class="rm-tray" data-room-zone="${key}"><header><h3>${title}</h3>${badge(members.length)}</header>
+      ${members.map(chip).join('')||'<small>Solte um convidado aqui</small>'}</section>`;
+  };
+  const floor=rooms.map((r,i)=>{
+    const members=groups.get(r.id),capacity=Number(r.data.capacity),free=capacity-members.length;
+    const spaces=Array.from({length:Math.min(8,Math.max(0,free))},(_,n)=>
+      `<div class="rm-space">${icon('bed')}${n===7 && free>8?(free-7)+' vagas livres':'Vaga livre'}</div>`).join('');
+    return `<section class="rm-room" data-room-zone="${esc(r.id)}">
+      <header><h3><span>${String(i+1).padStart(2,'0')}</span>${esc(r.title)}</h3>${edit(r,'Editar')}</header>
+      <div class="rm-info">${icon('bed')} ${members.length} de ${capacity} vagas ocupadas ${free<0?`<b class="ev-warn">Capacidade ultrapassada em ${-free}</b>`:free===0?'<b>Lotado</b>':''}</div>
+      ${r.body?`<p>${esc(r.body)}</p>`:''}
+      <div class="rm-beds">${members.map(chip).join('')}${spaces}</div></section>`;
+  }).join('');
+  return `<div class="rm-map"><aside>${tray('','Sem quarto')}${tray('offsite','Não pernoitam na chácara')}</aside>
+    ${floor?`<div class="rm-floor">${floor}</div>`:`<div class="rm-empty">${icon('house')}<h3>Mapa da chácara</h3><p>Use o botão + Quarto para começar a montar o mapa.</p></div>`}</div>`;
+}
+hooks.after.push(()=>{
+  const map=document.querySelector?.('.rm-map');
+  if(!map) return;
+  map.onpointerdown=start=>{
+    const card=start.target.closest('.rm-person');
+    if(!card || !start.isPrimary || start.button!==0 || movingGuest) return;
+    const pointer=start.pointerId,origin=card.closest('[data-room-zone]');
+    const bounds=card.getBoundingClientRect();
+    let ghost,zone,frame,x,y;
+    function highlight(){
+      const over=document.elementFromPoint(x,y)?.closest('[data-room-zone]');
+      zone?.classList.remove('rm-target');
+      zone=over && over!==origin && map.contains(over)?over:null;
+      zone?.classList.add('rm-target');
+    }
+    function scroll(){
+      const delta=y<75?-12:y>innerHeight-60?12:0;
+      if(delta){ window.scrollBy(0,delta); highlight(); }
+      frame=requestAnimationFrame(scroll);
+    }
+    function move(e){
+      if(e.pointerId!==pointer) return;
+      x=e.clientX; y=e.clientY;
+      if(!ghost){
+        if(Math.hypot(x-start.clientX,y-start.clientY)<6) return;
+        ghost=card.cloneNode(true);
+        ghost.inert=true;
+        ghost.classList.add('rm-ghost');
+        ghost.style.width=bounds.width+'px';
+        document.body.append(ghost);
+        card.classList.add('rm-origin');
+        frame=requestAnimationFrame(scroll);
+      }
+      ghost.style.left=x+bounds.left-start.clientX+'px';
+      ghost.style.top=y+bounds.top-start.clientY+'px';
+      highlight();
+    }
+    function finish(e){
+      if(e.pointerId!==pointer) return;
+      card.onpointermove=card.onpointerup=card.onpointercancel=card.onlostpointercapture=null;
+      if(!ghost) return;
+      cancelAnimationFrame(frame);
+      ghost.remove();
+      card.classList.remove('rm-origin');
+      zone?.classList.remove('rm-target');
+      if(e.type!=='pointerup') return;
+      const block=click=>{click.preventDefault();click.stopPropagation();};
+      card.addEventListener('click',block,{capture:true,once:true});
+      setTimeout(()=>card.removeEventListener('click',block,true),0);
+      if(zone) assignRoom(card.dataset,zone.dataset.roomZone);
+    }
+    card.setPointerCapture(pointer);
+    card.onpointermove=move;
+    card.onpointerup=card.onpointercancel=card.onlostpointercapture=finish;
+  };
+});
+function roomsPage(ev,active,listView){
+  const rooms=eventRooms(ev.id);
+  const groups=new Map(['','offsite',...rooms.map(r=>r.id)].map(id=>[id,[]]));
+  const people=active.flatMap(roomGuests);
+  for(const person of people) (groups.get(person.room)||groups.get('')).push(person);
+  const unassigned=groups.get(''),away=groups.get('offsite');
+  const staying=people.length-away.length;
+  const top=`<div class="rm-top"><nav class="ev-views" aria-label="Visualização dos quartos">
+    <a href="#/events?tab=seating" ${listView?'':'aria-current="page"'}>${icon('map')} Mapa</a>
+    <a href="#/events?tab=seating&amp;view=list" ${listView?'aria-current="page"':''}>${icon('list')} Lista</a></nav>
+    <span>${listView?'Escolha o quarto de cada pessoa.':'Arraste um convidado para outro quarto ou clique no nome para escolher o destino.'}</span></div>`
+    +progress(staying-unassigned.length,staying,'Pessoas com quarto definido na chácara');
+  if(!listView) return top+roomMap(rooms,groups);
+  const roster=members=>members.length?`<ul class="ev-list ev-occupants">${members.map(({guest,name,key,room})=>{
+    const info=[key?'Convite de '+guest.title:'',guest.data?.group,guest.status||'Pendente'].filter(Boolean).join(' · ');
+    return `<li><div>${edit(guest,name)}<small>${esc(info)}</small></div>
+      <select class="input" data-bind="guest-room" data-current="${esc(room||'')}" data-id="${esc(guest.id)}" data-member="${esc(key)}" aria-label="Quarto de ${esc(name)}">${roomOptions(rooms,room)}</select></li>`;
+  }).join('')}</ul>`:'<p class="muted">Quarto disponível.</p>';
+  const cards=rooms.map(r=>{
+    const members=groups.get(r.id),capacity=r.data.capacity,free=capacity-members.length;
+    const note=free<0?'Capacidade ultrapassada em '+(-free):free===0?'Lotado':free===1?'1 vaga livre':free+' vagas livres';
+    return panel(esc(r.title),`${r.body?`<p>${esc(r.body)}</p>`:''}
+      ${progress(members.length,capacity,members.length+' de '+capacity+' vagas ocupadas')}
+      <b class="${free<0?'ev-warn':'ev-badge'}">${note}</b>${roster(members)}`,edit(r,'Editar'));
+  });
+  return top
+    +(!rooms.length?panel('Quartos da chácara','<p>Adicione um quarto e informe quantas pessoas podem dormir nele.</p>'):'')
+    +(unassigned.length?panel('Sem quarto',roster(unassigned),badge(unassigned.length)):!people.length?panel('Convidados','<p>Adicione convidados para distribuir os quartos.</p>',link('guests','Ver convidados')):'')
+    +(cards.length?`<div class="ev-grid ev-rooms">${cards.join('')}</div>`:'')
+    +(away.length?panel('Não pernoitam na chácara',roster(away),badge(away.length)):'');
+}
 const scheduleUrl='#/events?tab=schedule';
 const scheduleSwitch=gantt=>`<nav class="ev-views" aria-label="Visualização da programação">
   <a href="${scheduleUrl}" ${gantt?'':'aria-current="page"'}><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h1m3 0h10M2 9h1m3 0h10M2 14h1m3 0h10"/></svg>Lista</a>
@@ -276,14 +448,13 @@ function eventSearch(tab,id) {
 function filterEventRows(input) {
   const query=normalize(input.value);
   const container=input.closest('.tab-body');
-  const rows=container.querySelectorAll('.ev-list li, .ev-gallery > section, .gt-events .gt-body .gt-row');
+  const rows=container.querySelectorAll('.rm-person, .ev-list li, .ev-gallery > section, .gt-events .gt-body .gt-row');
   let count=0;
   for(const row of rows){
-    const text=[...row.querySelectorAll('button:not(.ev-state),small,p,.ev-swatch,option:checked,.ev-time')].map(n=>n.textContent);
+    const text=[...row.querySelectorAll('button:not(.ev-state),small:not(.ev-task-tags),.ev-task-tags span,p,.ev-swatch,option:checked,.ev-time')].map(n=>n.textContent);
+    if(row.matches('.rm-person')) text.push(row.textContent,row.closest('[data-room-zone]').querySelector('h3').textContent);
     const entry=row.querySelector('.gt-edit');
     if(entry){const item=byId(entry.dataset.id);text.push(item?.data?.owner,item?.data?.place,item?.body);}
-    const table=row.querySelector('[name="seat"]');
-    if(table?.value) text.push('Mesa '+table.value);
     row.hidden=!normalize(text.join(' ')).includes(query);
     if(!row.hidden) count++;
   }
@@ -334,7 +505,8 @@ export function viewEvents(r) {
   const tasks=of('partyTask'),guests=of('partyGuest'),costs=of('partyCost'),vendors=of('partyVendor');
   const active=guests.filter(g=>g.status!=='Recusou'),confirmed=guests.filter(g=>g.status==='Confirmado');
   const unpaid=costs.filter(x=>x.status!=='Pago'),paid=costs.filter(x=>x.status==='Pago');
-  const open=tasks.filter(x=>x.status!=='Concluída'),late=open.filter(x=>x.day&&x.day<today());
+  const plannedTasks=tasks.filter(x=>x.status!=='Cancelado');
+  const open=plannedTasks.filter(x=>x.status!=='Concluída'),late=open.filter(x=>x.day&&x.day<today());
   const overdue=unpaid.filter(x=>x.day&&x.day<today()), upcoming=unpaid.filter(x=>!x.day||x.day>=today());
   const remaining=Math.round((Number(ev.amount)-sum(costs))*100)/100;
   const data=ev.data||{},days=daysBetween(today(),ev.day);
@@ -356,7 +528,6 @@ export function viewEvents(r) {
   };
   const invoices=of('partyInvoice'),gifts=of('partyGift'),clients=of('partyClient');
   const outOfTown=active.filter(g=>g.data?.outOfTown);
-  const tables=group(active,g=>g.data?.table?'Mesa '+g.data.table:'Sem mesa');
   const arrived=active.filter(g=>hasArrived(g,checkDay));
   const overdueSummary=late.length+overdue.length?`<aside class="ev-alert">${icon('clock')}<b>Prazos vencidos</b>
     ${late.length?link('checklist',late.length===1?'1 tarefa':late.length+' tarefas'):''}
@@ -387,18 +558,12 @@ export function viewEvents(r) {
     </div>`;
   };
   const content={
-    overview:()=>stats([['Tarefas concluídas',tasks.length-open.length+' de '+tasks.length,'checklist'],['Confirmados',headcount(confirmed)+' de '+headcount(guests),'guests'],['A pagar',money(sum(unpaid)),'payments'],[remaining<0&&ev.amount!=null?'Acima do orçamento':'Saldo previsto',ev.amount==null?'A definir':money(Math.abs(remaining)),'budget']])
+    overview:()=>stats([['Tarefas concluídas',plannedTasks.length-open.length+' de '+plannedTasks.length,'checklist'],['Confirmados',headcount(confirmed)+' de '+headcount(guests),'guests'],['A pagar',money(sum(unpaid)),'payments']])
       +overdueSummary+`<div class="ev-quick">${add('partyTask','Tarefa')}${add('partyGuest','Convidado')}${add('partyCost','Despesa')}${add('partyVendor','Fornecedor')}</div>`
       +overview(),
-    checklist:()=>progress(tasks.length-open.length,tasks.length,'Tarefas concluídas')+`<div class="ev-grid ev-board ev-task-board">${board()}</div>`
-      +panel('Prazos até o evento',list(open.filter(x=>x.day),x=>{
-        const n=daysBetween(x.day,ev.day);
-        return [due(x),n===0?'Dia do evento':Math.abs(n)+(Math.abs(n)===1?' dia ':' dias ')+(n>0?'antes':'depois')+' do evento',x.data?.owner];
-      },stageSelect,'Nenhuma tarefa pendente com prazo.')),
+    checklist:()=>progress(plannedTasks.length-open.length,plannedTasks.length,'Tarefas concluídas')+`<div class="ev-grid ev-board ev-task-board">${board()}</div>`,
     guests:()=>guestPage(ev,guests,add('partyGuest','Convidado')),
-    seating:()=>`<datalist id="ev-tables">${tables.filter(([name])=>name!=='Sem mesa').map(([,members])=>`<option value="${esc(members[0].data.table)}"></option>`).join('')}</datalist>`
-      +progress(headcount(active.filter(g=>g.data?.table)),headcount(active),'Pessoas com mesa definida')
-      +(active.length?grid(...tables.map(([name,members])=>panel(esc(name)+' · '+headcount(members),list(members,g=>[g.status,g.data?.group,size(g)+' pessoa'+(size(g)>1?'s':''),g.data?.companions],seatForm)))):panel('Mesas','<p>Adicione convidados para organizar os lugares.</p>',link('guests','Ver convidados'))),
+    seating:()=>roomsPage(ev,active,r.params?.get('view')==='list'),
     budget:()=>budgetStats()+grid(panel('Por categoria',group(costs,x=>x.cat||'Outros').map(([cat,entries])=>progress(sum(entries),sum(costs),cat+' · '+money(sum(entries)))).join('')
       +`<p class="${remaining<0&&ev.amount!=null?'ev-warn':''}">${ev.amount==null?'Defina o orçamento no evento.':(remaining<0?'Acima do orçamento em ':'Saldo previsto de ')+money(Math.abs(remaining))}</p>`,edit(ev,'Ajustar orçamento')),panel('Despesas e parcelas',costsList(costs))),
     payments:()=>budgetStats()+progress(sum(paid),sum(costs),'Despesas pagas')+`<div class="ev-grid ev-board">${costPanel('Vencidos',overdue)}${costPanel('A vencer ou sem prazo',upcoming)}${costPanel('Pagamentos feitos',paid)}</div>`,
@@ -423,8 +588,8 @@ export function viewEvents(r) {
     entertainment:['partyEntertainment','Atração'],gifts:['partyGift','Item'],schedule:['partySlot','Atividade']
   };
   const body=content[tab]();
-  const tools=(tab==='schedule'?link('entertainment','Atrações'):'')+(tab!=='overview'&&(isGantt||body.includes('class="ev-list"')||body.includes('class="ev-grid ev-gallery"'))?eventSearch(tab,ev.id):'')
-    +(!isGantt&&quick[tab]?add(...quick[tab]):tab==='seating'?link('guests','Gerenciar convidados'):'');
+  const tools=(tab==='schedule'?link('entertainment','Atrações'):'')+(tab!=='overview'&&(isGantt||tab==='seating'||body.includes('class="ev-list"')||body.includes('class="ev-grid ev-gallery"'))?eventSearch(tab,ev.id):'')
+    +(!isGantt&&quick[tab]?add(...quick[tab]):tab==='seating'?link('guests','Gerenciar convidados')+add('partyRoom','Quarto'):'');
   const navigation=folderTabs('events',tabs,tab)+`<select class="input ev-page" aria-label="Página do evento" data-bind="party-page">${tabs.map(([key,title])=>`<option value="${key}" ${key===tab?'selected':''}>${title}</option>`).join('')}</select>`;
   return banner+navigation+`<div class="tab-body" data-event-page="${tab}"><h2>${label}</h2>${tools?`<div class="ev-toolbar">${tools}</div>`:''}<div class="ev-content">${body}</div></div>`;
 }
@@ -449,15 +614,16 @@ BINDS['guest-mark'] = async (el,type) => {
 };
 function guestRows(guests,filters) {
   const query=normalize(filters.search);
-  const rows=guests.filter(({title,data={},status})=>
-    (!filters.group || data.group===filters.group) &&
+  const rows=guests.filter(guest=>{
+    const {title,data={},status}=guest;
+    return (!filters.group || data.group===filters.group) &&
     (!filters.status || (status||'Pendente')===filters.status) &&
     (!filters.meal || data.meal===filters.meal) &&
-    normalize([title,data.group,data.meal,data.companions,data.contact,data.diet,data.table].join(' ')).includes(query)
-  ).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
+    normalize([title,data.group,data.meal,data.companions,data.contact,data.diet,roomSummary(guest)].join(' ')).includes(query);
+  }).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
   return rows.map(g=>{
     const d=g.data||{};
-    const detail=[d.contact,d.companions,d.table && 'Mesa '+d.table].filter(Boolean).join(' · ');
+    const detail=[d.contact,d.companions,roomSummary(g)].filter(Boolean).join(' · ');
     return `<tr><td><div class="ev-person"><span aria-hidden="true">${esc(String(g.title||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span><div>${edit(g)}<small>${esc(detail)}</small></div></div></td>
       <td data-label="Grupo">${esc(d.group||'—')}</td><td data-label="Presença">${rsvp(g)}</td>
       <td data-label="Pessoas">${size(g)}${d.children?`<small>${Number(d.children)} ${Number(d.children)===1?'criança':'crianças'}</small>`:''}</td>

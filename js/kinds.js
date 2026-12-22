@@ -230,6 +230,8 @@ function validateSlot({id,data,parent_id}) {
   if(!data.endDay && data.time && data.time===data.endTime) return 'Escolha um término diferente do início.';
   return null;
 }
+export const eventTaskStages = ['A fazer','Em andamento','Concluída','Cancelado'];
+export const eventPriorities = [['','Sem prioridade'],['Alta','Alta'],['Média','Média'],['Baixa','Baixa']];
 export const DEFS = {
   celebration: { label: 'Evento',
     validate:({day,data})=>data?.endDay && data.endDay<day?'A data de término não pode ser anterior ao início.':null,
@@ -239,10 +241,15 @@ export const DEFS = {
     F.d('venue','Local'), F.d('address','Endereço'), eventAmount('Orçamento total'), num('capacity','Capacidade do local',{min:1,step:1}), F.body('Observações')
   ] },
   partyHotel: {label:'Hospedagem',fields:[F.title('Hotel'),F.d('contact','Contato'),F.d('code','Código da reserva'),F.day('Prazo'),F.body('Observações')]}, partyTransport: {label:'Transporte',fields:[F.title('Trajeto'),F.day('Data'),F.d('time','Horário','time'),F.d('place','Origem e destino'),F.d('contact','Contato'),F.body('Observações')]}, partyEntertainment: {label:'Entretenimento',validate:validateSlot, fields:[F.title('Atividade'),...scheduleFields(false),F.d('owner','Responsável'),F.d('place','Local'),F.body('Detalhes')]}, partyGift: {label:'Presente ou lembrancinha',fields:[F.title('Item'),F.d('quantity','Quantidade'),F.d('owner','Responsável'),F.status('Situação',['A planejar','Encomendado','Pronto','Entregue']),F.body('Detalhes')]}, partyClient: {label:'Cliente',fields:[F.title('Nome'),F.d('contact','Contato'),F.body('Observações')]}, partyInvoice: {label:'Fatura',fields:[F.title('Descrição'),F.d('client','Cliente'),eventAmount('Valor',true),F.day('Vencimento'),F.status('Situação',['Em aberto','Paga']),F.body('Observações')]},
-  partyTask: { label:'Tarefa do evento', fields:[F.title('Tarefa'), F.day('Prazo'), F.d('owner','Responsável'), sel('d.priority','Prioridade',()=>[['','Sem prioridade'],['Alta','Alta'],['Média','Média'],['Baixa','Baixa']]), F.status('Situação',['A fazer','Em andamento','Concluída']), F.body('Detalhes')] },
-  partyGuest: { label:'Convidado', fields:[F.title('Nome'), F.status('Presença',['Pendente','Confirmado','Recusou']), F.d('group','Grupo'), F.d('contact','Telefone ou e-mail'), F.d('table','Mesa','text',{ph:'Ex.: 01'}), F.d('diet','Restrições e acessibilidade'), F.check('arrived','Já chegou'),
+  partyTask: { label:'Tarefa do evento', fields:[F.title('Tarefa'), F.day('Prazo'), F.d('owner','Responsável'), sel('d.priority','Prioridade',()=>eventPriorities), F.status('Situação',eventTaskStages), F.body('Detalhes')] },
+  partyRoom: { label:'Quarto', fields:[F.title('Nome do quarto','Ex.: Suíte da varanda'), num('capacity','Vagas para dormir',{min:1,step:1,req:true}), F.body('Camas e observações','Ex.: Uma cama de casal e duas de solteiro')], validate:row=>{
+    if(!Number.isSafeInteger(row.data.capacity)||row.data.capacity<1) return 'Informe o número de vagas do quarto.';
+    if(items('partyRoom').some(r=>r.parent_id===row.parent_id && r.id!==row.id && r.title.trim().toLowerCase()===row.title.trim().toLowerCase())) return 'Já existe um quarto com esse nome na chácara.';
+    return null;
+  }},
+  partyGuest: { label:'Convidado', fields:[F.title('Nome'), F.status('Presença',['Pendente','Confirmado','Recusou']), F.d('group','Grupo'), F.d('contact','Telefone ou e-mail'), F.d('roomId','Quarto do titular','room'), F.d('diet','Restrições e acessibilidade'), F.check('arrived','Já chegou'),
     num('partySize','Total de pessoas (incluindo o titular)',{min:1,step:1}), num('children','Crianças incluídas no total',{min:0,step:1}),
-    F.d('companions','Nomes dos acompanhantes'), F.check('gift','Presente recebido'), F.check('thanks','Agradecimento enviado'),F.d('meal','Refeição'),F.check('outOfTown','Vem de fora'),F.d('arrivalDay','Chegada','date'),F.d('departureDay','Saída','date'),F.d('stay','Hospedagem'), F.body('Observações')], validate: row => {
+    F.d('companions','Nomes dos acompanhantes (separe por vírgula)'), F.check('gift','Presente recebido'), F.check('thanks','Agradecimento enviado'),F.d('meal','Refeição'),F.check('outOfTown','Vem de fora'),F.d('arrivalDay','Chegada','date'),F.d('departureDay','Saída','date'),F.d('stay','Hospedagem'), F.body('Observações')], validate: row => {
       const count=Number(row.data.partySize ?? 1), children=Number(row.data.children ?? 0);
       if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(children)||children<0||children>count) return 'Confira o total de pessoas e o número de crianças.';
       return row.data.arrived && row.status === 'Recusou' ? 'Desmarque a chegada ou altere a presença.' : null; } },
@@ -379,6 +386,11 @@ export function scaleInput(name, v, label) {
 export function ratingInput(name, v, label) {
   return `<div class="rating" role="radiogroup" aria-label="${esc(label)}">${[1, 2, 3, 4, 5].map(n => `<label class="rate"><input type="radio" name="${name}" value="${n}" ${Number(v) === n ? 'checked' : ''}><span aria-hidden="true">${n}</span><span class="sr-only">${n} of 5</span></label>`).join('')}</div>`;
 }
+export const eventRooms=id=>items('partyRoom').filter(r=>r.parent_id===id).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{numeric:true}));
+export function roomOptions(rooms,current){
+  return [['','Sem quarto'],...rooms.map(r=>[r.id,r.title]),['offsite','Não pernoita']].map(([id,title])=>
+    `<option value="${esc(id)}" ${current===id?'selected':''}>${esc(title)}</option>`).join('');
+}
 export function fieldHtml(f, x = {}) {
   if(f.k==='d.arrived' && x.kind==='partyGuest' && byId(x.parent_id)?.data?.endDay) f={...f,label:'Já chegou no primeiro dia'};
   const v = getv(x, f.k); const name = f.k.replace('.', '__'); const id = 'f-' + name;
@@ -433,6 +445,7 @@ export function fieldHtml(f, x = {}) {
     case 'tags': return `<div class="field wide">${lab}<div class="chips">${f.options.map(t => `<label class="chip"><input type="checkbox" name="${name}" value="${esc(t)}" ${(v || []).includes(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div></div>`;
     case 'dependencies': { const options=typeof f.options==='function'?f.options(x):f.options; const selected = Array.isArray(v) ? v : []; return `<div class="field wide task-dependencies-field">${lab}<div class="task-dependency-options">${options.map(([id, title]) => `<label class="task-dependency-chip"><input type="checkbox" name="${name}" value="${esc(id)}" ${selected.includes(id) ? 'checked' : ''}> ${esc(title)}</label>`).join('') || `<small class="muted">${esc(f.empty||'Nenhuma outra tarefa neste projeto.')}</small>`}</div></div>`; }
     case 'currency': { const cur = v || x.__default?.currency || S.settings.currency || 'USD'; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}">${CURRENCIES.map(([c, n]) => `<option value="${c}" ${cur === c ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}</select></label>`; }
+    case 'room': return `<label class="field">${lab}<select class="input" id="${id}" name="${name}">${roomOptions(eventRooms(x.parent_id),v)}</select></label>`;
     case 'ref': { const hs = S.items.filter(g => g.kind === f.of); const cur = v || x.__default?.[f.k] || ''; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}"><option value="">${esc(f.none || 'None')}</option>${hs.map(g => `<option value="${esc(g.id)}" ${cur === g.id ? 'selected' : ''}>${esc(g.title || g.data?.name || 'Untitled')}</option>`).join('')}</select></label>`; }
     case 'hobby': { const hs = S.items.filter(g => g.kind === 'hobby'); const cur = v || x.__default?.parent_id || ''; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}"><option value="">No</option>${hs.map(g => `<option value="${esc(g.id)}" ${cur === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>`; }
     case 'steps': { const list = (v || []).map(st => (typeof st === 'string' ? st : st.t)); return `<label class="field wide">${lab}<textarea class="input lined" id="${id}" name="${name}" rows="${Math.max(3, list.length + 1)}" placeholder="${esc(f.ph || '')}">${esc(list.join('\n'))}</textarea>${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : f.nohint ? '' : '<small class="muted">Small steps count. Add “+20” to the end of a hard one for more XP.</small>'}</label>`; }

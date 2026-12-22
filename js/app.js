@@ -153,14 +153,14 @@ const menuTexts = {
 const menuLabels = {
   pt: { plan: 'Planejamento', learn: 'Aprendizado' },
   en: {
-    'events': 'Events', 'events.overview': 'Overview', 'events.checklist': 'Tasks and team', 'events.guests': 'Guests', 'events.seating': 'Seating', 'events.budget': 'Budget', 'events.payments': 'Payments', 'events.vendors': 'Vendors', 'events.venue': 'Venue and menu', 'events.design': 'Mood board', 'events.schedule': 'Schedule', 'events.eventday': 'Event day', 'events.album': 'Memories',
+    'events': 'Events', 'events.overview': 'Overview', 'events.checklist': 'Tasks and team', 'events.guests': 'Guests', 'events.seating': 'Rooms', 'events.budget': 'Budget', 'events.payments': 'Payments', 'events.vendors': 'Vendors', 'events.venue': 'Venue and menu', 'events.design': 'Mood board', 'events.schedule': 'Schedule', 'events.eventday': 'Event day', 'events.album': 'Memories',
     home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', documents: 'Vault', travel: 'Travel and adventures',
     day: 'Daily', week: 'Weekly', month: 'Monthly calendar', flow: 'Income and expenses', subs: 'Subscriptions', debt: 'Debt payoff', worth: 'Net worth', wish: 'Wishlist', 'money.cards': 'Credit cards',
     projects: 'Projects', crm: 'Contacts', meetings: 'Meeting notes', portfolio: 'Portfolio and résumé', courses: 'Courses', certs: 'Certificates', study: 'Study time', estimate: 'Focus timer', 'learn.network': 'Notes', tags: 'Tags', 'learn.map': 'Knowledge map',
     therapy: 'Therapy notes', wheel: 'Wheel of Life', map: 'World map', memories: 'Memory map', trips: 'Trips', itinerary: 'Itinerary', tripvault: 'Document vault',
   },
   es: {
-    'events': 'Eventos', 'events.overview': 'Resumen', 'events.checklist': 'Tareas y equipo', 'events.guests': 'Invitados', 'events.seating': 'Mesas', 'events.budget': 'Presupuesto', 'events.payments': 'Pagos', 'events.vendors': 'Proveedores', 'events.venue': 'Lugar y menú', 'events.design': 'Inspiración', 'events.schedule': 'Programa', 'events.eventday': 'Día del evento', 'events.album': 'Recuerdos',
+    'events': 'Eventos', 'events.overview': 'Resumen', 'events.checklist': 'Tareas y equipo', 'events.guests': 'Invitados', 'events.seating': 'Habitaciones', 'events.budget': 'Presupuesto', 'events.payments': 'Pagos', 'events.vendors': 'Proveedores', 'events.venue': 'Lugar y menú', 'events.design': 'Inspiración', 'events.schedule': 'Programa', 'events.eventday': 'Día del evento', 'events.album': 'Recuerdos',
     home: 'Inicio', plan: 'Planificación', money: 'Finanzas', career: 'Carrera y negocios', learn: 'Aprendizaje', mind: 'Bienestar mental', documents: 'Caja fuerte', travel: 'Viajes y aventuras',
     day: 'Diario', week: 'Semanal', month: 'Calendario mensual', flow: 'Ingresos y gastos', subs: 'Suscripciones', debt: 'Pago de deudas', worth: 'Patrimonio neto', wish: 'Lista de deseos', 'money.cards': 'Tarjetas de crédito',
     projects: 'Proyectos', crm: 'Contactos', meetings: 'Notas de reuniones', portfolio: 'Portafolio y currículum', courses: 'Cursos', certs: 'Certificados', study: 'Tiempo de estudio', estimate: 'Temporizador de enfoque', 'learn.network': 'Notas', tags: 'Etiquetas', 'learn.map': 'Mapa de conocimiento',
