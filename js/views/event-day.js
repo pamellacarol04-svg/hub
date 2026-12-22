@@ -56,6 +56,34 @@ export function delayedRows(rows,id){
 }
 const stamp=(m,day)=>clock((m%1440+1440)%1440)+(m>=1440||m<0?' · '+fmtShort(addDays(day,Math.floor(m/1440))):'');
 const details=x=>[x.data?.place,x.data?.owner].filter(Boolean).map(esc).join(' · ');
+// Keep the selected minute and all scheduled activities on one scale.
+export function dayScale(rows,m){
+  const earliest=Math.floor(Math.min(m,...rows.map(x=>x.start))/60)*60;
+  const latest=Math.ceil(Math.max(m,...rows.map(x=>x.end))/60)*60;
+  const step=Math.max(60,Math.ceil((latest-earliest)/360)*60);
+  const span=step*6;
+  const start=Math.max(Math.min(0,earliest),Math.min(
+    Math.floor((earliest+latest-span)/120)*60,Math.max(1440,latest)-span));
+  return {start,step,percent:t=>100*(t-start)/span};
+}
+function dayTrack(rows,m,sim,currentDay){
+  const {start,step,percent}=dayScale(rows,m);
+  const lanes=[];
+  const bars=rows.map(x=>{
+    let lane=lanes.findIndex(end=>end<=x.start);
+    if(lane<0)lane=lanes.length;
+    lanes[lane]=x.end;
+    const state=x.item.status==='Concluída'||x.end<=m?'past':x.start<=m?'current':'future';
+    const label=esc(x.item.title)+' · '+stamp(x.start,currentDay)+' – '+stamp(x.end,currentDay);
+    return `<button data-action="edit" data-id="${esc(x.item.id)}" class="ed-band ${state}" aria-label="${label}" title="${label}" style="left:${percent(x.start)}%;width:${percent(x.end)-percent(x.start)}%;top:${14+lane*30}px">${icon(state==='past'?'check':state==='current'?'clock':'flag')}</button>`;
+  }).join('');
+  return `<div class="ed-scale">
+    <div class="ed-hours">${Array.from({length:7},(_,i)=>`<time title="${stamp(start+i*step,currentDay)}">${start+i*step===1440?'24:00':clock(((start+i*step)%1440+1440)%1440)}</time>`).join('')}</div>
+    <div class="ed-track" style="height:${lanes.length*30+14+18}px">${bars}
+      <div class="ed-pointer" style="left:${percent(m)}%"><b>${clock(m)}</b></div>
+    </div></div>
+    <div class="ed-key"><span>Encerrada</span><span>Em andamento</span><span>Programada</span><span>${sim?'Ensaio':'Agora'}</span></div>`;
+}
 function liveBody(c,m){
   const {rows,day,sim,edit,slots}=c;
   const {active,next}=dayPosition(rows,m);
@@ -68,11 +96,13 @@ function liveBody(c,m){
   const timeline=rows.map(x=>`<li class="${active.includes(x)?'ed-now':next===x?'ed-next':''}"><time>${time(x)}</time><div>${edit(x.item)}<small>${details(x.item)}</small></div><small>${x.item.status==='Concluída'?'Concluída':active.includes(x)?'Agora':next===x?'A seguir':''}</small></li>`).join('');
   const unscheduled=slots.filter(x=>!x.data?.time).map(x=>`<li><time>A definir</time>${edit(x)}</li>`).join('');
   return `<section class="ed-hero">
-    <div><span>${sim?'Hora do ensaio':'Hora local'}</span><b>${clock(m)}</b></div>
-    <div><span>Acontecendo agora</span>${currentRow?show(currentRow)+`<progress aria-label="Progresso da atividade" value="${m-currentRow.start}" max="${currentRow.end-currentRow.start}"></progress>
-      ${button('delay',sim?'Simular +5 min':'+5 min de atraso',currentRow.item.id)}`:('<strong>'+(next?'Intervalo':rows.length?'Roteiro encerrado':'Sem atividade')+'</strong>')}
-    </div><div><span>A seguir</span>${later}</div></section>
-    <section class="ev-panel"><header><h3>Roteiro do dia</h3><a class="ev-link" href="#/events?tab=schedule">Programação ↗</a></header>
+    <header><div><span>${sim?'Horário do ensaio':'Horário local'} · ${fmtLong(day)}</span><h3>Linha do <mark>tempo</mark></h3></div>
+      <a class="ev-link" href="#/events?tab=schedule">Programação ↗</a></header>
+    ${dayTrack(rows,m,sim,day)}
+    <div class="ed-snapshot"><div><span>Acontecendo agora</span>${currentRow?show(currentRow):('<strong>'+(next?'Intervalo':rows.length?'Roteiro encerrado':'Sem atividade')+'</strong>')}</div>
+      ${currentRow?button('delay',sim?'Simular +5 min':'+5 min de atraso',currentRow.item.id):''}
+      <div><span>A seguir</span>${later}</div></div></section>
+    <section class="ev-panel"><header><div><span class="ed-caption">${rows.length} ${rows.length===1?"atividade com horário":"atividades com horário"}</span><h3>Roteiro do <mark>dia</mark></h3></div><a class="ev-link" href="${href('timers')}">Temporizadores ↗</a></header>
     ${timeline||unscheduled?`<ul class="ed-run">${timeline}${unscheduled}</ul>`:blank('Adicione atividades na aba Programação.')}
     ${rows.some(x=>x.estimated)?'<small>~ Duração estimada de 30 minutos.</small>':''}</section>`;
 }
@@ -91,7 +121,7 @@ function live(c){
   return `<div class="ed-mode">${sim?'Ensaio · Os horários simulados não alteram a programação.':'Ao vivo · Horário do dispositivo'} <b data-ed-count></b>
     ${day===today()?button('mode',sim?'Voltar ao vivo':'Ensaiar'):''}${slider}</div>
     <div class="ed-columns"><div class="ed-stack" data-ed-live>${liveBody(c,m)}</div><div class="ed-stack">
-    ${c.panel('Chegadas · '+headcount(arrived)+' de '+headcount(active),c.progress(headcount(arrived),headcount(active),'Check-in do dia')+
+    ${c.panel('<span class="ed-caption">Check-in do dia</span>Chegadas · '+headcount(arrived)+' de '+headcount(active),c.progress(headcount(arrived),headcount(active),'Convidados presentes')+
       `<div class="ed-mini">${arrived.slice(-3).map(x=>`<div>${esc(x.title)} ${checkin(x,checkDay)}</div>`).join('')}</div>`,`<a class="ev-link" href="${href('checkin')}">Check-in ↗</a>`)}
     ${contacts(c)}${c.panel('Pendências',c.tasksList(open),`<a class="ev-link" href="${href('lists')}">Listas ↗</a>`)}
     </div></div>`;
@@ -168,8 +198,16 @@ function guests(c){
 function collection(c,key){
   const rows=c.data[key]||[];
   const done=rows.filter(x=>x.done).length;
-  return c.panel(lists[key],c.progress(done,rows.length,done+' de '+rows.length)+
-    (rows.length?`<ul class="ed-items">${rows.map(x=>`<li><button class="ed-tick" data-action="ed-toggle" data-key="${key}" data-id="${esc(x.id)}" aria-pressed="${!!x.done}"><b>${x.done?'✓':''}</b>${esc(x.title)}</button>${button('edit','Editar',x.id,'data-key="'+key+'"')}</li>`).join('')}</ul>`:blank(key==='kit'?'Inclua itens como carregadores, guarda-chuvas e lenços.':'Adicione as verificações deste dia.')),button('edit','+ Item','','data-key="'+key+'"'));
+  const items=rows.map(x=>`<li>
+    <button class="ed-tick" data-action="ed-toggle" data-key="${key}" data-id="${esc(x.id)}" aria-pressed="${!!x.done}"><b aria-hidden="true">${x.done?'✓':''}</b><span>${esc(x.title)}</span></button>
+    <button class="ed-icon" aria-label="Editar ${esc(x.title)}" data-action="ed-edit" data-id="${esc(x.id)}" data-key="${key}">${icon('edit')}</button>
+  </li>`).join('');
+  return `<section class="ed-checklist">
+    <header><div><small>${done}/${rows.length}</small><h3>${lists[key]}</h3></div>
+      <button class="ed-pill" data-action="ed-edit" data-key="${key}" data-id="">＋ Item</button></header>
+    <progress aria-label="${lists[key]}" max="${rows.length||1}" value="${done}"></progress>
+    ${items?`<ul class="ed-items">${items}</ul>`:blank(key==='kit'?'Inclua itens como carregadores, guarda-chuvas e lenços.':'Adicione as verificações deste dia.')}
+  </section>`;
 }
 function issues(c){
   const rows=[...(c.data.issues||[])].sort((a,b)=>b.time.localeCompare(a.time));
@@ -210,18 +248,32 @@ ACTIONS['ed-delete']=b=>confirmButton(b,'Confirmar exclusão?',async()=>{
 export const timeLeft=(x,now=Date.now())=>Math.max(0,x.until==null?x.remaining:x.until-now);
 function displayTime(ms){
   const seconds=Math.ceil(ms/1000);
-  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(two).join(':');
+  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(two).join(':').replace(/^00:/,'');
 }
 function timers(c){
   const rows=c.data.timers||[];
   const cards=rows.map(x=>{
     const left=timeLeft(x);
-    return `<article class="ed-timer" data-timer="${esc(x.id)}"><b>${esc(x.title)}</b><output>${displayTime(left)}</output>
-      <progress max="${x.duration}" value="${x.duration-left}"></progress>
-      <small>${left?(x.until?'Em andamento':'Pausado'):'Tempo esgotado'}${x.half?' · Aviso na metade':''}</small>
-      <div>${button('pause',x.until?'Pausar':'Retomar',x.id,left?'':'hidden')}${button('restart','Reiniciar',x.id)}${button('stop','Remover',x.id)}</div></article>`;
+    const id=esc(x.id);
+    const elapsed=100*(1-left/x.duration);
+    return `<article class="ed-timer" data-timer="${id}">
+      <svg class="ed-ring" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="44"/>
+        <circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-elapsed}" transform="rotate(-90 50 50)"/>
+      </svg>
+      <div class="ed-details">
+        <small>${left?(x.until?'Em andamento':'Pausado'):'Tempo esgotado'}${x.half?' · Aviso na metade':''}</small>
+        <h3>${esc(x.title)}</h3><output aria-live="off">${displayTime(left)}</output>
+        <div class="ed-actions">
+          <button class="ed-pill" data-action="ed-pause" data-id="${id}" ${left?'':'hidden'}>${icon(x.until?'pause':'play')}${x.until?'Pausar':'Retomar'}</button>
+          <button class="ed-pill" data-action="ed-add1" data-id="${id}">+1 min</button>
+          <button class="ed-pill" data-action="ed-add5" data-id="${id}">+5 min</button>
+          <button class="ed-icon" data-action="ed-restart" data-id="${id}">↻ Reiniciar</button>
+          <button class="ed-icon" data-action="ed-stop" data-id="${id}" aria-label="Remover ${esc(x.title)}">${icon('trash')}</button>
+        </div>
+      </div></article>`;
   }).join('');
-  return c.panel('Início rápido',`<div class="ed-presets">${presets.map(([label,min],i)=>button('preset',label+' · '+min+' min',i)).join('')}</div>`)+
+  return `<div class="ed-presets">${presets.map(([label,min],i)=>`<button data-action="ed-preset" data-id="${i}"><strong>${label}</strong>${min} min</button>`).join('')}</div>`+
     (cards?`<div class="ed-timers">${cards}</div>`:blank('Escolha uma duração ou crie seu próprio temporizador.'))+
     c.panel('Novo temporizador',`<form class="ed-form" data-form="ed-start">
       <label>Nome<input name="title" class="input" placeholder="Ex. Brinde" maxlength="100" required></label>
@@ -241,10 +293,20 @@ FORMS['ed-start']=f=>{
   return start(f,data.get('title').trim(),Number(data.get('hours'))*60+Number(data.get('minutes')),data.has('half'));
 };
 export function changeTimer(x,action,now=Date.now()){
-  if(action==='restart')return {...x,until:now+x.duration,remaining:null,cycle:uid()};
+  if(action==='restart'){
+    const duration=x.originalDuration??x.duration;
+    return {...x,duration,until:now+duration,remaining:null,cycle:uid()};
+  }
+  if(action==='add1'||action==='add5'){
+    const extra=action==='add1'?60000:300000;
+    const left=timeLeft(x,now);
+    const paused=x.until==null&&left>0;
+    return {...x,originalDuration:x.originalDuration??x.duration,duration:x.duration+extra,
+      until:paused?null:now+left+extra,remaining:paused?left+extra:null,cycle:left?x.cycle:uid()};
+  }
   return x.until?{...x,remaining:timeLeft(x,now),until:null}:{...x,until:now+x.remaining,remaining:null};
 }
-for(const op of ['pause','restart','stop']){
+for(const op of ['pause','restart','stop','add1','add5']){
   ACTIONS['ed-'+op]=b=>mutate(b,'timers',rows=>op==='stop'?rows.filter(x=>x.id!==b.dataset.id):rows.map(x=>x.id===b.dataset.id?changeTimer(x,op):x));
 }
 const notified=new Set();
@@ -272,7 +334,7 @@ function tick(){
         for(const card of root.querySelectorAll('[data-timer]')){
           if(card.dataset.timer!==timer.id)continue;
           card.querySelector('output').textContent=displayTime(left);
-          card.querySelector('progress').value=timer.duration-left;
+          card.querySelector('.ed-ring circle:last-child').setAttribute('stroke-dashoffset',100*left/timer.duration);
           if(!left){
             card.querySelector('small').textContent='Tempo esgotado';
             card.querySelector('[data-action="ed-pause"]').hidden=true;
@@ -306,8 +368,9 @@ export function eventDay(c){
   const rows=sim&&ui.mock?ui.mock:base;
   current={...c,base,rows,view,sim,ui,data:storage(ev,day)};
   const pages={live,checkin:guests,lists:ctx=>ctx.grid(collection(ctx,'tasks'),collection(ctx,'kit'))+ctx.panel('Pendências do evento',ctx.tasksList(ctx.open)),issues,timers};
+  const symbols={live:'clock',checkin:'users',lists:'list',issues:'flag',timers:'timer'};
   return `<div class="ed-root" data-event="${esc(ev.id)}" data-day="${esc(day)}">
-    <div class="ed-top"><nav aria-label="Dia do evento">${Object.entries(sections).map(([k,label])=>`<a href="${href(k)}" ${view===k?'aria-current="page"':''}>${label}</a>`).join('')}</nav>
-    <small>${esc(ev.title)} · ${fmtLong(day)}</small></div>
+    <div class="ed-top"><nav aria-label="Dia do evento">${Object.entries(sections).map(([k,label])=>`<a href="${href(k)}" ${view===k?'aria-current="page"':''}>${icon(symbols[k])}${label}</a>`).join('')}</nav>
+    <small>${view==='live'&&sim?'Modo ensaio':sections[view]} · ${fmtShort(day)}</small></div>
     ${pages[view](current)}</div>`;
 }

@@ -11,7 +11,7 @@ test('Event planner handles empty accounts, all pages and event isolation',()=>{
   Object.assign(S,{items:[],photos:[],ui:{},settings:{}});
   assert.match(viewEvents({}),/Seu primeiro evento/);
   Object.assign(S,sampleData());
-  for (const [tab,label] of HUB_TABS.events) assert.ok(viewEvents({tab}).includes('<h2>'+label+'</h2>'));
+  for (const [tab,label] of HUB_TABS.events) assert.ok(viewEvents({tab}).includes('<h2 aria-label="'+label+'">'));
   for(const [tab] of HUB_TABS.events) assert.doesNotMatch(viewEvents({tab}),/ev-hero|ev-gala-eventbar/);
   assert.match(viewEvents({tab:'overview'}),/data-bind="party-select"/);
   assert.match(viewEvents({tab:'guests'}),/Clara Lima/);
@@ -55,7 +55,7 @@ test('Convites is absent from navigation and old links open Convidados',()=>{
   Object.assign(S,sampleData(),{ui:{}});
   assert.ok(!HUB_TABS.events.some(([key])=>key==='invites'));
   const html=viewEvents({tab:'invites'});
-  assert.match(html,/<h2>Convidados<\/h2>/);
+  assert.ok(html.includes('<h2 aria-label="Convidados">'));
   assert.doesNotMatch(html,/tab=invites|value="invites"|Convites e mensagens|Prepare as mensagens/);
 });
 
@@ -304,4 +304,28 @@ test('Independent concurrent timers pause, resume, expire and restart',async()=>
   const resumed=changeTimer(paused,'pause',201000);
   assert.equal(timeLeft(resumed,250000),1000);
   assert.equal(timeLeft(changeTimer(resumed,'restart',260000),261000),59000);
+});
+
+test('Adding time preserves pauses and restores the initial duration on restart',async()=>{
+  const {changeTimer,timeLeft}=await import('../js/views/event-day.js');
+  const timer={duration:60000,until:61000};
+  const longer=changeTimer(timer,'add1',11000);
+  assert.equal(timeLeft(longer,11000),110000);
+  const paused=changeTimer(longer,'pause',21000);
+  const extended=changeTimer(paused,'add5',22000);
+  assert.equal(extended.until,null);
+  assert.equal(timeLeft(extended,51000),400000);
+  assert.equal(changeTimer(extended,'restart',51000).duration,60000);
+  assert.equal(timeLeft(changeTimer(timer,'add1',97000),97000),60000);
+});
+
+test('Day timeline includes simultaneous activities, overnight slots and rehearsal time',async()=>{
+  const {dayScale}=await import('../js/views/event-day.js');
+  for(const [start,end,now] of [[1200,1440,1205],[-90,60,15],[0,1440,1439],[600,1500,100],[1320,1560,1420]]){
+    const scale=dayScale([{start,end},{start,end:end-10}],now);
+    assert.ok(scale.percent(start)>=0 && scale.percent(end)<=100);
+    assert.ok(scale.percent(now)>=0 && scale.percent(now)<=100);
+    assert.equal(scale.percent(scale.start+6*scale.step),100);
+  }
+  assert.equal(dayScale([],720).percent(720),50);
 });
