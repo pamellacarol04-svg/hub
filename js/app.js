@@ -1,4 +1,5 @@
 import { titleCaseNode } from './title-case.js';
+import { clampSideWidth, readSideWidth, writeSideWidth } from './sidebar-resize.js';
 // App shell: the sidebar notebook with every hub and the capture box, the top bar, the drawer and tab bar,
 // search, quick capture, routing, uploads and pasting, keyboard shortcuts, sign-in and start-up.
 import { db } from './data.js';
@@ -83,6 +84,58 @@ function header(cur) {
 }
 /** The sidebar can be folded away on a laptop; the choice is remembered on this device. */
 const sideKey = 'hub-side-collapsed';
+function savedSideWidth() {
+  return readSideWidth(localStorage, window.innerWidth);
+}
+function applySideWidth(width) {
+  const next = clampSideWidth(width, window.innerWidth);
+  document.documentElement.style.setProperty('--side', `${next}px`);
+  return next;
+}
+function initSideResize() {
+  const side = $('#side');
+  const resizer = side?.querySelector('.side-resizer');
+  if (!side || !resizer) return;
+  resizer.onpointerdown = null;
+  let dragging = false;
+  let frame = 0;
+  let pendingWidth = null;
+  const finishResize = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    document.body.classList.remove('side-resizing');
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    if (pendingWidth !== null) applySideWidth(pendingWidth);
+    pendingWidth = null;
+    const width = clampSideWidth(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side')), window.innerWidth);
+    writeSideWidth(localStorage, width);
+    if (event?.pointerId !== undefined && resizer.hasPointerCapture?.(event.pointerId)) resizer.releasePointerCapture(event.pointerId);
+  };
+  resizer.addEventListener('pointerdown', (event) => {
+    if (matchMedia('(max-width: 1100px)').matches || document.body.classList.contains('side-off')) return;
+    if (event.button !== 0) return;
+    event.preventDefault();
+    dragging = true;
+    document.body.classList.add('side-resizing');
+    resizer.setPointerCapture?.(event.pointerId);
+  });
+  resizer.addEventListener('pointermove', (event) => {
+    if (!dragging) return;
+    event.preventDefault();
+    pendingWidth = event.clientX;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (pendingWidth !== null) applySideWidth(pendingWidth);
+    });
+  });
+  resizer.addEventListener('pointerup', finishResize);
+  resizer.addEventListener('pointercancel', finishResize);
+  resizer.addEventListener('lostpointercapture', () => {
+    if (dragging) finishResize();
+  });
+}
 const sideCollapsed = () => { try { return localStorage.getItem(sideKey) === '1'; } catch { return false; } };
 function setSide(collapsed, store = true) {
   document.body.classList.toggle('side-off', collapsed);
@@ -185,6 +238,7 @@ function sidebar(cur) {
     <form class="side-dump dumpbox" data-form="side-dump" autocomplete="off"><label class="sr-only" for="side-dump">Capturar na caixa de entrada</label><input id="side-dump" name="t" maxlength="300" placeholder="Despeje aqui… (pressione D)"><button class="sd-go" aria-label="Adicionar à caixa de entrada">${icon('plus')}</button></form>
     ${hubNavigation(cur, 'side')}
     ${menuFooter(cur)}
+  <div class="side-resizer" aria-hidden="true"></div>
   </aside>`;
 }
 FORMS['side-dump'] = async (f) => { const t = f.elements.t.value.trim(); if (!t) return; try { await capture(t); f.reset(); toast('In the inbox. Sort it on Home.'); rerender(); } catch (e) { fail(e); } };
@@ -261,6 +315,9 @@ function renderShell() {
     </nav>`;
   decorateTabHeading($('#main'), cur);
   setSide(sideCollapsed(), false);
+  const width = savedSideWidth();
+  if (width) applySideWidth(width);
+  initSideResize();
   document.title = `${cur === 'documents' && r.tab === 'passwords' ? 'Senhas' : pageLabel(cur)} · ${APP}`;
   for (const fn of hooks.after) { try { fn(r); } catch (e) { console.error(e); } }
 }
