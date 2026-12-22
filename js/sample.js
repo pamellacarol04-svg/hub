@@ -288,7 +288,7 @@ export function sampleData({ homeShowcase = false } = {}) {
     ['Priya','SQ 618','SIN','Asia/Singapore','23:55','07:25',1],
     ['Jo','QR 802','DOH','Asia/Qatar','20:10','16:05',2]
   ]) add({kind:'flight',parent_id:kyo.id,title,day:day(23),data:{passenger,from,to:'KIX',zone,time,arrivalDay:day(24),arrival,arrivalZone:'Asia/Tokyo',legs}});
-  const party = add({kind:'celebration', title:'Baile de formatura', cat:'Formatura', day:day(32), status:'Planejamento', amount:8500, data:{venue:'Jardim das Acácias',time:'20:00',capacity:60}});
+  const party = add({kind:'celebration', title:'Formatura', cat:'Formatura', day:day(30), status:'Planejamento', amount:8500, data:{venue:'Jardim das Acácias',time:'20:00',capacity:60,endDay:day(32)}});
   const entry = (kind,title,status,data={},extra={}) => add({kind,title,status,data,parent_id:party.id,...extra});
   entry('partyTask','Escolher as flores','Concluída',{owner:'Bia'},{day:day(-4)});
   entry('partyTask','Confirmar o cardápio','Em andamento',{owner:'Marina'},{day:day(2)});
@@ -301,7 +301,10 @@ export function sampleData({ homeShowcase = false } = {}) {
   entry('partyMenu','Risoto de cogumelos',null,{diet:'Vegetariano'},{cat:'Principal'});
   entry('partyDesign','Rosas e luzes quentes',null,{color:'#f3abc3'},{body:'Arranjos baixos com velas nas mesas.'});
   entry('partyInvite','Convite para o baile','Rascunho',{group:'Família'},{body:'Vamos celebrar a formatura juntos? Confirme sua presença até a próxima semana.'});
-  for(const [time,title] of [['20:00','Recepção'],['21:00','Brinde dos formandos'],['21:30','Jantar'],['23:00','Pista de dança']]) entry('partySlot',title,'Prevista',{time});
+  entry('partySlot','Jantar de abertura','Prevista',{time:'20:00',endTime:'23:00'});
+  entry('partySlot','Encontro com a família','Prevista',{time:'23:00',endTime:'00:30'});
+  entry('partySlot','Colação de grau','Prevista',{scheduleDate:day(31),time:'19:00',endTime:'21:00'});
+  for(const [time,title] of [['20:00','Recepção'],['21:00','Brinde dos formandos'],['21:30','Jantar'],['23:00','Pista de dança']]) entry('partySlot',title,'Prevista',{time,scheduleDate:day(32)});
   add({kind:'celebration', title:'Almoço de aniversário', cat:'Aniversário', day:day(52), status:'Planejamento', data:{time:'12:30',venue:'Casa da família'}});
   add({kind:'cnote', title:'Revisão da aula', day:day(-1), body:'Conceitos principais e objetivos da aula.', data:{format:'faart',discipline:'Resumo de exemplo',tags:['revisão'],takeaways:'Retomar as dúvidas na próxima sessão.'}});
   return { items, photos, settings };

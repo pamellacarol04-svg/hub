@@ -1,5 +1,5 @@
 // The record engine: every kind of thing HUB keeps, its fields, and one editor for all of them.
-import { S, $, esc, icon, ACTIONS, FORMS, BINDS, rerender, toast, fail, buzz, pop, openModal, closeModal, modalShell, confirmButton, today, CURRENCIES, money, dayOf, hm24, atTime } from './core.js';
+import { S, $, esc, icon, ACTIONS, FORMS, BINDS, rerender, toast, fail, buzz, pop, openModal, closeModal, modalShell, confirmButton, today, addDays, CURRENCIES, money, dayOf, hm24, atTime } from './core.js';
 import { db } from './data.js';
 import { photosOf, img, addPhotos, deletePhotos, deleteFilesUnder, pickButton, ACCEPT_FILES, isPdf } from './photos.js';
 import { COUNTRIES } from './worldmap.js';
@@ -202,19 +202,54 @@ export const DOCUMENT_CATEGORIES = {
   car: 'Veículos', warranty: 'Garantias e recibos', other: 'Outros',
 };
 const eventAmount = (label, req = false) => ({ k: 'amount', label, type: 'number', min: 0, step: .01, req });
+const isScheduleItem = (item,parent) => parent && item?.parent_id===parent &&
+  ['partySlot','partyEntertainment'].includes(item.kind) && !item.data?.archived;
+export function scheduleParents(item) {
+  const ids=item.data?.requires;
+  return Array.isArray(ids)?ids.map(byId).filter(x=>isScheduleItem(x,item.parent_id)):[];
+}
+const scheduleFields = req => [
+  F.d('time','Início','time',{req}), F.d('endTime','Término (opcional)','time'),
+  F.d('scheduleDate','Data de início (padrão: dia do evento)','date'),
+  F.d('endDay','Data de término (opcional)','date'),
+  F.check('nextDay','Começa no dia seguinte ao evento, se não houver data de início'),
+  {k:'d.requires',label:'Depende de · selecione o que precisa terminar antes',type:'dependencies',
+    empty:'Nenhuma outra atividade neste evento.',
+    options:x=>S.items.filter(y=>isScheduleItem(y,x.parent_id)&&y.id!==x.id)
+      .map(y=>[y.id,[y.data?.scheduleDate,y.data?.time,y.title].filter(Boolean).join(' · ')])}
+];
+function validateSlot({id,data,parent_id}) {
+  const ids=Array.isArray(data.requires)?data.requires:[];
+  if(id && hasDependencyCycle(id,ids)) return 'Uma atividade não pode depender de si mesma, mesmo indiretamente.';
+  if(ids.some(key=>!isScheduleItem(byId(key),parent_id))) return 'Escolha atividades deste evento.';
+  const start=data.scheduleDate||byId(parent_id)?.day;
+  const first=start&&!data.scheduleDate&&data.nextDay?addDays(start,1):start;
+  if(data.endDay && !data.endTime) return 'Informe o horário de término.';
+  if(data.endDay && first && (data.endDay<first || (data.endDay===first && data.endTime<=data.time))) return 'O término deve ser posterior ao início.';
+  if(!data.time && (data.endTime || data.nextDay)) return 'Informe o horário de início.';
+  if(!data.endDay && data.time && data.time===data.endTime) return 'Escolha um término diferente do início.';
+  return null;
+}
 export const DEFS = {
-  celebration: { label: 'Evento', fields: [
+  celebration: { label: 'Evento',
+    validate:({day,data})=>data?.endDay && data.endDay<day?'A data de término não pode ser anterior ao início.':null,
+    fields: [
     F.title('Nome do evento', 'Ex.: Minha formatura'), F.cat('Tipo', ['Formatura','Aniversário','Casamento','Encontro','Conferência','Outro']),
-    F.status('Fase', ['Planejamento','Preparativos finais','Concluído','Cancelado']), F.day('Data', true), F.d('time','Horário','time'),
+    F.status('Fase', ['Planejamento','Preparativos finais','Concluído','Cancelado']), F.day('Data de início', true), F.d('endDay','Data de término (opcional)','date'), F.d('time','Horário de início','time'),
     F.d('venue','Local'), F.d('address','Endereço'), eventAmount('Orçamento total'), num('capacity','Capacidade do local',{min:1,step:1}), F.body('Observações')
   ] },
-  partyHotel: {label:'Hospedagem',fields:[F.title('Hotel'),F.d('contact','Contato'),F.d('code','Código da reserva'),F.day('Prazo'),F.body('Observações')]}, partyTransport: {label:'Transporte',fields:[F.title('Trajeto'),F.day('Data'),F.d('time','Horário','time'),F.d('place','Origem e destino'),F.d('contact','Contato'),F.body('Observações')]}, partyEntertainment: {label:'Entretenimento',fields:[F.title('Atividade'),F.d('time','Horário','time'),F.d('owner','Responsável'),F.d('place','Local'),F.body('Detalhes')]}, partyGift: {label:'Presente ou lembrancinha',fields:[F.title('Item'),F.d('quantity','Quantidade'),F.d('owner','Responsável'),F.status('Situação',['A planejar','Encomendado','Pronto','Entregue']),F.body('Detalhes')]}, partyClient: {label:'Cliente',fields:[F.title('Nome'),F.d('contact','Contato'),F.body('Observações')]}, partyInvoice: {label:'Fatura',fields:[F.title('Descrição'),F.d('client','Cliente'),eventAmount('Valor',true),F.day('Vencimento'),F.status('Situação',['Em aberto','Paga']),F.body('Observações')]},
+  partyHotel: {label:'Hospedagem',fields:[F.title('Hotel'),F.d('contact','Contato'),F.d('code','Código da reserva'),F.day('Prazo'),F.body('Observações')]}, partyTransport: {label:'Transporte',fields:[F.title('Trajeto'),F.day('Data'),F.d('time','Horário','time'),F.d('place','Origem e destino'),F.d('contact','Contato'),F.body('Observações')]}, partyEntertainment: {label:'Entretenimento',validate:validateSlot, fields:[F.title('Atividade'),...scheduleFields(false),F.d('owner','Responsável'),F.d('place','Local'),F.body('Detalhes')]}, partyGift: {label:'Presente ou lembrancinha',fields:[F.title('Item'),F.d('quantity','Quantidade'),F.d('owner','Responsável'),F.status('Situação',['A planejar','Encomendado','Pronto','Entregue']),F.body('Detalhes')]}, partyClient: {label:'Cliente',fields:[F.title('Nome'),F.d('contact','Contato'),F.body('Observações')]}, partyInvoice: {label:'Fatura',fields:[F.title('Descrição'),F.d('client','Cliente'),eventAmount('Valor',true),F.day('Vencimento'),F.status('Situação',['Em aberto','Paga']),F.body('Observações')]},
   partyTask: { label:'Tarefa do evento', fields:[F.title('Tarefa'), F.day('Prazo'), F.d('owner','Responsável'), F.status('Situação',['A fazer','Em andamento','Concluída']), F.body('Detalhes')] },
-  partyGuest: { label:'Convidado', fields:[F.title('Nome'), F.status('Presença',['Pendente','Confirmado','Recusou']), F.d('group','Grupo'), F.d('contact','Telefone ou e-mail'), F.d('table','Mesa','text',{ph:'Ex.: 01'}), F.d('diet','Restrição alimentar'), F.check('arrived','Já chegou'),F.d('partySize','Pessoas','number'),F.d('meal','Refeição'),F.check('outOfTown','Vem de fora'),F.d('arrivalDay','Chegada','date'),F.d('departureDay','Saída','date'),F.d('stay','Hospedagem'), F.body('Observações')], validate: row => row.data.arrived && row.status === 'Recusou' ? 'Desmarque a chegada ou altere a presença.' : null },
+  partyGuest: { label:'Convidado', fields:[F.title('Nome'), F.status('Presença',['Pendente','Confirmado','Recusou']), F.d('group','Grupo'), F.d('contact','Telefone ou e-mail'), F.d('table','Mesa','text',{ph:'Ex.: 01'}), F.d('diet','Restrições e acessibilidade'), F.check('arrived','Já chegou'),
+    num('partySize','Total de pessoas (incluindo o titular)',{min:1,step:1}), num('children','Crianças incluídas no total',{min:0,step:1}),
+    F.d('companions','Nomes dos acompanhantes'), F.check('gift','Presente recebido'), F.check('thanks','Agradecimento enviado'),F.d('meal','Refeição'),F.check('outOfTown','Vem de fora'),F.d('arrivalDay','Chegada','date'),F.d('departureDay','Saída','date'),F.d('stay','Hospedagem'), F.body('Observações')], validate: row => {
+      const count=Number(row.data.partySize ?? 1), children=Number(row.data.children ?? 0);
+      if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(children)||children<0||children>count) return 'Confira o total de pessoas e o número de crianças.';
+      return row.data.arrived && row.status === 'Recusou' ? 'Desmarque a chegada ou altere a presença.' : null; } },
   partyCost: { label:'Despesa ou parcela', fields:[F.title('Descrição'), F.cat('Categoria',['Espaço','Buffet','Decoração','Foto e vídeo','Música','Convites','Transporte','Outros']), eventAmount('Valor da parcela', true), F.day('Vencimento'), F.status('Pagamento',['Em aberto','Pago']), F.d('supplier','Fornecedor'), F.body('Observações')] },
   partyVendor: { label:'Fornecedor', fields:[F.title('Nome ou empresa'), F.d('service','Serviço'), F.d('contact','Contato'), F.status('Situação',['Em cotação','Contratado','Dispensado']), F.d('arrival','Horário de chegada','time'), F.url('Site ou contrato'), F.body('Combinados')] },
   partyMenu: { label:'Item do cardápio', fields:[F.title('Prato ou bebida'), F.cat('Serviço',['Entrada','Principal','Sobremesa','Bebida','Outro']), F.d('quantity','Quantidade'), F.d('diet','Opções e restrições'), F.body('Observações')] },
-  partySlot: { label:'Etapa da programação', fields:[F.title('Atividade'), F.d('time','Horário','time',{req:true}), F.d('owner','Responsável'), F.d('place','Local'), F.status('Situação',['Prevista','Concluída']), F.body('Detalhes')] },
+  partySlot: { label:'Etapa da programação', validate:validateSlot, fields:[F.title('Atividade'), ...scheduleFields(true), F.d('owner','Responsável'), F.d('place','Local'), F.status('Situação',['Prevista','Concluída']), F.body('Detalhes')] },
   partyDesign: { label:'Inspiração', photos:'many', fields:[F.title('Referência'), F.d('color','Cor','color',{default:'#FFBDE8'}), F.url('Link'), F.body('Ideias')] },
   partyInvite: { label:'Convite ou mensagem', fields:[F.title('Assunto'), F.d('group','Destinatários'), F.day('Data de envio'), F.status('Situação',['Rascunho','Enviado']), F.body('Mensagem','',6)] },
   partyMemory: { label:'Memória do evento', photos:'many', fields:[F.title('Momento'), F.body('Lembranças'), F.url('Link do álbum')] },
@@ -345,6 +380,7 @@ export function ratingInput(name, v, label) {
   return `<div class="rating" role="radiogroup" aria-label="${esc(label)}">${[1, 2, 3, 4, 5].map(n => `<label class="rate"><input type="radio" name="${name}" value="${n}" ${Number(v) === n ? 'checked' : ''}><span aria-hidden="true">${n}</span><span class="sr-only">${n} of 5</span></label>`).join('')}</div>`;
 }
 export function fieldHtml(f, x = {}) {
+  if(f.k==='d.arrived' && x.kind==='partyGuest' && byId(x.parent_id)?.data?.endDay) f={...f,label:'Já chegou no primeiro dia'};
   const v = getv(x, f.k); const name = f.k.replace('.', '__'); const id = 'f-' + name;
   const lab = `<span>${esc(f.label)}${f.req ? '' : ''}</span>`;
   const wide = f.wide || ['textarea', 'lines', 'tags', 'members', 'dependencies'].includes(f.type) ? ' wide' : '';
@@ -395,7 +431,7 @@ export function fieldHtml(f, x = {}) {
     }
     case 'select': return `<label class="field${wide}">${lab}<select class="input" id="${id}" name="${name}" ${f.bind ? `data-bind="${esc(f.bind)}"` : ''} ${f.req ? 'required' : ''}>${((typeof f.options === 'function' ? f.options() : f.options) || []).map(([k, l]) => `<option value="${esc(k)}" ${String(v ?? x.__default?.[f.k] ?? '') === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}</label>`;
     case 'tags': return `<div class="field wide">${lab}<div class="chips">${f.options.map(t => `<label class="chip"><input type="checkbox" name="${name}" value="${esc(t)}" ${(v || []).includes(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div></div>`;
-    case 'dependencies': { const selected = Array.isArray(v) ? v : []; return `<div class="field wide task-dependencies-field">${lab}<div class="task-dependency-options">${f.options.map(([id, title]) => `<label class="task-dependency-chip"><input type="checkbox" name="${name}" value="${esc(id)}" ${selected.includes(id) ? 'checked' : ''}> ${esc(title)}</label>`).join('') || '<small class="muted">Nenhuma outra tarefa neste projeto.</small>'}</div></div>`; }
+    case 'dependencies': { const options=typeof f.options==='function'?f.options(x):f.options; const selected = Array.isArray(v) ? v : []; return `<div class="field wide task-dependencies-field">${lab}<div class="task-dependency-options">${options.map(([id, title]) => `<label class="task-dependency-chip"><input type="checkbox" name="${name}" value="${esc(id)}" ${selected.includes(id) ? 'checked' : ''}> ${esc(title)}</label>`).join('') || `<small class="muted">${esc(f.empty||'Nenhuma outra tarefa neste projeto.')}</small>`}</div></div>`; }
     case 'currency': { const cur = v || x.__default?.currency || S.settings.currency || 'USD'; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}">${CURRENCIES.map(([c, n]) => `<option value="${c}" ${cur === c ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}</select></label>`; }
     case 'ref': { const hs = S.items.filter(g => g.kind === f.of); const cur = v || x.__default?.[f.k] || ''; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}"><option value="">${esc(f.none || 'None')}</option>${hs.map(g => `<option value="${esc(g.id)}" ${cur === g.id ? 'selected' : ''}>${esc(g.title || g.data?.name || 'Untitled')}</option>`).join('')}</select></label>`; }
     case 'hobby': { const hs = S.items.filter(g => g.kind === 'hobby'); const cur = v || x.__default?.parent_id || ''; return `<label class="field">${lab}<select class="input" id="${id}" name="${name}"><option value="">No</option>${hs.map(g => `<option value="${esc(g.id)}" ${cur === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>`; }

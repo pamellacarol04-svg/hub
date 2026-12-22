@@ -20,3 +20,176 @@ test('Event planner handles empty accounts, all pages and event isolation',()=>{
   for(const [tab] of HUB_TABS.events) assert.doesNotMatch(viewEvents({tab}),/Clara Lima|Arranjos das mesas|Flor de Maio/);
   for (const [kind,def] of Object.entries(DEFS)) if(kind.startsWith('party')||kind==='celebration') for(const field of def.fields) assert.ok(fieldHtml(field, {kind}));
 });
+
+test('Guest list counts people separately from replies and filters without changing totals',async()=>{
+  const {parseGuests}=await import('../js/views/events.js');
+  const ev={id:'party',kind:'celebration',title:'Festa',day:'2027-01-21',data:{capacity:2}};
+  const [a,b]=parseGuests('Ágata; Família; Massa; Sem leite\nBia\tAmigos','party');
+  assert.equal(b.data.group,'Amigos');
+  assert.throws(()=>parseGuests(';Sem nome','party'));
+  Object.assign(a,{id:'a',status:'Confirmado'});
+  Object.assign(a.data,{partySize:3,children:1,companions:'José',table:'03',gift:true,arrived:true});
+  Object.assign(S,{items:[ev,a,{...b,id:'b'}],photos:[],settings:{},ui:{}});
+  const render=tab=>viewEvents({tab});
+  const html=render('guests');
+  assert.match(html,/50% de respostas · 1 de 2 convites/);
+  assert.match(html,/2 adultos · 1 criança/);
+  assert.match(html,/Convidados<\/span><strong>4/);
+  assert.match(html,/Presente recebido · Ágata" checked/);
+  assert.match(render('overview'),/Capacidade ultrapassada/);
+  assert.match(render('seating'),/Mesa 03 · 3/);
+  assert.match(render('eventday'),/Chegadas · 3 de 4/);
+  Object.assign(S.ui.guestFilters,{search:'jose',meal:'Massa',group:'Família',status:'Confirmado'});
+  assert.doesNotMatch(render('guests'),/Bia/);
+  assert.match(render('guests'),/Ágata/);
+  assert.match(render('guests'),/50% de respostas/);
+  assert.ok(DEFS.partyGuest.validate({data:{children:1.5}}));
+});
+
+test('Convites is absent from navigation and old links open Convidados',()=>{
+  Object.assign(S,sampleData(),{ui:{}});
+  assert.ok(!HUB_TABS.events.some(([key])=>key==='invites'));
+  const html=viewEvents({tab:'invites'});
+  assert.match(html,/<h2>Convidados<\/h2>/);
+  assert.doesNotMatch(html,/tab=invites|value="invites"|Convites e mensagens|Prepare as mensagens/);
+});
+
+test('Timeline merges entertainment and regular activities in time order without duplicating records',()=>{
+  const event={id:'f',kind:'celebration',day:'2027-01-23',title:'Festa'};
+  const entry=(kind,title,time)=>({id:title,parent_id:'f',kind,title,data:{time}});
+  S.items=[event,entry('partySlot','Brinde','21:00'),entry('partyEntertainment','Banda','20:00'),entry('partyEntertainment','DJ','')];
+  S.ui={};
+  for(const tab of ['schedule','eventday']){
+    const html=viewEvents({tab});
+    assert.ok(html.indexOf('>Banda ')<html.indexOf('>Brinde '));
+    assert.ok(html.indexOf('>Brinde ')<html.indexOf('>DJ '));
+    assert.equal(html.match(/>Banda /g)?.length,1);
+  }
+  assert.equal(S.items.length,4);
+});
+
+test('Guest metrics filter the table, keep total counts and respect the event scope',async()=>{
+  const {ACTIONS}=await import('../js/core.js');
+  Object.assign(S,sampleData(),{ui:{}});
+  const page=()=>viewEvents({tab:'guests'});
+  page();
+  const {hooks}=await import('../js/core.js');
+  const old=hooks.rerender;
+  try {
+    hooks.rerender=()=>{};
+    ACTIONS['ev-rsvp-filter']({dataset:{value:'Pendente'}});
+    assert.match(page(),/Caio Luz/);
+    assert.doesNotMatch(page(),/Clara Lima/);
+    assert.match(page(),/75% de respostas/);
+    ACTIONS['guest-reset']();
+    assert.match(page(),/Clara Lima/);
+  } finally {hooks.rerender=old;}
+});
+
+test('Empty event pages render without invalid progress and count meals by confirmed party size',()=>{
+  S.items=[{id:'ball',kind:'celebration',title:'Baile',day:'2027-01-23',data:{}}];
+  S.ui={};
+  for(const [tab] of HUB_TABS.events) assert.doesNotMatch(viewEvents({tab}),/NaN|undefined|Infinity/);
+  S.items.push(...['Confirmado','Recusou','Pendente'].map((status,i)=>({
+    id:'g'+i,parent_id:'ball',title:'Nome '+i,kind:'partyGuest',status,data:{meal:'Risoto',partySize:3}
+  })));
+  assert.match(viewEvents({tab:'venue'}),/Risoto · <b>3<\/b>/);
+});
+
+test('Schedule Gantt uses real times, midnight rollover, estimates and unscheduled entries',async()=>{
+  const {slotRange}=await import('../js/views/events.js');
+  const entry=(id,time,endTime,nextDay=false)=>({id,title:id,kind:'partySlot',parent_id:'dance',data:{time,endTime,nextDay}});
+  const start=entry('Abertura','23:30','00:15'), late=entry('Final','00:30','',true);
+  const show={...entry('Banda','',''),kind:'partyEntertainment'};
+  assert.deepEqual(slotRange(start),{start:1410,end:1455,estimated:false});
+  assert.deepEqual(slotRange(late),{start:1470,end:1500,estimated:true});
+  assert.equal(slotRange(show),null);
+  assert.ok(DEFS.partySlot.validate(entry('Nula','02:00','02:00')));
+  assert.ok(DEFS.partyEntertainment.validate(entry('Incompleta','','01:00')));
+  S.ui={};
+  S.items=[{kind:'celebration',title:'Baile',id:'dance',day:'2027-01-23'},late,start,show];
+  const html=viewEvents({tab:'schedule',params:new URLSearchParams('view=gantt')});
+  assert.match(html,/gt-events/);
+  const [,left,width]=html.match(/class="gt-bar"[^>]*left:([\d.]+)%;width:([\d.]+)%/);
+  assert.ok(Math.abs(Number(left)-100*23.5/24)<0.001);
+  assert.ok(Math.abs(Number(width)-100*0.5/24)<0.001);
+  assert.match(html,/data-edge="start"/);
+  assert.match(html,/data-edge="end"/);
+  assert.match(html,/Dia do evento/);
+  assert.match(html,/00:15 \(24 jan\)/);
+  assert.match(html,/Horário a definir[\s\S]*Banda/);
+  assert.doesNotMatch(html,/data-id="Final"/);
+  assert.doesNotMatch(viewEvents({tab:'schedule'}),/gt-events/);
+  assert.equal(late.data.endTime,'');
+});
+
+test('Event Gantt preserves estimates when moving and records explicit ends across midnight',async()=>{
+  const {eventRow}=await import('../js/views/events.js');
+  const {agendaChange,schedulePatch}=await import('../js/views/gantt.js?v=agenda-gantt9');
+  const ev={id:'ev',day:'2027-01-23'};
+  const item={kind:'partySlot',id:'a',parent_id:'ev',title:'Recepção',data:{time:'23:00'}};
+  const row=eventRow(item,ev);
+  function drag(edge,delta){
+    const patch=schedulePatch(row,agendaChange(row,edge,delta,true),edge);
+    return eventRow({...item,data:{...item.data,...patch.data}},ev);
+  }
+  const moved=drag('',90);
+  assert.equal(moved.start,'2027-01-24');
+  assert.equal(moved.from,'00:30');
+  assert.equal(moved.estimated,true);
+  const resized=drag('end',60);
+  assert.equal(resized.to,'00:30');
+  assert.equal(resized.end,'2027-01-24');
+  assert.equal(resized.estimated,false);
+  const midnight=drag('end',30);
+  assert.equal(midnight.to,'00:00');
+  assert.equal(midnight.end,ev.day);
+});
+
+test('Schedule links stay in one event, prevent cycles and flag overlaps',()=>{
+  const slot=(id,time,requires=[])=>({kind:'partySlot',title:id,id,parent_id:'party',data:{time,requires}});
+  const a=slot('Entrada','20:00'), b=slot('Jantar','20:15',[a.id]), c=slot('Dança','21:30',[b.id]);
+  c.kind='partyEntertainment';
+  const other={...slot('Outra','19:00'),parent_id:'other'};
+  S.ui={};
+  S.items=[{kind:'celebration',title:'Evento',id:'party',day:'2027-01-23'},a,b,c,other];
+  const field=DEFS.partySlot.fields.find(f=>f.k==='d.requires');
+  const html=fieldHtml(field,b);
+  assert.match(html,/Entrada.*checked/);
+  assert.doesNotMatch(html,/Outra|Jantar/);
+  assert.equal(DEFS.partyEntertainment.validate(c),null);
+  assert.match(DEFS.partySlot.validate(slot(a.id,'20:00',[c.id])),/indiretamente/);
+  assert.match(DEFS.partySlot.validate(slot(a.id,'20:00',[other.id])),/deste evento/);
+  const chart=()=>viewEvents({tab:'schedule',params:new URLSearchParams('view=gantt')});
+  assert.match(chart(),/class="gt-lines"/);
+  assert.match(chart(),/data-state="conflict"/);
+  assert.match(viewEvents({tab:'schedule'}),/Depende de Entrada/);
+  b.data.time='20:30';
+  assert.doesNotMatch(chart(),/data-state="conflict"/);
+});
+
+test('Three-day event supports daily schedules, overnight activities and separate check-ins',async()=>{
+  const {scheduleCalendar}=await import('../js/views/gantt.js?v=agenda-gantt9');
+  const ev={kind:'celebration',title:'Formatura',id:'three',day:'2027-01-21',data:{endDay:'2027-01-23'}};
+  assert.equal(DEFS.celebration.validate(ev),null);
+  assert.ok(DEFS.celebration.validate({...ev,day:'2027-01-24'}));
+  const entry=(id,data,kind='partySlot')=>({id,title:id,kind,parent_id:ev.id,data});
+  S.ui={};
+  S.items=[ev,entry('Abertura',{time:'23:30',endTime:'01:00'}),entry('Colação',{scheduleDate:'2027-01-22',time:'19:00'}),entry('Baile',{scheduleDate:'2027-01-23',time:'21:00'}),entry('Ana',{arrived:true,arrivalDays:['2027-01-23']},'partyGuest')];
+  const calendar=scheduleCalendar(ev);
+  const list=()=>viewEvents({tab:'schedule'});
+  const day=()=>viewEvents({tab:'eventday'});
+  assert.match(list(),/Dia 3 · 23 jan/);
+  assert.match(list(),/Abertura.*Colação.*Baile/s);
+  calendar.allDays=false;
+  calendar.anchor='2027-01-22';
+  assert.match(list(),/Abertura.*Colação/s);
+  assert.doesNotMatch(list(),/Baile/);
+  assert.doesNotMatch(day(),/✓ Chegou/);
+  assert.match(viewEvents({tab:'schedule',params:new URLSearchParams('view=gantt')}),/Abertura.*Colação/s);
+  calendar.anchor='2027-01-23';
+  assert.match(day(),/✓ Chegou/);
+  assert.match(list(),/Baile/);
+  assert.doesNotMatch(list(),/Abertura|Colação/);
+  assert.match(list(),/scheduleDate.*2027-01-23/);
+});
