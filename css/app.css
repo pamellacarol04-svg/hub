@@ -8265,7 +8265,7 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
   color:#252231;
 }
 #main.page-events .ev-gala-profile dl.profile dd {
-  font-size:12px;
+  font-size:13px;
   font-weight:400;
 }
 #main.page-events .ev-gala-profile dl.profile div:nth-child(odd) { background: var(--ev-paper); }
