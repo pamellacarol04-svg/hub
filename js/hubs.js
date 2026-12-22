@@ -17,8 +17,8 @@ export const HUB_TABS = {
   events: [
     ['overview', 'Visão geral'], ['checklist', 'Tarefas e equipe'], ['guests', 'Convidados'],
     ['seating', 'Mesas'], ['budget', 'Orçamento'], ['payments', 'Pagamentos'],
-    ['vendors', 'Fornecedores'], ['venue', 'Local e cardápio'], ['design', 'Inspirações'],
-    ['invites', 'Convites'], ['schedule', 'Programação'], ['eventday', 'Dia do evento'], ['album', 'Memórias']
+    ['vendors', 'Fornecedores'], ['venue', 'Local e cardápio'], ['design', 'Inspirações'], ['travel', 'Viagens e hospedagem'], ['entertainment', 'Entretenimento'], ['gifts', 'Presentes e lembrancinhas'], ['clients', 'Clientes e faturas'],
+    ['invites', 'Convites'], ['schedule', 'Programação'], ['eventday', 'Dia do evento']
   ],
   documents: [['files', 'Documentos'], ['passwords', 'Senhas']],
   vision: [['board', 'Quadro de visão']],
