@@ -6,6 +6,7 @@ import { HUB_TABS } from '../hubs.js?v=events1';
 import { hubHead, folderTabs } from './common.js?v=knowledge-library-removed-v1';
 
 const tabs = HUB_TABS.events;
+let galaCountdownTimer=null;
 const link = (key, text) => `<a class="ev-link" href="#/events?tab=${key}">${text} ↗</a>`;
 const edit = (x, label = x.title) => `<button class="ev-edit" data-action="edit" data-id="${esc(x.id)}">${esc(label)} ${icon('edit')}</button>`;
 const panel = (label, content, action = '') => `<section class="ev-panel"><header><h3>${label}</h3>${action}</header>${content}</section>`;
@@ -493,6 +494,34 @@ function overviewDeadlines(rows,payments=false) {
   }).join('')}</ul>`;
 }
 
+const updateGalaCountdown=()=>{
+  const countdown=document.querySelector('.ev-gala-countdown[data-countdown-target]');
+  if(!countdown){
+    if(galaCountdownTimer){
+      clearInterval(galaCountdownTimer);
+      galaCountdownTimer=null;
+    }
+    return;
+  }
+  const remaining=Math.max(0,Number(countdown.dataset.countdownTarget)-Date.now());
+  const values={
+    days:Math.floor(remaining/86400000),
+    hours:Math.floor(remaining%86400000/3600000),
+    minutes:Math.floor(remaining%3600000/60000),
+    seconds:Math.floor(remaining%60000/1000)
+  };
+  for(const [unit,value] of Object.entries(values)){
+    const number=countdown.querySelector(`[data-countdown-unit="${unit}"] b`);
+    if(number) number.textContent=unit==='days'?String(value):String(value).padStart(2,'0');
+  }
+};
+hooks.after.push(()=>{
+  updateGalaCountdown();
+  if(document.querySelector('.ev-gala-countdown[data-countdown-target]') && !galaCountdownTimer){
+    galaCountdownTimer=setInterval(updateGalaCountdown,1000);
+  }
+});
+
 export function viewEvents(r) {
   const events=items('celebration').sort(byDay);
   const ev=events.find(x=>x.id===S.ui.partyId) || events.find(x=>eventEnd(x)>=today() && !['Cancelado','Concluído'].includes(x.status)) || events.at(-1);
@@ -570,6 +599,7 @@ export function viewEvents(r) {
     const cdDays=Math.floor(diff/86400000);
     const cdHours=Math.floor(diff%86400000/3600000);
     const cdMinutes=Math.floor(diff%3600000/60000);
+    const cdSeconds=Math.floor(diff%60000/1000);
     const used=sum(costs);
     const budget=ev.amount==null?null:Number(ev.amount);
     const statusOptions=['Planejamento','Reservado','Preparativos finais','Concluído','Cancelado'];
@@ -595,22 +625,22 @@ export function viewEvents(r) {
         <div class="ev-gala-card std-block ov-card">
           <span class="ev-gala-day">${esc(fmtShort(ev.day).split(' ')[0])}</span><h1>${esc(ev.title)}</h1>
           <p>${esc(fmtLong(ev.day))}${data.time?` · ${esc(data.time)}`:''}</p>
-          <div class="ev-gala-countdown" aria-label="Contagem regressiva">
-            <span><b>${cdDays}</b><small>dias</small></span><span><b>${String(cdHours).padStart(2,'0')}</b><small>horas</small></span><span><b>${String(cdMinutes).padStart(2,'0')}</b><small>minutos</small></span>
+          <div class="ev-gala-countdown" data-countdown-target="${target.getTime()}" aria-label="Contagem regressiva">
+            <span data-countdown-unit="days"><b>${cdDays}</b><small>dias</small></span><span data-countdown-unit="hours"><b>${String(cdHours).padStart(2,'0')}</b><small>horas</small></span><span data-countdown-unit="minutes"><b>${String(cdMinutes).padStart(2,'0')}</b><small>minutos</small></span><span data-countdown-unit="seconds"><b>${String(cdSeconds).padStart(2,'0')}</b><small>segundos</small></span>
           </div>
           <div class="ev-gala-actions">${edit(ev,'Editar detalhes')}${addBtn('celebration','Novo evento',{cls:'ghost'})}</div>
         </div>
       </section>
       <div class="ev-gala-statuses status-seg" role="group" aria-label="Fase do evento">${statusButtons}</div>
       <div class="ev-gala-metrics metrics">
-        <a class="metric" href="#/events?tab=checklist"><span>Tarefas</span><b>${plannedTasks.length-open.length}/${plannedTasks.length}</b><small>${open.length?open.length+' pendentes':'Nenhuma pendente'}</small></a>
-        <a class="metric" href="#/events?tab=guests"><span>Confirmações</span><b>${headcount(confirmed)}</b><small>${headcount(guests)} convidados · ${guests.length-headcount(confirmed)} pendentes</small></a>
-        <a class="metric" href="#/events?tab=vendors"><span>Fornecedores</span><b>${vendors.filter(v=>v.status==='Contratado').length}/${vendors.length}</b><small>${vendors.filter(v=>v.status!=='Contratado').length} aguardando</small></a>
-        <a class="metric" href="#/events?tab=payments"><span>Orçamento usado</span><b>${money(used)}</b><small>${budget?`de ${money(budget)}`:'Orçamento não definido'}</small></a>
+        ${(()=>{const completed=plannedTasks.length-open.length; const percent=plannedTasks.length?Math.round(completed/plannedTasks.length*100):0; return `<a class="metric" href="#/events?tab=checklist"><span>Tarefas</span><b>${completed}/${plannedTasks.length}</b><small>${open.length?open.length+' pendentes':'Nenhuma pendente'}</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso das tarefas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
+        ${(()=>{const total=headcount(guests); const confirmedCount=headcount(confirmed); const percent=total?Math.round(confirmedCount/total*100):0; return `<a class="metric" href="#/events?tab=guests"><span>Confirmações</span><b>${confirmedCount}</b><small>${total} convidados · ${guests.length-confirmedCount} pendentes</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso das confirmações" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
+        ${(()=>{const contracted=vendors.filter(v=>v.status==='Contratado').length; const percent=vendors.length?Math.round(contracted/vendors.length*100):0; return `<a class="metric" href="#/events?tab=vendors"><span>Fornecedores</span><b>${contracted}/${vendors.length}</b><small>${vendors.length-contracted} aguardando</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso dos fornecedores" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
+        ${(()=>{const percent=budget&&budget>0?Math.min(100,Math.round(used/budget*100)):0; return `<a class="metric" href="#/events?tab=payments"><span>Orçamento usado</span><b>${money(used)}</b><small>${budget?`de ${money(budget)}`:'Orçamento não definido'}</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso do orçamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
       </div>
       <div class="ev-gala-grid grid two">
-        <section class="ev-gala-profile card"><dl class="profile">${profile.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>
-        <section class="ev-gala-contacts card"><ul>${contacts||`<li class="ev-gala-empty">${add('partyVendor','Adicionar fornecedor')}</li>`}</ul></section>
+        <section class="ev-gala-profile card"><h2 class="ev-gala-card-title">Perfil do evento</h2><dl class="profile">${profile.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>
+        <section class="ev-gala-contacts card"><h2 class="ev-gala-card-title">Contatos principais</h2><ul>${contacts||`<li class="ev-gala-empty">${add('partyVendor','Adicionar fornecedor')}</li>`}</ul></section>
       </div>
     </div>`;
   };
