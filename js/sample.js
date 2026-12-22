@@ -290,9 +290,9 @@ export function sampleData({ homeShowcase = false } = {}) {
   ]) add({kind:'flight',parent_id:kyo.id,title,day:day(23),data:{passenger,from,to:'KIX',zone,time,arrivalDay:day(24),arrival,arrivalZone:'Asia/Tokyo',legs}});
   const party = add({kind:'celebration', title:'Formatura', cat:'Formatura', day:day(30), status:'Planejamento', amount:8500, data:{venue:'Jardim das Acácias',time:'20:00',capacity:60,endDay:day(32)}});
   const entry = (kind,title,status,data={},extra={}) => add({kind,title,status,data,parent_id:party.id,...extra});
-  entry('partyTask','Escolher as flores','Concluída',{owner:'Bia'},{day:day(-4)});
-  entry('partyTask','Confirmar o cardápio','Em andamento',{owner:'Marina'},{day:day(2)});
-  entry('partyTask','Imprimir os cartões de mesa','A fazer',{owner:'Bia'},{day:day(7)});
+  entry('partyTask','Escolher as flores','Concluída',{owner:'Bia',priority:'Baixa'},{day:day(-4),body:'Escolher as cores dos arranjos com a floricultura.'});
+  entry('partyTask','Confirmar o cardápio','Em andamento',{owner:'Marina',priority:'Alta'},{day:day(2),body:'Revisar as opções vegetarianas e confirmar as restrições com o buffet.'});
+  entry('partyTask','Imprimir os cartões de mesa','A fazer',{owner:'Bia',priority:'Média'},{day:day(7),body:'Conferir os nomes e a numeração das mesas antes de enviar à gráfica.'});
   for (const [title,table,group] of [['Clara Lima','01','Família'],['Lucas Lima','01','Família'],['Ana Reis','02','Amigos'],['Caio Luz','','Amigos']]) entry('partyGuest',title,table?'Confirmado':'Pendente',{table,group});
   entry('partyVendor','Flor de Maio','Contratado',{service:'Decoração',arrival:'14:00'});
   entry('partyCost','Reserva do salão','Pago',{},{day:day(-14),amount:2000,cat:'Espaço'});

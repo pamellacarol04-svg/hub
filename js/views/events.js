@@ -112,12 +112,89 @@ function stageSelect(x) {
   const current=x.status || options[0];
   return `<select class="input ev-stage" aria-label="Situação de ${esc(x.title)}" data-bind="party-stage" data-stage="${options.indexOf(current)}" data-id="${esc(x.id)}">${options.map(s=>`<option ${s===current?'selected':''}>${s}</option>`).join('')}</select>`;
 }
+async function saveStage(x,status){
+  if(!stageOptions[x?.kind]?.includes(status) || x.parent_id!==S.ui.partyId) return;
+  await patch(x,{status});
+  rerender();
+}
+function taskCard(x) {
+  const owner=x.data?.owner?.trim()||'';
+  const initials=owner.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
+  const priority=x.data?.priority;
+  const days=x.day?daysBetween(today(),x.day):null;
+  const timing=days===null||x.status==='Concluída'?'':days<0?`Atrasada há ${-days} ${days===-1?'dia':'dias'}`:
+    days===0?'Vence hoje':days===1?'Vence amanhã':`Faltam ${days} dias`;
+  return `<li>
+    <div>${edit(x)}</div>
+    <span class="ev-grip" data-task-id="${esc(x.id)}" title="Arraste para outra coluna">${icon('dotsSix')}</span>
+    ${x.body?`<p class="ev-task-note">${esc(x.body)}</p>`:''}
+    ${safeUrl(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener">Abrir link ↗</a>`:''}
+    <small class="ev-task-tags">${priority?`<span data-priority="${esc(priority)}">Prioridade ${esc(priority.toLowerCase())}</span>`:''}${timing?`<span class="${days<=0?'ev-warn':''}">${esc(timing)}</span>`:''}</small>
+    <small class="ev-task-meta">
+      <span title="Responsável"><b aria-hidden="true">${esc(initials||'–')}</b>${esc(owner||'Sem responsável')}</span>
+      <span title="Prazo">${icon('calendar')}${x.day?fmtLong(x.day):'Sem prazo'}</span>
+    </small>
+  </li>`;
+}
+function taskColumn(stage,rows) {
+  const cards=rows.length?`<ul class="ev-list">${rows.map(taskCard).join('')}</ul>`:'<p class="muted">Solte uma tarefa aqui</p>';
+  return `<section class="ev-panel" data-task-stage="${esc(stage)}"><header><h3>${stage}</h3>${badge(rows.length)}</header>${cards}</section>`;
+}
+hooks.after.push(()=>{
+  const board=document.querySelector?.('.ev-task-board');
+  if(!board) return;
+  board.onpointerdown=start=>{
+    const card=start.target.closest('.ev-list li');
+    if(!card || !start.isPrimary || start.button!==0 || start.target.closest('select,a')) return;
+    const task=byId(card.querySelector('.ev-grip').dataset.taskId);
+    if(task?.kind!=='partyTask' || card.hasAttribute('aria-busy')) return;
+    const origin=card.closest('[data-task-stage]');
+    const pointer=start.pointerId;
+    let target=null,dragging=false;
+    function move(e){
+      if(e.pointerId!==pointer) return;
+      const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;
+      if(!dragging){
+        if(Math.hypot(dx,dy)<6) return;
+        dragging=true;
+        card.classList.add('is-moving');
+        board.classList.add('is-dragging');
+      }
+      card.style.transform=`translate(${dx}px,${dy}px) rotate(-1.5deg)`;
+      const zone=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-task-stage]');
+      target?.classList.remove('is-target');
+      target=zone && board.contains(zone) && zone!==origin?zone:null;
+      target?.classList.add('is-target');
+    }
+    function finish(e){
+      if(e.pointerId!==pointer) return;
+      if(e.type==='pointerup' && dragging) move(e);
+      card.removeEventListener('pointermove',move);
+      for(const type of ['pointerup','pointercancel','lostpointercapture']) card.removeEventListener(type,finish);
+      board.classList.remove('is-dragging');
+      card.classList.remove('is-moving');
+      card.style.removeProperty('transform');
+      target?.classList.remove('is-target');
+      if(!dragging || e.type!=='pointerup') return;
+      const suppress=click=>{click.preventDefault(); click.stopPropagation();};
+      board.addEventListener('click',suppress,{once:true,capture:true});
+      setTimeout(()=>board.removeEventListener('click',suppress,true),0);
+      if(target){
+        card.setAttribute('aria-busy','true');
+        saveStage(task,target.dataset.taskStage).catch(fail).finally(()=>card.removeAttribute('aria-busy'));
+      }
+    }
+    start.target.setPointerCapture(pointer);
+    card.addEventListener('pointermove',move);
+    for(const type of ['pointerup','pointercancel','lostpointercapture']) card.addEventListener(type,finish);
+  };
+});
 BINDS['party-stage']=async (el,type)=>{
   if(type!=='change') return;
   const x=byId(el.dataset.id);
   if(!stageOptions[x?.kind]?.includes(el.value) || x.parent_id!==S.ui.partyId) return;
   el.disabled=true;
-  try { await patch(x,{status:el.value}); rerender(); }
+  try { await saveStage(x,el.value); }
   catch(e) { el.value=x.status||stageOptions[x.kind][0]; fail(e); }
   finally { el.disabled=false; }
 };
@@ -223,6 +300,22 @@ hooks.after.push(()=>{
   if(el?.value) filterEventRows(el);
 });
 
+function overviewCard(symbol,title,action,body) {
+  return `<section class="ev-panel ev-summary"><header><h3>${icon(symbol)}${title}</h3>${action}</header><div class="ev-summary-body">${body}</div></section>`;
+}
+function overviewDeadlines(rows,payments=false) {
+  if(!rows.length) return `<p class="muted">${payments?'Nenhum pagamento pendente.':'Nenhuma tarefa pendente.'}</p>`;
+  return `<ul class="ev-list">${rows.slice(0,4).map(x=>{
+    const [date,month]=x.day?fmtShort(x.day).split(' '):['—',''];
+    const timing=x.day && x.day<=today()?(x.day===today()?'Hoje':payments?'Vencido':'Atrasada'):'';
+    const info=payments?[x.cat,x.data?.supplier]:[x.data?.owner];
+    const action=payments?`<div class="ev-bill"><strong>${esc(money(x.amount))}</strong>${toggle(x,'Em aberto','Pago')}</div>`:stageSelect(x);
+    return `<li><time class="ev-stamp" title="${x.day?fmtLong(x.day):'Sem prazo'}"><b>${date}</b>${month}</time>
+      <div>${edit(x)}<small>${timing?`<b class="ev-warn">${timing}</b> `:''}${info.filter(Boolean).map(esc).join(' · ')}</small>
+      ${x.body?`<p>${esc(x.body)}</p>`:''}${safeUrl(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener">Abrir link ↗</a>`:''}</div>${action}</li>`;
+  }).join('')}</ul>`;
+}
+
 export function viewEvents(r) {
   const events=items('celebration').sort(byDay);
   const ev=events.find(x=>x.id===S.ui.partyId) || events.find(x=>eventEnd(x)>=today() && !['Cancelado','Concluído'].includes(x.status)) || events.at(-1);
@@ -270,15 +363,34 @@ export function viewEvents(r) {
     ${overdue.length?link('payments',money(sum(overdue))+' em pagamentos'):''}</aside>`:'';
   const board=()=>stageOptions.partyTask.map(stage=>{
     const column=tasks.filter(x=>(x.status||'A fazer')===stage);
-    return panel(stage,tasksList(column),badge(column.length));
+    return taskColumn(stage,column);
   }).join('');
   const costPanel=(name,entries)=>panel(name,costsList(entries),badge(money(sum(entries))));
   const isGantt=tab==='schedule' && r.params?.get('view')==='gantt';
+  const overview=()=>{
+    const count=headcount(confirmed);
+    const capacity=Number(data.capacity)||0;
+    const location=`<div class="ev-place"><strong>${esc(data.venue||'Local a definir')}</strong>
+      ${data.address?`<span>${esc(data.address)}</span>`:''}
+      <span>${icon('calendar')}${eventDates(ev)}</span>
+      ${data.time?`<span>${icon('clock')}Início às ${esc(data.time)}</span>`:''}
+      ${ev.body?`<span>${esc(ev.body)}</span>`:''}</div>
+      ${capacity?progress(count,capacity,count+' de '+capacity+' lugares confirmados'):`<p>${count} confirmações</p>`}
+      ${capacity && count>capacity?'<b class="ev-warn">Capacidade ultrapassada</b>':''}`;
+    const daily=multi?slots.filter(onDay(day)):slots;
+    const schedule=dayPicker(ev,day,false,false)+slotsList(daily.slice(0,4));
+    return `<div class="ev-grid ev-overview">
+      ${overviewCard('list','Próximas tarefas',link('checklist','Ver todas'),overviewDeadlines(open))}
+      ${overviewCard('wallet','Pagamentos pendentes',link('payments','Ver todos'),overviewDeadlines(unpaid,true))}
+      ${overviewCard('mapPin','Local da festa',edit(ev,'Editar'),location)}
+      ${overviewCard('calendar','Programação',link('schedule','Ver tudo'),schedule)}
+    </div>`;
+  };
   const content={
     overview:()=>stats([['Tarefas concluídas',tasks.length-open.length+' de '+tasks.length,'checklist'],['Confirmados',headcount(confirmed)+' de '+headcount(guests),'guests'],['A pagar',money(sum(unpaid)),'payments'],[remaining<0&&ev.amount!=null?'Acima do orçamento':'Saldo previsto',ev.amount==null?'A definir':money(Math.abs(remaining)),'budget']])
       +overdueSummary+`<div class="ev-quick">${add('partyTask','Tarefa')}${add('partyGuest','Convidado')}${add('partyCost','Despesa')}${add('partyVendor','Fornecedor')}</div>`
-      +grid(panel('Próximas tarefas',tasksList(open.slice(0,4)),link('checklist','Ver todas')),panel('Pagamentos pendentes',costsList(unpaid.slice(0,4)),link('payments','Ver todos')),venue(),panel('Programação',slotsList(slots.slice(0,4)),link('schedule','Ver tudo'))),
-    checklist:()=>progress(tasks.length-open.length,tasks.length,'Tarefas concluídas')+`<div class="ev-grid ev-board">${board()}</div>`
+      +overview(),
+    checklist:()=>progress(tasks.length-open.length,tasks.length,'Tarefas concluídas')+`<div class="ev-grid ev-board ev-task-board">${board()}</div>`
       +panel('Prazos até o evento',list(open.filter(x=>x.day),x=>{
         const n=daysBetween(x.day,ev.day);
         return [due(x),n===0?'Dia do evento':Math.abs(n)+(Math.abs(n)===1?' dia ':' dias ')+(n>0?'antes':'depois')+' do evento',x.data?.owner];

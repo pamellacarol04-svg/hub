@@ -7677,7 +7677,7 @@ body .form-grid.three { grid-template-columns: repeat(auto-fit, minmax(min(100%,
 body .form-grid.four { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12rem, calc((100% - 3rem) / 4))), 1fr)); }
 main.hub :is(.three-col, .pcards, .q-months, .focus-estimator-stats) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, calc((100% - 3rem) / 3))), 1fr)); }
 main.hub :is(.wk-grid, .pj-board, .year-grid, .focus-cheats) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, calc((100% - 4.5rem) / 4))), 1fr)); }
-main.hub .pj-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, calc((100% - 4rem) / 5))), 1fr)); }
+main.hub .pj-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 .page-money .money-tickets { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, calc((100% - 2.1rem) / 4))), 1fr)); }
 .page-money .money-tickets:has(> :nth-child(3):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, calc((100% - 1.4rem) / 3))), 1fr)); }
 main.hub :is(.two-col, .three-col, .checks.two, .pcards, .q-months, .focus-estimator-stats, .wk-grid, .pj-board, .year-grid, .focus-cheats, .pj-metrics, .money-tickets) > *, body .form-grid > * { min-width: 0; overflow-wrap: anywhere; }
@@ -7786,9 +7786,9 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
 .ev-meter { display:grid; grid-template-columns:1fr auto; gap:.4rem; width:100%; font-size:.9rem; }
 .ev-meter progress { grid-column:1/-1; width:100%; accent-color:#b54b80; height:.85rem; }
 .ev-panel .ev-meter { margin-top:1rem; }
-.ev-board .ev-panel { border-top:7px solid #f2adc9!important; }
-.ev-board .ev-panel:nth-child(2) { border-top-color:#cbb6f3!important; }
-.ev-board .ev-panel:nth-child(3) { border-top-color:#a6dfc1!important; }
+.ev-board:not(.ev-task-board) .ev-panel { border-top:7px solid #f2adc9!important; }
+.ev-board:not(.ev-task-board) .ev-panel:nth-child(2) { border-top-color:#cbb6f3!important; }
+.ev-board:not(.ev-task-board) .ev-panel:nth-child(3) { border-top-color:#a6dfc1!important; }
 .ev-gallery .ev-photo img { border-radius:8px; }
 #main.page-events .ev-swatch { background:var(--swatch); border:0!important; display:flex; align-items:end; min-height:7rem; border-radius:9px; padding:.7rem; }
 #main.page-events .ev-swatch span { background:white; padding:.25rem .5rem; border-radius:5px; font-size:.82rem; }
@@ -7894,3 +7894,74 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
 #main.page-events .ev-days button:hover { background:#eee6fb }
 #main.page-events .ev-days button[aria-pressed="true"] { background:var(--ev-pink); box-shadow:2px 2px var(--ev-ink) }
 @media(max-width:600px) { .ev-days { display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)) } }
+
+/* Eventos · Visão geral */
+.ev-overview { align-items:stretch; }
+#main.page-events .ev-overview .ev-summary { --wash:#fce1ee; padding:0; min-width:0; overflow:hidden; display:flex; flex-direction:column; }
+#main.page-events .ev-summary:nth-child(2) { --wash:#fff1b6; }
+#main.page-events .ev-summary:nth-child(3) { --wash:#d3f1e3; }
+#main.page-events .ev-summary:nth-child(4) { --wash:#e8e0fc; }
+#main.page-events .ev-summary > header { box-sizing:border-box; height:45px; padding:0 1.15rem; align-items:center; background:var(--wash); border-bottom:var(--ev-line); }
+#main.page-events .ev-summary h3 { display:flex; gap:.65rem; align-items:center; margin:0; font-size:1.34rem; }
+.ev-summary h3 .ic { width:1.3rem; height:1.3rem; flex:none; }
+.ev-summary-body { padding:.25rem 1.15rem 1rem; flex:1; overflow-wrap:anywhere; }
+.ev-summary .ev-list li { gap:.8rem; padding:.8rem 0; }
+.ev-summary .ev-list li:last-child { padding-bottom:0; }
+.ev-summary .ev-list li > div { flex:1 1 8rem; }
+.ev-summary .ev-list li > .ev-bill { display:flex; align-items:center; gap:.8rem; flex:0 1 auto; flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+.ev-summary .ev-edit { font-size:.98rem; }
+.ev-summary header :is(.ev-edit,.ev-link) { font-size:.84rem; }
+.ev-stamp { width:2.8rem; min-height:3rem; background:var(--wash); border:1px solid var(--ev-ink); border-radius:8px; display:grid; place-content:center; text-align:center; font-size:.7rem; font-weight:700; text-transform:uppercase; }
+.ev-stamp b { font:600 1.25rem/1.1 var(--serif); }
+.ev-place { display:grid; gap:.6rem; margin:.9rem 0; font-size:.95rem; }
+.ev-place strong { font-size:1.12rem; }
+.ev-place span { display:flex; gap:.55rem; align-items:center; }
+.ev-place .ic { flex:none; }
+.ev-summary .ev-meter { border-top:1px dashed #d7d0d5; padding-top:1rem; }
+.ev-summary .ev-days { margin:.75rem 0 .25rem; }
+#main.page-events .ev-summary .ev-days button { font-size:.8rem; padding:.35rem .62rem; }
+.ev-summary .ev-time { background:var(--wash); }
+@media(max-width:1100px) { .ev-grid.ev-overview { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px) {
+  .ev-summary .ev-days { display:flex; }
+  .ev-summary .ev-list li > .ev-bill { width:100%; justify-content:space-between; }
+  #main.page-events .ev-summary > header { min-height:45px; height:auto; }
+}
+
+/* Eventos · Tarefas e equipe */
+.ev-grid.ev-task-board { align-items:stretch; }
+.ev-task-board [data-task-stage] { --stage-paper:#ffe7f2; }
+.ev-task-board [data-task-stage]:nth-child(2) { --stage-paper:#eee6ff; }
+.ev-task-board [data-task-stage]:nth-child(3) { --stage-paper:#dcf6e8; }
+#main.page-events .ev-task-board .ev-panel { padding:1rem; min-height:13rem; overflow:visible; background:var(--stage-paper); }
+#main.page-events .ev-task-board .ev-panel.is-target { outline:2px dashed var(--ev-ink); outline-offset:4px; }
+.ev-task-board .ev-panel .ev-badge { background:#fff; }
+.ev-task-board .ev-list { display:grid; gap:.85rem; margin-top:.9rem; }
+#main.page-events .ev-task-board .ev-list li {
+  position:relative; display:grid; grid-template-columns:1fr auto; align-items:center; gap:.7rem;
+  background:#fff; border:var(--ev-line); border-radius:10px; box-shadow:2px 2px var(--ev-ink);
+  padding:.9rem; cursor:grab; user-select:none; touch-action:pan-y; overflow-wrap:anywhere;
+}
+#main.page-events .ev-task-board .ev-list li[hidden] { display:none; }
+.ev-task-board .ev-grip { display:flex; justify-content:center; align-items:center; width:44px; height:32px; color:#665673; touch-action:none; cursor:grab; }
+.ev-task-board .ev-grip .ic { width:24px; height:24px; }
+#main.page-events .ev-task-board .ev-list li:hover { background:color-mix(in srgb,var(--stage-paper) 35%,white); }
+#main.page-events .ev-task-board .ev-list li.is-moving { pointer-events:none; z-index:20; background:var(--stage-paper); box-shadow:5px 6px var(--ev-ink); }
+.ev-task-board .is-moving * { pointer-events:none; }
+.ev-task-board.is-dragging { cursor:grabbing; }
+#main.page-events .ev-task-board .muted { border:1px dashed #b3a6b4; text-align:center; padding:1.6rem .6rem; }
+.ev-task-board .ev-list li > :is(p,small,a) { grid-column:1/-1; margin:0; }
+.ev-task-board .ev-list li .ev-edit { font-size:1rem; line-height:1.3; }
+.ev-task-board .ev-list li .ev-task-note { color:#574f60; white-space:pre-line; line-height:1.45; }
+.ev-task-board .ev-task-tags,.ev-task-board .ev-task-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; font-size:.8rem; }
+.ev-task-board .ev-task-tags:empty { display:none; }
+.ev-task-tags span { border-radius:6px; padding:.2rem .5rem; color:#392e42; background:#f1eef4; font-weight:600; }
+.ev-task-tags [data-priority] { color:#000; }
+.ev-task-tags [data-priority="Alta"] { background:#ffdae4; }
+.ev-task-tags .ev-warn { background:#ffdae4; color:#872447; }
+.ev-task-tags [data-priority="Média"] { background:#fff1ad; }
+.ev-task-tags [data-priority="Baixa"] { background:#d9e8fd; }
+.ev-task-board .ev-task-meta { justify-content:space-between; border-top:1px dashed #d7d0d5; padding-top:.7rem; color:var(--ev-ink); }
+.ev-task-meta span { display:flex; align-items:center; gap:.4rem; min-width:0; }
+.ev-task-meta b { display:grid; place-items:center; width:1.75rem; height:1.75rem; flex:none; border-radius:50%; border:1px solid currentColor; background:var(--stage-paper); }
+.ev-task-meta .ic { width:1rem; height:1rem; }
