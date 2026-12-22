@@ -7763,9 +7763,18 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
 #main.page-events .btn { border:var(--ev-line)!important; border-radius:8px!important; background:#fffefa; box-shadow:2px 2px var(--ev-ink)!important; padding:.55rem .85rem; color:var(--ev-ink); font-size:.85rem; font-weight:650; }
 #main.page-events .btn.solid { background:var(--ev-pink)!important; }
 #main.page-events .btn:hover { background:#fff1ad!important; transform:translateY(-1px); }
-#main.page-events .ev-panel { background:var(--ev-paper); border:var(--ev-line); border-radius:13px!important; box-shadow:var(--ev-lift); padding:1.15rem 1.25rem; }
+#main.page-events .ev-panel {
+  position:relative;
+  background-color:#FFFDF8;
+  background-image:linear-gradient(90deg, transparent 2.2rem, color-mix(in srgb, #F5A8C8 70%, transparent) 2.2rem 2.35rem, transparent 2.35rem);
+  border:1.5px solid #2A2540;
+  border-radius:10px!important;
+  box-shadow:0 1px 1px rgb(30 25 40 / .06), 0 12px 24px -16px rgb(30 25 40 / .45);
+  padding:1.2rem 1.3rem 1.2rem 3rem;
+  min-width:0;
+}
 #main.page-events .ev-panel > header { padding:0 0 .85rem; border-bottom:1px solid #e9dfe4; gap:.6rem; }
-#main.page-events .ev-panel h3 { font-size:1.45rem; line-height:1.15; }
+#main.page-events .ev-panel h3 { font-size:27px; line-height:1.15; }
 #main.page-events .ev-panel .muted { font-size:.92rem; padding:.85rem; background:#faf6f3; border-radius:8px; margin:.8rem 0 0; }
 .ev-panel .ev-list { margin-top:0; }
 .ev-panel .ev-list li:first-child { border-top:none; }
@@ -7980,7 +7989,7 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
   padding: 14px;
   border: 2px dashed var(--ev-ink);
   border-radius: 14px;
-  background: #c5e8ff;
+  background: #F1FFB4;
   color: var(--ev-ink);
   font-size: 13px;
   font-weight: 600;
@@ -8224,7 +8233,8 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
   padding:.9rem 1.1rem .25rem;
   border:0;
   color:var(--ev-ink);
-  font:600 1.35rem/1.1 var(--serif);
+  font:400 22px/1.1 "Anton","Arial Narrow",sans-serif;
+  text-transform:uppercase;
 }
 #main.page-events .ev-gala-profile .card-head,
 #main.page-events .ev-gala-contacts .card-head {

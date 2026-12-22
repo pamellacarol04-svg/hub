@@ -279,6 +279,10 @@ function decorateTabHeading(main, section) {
   const tab = new URLSearchParams(active.closest('a').hash.split('?')[1]).get('tab');
   const label = tabStamps[section]?.[tab] || pageLabel(section);
   heading.classList.add('tab-page-title');
+  if (section === 'events') {
+    body.querySelector('.tab-page-stamp')?.remove();
+    return;
+  }
   heading.insertAdjacentHTML('beforebegin',
     `<div class="tab-page-stamp">${sparkle('tab-spark')}<span class="nb-stamp">${esc(label)}</span></div>`);
 }
