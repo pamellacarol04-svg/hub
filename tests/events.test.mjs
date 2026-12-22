@@ -12,9 +12,11 @@ test('Event planner handles empty accounts, all pages and event isolation',()=>{
   assert.match(viewEvents({}),/Seu primeiro evento/);
   Object.assign(S,sampleData());
   for (const [tab,label] of HUB_TABS.events) assert.ok(viewEvents({tab}).includes('<h2>'+label+'</h2>'));
+  for(const [tab] of HUB_TABS.events) assert.doesNotMatch(viewEvents({tab}),/ev-hero|ev-gala-eventbar/);
+  assert.match(viewEvents({tab:'overview'}),/data-bind="party-select"/);
   assert.match(viewEvents({tab:'guests'}),/Clara Lima/);
   assert.match(viewEvents({tab:'seating'}),/Suíte da varanda/);
-  assert.match(viewEvents({tab:'budget'}),/Arranjos das mesas/);
+  assert.doesNotMatch(viewEvents({tab:'overview'}),/href="#\/events\?tab=budget"/);
   assert.match(viewEvents({tab:'payments'}),/Arranjos das mesas/);
   S.ui.partyId=S.items.find(x=>x.title==='Almoço de aniversário').id;
   for(const [tab] of HUB_TABS.events) assert.doesNotMatch(viewEvents({tab}),/Clara Lima|Arranjos das mesas|Flor de Maio/);
@@ -37,6 +39,7 @@ test('Guest list counts people separately from replies and filters without chang
   assert.match(html,/Convidados<\/span><strong>4/);
   assert.match(html,/Presente recebido · Ágata" checked/);
   assert.match(render('overview'),/Capacidade ultrapassada/);
+  assert.match(render('overview'),/4 convidados · 1 pendente</);
   assert.match(render('seating'),/Sem quarto/);
   assert.doesNotMatch(render('seating'),/Mesa 03/);
   assert.equal(a.data.table,'03');
@@ -257,6 +260,48 @@ test('Cancelled event tasks remain movable but do not count toward progress or d
   assert.doesNotMatch(board,/Prazos até o evento/i);
   assert.match(board,/title="Prazo"/);
   const overview=viewEvents({tab:'overview'});
-  assert.match(overview,/1 de 1/);
+  assert.match(overview,/Tarefas<\/span><b>1\/1</);
   assert.doesNotMatch(overview,/Reserva antiga/);
+});
+
+test('Event day views isolate checklists, issues, timers and check-ins by date',async()=>{
+  Object.assign(S,sampleData(),{ui:{}});
+  const render=view=>viewEvents({tab:'eventday',params:new URLSearchParams({view})});
+  assert.match(render('live'),/Simular horário/);
+  assert.match(render('checkin'),/Quarto do jardim/);
+  assert.match(render('lists'),/Separar as chaves/);
+  assert.match(render('issues'),/Lâmpada substituída/);
+  assert.match(render('timers'),/Avisar na metade/);
+  const ev=S.items.find(x=>x.id===S.ui.partyId);
+  const {scheduleCalendar}=await import('../js/views/gantt.js?v=agenda-gantt9');
+  const cal=scheduleCalendar(ev);
+  cal.anchor=cal.last;
+  assert.doesNotMatch(render('lists'),/Separar as chaves/);
+  assert.doesNotMatch(render('issues'),/Lâmpada substituída/);
+});
+
+test('Midnight, overlapping activities and rehearsal delay preserve the saved schedule',async()=>{
+  const {dayTimeline,dayPosition,delayedRows}=await import('../js/views/event-day.js');
+  const rows=dayTimeline([
+    {item:{id:'a'},start:'2027-01-21',end:'2027-01-22',from:'23:30',to:'01:00'},
+    {item:{id:'b'},start:'2027-01-22',end:'2027-01-22',from:'00:30',to:'02:00'},
+    {item:{id:'c'},start:'2027-01-22',end:'2027-01-22',from:'02:00',to:'03:00'}
+  ],'2027-01-22');
+  assert.equal(dayPosition(rows,35).active.length,2);
+  assert.equal(dayPosition(rows,60).active.length,1);
+  const shifted=delayedRows(rows,'b');
+  assert.equal(shifted[1].end,125);
+  assert.equal(dayPosition(shifted,120).next.start,125);
+  assert.equal(rows[2].start,120);
+});
+
+test('Independent concurrent timers pause, resume, expire and restart',async()=>{
+  const {changeTimer,timeLeft}=await import('../js/views/event-day.js');
+  const x={duration:60000,until:61000};
+  const paused=changeTimer(x,'pause',11000);
+  assert.equal(timeLeft(paused,200000),50000);
+  assert.equal(timeLeft(x,200000),0);
+  const resumed=changeTimer(paused,'pause',201000);
+  assert.equal(timeLeft(resumed,250000),1000);
+  assert.equal(timeLeft(changeTimer(resumed,'restart',260000),261000),59000);
 });

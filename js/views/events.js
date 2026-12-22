@@ -1,3 +1,4 @@
+import { eventDay } from './event-day.js?v=2';
 import { eventTimeline, scheduleCalendar } from './gantt.js?v=agenda-gantt9';
 import { hooks, S, FORMS, openModal, closeModal, modalShell, toast, ACTIONS, BINDS, esc, icon, today, addDays, daysBetween, fmtLong, fmtShort, money, safeUrl, rerender, fail } from '../core.js';
 import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, AFTER, normalizeHexColor } from '../kinds.js';
@@ -529,7 +530,6 @@ export function viewEvents(r) {
   S.ui.partyId=ev.id;
   const [tab,label]=tabs.find(([k])=>k===(r.tab==='invites'?'guests':r.tab))||tabs[0];
   const calendar=scheduleCalendar(ev),multi=calendar.last>ev.day;
-  const total=daysBetween(ev.day,calendar.last)+1;
   const day=multi && calendar.anchor>=ev.day && calendar.anchor<=calendar.last?calendar.anchor:multi && today()>=ev.day && today()<=calendar.last?today():ev.day;
   const selected=multi && !calendar.allDays?day:'';
   const checkDay=day===ev.day?'':day;
@@ -544,13 +544,7 @@ export function viewEvents(r) {
   const open=plannedTasks.filter(x=>x.status!=='Concluída'),late=open.filter(x=>x.day&&x.day<today());
   const overdue=unpaid.filter(x=>x.day&&x.day<today()), upcoming=unpaid.filter(x=>!x.day||x.day>=today());
   const remaining=Math.round((Number(ev.amount)-sum(costs))*100)/100;
-  const data=ev.data||{},days=daysBetween(today(),ev.day);
-  const countdown=['Concluído','Cancelado'].includes(ev.status)?ev.status:multi && days<=0 && today()<=calendar.last?'Dia '+(1-days)+' de '+total:multi && today()>calendar.last?'Encerrado':days===0?'É hoje!':days<0?'Há '+(-days)+(days===-1?' dia':' dias'):days===1?'Amanhã':'Faltam '+days+' dias';
-  const banner=`<header class="ev-hero">
-    <div class="ev-date"><b>${fmtShort(ev.day).split(' ')[0]}</b>${fmtShort(ev.day).split(' ')[1]}</div>
-    <div class="ev-identity"><h1><select data-bind="party-select" aria-label="Escolher evento">${events.map(x=>`<option value="${esc(x.id)}" ${x.id===ev.id?'selected':''}>${esc(x.title)} · ${eventDates(x)}</option>`).join('')}</select></h1>
-    <p>${[multi&&total+' dias',ev.status,data.time,data.venue].filter(Boolean).map(esc).join(' · ')}</p></div>
-    <strong>${countdown}</strong><div class="ev-quick">${edit(ev,'Editar evento')}${addBtn('celebration','Novo evento',{cls:'sm'})}</div></header>`;
+  const data=ev.data||{};
   const budgetStats=()=>stats([['Orçamento',ev.amount==null?'A definir':money(ev.amount),'budget'],['Previsto',money(sum(costs)),'budget'],['Pago',money(sum(paid)),'payments'],['Em aberto',money(sum(unpaid)),'payments']]);
   const venue=()=>panel('Local da festa',`<p><b>${esc(data.venue||'Local a definir')}</b></p><p>${esc(data.address)}</p><p>${eventDates(ev)} ${esc(data.time)}</p>
     <p>${data.capacity?'Capacidade de '+esc(data.capacity)+' pessoas · ':''}${headcount(confirmed)} confirmações</p>
@@ -619,7 +613,6 @@ export function viewEvents(r) {
     ];
     const contacts=vendors.slice(0,5).map(v=>`<li><span class="ev-gala-avatar">${esc(v.title?.trim().charAt(0)||'?')}</span><div><b>${esc(v.title)}</b><small>${esc(v.data?.service||v.status||'Contato')}</small></div>${v.data?.contact?`<span class="ev-gala-contact">${esc(v.data.contact)}</span>`:''}</li>`).join('');
     return `<div class="ev-gala-overview">
-      <div class="ev-gala-eventbar">${eventPicker}<span class="ev-gala-countdownbar">${cdDays} d ${String(cdHours).padStart(2,'0')} h ${String(cdMinutes).padStart(2,'0')} min</span><span class="ev-gala-spacer"></span>${addBtn('celebration','Novo evento',{cls:'sm ghost'})}</div>
       <section class="ev-gala-head ov-head">
         <label class="ev-gala-photo polaroid big empty${cover?' has-cover':''}" data-drop="${esc(ev.id)}"><i class="pushpin p-blue" aria-hidden="true"></i>${photo}<span class="ev-gala-photo-text">${cover?'Trocar capa':'Adicionar uma capa'}</span><input type="file" accept="image/*" class="sr-only" data-bind="photo-pick" data-item="${esc(ev.id)}"></label>
         <div class="ev-gala-card std-block ov-card">
@@ -628,13 +621,13 @@ export function viewEvents(r) {
           <div class="ev-gala-countdown" data-countdown-target="${target.getTime()}" aria-label="Contagem regressiva">
             <span data-countdown-unit="days"><b>${cdDays}</b><small>dias</small></span><span data-countdown-unit="hours"><b>${String(cdHours).padStart(2,'0')}</b><small>horas</small></span><span data-countdown-unit="minutes"><b>${String(cdMinutes).padStart(2,'0')}</b><small>minutos</small></span><span data-countdown-unit="seconds"><b>${String(cdSeconds).padStart(2,'0')}</b><small>segundos</small></span>
           </div>
-          <div class="ev-gala-actions">${edit(ev,'Editar detalhes')}${addBtn('celebration','Novo evento',{cls:'ghost'})}</div>
+          <div class="ev-gala-actions">${eventPicker}${edit(ev,'Editar detalhes')}${addBtn('celebration','Novo evento',{cls:'ghost'})}</div>
         </div>
       </section>
       <div class="ev-gala-statuses status-seg" role="group" aria-label="Fase do evento">${statusButtons}</div>
       <div class="ev-gala-metrics metrics">
         ${(()=>{const completed=plannedTasks.length-open.length; const percent=plannedTasks.length?Math.round(completed/plannedTasks.length*100):0; return `<a class="metric" href="#/events?tab=checklist"><span>Tarefas</span><b>${completed}/${plannedTasks.length}</b><small>${open.length?open.length+' pendentes':'Nenhuma pendente'}</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso das tarefas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
-        ${(()=>{const total=headcount(guests); const confirmedCount=headcount(confirmed); const percent=total?Math.round(confirmedCount/total*100):0; return `<a class="metric" href="#/events?tab=guests"><span>Confirmações</span><b>${confirmedCount}</b><small>${total} convidados · ${guests.length-confirmedCount} pendentes</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso das confirmações" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
+        ${(()=>{const total=headcount(guests); const confirmedCount=headcount(confirmed); const pending=headcount(active)-confirmedCount; const percent=total?Math.round(confirmedCount/total*100):0; return `<a class="metric" href="#/events?tab=guests"><span>Confirmações</span><b>${confirmedCount}</b><small>${total} convidados · ${pending} ${pending===1?'pendente':'pendentes'}</small>${Number(data.capacity)>0 && confirmedCount>Number(data.capacity)?'<small class="ev-warn">Capacidade ultrapassada</small>':''}<div class="ev-gala-progress" role="progressbar" aria-label="Progresso das confirmações" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
         ${(()=>{const contracted=vendors.filter(v=>v.status==='Contratado').length; const percent=vendors.length?Math.round(contracted/vendors.length*100):0; return `<a class="metric" href="#/events?tab=vendors"><span>Fornecedores</span><b>${contracted}/${vendors.length}</b><small>${vendors.length-contracted} aguardando</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso dos fornecedores" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
         ${(()=>{const percent=budget&&budget>0?Math.min(100,Math.round(used/budget*100)):0; return `<a class="metric" href="#/events?tab=payments"><span>Orçamento usado</span><b>${money(used)}</b><small>${budget?`de ${money(budget)}`:'Orçamento não definido'}</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso do orçamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
       </div>
@@ -658,7 +651,12 @@ export function viewEvents(r) {
     gifts:()=>progress(gifts.filter(g=>['Pronto','Entregue'].includes(g.status)).length,gifts.length,'Itens prontos ou entregues')+panel('Controle de itens',list(gifts,x=>[x.data?.quantity,x.data?.owner],stageSelect)),
     schedule:()=>dayPicker(ev,isGantt?calendar.anchor:selected,!isGantt,isGantt)+schedulePage(ev,
       !isGantt && selected?slots.filter(onDay(selected)):slots,isGantt),
-    eventday:()=>dayPicker(ev,day,false,false)+progress(headcount(arrived),headcount(active),'Check-in dos convidados')+grid(panel('Roteiro do dia',slotsList(multi?slots.filter(onDay(day)):slots),link('schedule','Programação')),panel('Chegadas · '+headcount(arrived)+' de '+headcount(active),list(active,guestInfo,g=>checkin(g,checkDay))),panel('Contatos da equipe',vendorsList(vendors.filter(x=>x.status==='Contratado'))),panel('Pendências',tasksList(open)))
+    eventday:()=>dayPicker(ev,day,false,false)+eventDay({
+      view:r.params?.get('view'),ev,day,checkDay,active,arrived,open,slots:slots.filter(onDay(day)),
+      rows:slots.map(x=>eventRow(x,ev)).filter(Boolean),
+      contacts:[...vendors.filter(x=>x.status==='Contratado'),...clients],
+      edit,grid,panel,progress,checkin,guestInfo,hasArrived,headcount,tasksList
+    })
   };
   const quick={
     checklist:['partyTask','Tarefa'],budget:['partyCost','Despesa'],payments:['partyCost','Parcela'],
@@ -666,10 +664,10 @@ export function viewEvents(r) {
     gifts:['partyGift','Item'],schedule:['partySlot','Atividade']
   };
   const body=content[tab]();
-  const tools=(tab!=='overview'&&(isGantt||tab==='seating'||body.includes('class="ev-list"')||body.includes('class="ev-grid ev-gallery"'))?eventSearch(tab,ev.id):'')
+  const tools=(tab!=='eventday'&&tab!=='overview'&&(isGantt||tab==='seating'||body.includes('class="ev-list"')||body.includes('class="ev-grid ev-gallery"'))?eventSearch(tab,ev.id):'')
     +(!isGantt&&quick[tab]?add(...quick[tab]):tab==='seating'?link('guests','Gerenciar convidados')+add('partyRoom','Quarto'):'');
   const navigation=folderTabs('events',tabs,tab)+`<select class="input ev-page" aria-label="Página do evento" data-bind="party-page">${tabs.map(([key,title])=>`<option value="${key}" ${key===tab?'selected':''}>${title}</option>`).join('')}</select>`;
-  return banner+navigation+`<div class="tab-body" data-event-page="${tab}"><h2>${label}</h2>${tools?`<div class="ev-toolbar">${tools}</div>`:''}<div class="ev-content">${body}</div></div>`;
+  return navigation+`<div class="tab-body" data-event-page="${tab}"><h2>${label}</h2>${tools?`<div class="ev-toolbar">${tools}</div>`:''}<div class="ev-content">${body}</div></div>`;
 }
 const size = g => Math.max(1,Number(g.data?.partySize)||1);
 const headcount = rows => rows.reduce((n,g)=>n+size(g),0);

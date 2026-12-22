@@ -288,7 +288,12 @@ export function sampleData({ homeShowcase = false } = {}) {
     ['Priya','SQ 618','SIN','Asia/Singapore','23:55','07:25',1],
     ['Jo','QR 802','DOH','Asia/Qatar','20:10','16:05',2]
   ]) add({kind:'flight',parent_id:kyo.id,title,day:day(23),data:{passenger,from,to:'KIX',zone,time,arrivalDay:day(24),arrival,arrivalZone:'Asia/Tokyo',legs}});
-  const party = add({kind:'celebration', title:'Formatura', cat:'Formatura', day:day(30), status:'Planejamento', amount:8500, data:{venue:'Jardim das Acácias',time:'20:00',capacity:60,endDay:day(32)}});
+  const party = add({kind:'celebration', title:'Formatura', cat:'Formatura', day:day(30), status:'Planejamento', amount:8500, data:{venue:'Jardim das Acácias',time:'20:00',capacity:60,endDay:day(32),
+    dayOps:{[day(30)]:{
+      tasks:[{id:'som',title:'Testar o som antes do jantar',done:true},{id:'quartos',title:'Separar as chaves dos quartos'}],
+      kit:[{id:'cabos',title:'Carregadores',done:true},{id:'costura',title:'Kit de costura'},{id:'lencos',title:'Lenços de papel'}],
+      issues:[{id:'luz',title:'Iluminação da varanda',time:'18:30',solution:'Lâmpada substituída',done:true}]
+    }}}});
   const entry = (kind,title,status,data={},extra={}) => add({kind,title,status,data,parent_id:party.id,...extra});
   entry('partyTask','Escolher as flores','Concluída',{owner:'Bia',priority:'Baixa'},{day:day(-4),body:'Escolher as cores dos arranjos com a floricultura.'});
   entry('partyTask','Confirmar o cardápio','Em andamento',{owner:'Marina',priority:'Alta'},{day:day(2),body:'Revisar as opções vegetarianas e confirmar as restrições com o buffet.'});
