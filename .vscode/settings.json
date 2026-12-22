@@ -4,5 +4,7 @@
     "gitdoc.ai.enabled": true,
     "gitdoc.ai.useEmojis": true,
     "livePreview.defaultPreviewPath": "/index.html",
-    "liveServer.settings.port": 5501
+    "liveServer.settings.port": 5501,
+    "workbench.editor.enablePreviewFromCodeNavigation": true,
+    "workbench.editor.enablePreviewFromQuickOpen": true
 }
