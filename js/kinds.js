@@ -247,9 +247,9 @@ export const DEFS = {
     if(items('partyRoom').some(r=>r.parent_id===row.parent_id && r.id!==row.id && r.title.trim().toLowerCase()===row.title.trim().toLowerCase())) return 'Já existe um quarto com esse nome na chácara.';
     return null;
   }},
-  partyGuest: { label:'Convidado', fields:[F.title('Nome'), F.status('Presença',['Pendente','Confirmado','Recusou']), F.d('group','Grupo'), F.d('contact','Telefone ou e-mail'), F.d('roomId','Quarto do titular','room'), F.d('diet','Restrições e acessibilidade'), F.check('arrived','Já chegou'),
+  partyGuest: { label:'Convidado', fields:[F.title('Nome'), sel('d.sex','Sexo',[['','Não informado'],'Feminino','Masculino','Outro']), F.status('Presença',['Pendente','Confirmado','Recusou']), F.d('group','Grupo'), F.d('contact','Telefone ou e-mail'), F.d('roomId','Quarto do titular','room'), F.d('diet','Restrições e acessibilidade'), F.check('arrived','Já chegou'),
     num('partySize','Total de pessoas (incluindo o titular)',{min:1,step:1}), num('children','Crianças incluídas no total',{min:0,step:1}),
-    F.d('companions','Nomes dos acompanhantes (separe por vírgula)'), F.check('gift','Presente recebido'), F.check('thanks','Agradecimento enviado'),F.d('meal','Refeição'),F.check('outOfTown','Vem de fora'),F.d('arrivalDay','Chegada','date'),F.d('departureDay','Saída','date'),F.d('stay','Hospedagem'), F.body('Observações')], validate: row => {
+    F.d('companions','Nomes dos acompanhantes (separe por vírgula)'), F.check('ticket','Ingresso entregue'), F.check('gift','Presente recebido'), F.check('thanks','Agradecimento enviado'),F.d('meal','Refeição'),F.check('outOfTown','Vem de fora'),F.d('arrivalDay','Chegada','date'),F.d('departureDay','Saída','date'),F.d('stay','Hospedagem'), F.body('Observações')], validate: row => {
       const count=Number(row.data.partySize ?? 1), children=Number(row.data.children ?? 0);
       if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(children)||children<0||children>count) return 'Confira o total de pessoas e o número de crianças.';
       return row.data.arrived && row.status === 'Recusou' ? 'Desmarque a chegada ou altere a presença.' : null; } },

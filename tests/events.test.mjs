@@ -30,14 +30,19 @@ test('Guest list counts people separately from replies and filters without chang
   assert.equal(b.data.group,'Amigos');
   assert.throws(()=>parseGuests(';Sem nome','party'));
   Object.assign(a,{id:'a',status:'Confirmado'});
-  Object.assign(a.data,{partySize:3,children:1,companions:'José',table:'03',gift:true,arrived:true});
+  Object.assign(a.data,{partySize:3,children:1,companions:'José',table:'03',gift:true,sex:'Feminino',arrived:true});
   Object.assign(S,{items:[ev,a,{...b,id:'b'}],photos:[],settings:{},ui:{}});
   const render=tab=>viewEvents({tab});
   const html=render('guests');
   assert.match(html,/50% de respostas · 1 de 2 convites/);
   assert.match(html,/2 adultos · 1 criança/);
   assert.match(html,/Convidados<\/span><strong>4/);
-  assert.match(html,/Presente recebido · Ágata" checked/);
+  assert.match(html,/data-label="Sexo">Feminino/);
+  assert.match(html,/data-label="Sexo">—/);
+  assert.doesNotMatch(html,/Ingresso entregue · Ágata" checked/);
+  a.data.ticket=true;
+  assert.match(render('guests'),/Ingresso entregue · Ágata" checked/);
+  assert.equal(a.data.meal,'Massa');
   assert.match(render('overview'),/Capacidade ultrapassada/);
   assert.match(render('overview'),/4 convidados · 1 pendente</);
   assert.match(render('seating'),/Sem quarto/);
@@ -91,14 +96,12 @@ test('Guest metrics filter the table, keep total counts and respect the event sc
   } finally {hooks.rerender=old;}
 });
 
-test('Empty event pages render without invalid progress and count meals by confirmed party size',()=>{
+test('Empty event pages render without invalid progress and retired venue links open the overview',()=>{
   S.items=[{id:'ball',kind:'celebration',title:'Baile',day:'2027-01-23',data:{}}];
   S.ui={};
   for(const [tab] of HUB_TABS.events) assert.doesNotMatch(viewEvents({tab}),/NaN|undefined|Infinity/);
-  S.items.push(...['Confirmado','Recusou','Pendente'].map((status,i)=>({
-    id:'g'+i,parent_id:'ball',title:'Nome '+i,kind:'partyGuest',status,data:{meal:'Risoto',partySize:3}
-  })));
-  assert.match(viewEvents({tab:'venue'}),/Risoto · <b>3<\/b>/);
+  assert.ok(!HUB_TABS.events.some(([key])=>key==='venue'));
+  assert.match(viewEvents({tab:'venue'}),/data-event-page="overview"/);
 });
 
 test('Schedule Gantt uses real times, midnight rollover, estimates and unscheduled entries',async()=>{
@@ -264,20 +267,22 @@ test('Cancelled event tasks remain movable but do not count toward progress or d
   assert.doesNotMatch(overview,/Reserva antiga/);
 });
 
-test('Event day views isolate checklists, issues, timers and check-ins by date',async()=>{
+test('Event day keeps dated lists and redirects retired views to live',async()=>{
   Object.assign(S,sampleData(),{ui:{}});
   const render=view=>viewEvents({tab:'eventday',params:new URLSearchParams({view})});
   assert.match(render('live'),/Simular horário/);
-  assert.match(render('checkin'),/Quarto do jardim/);
+  for(const view of ['checkin','issues']){
+    assert.equal(render(view),render('live'));
+    assert.doesNotMatch(render(view),/view=(checkin|issues)|Registro de ocorrências/);
+  }
+  assert.match(render('live'),/ed-initials" aria-hidden="true">FM<\/span>/);
   assert.match(render('lists'),/Separar as chaves/);
-  assert.match(render('issues'),/Lâmpada substituída/);
   assert.match(render('timers'),/Avisar na metade/);
   const ev=S.items.find(x=>x.id===S.ui.partyId);
   const {scheduleCalendar}=await import('../js/views/gantt.js?v=agenda-gantt9');
   const cal=scheduleCalendar(ev);
   cal.anchor=cal.last;
   assert.doesNotMatch(render('lists'),/Separar as chaves/);
-  assert.doesNotMatch(render('issues'),/Lâmpada substituída/);
 });
 
 test('Midnight, overlapping activities and rehearsal delay preserve the saved schedule',async()=>{
@@ -328,4 +333,36 @@ test('Day timeline includes simultaneous activities, overnight slots and rehears
     assert.equal(scale.percent(scale.start+6*scale.step),100);
   }
   assert.equal(dayScale([],720).percent(720),50);
+});
+
+test('Gift pages keep recipients separate, include companions and ignore other events',()=>{
+  const event={id:'f',kind:'celebration',title:'Festa',day:'2027-01-22'};
+  const row=(kind,id,title,data={},parent_id='f')=>({kind,id,title,data,parent_id});
+  const companion=JSON.stringify(['ana',JSON.stringify(['lia',1])]);
+  S.ui={};
+  S.items=[event,row('partyGuest','ana','Ana',{companions:'Lia',partySize:2}),
+    row('partyGuest','b','Bia',{},'other'),row('partyGift','a','Taça',{quantity:'1',recipientIds:['ana',companion,'b']}),
+    row('partyGift','c','Chinelo'),row('partyGift','d','Outro item',{},'other')];
+  const show=id=>viewEvents({tab:'gifts',params:new URLSearchParams({gift:id})});
+  assert.match(show('a'),/2 pessoas · Falta 1 unidade/);
+  assert.match(show('a'),/checked><b>Lia<\/b>/);
+  assert.doesNotMatch(show('a'),/Bia|Chinelo|Outro item/);
+  assert.match(show('c'),/0 pessoas/);
+  assert.doesNotMatch(show('c'),/checked><b>/);
+  assert.match(show('d'),/Ana, Lia/);
+  assert.doesNotMatch(show('d'),/Outro item/);
+});
+
+test('Schedule shares the daily timeline and keeps the Gantt view separate',async()=>{
+  const {scheduleCalendar}=await import('../js/views/gantt.js?v=agenda-gantt9');
+  const ev={id:'line',kind:'celebration',title:'Festa',day:'2027-01-22',data:{endDay:'2027-01-23'}};
+  S.ui={};
+  S.items=[ev,...['Jantar','Baile'].map((title,i)=>({kind:'partySlot',title,id:title,parent_id:ev.id,data:{scheduleDate:i?ev.data.endDay:ev.day,time:'19:00',endTime:'21:00'}}))];
+  const cal=scheduleCalendar(ev);
+  cal.allDays=false;
+  cal.anchor=ev.data.endDay;
+  const html=viewEvents({tab:'schedule'});
+  assert.match(html,/ed-hero[\s\S]*ed-band[^>]*Baile/);
+  assert.doesNotMatch(html,/Jantar/);
+  assert.doesNotMatch(viewEvents({tab:'schedule',params:new URLSearchParams('view=gantt')}),/ed-hero/);
 });

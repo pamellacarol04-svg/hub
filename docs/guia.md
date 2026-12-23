@@ -82,7 +82,7 @@ Abra [Eventos](https://pamellacarol04-svg.github.io/hub/#/events) e selecione o 
 | Etapa | Abas e ações |
 | --- | --- |
 | Preparação | Confira a **Visão geral** e distribua responsabilidades em **Tarefas e equipe**. |
-| Organização | Registre **Fornecedores**, defina **Local e cardápio** e reúna referências em **Inspirações**. |
+| Organização | Registre **Fornecedores**, defina o local em **Visão geral** e reúna referências em **Inspirações**. |
 | Participantes | Cadastre **Convidados**, prepare os **Convites** e registre as confirmações. Em **Mesas**, use o mesmo nome de mesa para agrupar pessoas. |
 | Custos | Lance cada despesa uma vez em **Orçamento**. Em **Pagamentos**, acompanhe vencimentos e marque as parcelas pagas. As duas abas usam a mesma despesa. |
 | Execução | Monte a **Programação** e abra **Dia do evento** para acompanhar as atividades e registrar chegadas. |

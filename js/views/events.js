@@ -1,4 +1,4 @@
-import { eventDay } from './event-day.js?v=4';
+import { eventDay } from './event-day.js?v=6';
 import { eventTimeline, scheduleCalendar } from './gantt.js?v=agenda-gantt9';
 import { hooks, S, FORMS, openModal, closeModal, modalShell, toast, ACTIONS, BINDS, esc, icon, today, addDays, daysBetween, fmtLong, fmtShort, money, safeUrl, rerender, fail } from '../core.js';
 import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, AFTER, normalizeHexColor } from '../kinds.js';
@@ -15,15 +15,6 @@ const grid = (...blocks) => `<div class="ev-grid">${blocks.join('')}</div>`;
 const stats = entries => `<div class="ev-stats">${entries.map(([label,value,target]) => `<a href="#/events?tab=${target}"><span>${label}</span><strong>${esc(value)}</strong></a>`).join('')}</div>`;
 const byDay = (a,b) => (a.day || '9999').localeCompare(b.day || '9999');
 const sum = rows => rows.reduce((total,x) => total + Math.round(Number(x.amount || 0)*100),0)/100;
-const group = (rows,key) => {
-  const groups = new Map();
-  for (const row of rows) {
-    const name = String(key(row));
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(row);
-  }
-  return [...groups].sort(([a],[b]) => a.localeCompare(b,'pt-BR',{numeric:true}));
-};
 const toggle = (x,off,on) => `<button class="ev-state" data-action="toggle" data-id="${esc(x.id)}" data-a="${off}" data-b="${on}" aria-pressed="${x.status===on}">${x.status===on ? '✓ ' : ''}${esc(x.status || off)}</button>`;
 const list = (rows, meta, control = () => '', empty = 'Nenhum registro por enquanto.') => rows.length ? `<ul class="ev-list">${rows.map(x => `<li${x.kind==='partyVendor'?` data-initial="${esc(Array.from(x.title?.trim()||'')[0]||'?')}"`:''}>${['partySlot','partyEntertainment'].includes(x.kind)?`<time class="ev-time">${esc(slotLabel(x))}</time>`:''}<div>${edit(x)}<small>${meta(x).filter(Boolean).map(esc).join(' · ')}</small>${x.body ? `<p>${esc(x.body)}</p>` : ''}${safeUrl(x.url) ? `<a class="ev-link" href="${esc(x.url)}" target="_blank" rel="noopener">Abrir link ↗</a>` : ''}</div>${control(x)}</li>`).join('')}</ul>` : `<p class="muted">${empty}</p>`;
 const due = x => x.day ? (x.day < today() && !['Pago','Paga','Concluída'].includes(x.status) ? 'Em atraso · ' : '') + fmtShort(x.day) : '';
@@ -108,7 +99,6 @@ BINDS['party-rsvp'] = async (el,type) => {
 };
 const rsvp = g => `<select class="input" data-response="${esc(g.status || 'Pendente')}" aria-label="Presença de ${esc(g.title)}" data-bind="party-rsvp" data-id="${esc(g.id)}">${['Pendente','Confirmado','Recusou'].map(s=>`<option ${s===g.status?'selected':''}>${s}</option>`).join('')}</select>`;
 const checkin = (g,day) => `<button class="ev-state" data-action="party-arrival" data-day="${esc(day)}" data-id="${esc(g.id)}" aria-pressed="${hasArrived(g,day)}">${hasArrived(g,day)?'✓ Chegou':'Check-in'}</button>`;
-const guestInfo = g => [size(g)>1 && size(g)+' pessoas',g.data?.companions,g.data?.meal,g.data?.group,roomSummary(g),g.data?.diet,g.data?.contact];
 
 const stageOptions = {
   partyTask:eventTaskStages,
@@ -389,6 +379,84 @@ function roomsPage(ev,active,listView){
     +(cards.length?`<div class="ev-grid ev-rooms">${cards.join('')}</div>`:'')
     +(away.length?panel('Não pernoitam na chácara',roster(away),badge(away.length)):'');
 }
+const giftUrl='#/events?tab=gifts';
+const giftLink=id=>giftUrl+'&gift='+encodeURIComponent(id);
+AFTER.partyGift=(x,created)=>{
+  if(created && x.parent_id===S.ui.partyId) location.hash=giftLink(x.id);
+};
+function giftPeople(guests){
+  return guests.flatMap(roomGuests).map(({guest,key,name})=>({
+    id:key?JSON.stringify([guest.id,key]):guest.id,name,
+    detail:[key?'Com '+guest.title:guest.data?.group,guest.status].filter(Boolean).join(' · ')
+  }));
+}
+function giftCount(g,n){
+  const qty=Number(g.data?.quantity);
+  const missing=Number.isInteger(qty)&&String(g.data?.quantity??'').trim()&&qty>=0?n-qty:0;
+  return (n===1?'1 pessoa':n+' pessoas')+(missing>0?' · '+(missing===1?'Falta 1 unidade':'Faltam '+missing+' unidades'):'');
+}
+const giftArt=`<svg class="gift-art" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+  <path d="M32 22C5 22 10 -6 27 10Q32 16 32 22C59 22 54 -6 37 10Q32 16 32 22Z" fill="#fff4ad"/>
+  <path d="M10 29H54V57H10Z" fill="#fffefa"/><rect x="6" y="21" width="52" height="11" rx="2" fill="var(--gift-paper)"/>
+  <path d="M27 21H37V57H27Z" fill="#f5adca"/></svg>`;
+function giftSummary(gifts){
+  return `<div class="ev-ticket">${['Total','Pronto','Entregue'].map((stage,i)=>`<div><b>${i?gifts.filter(x=>x.status===stage).length:gifts.length}</b><span>${['Itens','Prontos','Entregues'][i]}</span></div>`).join('')}</div>`+progress(gifts.filter(g=>['Pronto','Entregue'].includes(g.status)).length,gifts.length,'Itens prontos ou entregues');
+}
+function giftPage(gifts,guests,item){
+  const people=giftPeople(guests);
+  const recipients=g=>people.filter(p=>g.data?.recipientIds?.includes(p.id));
+  if(!gifts.length)return `<div class="gift-empty">${giftArt}<div><h3>Crie sua primeira lembrancinha</h3><p>Adicione um item e escolha quem vai recebê-lo na página dele.</p></div>${addBtn('partyGift','Lembrancinha',{parent:S.ui.partyId,cls:'sm solid'})}</div>`;
+  if(!item)return giftSummary(gifts)+`<div class="gift-grid">${gifts.map((g,i)=>{
+    const chosen=recipients(g);
+    return `<article class="gift-card" data-id="${esc(g.id)}"><a href="${esc(giftLink(g.id))}">
+      <div class="gift-cover">${giftArt}<span>Item ${String(i+1).padStart(2,'0')}</span></div>
+      <h3>${esc(g.title)} ↗</h3><p>${esc(g.data?.owner||'Sem responsável')} · Qtd. ${esc(g.data?.quantity||'a definir')}</p>
+      <strong>${icon('users')} ${giftCount(g,chosen.length)}</strong>
+      <small>${chosen.length?esc(chosen.slice(0,3).map(p=>p.name).join(', '))+(chosen.length>3?' +'+(chosen.length-3):''):'Escolher convidados →'}</small></a>
+      ${stageSelect(g)}</article>`;
+  }).join('')}</div>`;
+  const chosen=new Set(recipients(item).map(p=>p.id));
+  return `<a class="ev-link" href="${giftUrl}">← Todas as lembrancinhas</a>
+    <div class="gift-detail">
+    <article class="gift-card"><div class="gift-cover">${giftArt}${edit(item,'Editar')}</div>
+      <h3>${esc(item.title)}</h3>${stageSelect(item)}
+      <dl><dt>Quantidade</dt><dd>${esc(item.data?.quantity||'A definir')}</dd>
+      <dt>Responsável</dt><dd>${esc(item.data?.owner||'A definir')}</dd></dl>
+      <p>${esc(item.body||'Use Editar para adicionar detalhes.')}</p></article>
+    <section class="ev-panel"><header><h3>Quem recebe</h3><span class="ev-badge" aria-live="polite" data-gift-count>${giftCount(item,chosen.size)}</span></header>
+    ${people.length?`<fieldset class="gift-people" data-id="${esc(item.id)}" aria-label="Destinatários">
+      <div class="gift-tools"><input class="input" type="search" data-bind="gift-filter" placeholder="Buscar por nome ou grupo" aria-label="Buscar por nome ou grupo">
+      <button type="button" class="ev-link" data-action="gift-all">Marcar visíveis</button>
+      <button type="button" class="ev-link" data-action="gift-clear">Desmarcar visíveis</button></div>
+      ${people.map(p=>`<label><input type="checkbox" data-bind="gift-person" value="${esc(p.id)}" ${chosen.has(p.id)?'checked':''}><b>${esc(p.name)}</b><small>${esc(p.detail)}</small></label>`).join('')}
+      <p hidden>Nenhum convidado encontrado.</p></fieldset>`:`<p>Adicione pessoas em ${link('guests','Convidados')} para escolher quem recebe este item.</p>`}
+    </section></div>`;
+}
+BINDS['gift-filter']=(el,type)=>{
+  if(type!=='input')return;
+  const box=el.closest('fieldset');
+  for(const row of box.querySelectorAll('label'))row.hidden=!normalize(row.textContent).includes(normalize(el.value));
+  box.querySelector('p').hidden=!!box.querySelector('label:not([hidden])');
+};
+async function assignGift(el,all){
+  const box=el.closest('fieldset'),g=byId(box.dataset.id);
+  if(box.disabled||g?.kind!=='partyGift'||g.parent_id!==S.ui.partyId)return;
+  const inputs=[...box.querySelectorAll('[type=checkbox]')];
+  if(all!==undefined)for(const input of inputs)if(!input.closest('label').hidden)input.checked=all;
+  const recipientIds=inputs.filter(input=>input.checked).map(input=>input.value);
+  box.disabled=true;
+  try{
+    await patch(g,{data:{recipientIds}});
+    box.parentElement.querySelector('[data-gift-count]').textContent=giftCount(g,recipientIds.length);
+  }catch(e){
+    for(const input of inputs)input.checked=!!g.data?.recipientIds?.includes(input.value);
+    fail(e);
+  }finally{box.disabled=false;}
+}
+BINDS['gift-person']=(el,type)=>type==='change'&&assignGift(el);
+ACTIONS['gift-all']=b=>assignGift(b,true);
+ACTIONS['gift-clear']=b=>assignGift(b,false);
+
 const scheduleUrl='#/events?tab=schedule';
 const scheduleSwitch=gantt=>`<nav class="ev-views" aria-label="Visualização da programação">
   <a href="${scheduleUrl}" ${gantt?'':'aria-current="page"'}><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h1m3 0h10M2 9h1m3 0h10M2 14h1m3 0h10"/></svg>Lista</a>
@@ -432,9 +500,10 @@ function slotLabel(x) {
   if(!row) return 'A definir';
   return row.estimated?(row.start===row.eventDay?'':fmtShort(row.start)+' · ')+row.from:row.label;
 }
-function schedulePage(ev,slots,gantt) {
+function schedulePage(ev,slots,gantt,day) {
   const switcher=scheduleSwitch(gantt);
-  if(!gantt) return panel('Roteiro do evento',slotsList(slots),switcher);
+  if(!gantt) return switcher+eventDay({ev,day,schedule:true,slots,edit,
+    rows:slots.map(x=>eventRow(x,ev)).filter(Boolean)})+panel('Roteiro do evento',slotsList(slots));
   const entries=[],unscheduled=[];
   for(const x of slots) {
     const row=eventRow(x,ev);
@@ -456,10 +525,15 @@ function eventSearch(tab,id) {
 function filterEventRows(input) {
   const query=normalize(input.value);
   const container=input.closest('.tab-body');
-  const rows=container.querySelectorAll('.rm-person, .ev-list li, .ev-gallery > section, .gt-events .gt-body .gt-row');
+  const rows=container.querySelectorAll('.rm-person, .ev-list li, .gift-grid > article, .ev-gallery > section, .gt-events .gt-body .gt-row');
   let count=0;
   for(const row of rows){
     const text=[...row.querySelectorAll('button:not(.ev-state),small:not(.ev-task-tags),.ev-task-tags span,p,.ev-swatch,option:checked,.ev-time')].map(n=>n.textContent);
+    if(row.matches('.gift-card')){
+      const gift=byId(row.dataset.id);
+      text.push(gift.title,gift.body,...giftPeople(kids(gift.parent_id).filter(x=>x.kind==='partyGuest'&&!x.data?.archived))
+        .filter(p=>gift.data?.recipientIds?.includes(p.id)).map(p=>p.name));
+    }
     if(row.matches('.rm-person')) text.push(row.textContent,row.closest('[data-room-zone]').querySelector('h3').textContent);
     const entry=row.querySelector('.gt-edit');
     if(entry){const item=byId(entry.dataset.id);text.push(item?.data?.owner,item?.data?.place,item?.body);}
@@ -530,9 +604,8 @@ const pageNotes={
   seating:['Estadia','Quartos','Distribua os hóspedes entre os quartos e acompanhe as vagas disponíveis.'],
   payments:['Finanças','Parcelas','Compare o valor previsto com o orçamento e marque as parcelas pagas.'],
   vendors:['Contatos','Contratos','Consulte os contatos, os horários de chegada e a situação de cada contrato.'],
-  venue:['Local','Menu','Confira o endereço, as escolhas de refeição e as restrições dos convidados.'],
   design:['Mural','Ideias','Reúna fotos, cores e links para orientar a decoração do evento.'],
-  gifts:['Itens','Entrega','Organize as quantidades, os responsáveis e a entrega de cada lembrancinha.'],
+  gifts:['Itens','Entrega','Abra uma lembrancinha para editar os detalhes e escolher quem vai recebê-la.'],
   schedule:['Agenda','Horários','Confira a ordem das atividades na lista ou compare os horários no Gantt.'],
   eventday:['Evento','','Acompanhe o roteiro, confira as chegadas e organize as pendências do dia.']
 };
@@ -568,9 +641,6 @@ export function viewEvents(r) {
   const remaining=Math.round((Number(ev.amount)-sum(costs))*100)/100;
   const data=ev.data||{};
   const budgetStats=()=>stats([['Orçamento',ev.amount==null?'A definir':money(ev.amount),'budget'],['Previsto',money(sum(costs)),'budget'],['Pago',money(sum(paid)),'payments'],['Em aberto',money(sum(unpaid)),'payments']]);
-  const venue=()=>panel('Local da festa',`<p><b>${esc(data.venue||'Local a definir')}</b></p><p>${esc(data.address)}</p><p>${eventDates(ev)} ${esc(data.time)}</p>
-    <p>${data.capacity?'Capacidade de '+esc(data.capacity)+' pessoas · ':''}${headcount(confirmed)} confirmações</p>
-    ${data.capacity && headcount(confirmed)>data.capacity?'<b class="ev-warn">Capacidade ultrapassada</b>':''}<p>${esc(ev.body)}</p>`,edit(ev,'Editar'));
   const entertainment=of('partyEntertainment').sort(slotOrder);
   const slots=[...of('partySlot'),...entertainment].sort(slotOrder);
   const onDay=date=>x=>{
@@ -588,6 +658,7 @@ export function viewEvents(r) {
     return taskColumn(stage,column);
   }).join('');
   const costPanel=(name,entries)=>panel(name,costsList(entries),badge(money(sum(entries))));
+  const gift=tab==='gifts' && gifts.find(g=>g.id===r.params?.get('gift'));
   const isGantt=tab==='schedule' && r.params?.get('view')==='gantt';
   const overview=()=>{
     const count=headcount(confirmed);
@@ -668,29 +739,26 @@ export function viewEvents(r) {
     guests:()=>guestPage(ev,guests),
     seating:()=>roomsPage(ev,active,r.params?.get('view')==='list'),
     payments:()=>budgetStats()+progress(sum(paid),sum(costs),'Despesas pagas')+`<div class="ev-grid ev-board">${costPanel('Vencidos',overdue)}${costPanel('A vencer ou sem prazo',upcoming)}${costPanel('Pagamentos feitos',paid)}</div>`,
-    vendors:()=>panel('Contatos e contratos',vendorsList(vendors),badge('Contratados · '+vendors.filter(v=>v.status==='Contratado').length+' de '+vendors.length)),
-    venue:()=>grid(venue(),panel('Cardápio',list(of('partyMenu'),x=>[x.cat,x.data?.quantity,x.data?.diet])),
-      panel('Refeições confirmadas',group(confirmed,g=>g.data?.meal||'A definir').map(([meal,members])=>`<p>${esc(meal)} · <b>${headcount(members)}</b></p>`).join('')||'<p>Aguardando confirmações.</p>',link('guests','Convidados')),
-      panel('Restrições e acessibilidade',list(active.filter(g=>g.data?.diet),g=>[g.data.diet,g.status],undefined,'Nenhuma restrição informada.'))),
+    vendors:()=>vendorsList(vendors),
     design:()=>gallery(of('partyDesign')),
-    gifts:()=>`<div class="ev-ticket">${['Total','Pronto','Entregue'].map((stage,i)=>`<div><b>${i?gifts.filter(x=>x.status===stage).length:gifts.length}</b><span>${['Itens','Prontos','Entregues'][i]}</span></div>`).join('')}</div>`+progress(gifts.filter(g=>['Pronto','Entregue'].includes(g.status)).length,gifts.length,'Itens prontos ou entregues')+panel('Controle de itens',list(gifts,x=>[x.data?.quantity,x.data?.owner],stageSelect)),
+    gifts:()=>giftPage(gifts,guests,gift),
     schedule:()=>dayPicker(ev,isGantt?calendar.anchor:selected,!isGantt,isGantt)+schedulePage(ev,
-      !isGantt && selected?slots.filter(onDay(selected)):slots,isGantt),
+      !isGantt && selected?slots.filter(onDay(selected)):slots,isGantt,day),
     eventday:()=>eventDay({
       view:r.params?.get('view'),ev,day,checkDay,active,arrived,open,slots:slots.filter(onDay(day)),
       rows:slots.map(x=>eventRow(x,ev)).filter(Boolean),
       contacts:[...vendors.filter(x=>x.status==='Contratado'),...clients],
-      edit,grid,panel,progress,checkin,guestInfo,hasArrived,headcount,tasksList
+      edit,grid,panel,progress,checkin,headcount,tasksList
     })
   };
   const quick={
     checklist:['partyTask','Tarefa'],budget:['partyCost','Despesa'],payments:['partyCost','Parcela'],
-    vendors:['partyVendor','Fornecedor'],venue:['partyMenu','Item do cardápio'],design:['partyDesign','Inspiração'],
-    gifts:['partyGift','Item'],schedule:['partySlot','Atividade']
+    vendors:['partyVendor','Fornecedor'],design:['partyDesign','Inspiração'],
+    gifts:['partyGift','Lembrancinha'],schedule:['partySlot','Atividade']
   };
   const body=content[tab]();
-  const tools=tab==='guests'?`${add('partyGuest','Convidado')}<button class="btn sm" data-action="guest-import">${icon('upload')} Importar lista</button>`:
-    (tab!=='eventday'&&tab!=='overview'&&(isGantt||tab==='seating'||body.includes('class="ev-list"')||body.includes('class="ev-grid ev-gallery"'))?eventSearch(tab,ev.id):'')
+  const tools=tab==='gifts'&&!gifts.length?'':tab==='guests'?`${add('partyGuest','Convidado')}<button class="btn sm" data-action="guest-import">${icon('upload')} Importar lista</button>`:
+    (tab!=='eventday'&&tab!=='overview'&&(isGantt||tab==='seating'||(tab==='gifts'&&!gift)||body.includes('class="ev-list"')||body.includes('class="ev-grid ev-gallery"'))?eventSearch(tab,ev.id):'')
     +(!isGantt&&quick[tab]?add(...quick[tab]):tab==='seating'?link('guests','Gerenciar convidados')+add('partyRoom','Quarto'):'');
   const navigation=folderTabs('events',tabs,tab)+`<select class="input ev-page" aria-label="Página do evento" data-bind="party-page">${tabs.map(([key,title])=>`<option value="${key}" ${key===tab?'selected':''}>${title}</option>`).join('')}</select>`;
   const controls=tab==='eventday'?(dayPicker(ev,day,false,false)||link('schedule','Ver programação')):
@@ -708,7 +776,7 @@ const mark = (g,key,label) => `<input type="checkbox" data-bind="guest-mark" dat
 BINDS['guest-mark'] = async (el,type) => {
   if(type!=='change') return;
   const g=byId(el.dataset.id), key=el.dataset.key;
-  if(g?.kind!=='partyGuest' || !['gift','thanks'].includes(key)) return;
+  if(g?.kind!=='partyGuest' || !['ticket','thanks'].includes(key)) return;
   const row=el.closest('tr');
   const controls=row.querySelectorAll('select,input');
   controls.forEach(c=>c.disabled=true);
@@ -731,8 +799,8 @@ function guestRows(guests,filters) {
     return `<tr><td><div class="ev-person"><span aria-hidden="true">${esc(String(g.title||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span><div>${edit(g)}<small>${esc(detail)}</small></div></div></td>
       <td data-label="Grupo">${esc(d.group||'—')}</td><td data-label="Presença">${rsvp(g)}</td>
       <td data-label="Pessoas">${size(g)}${d.children?`<small>${Number(d.children)} ${Number(d.children)===1?'criança':'crianças'}</small>`:''}</td>
-      <td data-label="Refeição">${esc(d.meal||'—')}</td><td data-label="Restrições e acesso">${d.diet?`<span>${esc(d.diet)}</span>`:'—'}</td>
-      <td data-label="Presente">${mark(g,'gift','Presente recebido')}</td><td data-label="Agradecimento">${mark(g,'thanks','Agradecimento enviado')}</td></tr>`;
+      <td data-label="Sexo">${esc(d.sex||'—')}</td><td data-label="Restrições e acesso">${d.diet?`<span>${esc(d.diet)}</span>`:'—'}</td>
+      <td data-label="Ingresso">${mark(g,'ticket','Ingresso entregue')}</td><td data-label="Agradecimento">${mark(g,'thanks','Agradecimento enviado')}</td></tr>`;
   }).join('') || `<tr><td colspan="8">${guests.length?'Nenhum convite encontrado. Experimente limpar os filtros.':'Adicione um convidado ou importe sua lista para começar.'}</td></tr>`;
 }
 BINDS['guest-filter'] = (el,type) => {
@@ -768,15 +836,15 @@ function guestPage(ev,guests) {
     ['Recusaram',no,'Não comparecerão'],['Pendentes',total-yes-no,'Aguardando resposta']];
   return `<div class="ev-stats guest-stats">${cards.map(([label,count,note],i)=>`<button type="button" data-action="ev-rsvp-filter" data-value="${['','Confirmado','Recusou','Pendente'][i]}" aria-pressed="${filters.status===['','Confirmado','Recusou','Pendente'][i]}"><span>${label}</span><strong>${count}</strong><small>${note}</small></button>`).join('')}</div>
     <div class="guest-progress"><progress max="100" value="${percent}" aria-label="Respostas recebidas"></progress>
-    <span>${percent}% de respostas · ${answered} de ${guests.length} convites${ev.data?.capacity?' · Capacidade de '+esc(ev.data.capacity)+' pessoas':''}</span></div>`+
-    panel('Lista de convidados',`<div class="guest-tools">
+    <span>${percent}% de respostas · ${answered} de ${guests.length} convites${ev.data?.capacity?' · Capacidade de '+esc(ev.data.capacity)+' pessoas':''}</span></div>
+    <div class="guest-tools">
       <input type="search" class="input" placeholder="Buscar convidado ou acompanhante" aria-label="Buscar convidado ou acompanhante" data-bind="guest-filter" data-key="search" value="${esc(filters.search)}">
       ${choices('group','Todos os grupos',guests.map(g=>g.data?.group))}
       ${choices('status','Todas as respostas',['Pendente','Confirmado','Recusou'])}
       ${choices('meal','Todas as refeições',guests.map(g=>g.data?.meal))}
       <button class="ev-edit" data-action="guest-reset">Limpar</button></div>
-      <div class="guest-scroll"><table class="guest-table"><thead><tr>${['Convidado','Grupo','Presença','Pessoas','Refeição','Restrições e acesso','Presente','Agradecimento'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead>
-      <tbody id="guest-rows">${guestRows(guests,filters)}</tbody></table></div>`);
+      <div class="guest-scroll"><table class="guest-table" aria-label="Lista de convidados"><thead><tr>${['Convidado','Grupo','Presença','Pessoas','Sexo','Restrições e acesso','Ingresso','Agradecimento'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead>
+      <tbody id="guest-rows">${guestRows(guests,filters)}</tbody></table></div>`;
 }
 ACTIONS['guest-import']=()=>openModal(modalShell('Importar convidados',
   `<p>Cole um nome por linha ou copie até quatro colunas da planilha na ordem abaixo. Separe os campos com tabulação ou ponto e vírgula.</p>
