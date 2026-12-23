@@ -48,7 +48,7 @@ test('Guest list counts people separately from replies and filters without chang
   assert.match(render('seating'),/Sem quarto/);
   assert.doesNotMatch(render('seating'),/Mesa 03/);
   assert.equal(a.data.table,'03');
-  assert.match(render('eventday'),/Chegadas · 3 de 4/);
+  assert.doesNotMatch(render('eventday'),/Chegadas|Presenças do dia|Pendências/);
   Object.assign(S.ui.guestFilters,{search:'jose',meal:'Massa',group:'Família',status:'Confirmado'});
   assert.doesNotMatch(render('guests'),/Bia/);
   assert.match(render('guests'),/Ágata/);
@@ -176,7 +176,7 @@ test('Schedule links stay in one event, prevent cycles and flag overlaps',()=>{
   assert.doesNotMatch(chart(),/data-state="conflict"/);
 });
 
-test('Three-day event supports daily schedules, overnight activities and separate check-ins',async()=>{
+test('Three-day event supports daily schedules, overnight activities and daily live views',async()=>{
   const {scheduleCalendar}=await import('../js/views/gantt.js?v=agenda-gantt9');
   const ev={kind:'celebration',title:'Formatura',id:'three',day:'2027-01-21',data:{endDay:'2027-01-23'}};
   assert.equal(DEFS.celebration.validate(ev),null);
@@ -193,10 +193,11 @@ test('Three-day event supports daily schedules, overnight activities and separat
   calendar.anchor='2027-01-22';
   assert.match(list(),/Abertura.*Colação/s);
   assert.doesNotMatch(list(),/Baile/);
-  assert.doesNotMatch(day(),/✓ Chegou/);
+  assert.match(day(),/Colação/);
   assert.match(viewEvents({tab:'schedule',params:new URLSearchParams('view=gantt')}),/Abertura.*Colação/s);
   calendar.anchor='2027-01-23';
-  assert.match(day(),/✓ Chegou/);
+  assert.match(day(),/Baile/);
+  assert.doesNotMatch(day(),/Chegadas|✓ Chegou/);
   assert.match(list(),/Baile/);
   assert.doesNotMatch(list(),/Abertura|Colação/);
   assert.match(list(),/scheduleDate.*2027-01-23/);
@@ -348,8 +349,11 @@ test('Gift pages keep recipients separate, include companions and ignore other e
   assert.match(show('a'),/checked><b>Lia<\/b>/);
   assert.doesNotMatch(show('a'),/Bia|Chinelo|Outro item/);
   assert.match(show('c'),/0 pessoas/);
+  for(const id of ['c','d'])assert.match(show(id),/data-tone="blue" data-id="c"[\s\S]*gift-rings[\s\S]*Item 02/);
   assert.doesNotMatch(show('c'),/checked><b>/);
-  assert.match(show('d'),/Ana, Lia/);
+  assert.match(show('d'),/<ol aria-label="Quem recebe"><li>Ana<\/li><li>Lia<\/li>/);
+  assert.match(show('d'),/aria-label="Abrir Taça"/);
+  assert.match(show('d'),/aria-label="Editar Taça"/);
   assert.doesNotMatch(show('d'),/Outro item/);
 });
 

@@ -1,4 +1,4 @@
-import { eventDay } from './event-day.js?v=6';
+import { eventDay } from './event-day.js?v=7';
 import { eventTimeline, scheduleCalendar } from './gantt.js?v=agenda-gantt9';
 import { hooks, S, FORMS, openModal, closeModal, modalShell, toast, ACTIONS, BINDS, esc, icon, today, addDays, daysBetween, fmtLong, fmtShort, money, safeUrl, rerender, fail } from '../core.js';
 import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, AFTER, normalizeHexColor } from '../kinds.js';
@@ -55,7 +55,6 @@ ACTIONS['party-status'] = async button => {
 };
 const eventEnd=ev=>ev.data?.endDay>ev.day?ev.data.endDay:ev.day;
 const eventDates=ev=>eventEnd(ev)===ev.day?fmtLong(ev.day):fmtLong(ev.day)+' – '+fmtLong(eventEnd(ev));
-const hasArrived=(g,day)=>day?!!g.data?.arrivalDays?.includes(day):!!g.data?.arrived;
 ACTIONS['party-day']=b=>{
   const calendar=scheduleCalendar(byId(b.dataset.id));
   const day=b.dataset.day;
@@ -77,17 +76,6 @@ function dayPicker(ev,selected,all,gantt){
 BINDS['party-date']=(el,type)=>{
   if(type==='change' && el.value && el.validity.valid) ACTIONS['party-day']({dataset:{...el.dataset,day:el.value}});
 };
-ACTIONS['party-arrival'] = async b => {
-  const guest = byId(b.dataset.id);
-  if (guest?.kind !== 'partyGuest' || guest.status === 'Recusou') return;
-  try {
-    const day=b.dataset.day;
-    const dates=new Set(guest.data?.arrivalDays||[]);
-    if(day) dates.has(day)?dates.delete(day):dates.add(day);
-    await patch(guest,{data:day?{arrivalDays:[...dates]}:{arrived:!guest.data?.arrived}});
-    rerender();
-  } catch(e) { fail(e); }
-};
 BINDS['party-rsvp'] = async (el,type) => {
   if (type !== 'change') return;
   const guest = byId(el.dataset.id);
@@ -98,7 +86,6 @@ BINDS['party-rsvp'] = async (el,type) => {
   } catch(e) { el.value=guest.status; fail(e); }
 };
 const rsvp = g => `<select class="input" data-response="${esc(g.status || 'Pendente')}" aria-label="Presença de ${esc(g.title)}" data-bind="party-rsvp" data-id="${esc(g.id)}">${['Pendente','Confirmado','Recusou'].map(s=>`<option ${s===g.status?'selected':''}>${s}</option>`).join('')}</select>`;
-const checkin = (g,day) => `<button class="ev-state" data-action="party-arrival" data-day="${esc(day)}" data-id="${esc(g.id)}" aria-pressed="${hasArrived(g,day)}">${hasArrived(g,day)?'✓ Chegou':'Check-in'}</button>`;
 
 const stageOptions = {
   partyTask:eventTaskStages,
@@ -402,27 +389,38 @@ const giftArt=`<svg class="gift-art" viewBox="0 0 64 64" aria-hidden="true" fill
 function giftSummary(gifts){
   return `<div class="ev-ticket">${['Total','Pronto','Entregue'].map((stage,i)=>`<div><b>${i?gifts.filter(x=>x.status===stage).length:gifts.length}</b><span>${['Itens','Prontos','Entregues'][i]}</span></div>`).join('')}</div>`+progress(gifts.filter(g=>['Pronto','Entregue'].includes(g.status)).length,gifts.length,'Itens prontos ou entregues');
 }
+function giftPreview(chosen){
+  const preview=chosen.slice(0,3).map(p=>`<li>${esc(p.name)}</li>`).join('');
+  return preview?`<ol aria-label="Quem recebe">${preview}${chosen.length>3?`<li>e mais ${chosen.length-3}…</li>`:''}</ol>`:'<p>Escolha quem vai receber esta lembrancinha.</p>';
+}
+function giftCard(g,i,chosen,detail=false){
+  const url=esc(giftLink(g.id));
+  const number=i+1;
+  const tone=number%4===0?'lilac':['green','pink','blue'][number%3];
+  return `<article class="gift-card" data-tone="${tone}" data-id="${esc(g.id)}">
+    <div class="gift-rings" aria-hidden="true">${'<i></i>'.repeat(10)}</div>
+    <div class="gift-heading">
+      <small>Item ${String(number).padStart(2,'0')} · ${esc(g.data?.owner||'Sem responsável')}</small>
+      <h3>${detail?esc(g.title):`<a href="${url}">${esc(g.title)}</a>`}</h3>
+      <p>Qtd. ${esc(g.data?.quantity||'a definir')} · <span data-gift-count>${giftCount(g,chosen.length)}</span></p>
+    </div>
+    <div class="gift-preview">${giftPreview(chosen)}</div>
+    ${detail?`<p>${esc(g.body||'Use Editar para adicionar detalhes.')}</p>`:''}
+    <div class="gift-actions">
+      ${detail?'':`<a href="${url}" aria-label="Abrir ${esc(g.title)}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2L14 8 3 14Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"/></svg>Abrir</a>`}
+      <button class="ev-edit" data-action="edit" data-id="${esc(g.id)}" aria-label="Editar ${esc(g.title)}">${icon('edit')}${detail?' Editar':''}</button>
+      ${stageSelect(g)}
+    </div></article>`;
+}
 function giftPage(gifts,guests,item){
   const people=giftPeople(guests);
   const recipients=g=>people.filter(p=>g.data?.recipientIds?.includes(p.id));
   if(!gifts.length)return `<div class="gift-empty">${giftArt}<div><h3>Crie sua primeira lembrancinha</h3><p>Adicione um item e escolha quem vai recebê-lo na página dele.</p></div>${addBtn('partyGift','Lembrancinha',{parent:S.ui.partyId,cls:'sm solid'})}</div>`;
-  if(!item)return giftSummary(gifts)+`<div class="gift-grid">${gifts.map((g,i)=>{
-    const chosen=recipients(g);
-    return `<article class="gift-card" data-id="${esc(g.id)}"><a href="${esc(giftLink(g.id))}">
-      <div class="gift-cover">${giftArt}<span>Item ${String(i+1).padStart(2,'0')}</span></div>
-      <h3>${esc(g.title)} ↗</h3><p>${esc(g.data?.owner||'Sem responsável')} · Qtd. ${esc(g.data?.quantity||'a definir')}</p>
-      <strong>${icon('users')} ${giftCount(g,chosen.length)}</strong>
-      <small>${chosen.length?esc(chosen.slice(0,3).map(p=>p.name).join(', '))+(chosen.length>3?' +'+(chosen.length-3):''):'Escolher convidados →'}</small></a>
-      ${stageSelect(g)}</article>`;
-  }).join('')}</div>`;
+  if(!item)return giftSummary(gifts)+`<div class="gift-grid">${gifts.map((g,i)=>giftCard(g,i,recipients(g))).join('')}</div>`;
   const chosen=new Set(recipients(item).map(p=>p.id));
   return `<a class="ev-link" href="${giftUrl}">← Todas as lembrancinhas</a>
     <div class="gift-detail">
-    <article class="gift-card"><div class="gift-cover">${giftArt}${edit(item,'Editar')}</div>
-      <h3>${esc(item.title)}</h3>${stageSelect(item)}
-      <dl><dt>Quantidade</dt><dd>${esc(item.data?.quantity||'A definir')}</dd>
-      <dt>Responsável</dt><dd>${esc(item.data?.owner||'A definir')}</dd></dl>
-      <p>${esc(item.body||'Use Editar para adicionar detalhes.')}</p></article>
+    ${giftCard(item,gifts.indexOf(item),recipients(item),true)}
     <section class="ev-panel"><header><h3>Quem recebe</h3><span class="ev-badge" aria-live="polite" data-gift-count>${giftCount(item,chosen.size)}</span></header>
     ${people.length?`<fieldset class="gift-people" data-id="${esc(item.id)}" aria-label="Destinatários">
       <div class="gift-tools"><input class="input" type="search" data-bind="gift-filter" placeholder="Buscar por nome ou grupo" aria-label="Buscar por nome ou grupo">
@@ -447,7 +445,10 @@ async function assignGift(el,all){
   box.disabled=true;
   try{
     await patch(g,{data:{recipientIds}});
-    box.parentElement.querySelector('[data-gift-count]').textContent=giftCount(g,recipientIds.length);
+    const detail=box.closest('.gift-detail');
+    for(const count of detail.querySelectorAll('[data-gift-count]'))count.textContent=giftCount(g,recipientIds.length);
+    const selected=inputs.filter(input=>input.checked).map(input=>({name:input.closest('label').querySelector('b').textContent}));
+    detail.querySelector('.gift-preview').innerHTML=giftPreview(selected);
   }catch(e){
     for(const input of inputs)input.checked=!!g.data?.recipientIds?.includes(input.value);
     fail(e);
@@ -607,7 +608,7 @@ const pageNotes={
   design:['Mural','Ideias','Reúna fotos, cores e links para orientar a decoração do evento.'],
   gifts:['Itens','Entrega','Abra uma lembrancinha para editar os detalhes e escolher quem vai recebê-la.'],
   schedule:['Agenda','Horários','Confira a ordem das atividades na lista ou compare os horários no Gantt.'],
-  eventday:['Evento','','Acompanhe o roteiro, confira as chegadas e organize as pendências do dia.']
+  eventday:['Evento','','Acompanhe o roteiro, consulte os contatos e organize as listas do dia.']
 };
 function eventHeading(tab,label,ev,day,controls){
   const [tag,detail,description]=pageNotes[tab];
@@ -627,7 +628,6 @@ export function viewEvents(r) {
   const calendar=scheduleCalendar(ev),multi=calendar.last>ev.day;
   const day=multi && calendar.anchor>=ev.day && calendar.anchor<=calendar.last?calendar.anchor:multi && today()>=ev.day && today()<=calendar.last?today():ev.day;
   const selected=multi && !calendar.allDays?day:'';
-  const checkDay=day===ev.day?'':day;
   const add=(kind,name)=>addBtn(kind,name,{parent:ev.id,cls:'sm solid',
     preset:selected && ['partySlot','partyEntertainment'].includes(kind)?{data:{scheduleDate:selected}}:null});
   const rows=kids(ev.id).filter(x=>!x.data?.archived);
@@ -649,7 +649,6 @@ export function viewEvents(r) {
   };
   const invoices=of('partyInvoice'),gifts=of('partyGift'),clients=of('partyClient');
   const outOfTown=active.filter(g=>g.data?.outOfTown);
-  const arrived=active.filter(g=>hasArrived(g,checkDay));
   const overdueSummary=late.length+overdue.length?`<aside class="ev-alert">${icon('clock')}<b>Prazos vencidos</b>
     ${late.length?link('checklist',late.length===1?'1 tarefa':late.length+' tarefas'):''}
     ${overdue.length?link('payments',money(sum(overdue))+' em pagamentos'):''}</aside>`:'';
@@ -745,10 +744,10 @@ export function viewEvents(r) {
     schedule:()=>dayPicker(ev,isGantt?calendar.anchor:selected,!isGantt,isGantt)+schedulePage(ev,
       !isGantt && selected?slots.filter(onDay(selected)):slots,isGantt,day),
     eventday:()=>eventDay({
-      view:r.params?.get('view'),ev,day,checkDay,active,arrived,open,slots:slots.filter(onDay(day)),
+      view:r.params?.get('view'),ev,day,open,slots:slots.filter(onDay(day)),
       rows:slots.map(x=>eventRow(x,ev)).filter(Boolean),
       contacts:[...vendors.filter(x=>x.status==='Contratado'),...clients],
-      edit,grid,panel,progress,checkin,headcount,tasksList
+      edit,grid,panel,tasksList
     })
   };
   const quick={

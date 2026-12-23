@@ -118,7 +118,7 @@ function contacts(c){
   return c.panel('Contatos rápidos',rows?`<ul class="ev-list">${rows}</ul>`:blank('Cadastre os contatos dos fornecedores.'),'<a class="ev-link" href="#/events?tab=vendors">Fornecedores ↗</a>');
 }
 function live(c){
-  const {day,sim,ui,arrived,active,headcount,checkin,checkDay,open}=c;
+  const {day,sim,ui}=c;
   const m=sim?ui.minute:nowMinute();
   const slider=sim?`<label class="ed-slider">Simular horário <input type="range" aria-label="Horário do ensaio" data-bind="ed-time" min="0" max="1439" value="${m}"><output>${clock(m)}</output></label>${button('reset','Reiniciar ensaio')}`:'';
   const mode=`<div class="ed-mode">${sim?'Ensaio · Os horários simulados não alteram a programação.':'Ao vivo · Horário do dispositivo'} <b data-ed-count></b>
@@ -126,9 +126,7 @@ function live(c){
   if(c.schedule)return mode+`<div data-ed-live>${liveBody(c,m)}</div>`;
   return `${mode}
     <div class="ed-columns"><div class="ed-stack" data-ed-live>${liveBody(c,m)}</div><div class="ed-stack">
-    ${c.panel('<span class="ed-caption">Presenças do dia</span>Chegadas · '+headcount(arrived)+' de '+headcount(active),c.progress(headcount(arrived),headcount(active),'Convidados presentes')+
-      `<div class="ed-mini">${arrived.slice(-3).map(x=>`<div>${esc(x.title)} ${checkin(x,checkDay)}</div>`).join('')}</div>`,`<a class="ev-link" href="#/events?tab=guests">Convidados ↗</a>`)}
-    ${contacts(c)}${c.panel('Pendências',c.tasksList(open),`<a class="ev-link" href="${href('lists')}">Listas ↗</a>`)}
+    ${contacts(c)}
     </div></div>`;
 }
 function initialMinute(rows){return Math.min(1439,Math.max(0,rows.find(x=>x.start>=0)?.start??(rows.length?0:540))+5)}
@@ -169,9 +167,35 @@ ACTIONS['ed-delay']=b=>{
   });
 };
 
+const taskGroup=x=>x.group||'Geral';
+const taskColors=['#f5b4d0','#a7cef4','#cddc88','#cbb6f3','#f8de82'];
+const priorities=['Baixa','Média','Alta'];
+function dailyList(c,rows,done){
+  const groups=[...new Set(rows.map(taskGroup))];
+  const selected=groups.includes(c.ui.group)?c.ui.group:'';
+  const showDone=!!c.ui.showDone;
+  const filtered=rows.filter(x=>!selected||taskGroup(x)===selected);
+  const visible=filtered.filter(x=>!x.done||showDone).sort((a,b)=>Number(!!a.done)-Number(!!b.done));
+  const dot=group=>`<i aria-hidden="true" style="background:${taskColors[groups.indexOf(group)%taskColors.length]}"></i>`;
+  const chip=group=>`<button data-action="ed-group" data-group="${esc(group)}" aria-pressed="${group===selected}">${group?dot(group):''}${esc(group||'Todas')} <span>${rows.filter(x=>!group||taskGroup(x)===group).length}</span></button>`;
+  return `<section class="ev-panel ed-daily">
+    <header><div><span class="ed-caption">${fmtShort(c.day)} · ${done} de ${rows.length} concluídas</span><h3>Lista <mark>do dia</mark></h3></div>
+    <button class="ed-switch" data-action="ed-show-done" role="switch" aria-checked="${showDone}">Mostrar concluídas</button></header>
+    <div class="ed-groups">${chip('')}${groups.map(chip).join('')}
+      <button data-action="ed-edit" data-key="tasks" data-id="">＋ Item</button></div>
+    ${visible.length?`<ul class="ed-items">${visible.map(x=>`<li>
+      <button class="ed-tick" data-action="ed-toggle" data-key="tasks" data-id="${esc(x.id)}" aria-pressed="${!!x.done}">
+        <b aria-hidden="true">${x.done?'✓':''}</b><span>${esc(x.title)}
+        <small><em data-priority="${esc(x.priority||'Média')}">${esc(x.priority||'Média')}</em>${dot(taskGroup(x))}${esc(taskGroup(x))}${x.minutes?`<time>${esc(x.minutes)} min</time>`:''}</small></span></button>
+      <button class="ed-icon" data-action="ed-edit" data-key="tasks" data-id="${esc(x.id)}" aria-label="Editar ${esc(x.title)}">${icon('edit')}</button>
+    </li>`).join('')}</ul>`:blank(rows.length?'Tudo concluído nesta seleção.':'Adicione o primeiro item do dia.')}</section>`;
+}
+ACTIONS['ed-group']=b=>{current.ui.group=b.dataset.group;rerender()};
+ACTIONS['ed-show-done']=()=>{current.ui.showDone=!current.ui.showDone;rerender()};
 function collection(c,key){
   const rows=c.data[key]||[];
   const done=rows.filter(x=>x.done).length;
+  if(key==='tasks')return dailyList(c,rows,done);
   const items=rows.map(x=>`<li>
     <button class="ed-tick" data-action="ed-toggle" data-key="${key}" data-id="${esc(x.id)}" aria-pressed="${!!x.done}"><b aria-hidden="true">${x.done?'✓':''}</b><span>${esc(x.title)}</span></button>
     <button class="ed-icon" aria-label="Editar ${esc(x.title)}" data-action="ed-edit" data-id="${esc(x.id)}" data-key="${key}">${icon('edit')}</button>
@@ -180,7 +204,7 @@ function collection(c,key){
     <header><div><small>${done}/${rows.length}</small><h3>${lists[key]}</h3></div>
       <button class="ed-pill" data-action="ed-edit" data-key="${key}" data-id="">＋ Item</button></header>
     <progress aria-label="${lists[key]}" max="${rows.length||1}" value="${done}"></progress>
-    ${items?`<ul class="ed-items">${items}</ul>`:blank(key==='kit'?'Inclua itens como carregadores, guarda-chuvas e lenços.':'Adicione as verificações deste dia.')}
+    ${items?`<ul class="ed-items">${items}</ul>`:blank('Inclua itens como carregadores, guarda-chuvas e lenços.')}
   </section>`;
 }
 ACTIONS['ed-toggle']=b=>{
@@ -192,6 +216,10 @@ ACTIONS['ed-edit']=b=>{
   const c=current,x=c.data[key]?.find(r=>r.id===id)||{};
   const body=`<p>${esc(c.ev.title)} · ${fmtLong(c.day)}</p>
     <label class="field"><span>Item</span><input class="input" name="title" maxlength="240" required value="${esc(x.title||'')}"></label>
+    ${key==='tasks'?`<label class="field"><span>Grupo</span><input class="input" name="group" maxlength="48" placeholder="Geral" list="ed-group-options" value="${esc(x.group||(id?'':c.ui.group)||'')}"></label>
+    <datalist id="ed-group-options">${[...new Set((c.data.tasks||[]).map(taskGroup))].map(g=>`<option value="${esc(g)}"></option>`).join('')}</datalist>
+    <label class="field"><span>Prioridade</span><select class="input" name="priority">${priorities.map(p=>`<option ${p===(x.priority||'Média')?'selected':''}>${p}</option>`).join('')}</select></label>
+    <label class="field"><span>Duração estimada (min)</span><input class="input" name="minutes" type="number" min="1" step="1" value="${esc(x.minutes)}"></label>`:''}
     <label><input type="checkbox" name="done" ${x.done?'checked':''}> Concluído</label>`;
   openModal(modalShell(lists[key],body,(id?button('delete','Excluir',id):'')+'<button class="btn solid" type="submit">Salvar</button>',{form:'ed-entry',attrs:`data-key="${key}" data-id="${esc(id)}" data-event="${esc(c.ev.id)}" data-day="${esc(c.day)}"`}));
 };
@@ -200,8 +228,13 @@ FORMS['ed-entry']=async f=>{
   const {key,id}=f.dataset;
   const data=new FormData(f);
   const entry={id:id||uid(),title:data.get('title').trim(),done:data.has('done')};
+  if(key==='tasks')Object.assign(entry,{group:data.get('group').trim(),priority:data.get('priority'),minutes:data.get('minutes')});
   if(!entry.title)return toast('Preencha o nome.');
   if(await update(context(f),key,rows=>id?rows.map(x=>x.id===id?entry:x):[...rows,entry])){
+    if(key==='tasks'){
+      if(current.ui.group)current.ui.group=taskGroup(entry);
+      if(entry.done)current.ui.showDone=true;
+    }
     closeModal();rerender();
   }
 };
