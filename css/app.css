@@ -2641,6 +2641,7 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
   background: color-mix(in srgb, #BCC2F4 35%, var(--surface));
 }
 .with-side .money-card .meter.t-c1 > i { background: #BCC2F4; }
+.ftabs { --tab-base: 2px; }
 .with-side .ftabs {
   align-items: flex-end;
   isolation: isolate;
@@ -2648,7 +2649,7 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
   margin: 0 0 1rem;
   padding: 4px .5rem 0;
   border-bottom: 0;
-  background: linear-gradient(var(--edge), var(--edge)) bottom / 100% 1px no-repeat;
+  background: linear-gradient(var(--edge), var(--edge)) bottom / 100% var(--tab-base) no-repeat;
 }
 .with-side .ftab {
   height: 32px;
@@ -2659,6 +2660,10 @@ html[data-theme="noite"] :is(.polaroid, .m-tile, .postcard, .vault-card) { backg
   color: var(--ink);
   font-weight: 700;
   transition: transform 150ms ease;
+}
+.with-side .ftabs > .ftab:not([aria-current="page"]) {
+  border-bottom-width: var(--tab-base) !important;
+  padding-top: 1px;
 }
 .with-side .ftab + .ftab { margin-left: -6px; }
 .with-side .ftab .ic { width: 14px; height: 14px; flex: none; }
@@ -6914,7 +6919,7 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   margin: 0 0 1.35rem;
   padding: 4px .5rem 0;
   border-bottom: 0;
-  background: linear-gradient(var(--edge), var(--edge)) bottom / 100% 1px no-repeat;
+  background: linear-gradient(var(--edge), var(--edge)) bottom / 100% var(--tab-base) no-repeat;
 }
 .document-detail-tabs .ftab {
   flex: none;
@@ -7661,7 +7666,6 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 
 .page-events .ev-page { display:none; }
 .with-side .page-events > .ftabs { flex-wrap:wrap; row-gap:.45rem; }
-.with-side .page-events > .ftabs .ftab { border-bottom:1px solid var(--edge); }
 @media (max-width: 760px) {
   .with-side .page-events > .ftabs { display:none; }
   .page-events .ev-page { display:block; width:100%; margin-bottom:1.2rem; background:#ffdaed; font-weight:700; }
