@@ -688,16 +688,13 @@ export function viewEvents(r) {
     const statusButtons=statusOptions.map(status=>`<button type="button" class="ev-gala-status" data-action="party-status" data-id="${esc(ev.id)}" data-status="${esc(status)}" aria-pressed="${ev.status===status}">${status}</button>`).join('');
     const eventPicker=`<label class="ev-gala-pick">${icon('calendar')}<select data-bind="party-select" aria-label="Escolher evento">${events.map(x=>`<option value="${esc(x.id)}" ${x.id===ev.id?'selected':''}>${esc(x.title)} · ${eventDates(x)}</option>`).join('')}</select></label>`;
     overviewControls=`<div class="ev-toolbar">${eventPicker}${edit(ev,'Editar detalhes')}${addBtn('celebration','Novo evento',{cls:'sm solid'})}</div>`;
-    const photo=cover?img(cover,{alt:ev.title}):icon('camera');
+    const photo=cover?img(cover,{alt:ev.title,ratio:false,full:true}):icon('camera');
     const profile=[
       ['champagne','Tipo',ev.cat||'Evento'],
       ['calendar','Data',eventDates(ev)],
       ['clock','Horário',data.time||'A definir'],
-      ['wallet','Orçamento',budget==null?'A definir':money(budget)],
       ['house','Local',data.venue||'A definir'],
-      ['mapPin','Endereço',data.address||'A definir'],
       ['users','Convidados',headcount(guests)],
-      ['ticket','Capacidade',data.capacity?data.capacity+' pessoas':'A definir'],
       ['note','Observações',ev.body||'Sem observações']
     ];
     const contacts=vendors.slice(0,5).map(v=>`<li><span class="ev-gala-avatar">${esc(v.title?.trim().charAt(0)||'?')}</span><div><b>${esc(v.title)}</b><small>${esc(v.data?.service||v.status||'Contato')}</small></div>${v.data?.contact?`<span class="ev-gala-contact">${esc(v.data.contact)}</span>`:''}</li>`).join('');

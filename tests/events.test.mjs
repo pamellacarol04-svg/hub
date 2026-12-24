@@ -13,6 +13,9 @@ test('Event planner handles empty accounts, all pages and event isolation',()=>{
   Object.assign(S,sampleData());
   for (const [tab,label] of HUB_TABS.events) assert.ok(viewEvents({tab}).includes('<h2 aria-label="'+label+'">'));
   for(const [tab] of HUB_TABS.events) assert.doesNotMatch(viewEvents({tab}),/ev-hero|ev-gala-eventbar/);
+  const profile=viewEvents({tab:'overview'}).match(/<dl class="profile">([\s\S]*?)<\/dl>/)[1];
+  assert.doesNotMatch(profile,/Capacidade|Endereço|Orçamento/);
+  assert.match(profile,/Tipo.*Data.*Horário.*Local.*Convidados.*Observações/s);
   assert.match(viewEvents({tab:'overview'}),/data-bind="party-select"/);
   assert.match(viewEvents({tab:'guests'}),/Clara Lima/);
   assert.match(viewEvents({tab:'seating'}),/Suíte da varanda/);
