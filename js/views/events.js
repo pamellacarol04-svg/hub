@@ -1,7 +1,7 @@
 import { eventDay } from './event-day.js?v=7';
 import { eventTimeline, scheduleCalendar } from './gantt.js?v=agenda-gantt9';
 import { hooks, S, FORMS, openModal, closeModal, modalShell, toast, ACTIONS, BINDS, esc, icon, today, addDays, daysBetween, fmtLong, fmtShort, money, safeUrl, rerender, fail } from '../core.js';
-import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, AFTER, normalizeHexColor } from '../kinds.js';
+import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, AFTER } from '../kinds.js';
 import { photosOf, img } from '../photos.js';
 import { HUB_TABS } from '../hubs.js?v=events1';
 import { hubHead, folderTabs } from './common.js?v=knowledge-library-removed-v1';
@@ -34,10 +34,6 @@ const slotsList = rows => list(rows,x=>{
   return [x.data?.place,x.data?.owner,deps.length?'Depende de '+deps.map(d=>d.title).join(', '):'',deps.some(d=>d.conflict)?'⚠ Conflito de horário':''];
 },
   x=>x.kind==='partyEntertainment'?'<span class="ev-badge">Atração</span>':toggle(x,'Prevista','Concluída'),'Nenhuma atividade cadastrada.');
-const gallery = rows => rows.length ? '<div class="ev-grid ev-gallery">'+rows.map(x => panel(edit(x), `${photosOf(x.id).map(p=>`<button class="ev-photo" data-action="photo-view" data-id="${esc(p.id)}">${img(p,{alt:x.title})}</button>`).join('')}
-  ${normalizeHexColor(x.data?.color) ? `<div class="ev-swatch" style="--swatch:${normalizeHexColor(x.data.color)}"><span>${esc(x.data.color)}</span></div>` : ''}
-  <p>${esc(x.body)}</p>${safeUrl(x.url) ? `<a class="ev-link" href="${esc(x.url)}" target="_blank" rel="noopener">Abrir referência ↗</a>` : ''}`)).join('')+'</div>' : '<p>Adicione fotos, links ou anotações para montar seu mural.</p>';
-
 AFTER.celebration = (x,created) => { if (created) S.ui.partyId = x.id; };
 BINDS['party-page'] = (el,type) => {
   if (type === 'change') location.hash = '#/events?tab=' + encodeURIComponent(el.value);
@@ -405,10 +401,10 @@ function giftCard(g,i,chosen,detail=false){
       <p>Qtd. ${esc(g.data?.quantity||'a definir')} · <span data-gift-count>${giftCount(g,chosen.length)}</span></p>
     </div>
     <div class="gift-preview">${giftPreview(chosen)}</div>
-    ${detail?`<p>${esc(g.body||'Use Editar para adicionar detalhes.')}</p>`:''}
+    ${detail&&g.body?.trim()?`<p>${esc(g.body)}</p>`:''}
     <div class="gift-actions">
       ${detail?'':`<a href="${url}" aria-label="Abrir ${esc(g.title)}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2L14 8 3 14Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"/></svg>Abrir</a>`}
-      <button class="ev-edit" data-action="edit" data-id="${esc(g.id)}" aria-label="Editar ${esc(g.title)}">${icon('edit')}${detail?' Editar':''}</button>
+      <button class="${detail?'gift-edit':'ev-edit'}" data-action="edit" data-id="${esc(g.id)}" aria-label="Editar ${esc(g.title)}">${icon('edit')}${detail?' Editar':''}</button>
       ${stageSelect(g)}
     </div></article>`;
 }
@@ -526,10 +522,10 @@ function eventSearch(tab,id) {
 function filterEventRows(input) {
   const query=normalize(input.value);
   const container=input.closest('.tab-body');
-  const rows=container.querySelectorAll('.rm-person, .ev-list li, .gift-grid > article, .ev-gallery > section, .gt-events .gt-body .gt-row');
+  const rows=container.querySelectorAll('.rm-person, .ev-list li, .gift-grid > article, .gt-events .gt-body .gt-row');
   let count=0;
   for(const row of rows){
-    const text=[...row.querySelectorAll('button:not(.ev-state),small:not(.ev-task-tags),.ev-task-tags span,p,.ev-swatch,option:checked,.ev-time')].map(n=>n.textContent);
+    const text=[...row.querySelectorAll('button:not(.ev-state),small:not(.ev-task-tags),.ev-task-tags span,p,option:checked,.ev-time')].map(n=>n.textContent);
     if(row.matches('.gift-card')){
       const gift=byId(row.dataset.id);
       text.push(gift.title,gift.body,...giftPeople(kids(gift.parent_id).filter(x=>x.kind==='partyGuest'&&!x.data?.archived))
@@ -605,7 +601,6 @@ const pageNotes={
   seating:['Estadia','Quartos','Distribua os hóspedes entre os quartos e acompanhe as vagas disponíveis.'],
   payments:['Finanças','Parcelas','Compare o valor previsto com o orçamento e marque as parcelas pagas.'],
   vendors:['Contatos','Contratos','Consulte os contatos, os horários de chegada e a situação de cada contrato.'],
-  design:['Mural','Ideias','Reúna fotos, cores e links para orientar a decoração do evento.'],
   gifts:['Itens','Entrega','Abra uma lembrancinha para editar os detalhes e escolher quem vai recebê-la.'],
   schedule:['Agenda','Horários','Confira a ordem das atividades na lista ou compare os horários no Gantt.'],
   eventday:['Evento','','Acompanhe o roteiro, consulte os contatos e organize as listas do dia.']
@@ -695,15 +690,15 @@ export function viewEvents(r) {
     overviewControls=`<div class="ev-toolbar">${eventPicker}${edit(ev,'Editar detalhes')}${addBtn('celebration','Novo evento',{cls:'sm solid'})}</div>`;
     const photo=cover?img(cover,{alt:ev.title}):icon('camera');
     const profile=[
-      ['Tipo',ev.cat||'Evento'],
-      ['Data',fmtLong(ev.day)],
-      ['Horário',data.time||'—'],
-      ['Local',data.venue||'—'],
-      ['Endereço',data.address||'—'],
-      ['Convidados',headcount(guests)?String(headcount(guests)):'—'],
-      ['Capacidade',data.capacity||'—'],
-      ['Orçamento',budget==null?'—':money(budget)],
-      ['Observações',ev.body||'—']
+      ['champagne','Tipo',ev.cat||'Evento'],
+      ['calendar','Data',eventDates(ev)],
+      ['clock','Horário',data.time||'A definir'],
+      ['wallet','Orçamento',budget==null?'A definir':money(budget)],
+      ['house','Local',data.venue||'A definir'],
+      ['mapPin','Endereço',data.address||'A definir'],
+      ['users','Convidados',headcount(guests)],
+      ['ticket','Capacidade',data.capacity?data.capacity+' pessoas':'A definir'],
+      ['note','Observações',ev.body||'Sem observações']
     ];
     const contacts=vendors.slice(0,5).map(v=>`<li><span class="ev-gala-avatar">${esc(v.title?.trim().charAt(0)||'?')}</span><div><b>${esc(v.title)}</b><small>${esc(v.data?.service||v.status||'Contato')}</small></div>${v.data?.contact?`<span class="ev-gala-contact">${esc(v.data.contact)}</span>`:''}</li>`).join('');
     return `<div class="ev-gala-overview">
@@ -727,7 +722,10 @@ export function viewEvents(r) {
         ${(()=>{const percent=budget&&budget>0?Math.min(100,Math.round(used/budget*100)):0; return `<a class="metric" href="#/events?tab=payments"><span>Orçamento usado</span><b>${money(used)}</b><small>${budget?`de ${money(budget)}`:'Orçamento não definido'}</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso do orçamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
       </div>
       <div class="ev-gala-grid grid two">
-        <section class="ev-gala-profile card"><h2 class="ev-gala-card-title">Perfil do evento</h2><dl class="profile">${profile.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>
+        <section class="ev-gala-profile card">
+          <div class="ev-profile-head"><h2 class="ev-gala-card-title">Perfil do evento</h2>${edit(ev,'Editar')}</div>
+          <dl class="profile">${profile.map(([symbol,label,value])=>`<div><dt><span aria-hidden="true">${icon(symbol)}</span>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
+        </section>
         <section class="ev-gala-contacts card"><h2 class="ev-gala-card-title">Contatos principais</h2><ul>${contacts||`<li class="ev-gala-empty">${add('partyVendor','Adicionar fornecedor')}</li>`}</ul></section>
       </div>
     </div>`;
@@ -739,7 +737,6 @@ export function viewEvents(r) {
     seating:()=>roomsPage(ev,active,r.params?.get('view')==='list'),
     payments:()=>budgetStats()+progress(sum(paid),sum(costs),'Despesas pagas')+`<div class="ev-grid ev-board">${costPanel('Vencidos',overdue)}${costPanel('A vencer ou sem prazo',upcoming)}${costPanel('Pagamentos feitos',paid)}</div>`,
     vendors:()=>vendorsList(vendors),
-    design:()=>gallery(of('partyDesign')),
     gifts:()=>giftPage(gifts,guests,gift),
     schedule:()=>dayPicker(ev,isGantt?calendar.anchor:selected,!isGantt,isGantt)+schedulePage(ev,
       !isGantt && selected?slots.filter(onDay(selected)):slots,isGantt,day),
@@ -752,12 +749,12 @@ export function viewEvents(r) {
   };
   const quick={
     checklist:['partyTask','Tarefa'],budget:['partyCost','Despesa'],payments:['partyCost','Parcela'],
-    vendors:['partyVendor','Fornecedor'],design:['partyDesign','Inspiração'],
+    vendors:['partyVendor','Fornecedor'],
     gifts:['partyGift','Lembrancinha'],schedule:['partySlot','Atividade']
   };
   const body=content[tab]();
   const tools=tab==='gifts'&&!gifts.length?'':tab==='guests'?`${add('partyGuest','Convidado')}<button class="btn sm" data-action="guest-import">${icon('upload')} Importar lista</button>`:
-    (tab!=='eventday'&&tab!=='overview'&&(isGantt||tab==='seating'||(tab==='gifts'&&!gift)||body.includes('class="ev-list"')||body.includes('class="ev-grid ev-gallery"'))?eventSearch(tab,ev.id):'')
+    (tab!=='eventday'&&tab!=='overview'&&(isGantt||tab==='seating'||(tab==='gifts'&&!gift)||body.includes('class="ev-list"'))?eventSearch(tab,ev.id):'')
     +(!isGantt&&quick[tab]?add(...quick[tab]):tab==='seating'?link('guests','Gerenciar convidados')+add('partyRoom','Quarto'):'');
   const navigation=folderTabs('events',tabs,tab)+`<select class="input ev-page" aria-label="Página do evento" data-bind="party-page">${tabs.map(([key,title])=>`<option value="${key}" ${key===tab?'selected':''}>${title}</option>`).join('')}</select>`;
   const controls=tab==='eventday'?(dayPicker(ev,day,false,false)||link('schedule','Ver programação')):

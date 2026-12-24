@@ -100,7 +100,8 @@ test('Empty event pages render without invalid progress and retired venue links 
   S.items=[{id:'ball',kind:'celebration',title:'Baile',day:'2027-01-23',data:{}}];
   S.ui={};
   for(const [tab] of HUB_TABS.events) assert.doesNotMatch(viewEvents({tab}),/NaN|undefined|Infinity/);
-  assert.ok(!HUB_TABS.events.some(([key])=>key==='venue'));
+  assert.ok(!HUB_TABS.events.some(([key])=>['venue','design'].includes(key)));
+  assert.match(viewEvents({tab:'design'}),/data-event-page="overview"/);
   assert.match(viewEvents({tab:'venue'}),/data-event-page="overview"/);
 });
 
