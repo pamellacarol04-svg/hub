@@ -852,6 +852,7 @@ test('home layout profiles can be duplicated, renamed, marked as default, and de
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const stored = new Map();
   let promptValue = 'Meu layout';
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
@@ -859,7 +860,7 @@ test('home layout profiles can be duplicated, renamed, marked as default, and de
   });
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
-    value: { getItem: () => null, setItem() {} },
+    value: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
   });
   Object.defineProperty(globalThis, 'document', {
     configurable: true,
@@ -877,6 +878,15 @@ test('home layout profiles can be duplicated, renamed, marked as default, and de
     const created = profiles.find(profile => profile.name === 'Meu layout');
     assert.ok(created);
     assert.equal(S.settings.data.homeActiveLayoutProfile, created.id);
+    await ACTIONS['home-layout-set-visibility']({ dataset: { id: 'greeting', hidden: 'true' } });
+    const persisted = JSON.parse(stored.get('hub-home-layout-profiles'));
+    assert.equal(persisted.homeActiveLayoutProfile, created.id);
+    assert.equal(persisted.homeLayoutProfiles.find(p => p.id === created.id).widgets.greeting.hidden, true);
+    assert.equal(persisted.homeLayoutProfiles.find(p => p.id === 'study').widgets.greeting.hidden, false);
+    const savedData = S.settings.data;
+    S.settings.data = {};
+    assert.ok(homeLayoutProfileSwitcher().includes('value="' + created.id + '" selected'));
+    S.settings.data = savedData;
 
     await ACTIONS['home-layout-profile-duplicate']();
     profiles = S.settings.data.homeLayoutProfiles;

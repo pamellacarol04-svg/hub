@@ -966,7 +966,9 @@ hooks.after.push(() => {
   canvas.tabIndex = S.ui.editHomeLayout ? 0 : -1;
   const storageKey = 'hub-home-vision-layout';
   let layout = {};
-  try { layout = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+  if (!hasHomeProfiles()) {
+    try { layout = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+  }
   const storedLayouts = readHomeWidgetLayouts();
   homeWidgetLayouts ??= storedLayouts;
   layout = { ...layout, ...(storedLayouts[id] || {}) };
@@ -992,9 +994,6 @@ hooks.after.push(() => {
       width: parseFloat(board.style.width) || board.getBoundingClientRect().width,
       height: parseFloat(canvas.style.getPropertyValue('--home-vb-height')) || canvas.getBoundingClientRect().height,
     };
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
-    } catch (error) { fail(error); }
     saveSpecialHomeWidgetLayout(id, state);
   };
   resize(layout.width, layout.height);
@@ -1085,10 +1084,17 @@ let homeWidgetLayoutsDirty = false;
 let homeLayoutHistory = [];
 let homeLayoutHistoryIndex = 0;
 let homeLayoutEditSnapshot = null;
-const homeLayoutStorageKeys = ['hub-home-vision-layout', 'hub-day-clock-size', 'hub-day-clock-position'];
+const demoProfileKey = 'hub-home-layout-profiles';
 const cloneHomeLayouts = layouts => JSON.parse(JSON.stringify(layouts || {}));
+function layoutData() {
+  if (DEMO && !D().homeLayoutProfiles) {
+    try { return JSON.parse(localStorage.getItem(demoProfileKey)) || D(); } catch {}
+  }
+  return D();
+}
+const hasHomeProfiles = () => Boolean(layoutData().homeLayoutProfiles?.length);
 function homeLayoutProfiles() {
-  const saved = D().homeLayoutProfiles;
+  const saved = layoutData().homeLayoutProfiles;
   if (Array.isArray(saved) && saved.length) {
     return saved.filter(profile => profile && typeof profile.id === 'string' && typeof profile.name === 'string')
       .map(profile => ({ ...profile, widgets: profile.widgets && typeof profile.widgets === 'object' ? profile.widgets : {} }));
@@ -1102,12 +1108,24 @@ function homeLayoutProfiles() {
   });
 }
 function activeHomeLayoutProfileId(profiles = homeLayoutProfiles()) {
-  const requested = D().homeActiveLayoutProfile;
+  const requested = layoutData().homeActiveLayoutProfile;
   return profiles.some(profile => profile.id === requested) ? requested : profiles[0]?.id || 'everyday';
 }
-async function persistHomeLayoutProfiles(profiles, activeId, widgets) {
-  await persistHomeWidgetLayouts(widgets);
-  await saveData({ homeLayoutProfiles: profiles, homeActiveLayoutProfile: activeId, homeWidgetLayouts: widgets });
+async function persistHomeLayoutProfiles(profiles, activeId, widgets, extra = {}) {
+  // Write the active profile and its compatibility copy in the same transaction.
+  const snapshot = cloneHomeLayouts(widgets);
+  const patch = {
+    homeLayoutProfiles: profiles.map(p => p.id === activeId ? { ...p, widgets: snapshot } : p),
+    homeActiveLayoutProfile: activeId,
+    homeDefaultLayoutProfile: layoutData().homeDefaultLayoutProfile,
+    ...extra,
+  };
+  const settings = await db.saveSettings({ data: { ...D(), ...patch, homeWidgetLayouts: snapshot } });
+  if (DEMO) {
+    localStorage.setItem(demoProfileKey, JSON.stringify(patch));
+    await persistHomeWidgetLayouts(snapshot);
+  }
+  S.settings = { ...S.settings, ...settings };
 }
 async function activateHomeLayoutProfile(id) {
   if (homeWidgetLayoutsDirty) {
@@ -1128,15 +1146,30 @@ async function activateHomeLayoutProfile(id) {
     rerender();
   } catch (error) { fail(error); }
 }
-function readHomeWidgetLayouts() {
-  if (homeWidgetLayouts) return homeWidgetLayouts;
+function savedHomeWidgetLayouts() {
+  if (hasHomeProfiles()) {
+    const profiles = homeLayoutProfiles();
+    const activeId = activeHomeLayoutProfileId(profiles);
+    const active = profiles.find(p => p.id === activeId);
+    // Older versions saved visibility changes only in the compatibility copy.
+    const legacy = D().homeActiveLayoutProfile === activeId ? D().homeWidgetLayouts : null;
+    const widgets = cloneHomeLayouts(active?.widgets);
+    for (const [id, layout] of Object.entries(legacy || {})) {
+      if (!widgets[id]) widgets[id] = { ...layout };
+      else if (typeof layout?.hidden === 'boolean') widgets[id].hidden = layout.hidden;
+    }
+    return widgets;
+  }
   if (DEMO) {
     try { return JSON.parse(localStorage.getItem(homeWidgetLayoutKey)) || {}; } catch { return {}; }
   }
-  return D().homeWidgetLayouts || {};
+  return cloneHomeLayouts(D().homeWidgetLayouts);
+}
+function readHomeWidgetLayouts() {
+  return homeWidgetLayouts ?? savedHomeWidgetLayouts();
 }
 function saveSpecialHomeWidgetLayout(id, state) {
-  homeWidgetLayouts = { ...readHomeWidgetLayouts() };
+  homeWidgetLayouts ??= savedHomeWidgetLayouts();
   homeWidgetLayouts[id] = { ...homeWidgetLayouts[id], ...state };
   homeWidgetLayoutsDirty = true;
 }
@@ -1169,27 +1202,12 @@ function selectHomeLayoutWidget(main, widget, event, fromPointerDown = false) {
   renderHomeLayoutProperties(main, homeWidgetLayouts || {});
 }
 function captureHomeLayoutState() {
-  const storage = {};
-  try {
-    for (const key of homeLayoutStorageKeys) storage[key] = localStorage.getItem(key);
-  } catch {}
-  return {
-    widgets: JSON.parse(JSON.stringify(homeWidgetLayouts || {})),
-    storage,
-  };
+  return { widgets: cloneHomeLayouts(homeWidgetLayouts) };
 }
 function restoreHomeLayoutState(state, { dirty = true, render = true } = {}) {
   if (!state) return;
-  homeWidgetLayouts = JSON.parse(JSON.stringify(state.widgets || {}));
+  homeWidgetLayouts = cloneHomeLayouts(state.widgets);
   homeWidgetLayoutsDirty = dirty;
-  try {
-    for (const key of homeLayoutStorageKeys) {
-      if (state.storage?.[key] == null) localStorage.removeItem(key);
-      else localStorage.setItem(key, state.storage[key]);
-    }
-  } catch (error) {
-    fail(error);
-  }
   if (render) rerender();
 }
 function recordHomeLayoutHistory(before) {
@@ -1230,19 +1248,6 @@ export async function persistHomeWidgetLayouts(layouts, storage = localStorage) 
 hooks.after.push(() => {
   const main = document.querySelector('main > .home-grid')?.closest('main');
   if (!main?.querySelector('.home-acts')) return;
-  if (!homeWidgetLayoutsDirty || !homeWidgetLayouts) {
-    const migratedSpecialLayouts = Object.fromEntries(
-      ['visionBoard', 'dayClock'].filter(id => homeWidgetLayouts?.[id]).map(id => [id, homeWidgetLayouts[id]]),
-    );
-    if (DEMO) {
-      try { homeWidgetLayouts = JSON.parse(localStorage.getItem(homeWidgetLayoutKey)) || {}; } catch { homeWidgetLayouts = {}; }
-    } else {
-      homeWidgetLayouts = D().homeWidgetLayouts || {};
-    }
-    for (const [id, layout] of Object.entries(migratedSpecialLayouts)) {
-      if (!homeWidgetLayouts[id]) homeWidgetLayouts[id] = layout;
-    }
-  }
   const layouts = homeWidgetLayouts;
   for (const [selector, id] of [['.home-vb-widget', 'visionBoard'], ['.day-clock', 'dayClock']]) {
     main.querySelector(selector)?.classList.toggle('is-home-widget-hidden', Boolean(layouts[id]?.hidden));
@@ -1294,15 +1299,16 @@ hooks.after.push(() => {
       renderHomeLayoutProperties(main, layouts);
       return;
     }
-    if (event.key.startsWith('Arrow') && event.target.matches('.home-layout-widget')) {
+    if (event.key.startsWith('Arrow') && event.target.matches('.home-layout-widget, .day-clock, .home-vb-canvas')) {
+      const targetId = event.target.closest('[data-home-layout-id]').dataset.homeLayoutId;
       const step = event.shiftKey ? 10 : 1;
       const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
       if (!delta) return;
       event.preventDefault();
       const before = captureHomeLayoutState();
-      const selected = S.ui.homeLayoutSelectedIds?.includes(event.target.dataset.homeLayoutId)
+      const selected = S.ui.homeLayoutSelectedIds?.includes(targetId)
         ? selectedHomeLayoutControllers(main)
-        : [homeLayoutControllers.get(event.target.dataset.homeLayoutId)].filter(Boolean);
+        : [homeLayoutControllers.get(targetId)].filter(Boolean);
       if (selected.length === 1 && layouts[selected[0].id]?.groupId) {
         const groupId = layouts[selected[0].id].groupId;
         const grouped = Object.keys(layouts)
@@ -1324,6 +1330,7 @@ hooks.after.push(() => {
     }
   });
 
+  const restorePositions = [];
   for (const [selector, id, label] of layoutWidgets) {
     let block = typeof selector === 'string' ? main.querySelector(selector) : selector;
     if (!block) continue;
@@ -1372,8 +1379,8 @@ hooks.after.push(() => {
       if (!children.length) return;
       children.forEach(child => { child.style.width = '100%'; });
     };
-    const move = (nextX, nextY) => {
-      const currentLayout = layouts[id] || saved;
+    const move = (nextX, nextY, restoring = false) => {
+      const currentLayout = restoring ? {} : layouts[id] || saved;
       if (currentLayout.locked) return;
       if (currentLayout.lockX) nextX = x;
       if (currentLayout.lockY) nextY = y;
@@ -1398,7 +1405,7 @@ hooks.after.push(() => {
     };
     resize(saved.width, saved.height);
     setRotation(rotation);
-    move(Number.isFinite(saved.x) ? saved.x : 0, Number.isFinite(saved.y) ? saved.y : 0);
+    restorePositions.push(() => move(Number.isFinite(saved.x) ? saved.x : 0, Number.isFinite(saved.y) ? saved.y : 0, true));
     const resizeBlock = resize;
     const controller = {
       id,
@@ -1575,6 +1582,8 @@ hooks.after.push(() => {
       };
     }, save);
   }
+  // Measure after all siblings have their saved size and visibility.
+  for (const restore of restorePositions) restore();
   bindHomeStudioWindow(main.querySelector('.home-studio-panel'));
   refreshHomeStudioCatalogStatus(main);
   if (S.ui.editHomeLayout) {
@@ -1598,9 +1607,14 @@ ACTIONS['home-layout-set-visibility'] = async button => {
     const id = button?.dataset?.id;
     if (!id) throw new Error('Selecione um bloco válido.');
     const hidden = button.dataset.hidden === 'true';
-    homeWidgetLayouts = { ...(homeWidgetLayouts || readHomeWidgetLayouts()) };
+    homeWidgetLayouts ??= savedHomeWidgetLayouts();
     homeWidgetLayouts[id] = { ...homeWidgetLayouts[id], hidden };
-    await persistHomeWidgetLayouts(homeWidgetLayouts);
+    if (S.ui.editHomeLayout) {
+      homeWidgetLayoutsDirty = true;
+      rerender();
+      return;
+    }
+    await persistHomeLayoutProfiles(homeLayoutProfiles(), activeHomeLayoutProfileId(), homeWidgetLayouts);
     homeWidgetLayoutsDirty = false;
     rerender();
   } catch (error) { fail(error); }
@@ -1609,10 +1623,7 @@ ACTIONS['home-layout-save'] = async button => {
   try {
     const profiles = homeLayoutProfiles();
     const activeId = activeHomeLayoutProfileId(profiles);
-    const updatedProfiles = profiles.map(profile => profile.id === activeId
-      ? { ...profile, widgets: cloneHomeLayouts(homeWidgetLayouts || {}) }
-      : profile);
-    await persistHomeLayoutProfiles(updatedProfiles, activeId, homeWidgetLayouts || {});
+    await persistHomeLayoutProfiles(profiles, activeId, homeWidgetLayouts || {});
     homeWidgetLayoutsDirty = false;
     S.ui.editHomeLayout = false;
     S.ui.homeLayoutSelectedId = null;
@@ -1664,7 +1675,7 @@ hooks.after.push(() => {
   let x = 0;
   let y = 0;
   const legacyLayout = {};
-  try {
+  if (!hasHomeProfiles()) try {
     const savedSize = localStorage.getItem(dayClockSizeKey);
     size = Number(savedSize) || size;
     if (savedSize !== null) legacyLayout.width = size;
@@ -1705,10 +1716,6 @@ hooks.after.push(() => {
   };
   const saveLayout = () => {
     const state = { x, y, width: size, height: size };
-    try {
-      localStorage.setItem(dayClockSizeKey, String(size));
-      localStorage.setItem(dayClockPositionKey, JSON.stringify({ x, y }));
-    } catch (error) { fail(error); }
     saveSpecialHomeWidgetLayout(id, state);
   };
 
@@ -2000,14 +2007,14 @@ ACTIONS['home-layout-profile-rename'] = async () => {
   if (!name?.trim()) return;
   try {
     const updated = profiles.map(profile => profile.id === activeId ? { ...profile, name: name.trim().slice(0, 60) } : profile);
-    await saveData({ homeLayoutProfiles: updated });
+    await persistHomeLayoutProfiles(updated, activeId, readHomeWidgetLayouts());
     rerender();
   } catch (error) { fail(error); }
 };
 ACTIONS['home-layout-profile-default'] = async () => {
   const activeId = activeHomeLayoutProfileId();
   try {
-    await saveData({ homeDefaultLayoutProfile: activeId, homeActiveLayoutProfile: activeId });
+    await persistHomeLayoutProfiles(homeLayoutProfiles(), activeId, readHomeWidgetLayouts(), { homeDefaultLayoutProfile: activeId });
     toast('Layout definido como padrão.');
   } catch (error) { fail(error); }
 };
@@ -2024,8 +2031,8 @@ ACTIONS['home-layout-profile-delete'] = async () => {
   const nextId = remaining[0].id;
   try {
     const widgets = cloneHomeLayouts(remaining[0].widgets);
-    await persistHomeLayoutProfiles(remaining, nextId, widgets);
-    if (D().homeDefaultLayoutProfile === activeId) await saveData({ homeDefaultLayoutProfile: nextId });
+    await persistHomeLayoutProfiles(remaining, nextId, widgets,
+      layoutData().homeDefaultLayoutProfile === activeId ? { homeDefaultLayoutProfile: nextId } : {});
     homeWidgetLayouts = widgets;
     homeWidgetLayoutsDirty = false;
     rerender();
@@ -2100,6 +2107,8 @@ export function homeLayoutProfileSwitcher() {
 }
 
 function viewHome(r) {
+  // All controllers for this render must mutate the same isolated draft.
+  if (!homeWidgetLayoutsDirty) homeWidgetLayouts = savedHomeWidgetLayouts();
   const customWidgets = renderHomeStudioWidgets();
   return `${greetRow()}
     <div class="home-acts"><button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button><button class="btn sm" data-action="quick" data-v="task">${icon('checkCircle')} Tarefa</button><button class="btn sm" data-action="quick" data-v="block">${icon('clock')} Reunião</button><button class="btn sm" data-action="quick" data-v="txn">${icon('wallet')} Dinheiro</button></div>

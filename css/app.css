@@ -3505,15 +3505,13 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .is-editing-home-layout .home-layout-widget.is-selected > .home-widget-rotate { display: grid; }
 .topbar .topbar-layout { white-space: nowrap; }
 
-/* Reserve space inside the shortcut block so its layout handles stay within it. */
+/* Os controles de edição não devem deslocar os widgets seguintes. */
 .home-acts.home-layout-widget {
   align-self: flex-start;
   width: fit-content;
   max-width: max-content;
 }
-.is-editing-home-layout .home-acts.home-layout-widget {
-  padding-bottom: 28px;
-}
+.is-editing-home-layout .home-acts.home-layout-widget { overflow: visible; }
 
 .topbar-home-actions { display: grid; grid-template-columns: repeat(3, max-content); gap: .4rem; align-items: stretch; }
 .topbar-home-actions > .btn { justify-content: center; }
@@ -7688,10 +7686,10 @@ main.hub :is(.home-row, .day-grid, .home-grid, .wheel-main, .mm-layout) { grid-t
 main.hub .grit-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(16rem, calc((100% - 3.2rem) / 3))), 1fr)); }
 main.hub :is(.home-row, .day-grid, .home-grid, .wheel-main, .mm-layout, .grit-grid) > * { min-width: 0; overflow-wrap: anywhere; }
 main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(45rem, calc((100% - 1.4rem) / 2))), 1fr)); }
-/* No layout compacto, manter os widgets no fluxo sem alterar suas posições salvas. */
-@media (max-width: 1240px) { main.hub:not(.is-editing-home-layout) :is(.home-layout-widget, .home-vb-widget, .day-clock) { translate: none !important; rotate: none !important; transform: none !important; max-width: 100%; box-sizing: border-box; } }
-@media (max-width: 1240px) { main.hub:not(.is-editing-home-layout) :is(.home-grid, .hg-main, .planners-blk, .pcards) { min-width: 0; max-width: 100%; box-sizing: border-box; } main.hub:not(.is-editing-home-layout) .planners-blk { width: 100% !important; } }
-@media (max-width: 600px) { main.hub:not(.is-editing-home-layout) .planners-blk { width: min(100%, calc(100vw - 2rem)) !important; } main.hub:not(.is-editing-home-layout) .pcards { grid-template-columns: minmax(0, 1fr); } main.hub:not(.is-editing-home-layout) .pcards > * { width: 100% !important; max-width: 100%; box-sizing: border-box; } }
+/* Manter os mesmos limites na edição e na visualização. */
+@media (max-width: 1240px) { main.hub :is(.home-layout-widget, .home-vb-widget, .day-clock) { max-width: 100%; box-sizing: border-box; } }
+@media (max-width: 1240px) { main.hub :is(.home-grid, .hg-main, .planners-blk, .pcards) { min-width: 0; max-width: 100%; box-sizing: border-box; } main.hub .planners-blk { width: 100% !important; } }
+@media (max-width: 600px) { main.hub .planners-blk { width: min(100%, calc(100vw - 2rem)) !important; } main.hub .pcards { grid-template-columns: minmax(0, 1fr); } main.hub .pcards > * { width: 100% !important; max-width: 100%; box-sizing: border-box; } }
 @media (max-width: 720px) { .topbar { height: auto; min-height: 54px; padding-block: .5rem; } }
 
 /* Eventos · convidados */
