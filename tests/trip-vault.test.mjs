@@ -16,9 +16,10 @@ test('trip folders isolate trips and exclude private documents and stops from pr
     {kind:'stop',parent_id:'a',title:'Bus',data:{code:'secret',private:true}}];
   const page = tripVault();
   assert.doesNotMatch(page,/secret|Other trip/);
-  const folders = [...page.matchAll(/data-action="tv-folder" data-cat="([^"]*)" aria-pressed="(true|false)"><span aria-hidden="true"><svg[^>]+><path/g)];
+  const folders = [...page.matchAll(/data-action="tv-folder" data-cat="([^"]*)" aria-pressed="(true|false)"><span aria-hidden="true"><img src="trip-vault-([a-z]+)-folder\.webp"/g)];
   assert.deepEqual(folders.map(m=>m[1]).sort(),['','car','flight','identity','insurance','other','stay','ticket']);
   assert.deepEqual(folders.filter(m=>m[2]==='true').map(m=>m[1]),['']);
+  for (const folder of folders) assert.equal(folder[3],folder[1] || 'all');
   assert.match(page,/Todos<small>2 documentos/);
   S.ui.tripFolder='identity';
   assert.doesNotMatch(tripVault(),/Hotel/);

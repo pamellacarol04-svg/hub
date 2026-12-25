@@ -328,7 +328,7 @@ export const DEFS = {
   warranty: { label: 'Garantia ou manual', fields: [F.title('Produto', 'Ex.: Cafeteira'), F.day('Comprado em'), F.d('ends', 'Garantia termina em', 'date'), F.amount('Preço'), F.d('store', 'Comprado em', 'text'), F.url('Link do manual ou suporte')], photos: 'many', files: true, photoLabel: 'Adicionar recibo, garantia ou manual' },
   room:     { label: 'Quadro de ambiente', fields: [F.title('Quadro', 'Ex.: Um quarto mais tranquilo'), F.cat('Ambiente', ROOMS), F.d('palette', 'Paleta', 'text', { ph: 'Ex.: areia, verde-menta, madeira clara' }), F.body('A visão', '', 2)], photos: 'many', photoLabel: 'Adicionar inspiração' },
   // 10 Travel & Adventure
-  trip:     { label: 'Viagem', fields: [F.title('Viagem', 'Ex.: Kyoto na primavera'), F.day('Saída', true), F.d('back', 'Retorno', 'date'), sel('d.zone','Fuso da viagem',()=>[['','Escolher fuso'],...zoneOptions()]), F.d('place', 'Destino', 'text', { ph: 'Ex.: Kyoto, Japão' }), F.d('country', 'País', 'country'), F.d('color', 'Cor dos detalhes', 'color', { default: '#2A65A6' }), F.lines('packing', 'Lista de bagagem (um item por linha)')] },
+  trip:     { label: 'Viagem', fields: [F.title('Viagem', 'Ex.: Kyoto na primavera'), F.day('Saída', true), F.d('back', 'Retorno', 'date'), sel('d.zone','Fuso da viagem',()=>[['','Escolher fuso'],...zoneOptions()]), F.d('place', 'Destino', 'text', { ph: 'Ex.: Kyoto, Japão' }), F.d('country', 'País', 'country'), F.d('color', 'Cor dos detalhes', 'color', { default: '#2A65A6' }), F.lines('packing', 'Lista de bagagem (um item por linha)'), F.d('groupInfo','Grupo e cidades de origem (opcional)','textarea',{wide:true,ph:'Ex.: 3 adultos de São Paulo e 2 de Recife'}), F.d('foodInfo','Preferências e restrições alimentares (opcional)','textarea',{wide:true,ph:'Ex.: opções vegetarianas'})] },
   memoryPlace: { label: 'Lugar', fields: [
     F.title('Lugar', 'Ex.: Jardim Botânico'), F.day('Dia da visita', true),
     F.d('lat', 'Latitude', 'number', {min:-85,max:85,req:true}), F.d('lng', 'Longitude', 'number', {min:-180,max:180,req:true}),
@@ -338,6 +338,22 @@ export const DEFS = {
     sel('parent_id', 'Lugar', () => items('memoryPlace').filter(p => p.parent_id === S.ui.memoryTrip).map(p => [p.id,p.title]), {req:true}),
     F.day('Data das fotos', true), F.d('author', 'Quem fotografou?', 'text', {ph:'Eu'}), F.body('Legenda', '', 2)
   ], photos:'many', photoLabel:'Escolher fotos' },
+  tripPerk: { label:'Benefício de viagem', fields:[
+    F.title('Cartão ou programa (sem número)', 'Ex.: Priority Pass'),
+    F.cat('Tipo', {card:'Cartão de crédito',air:'Companhia aérea',hotel:'Hotel'}),
+    F.d('owner','Viajante','text',{req:true,ph:'Ex.: Ana'}),
+    F.d('tier','Categoria','text',{ph:'Ex.: Gold'}),
+    F.d('guests','Convidados na sala VIP','number',{min:0,step:1}),
+    F.d('bags','Malas despachadas grátis','number',{min:0,step:1}),
+    F.check('lounge','Acesso à sala VIP'), F.check('priority','Embarque prioritário'),
+    F.check('upgrade','Possibilidade de upgrade'),
+    F.body('Condições de uso','Ex.: Dois acessos por ano. Não inclua números de cartão.',2)
+  ] },
+  tripTask: { label:'Tarefa da viagem', fields:[
+    F.title('Tarefa'), F.d('owner','Responsável','text',{ph:'Ex.: Eu ou Ana'}),
+    F.day('Prazo',true), F.status('Situação', ['A fazer','Em andamento','Concluída']),
+    F.body('Observações','',2)
+  ] },
   tripDoc: { label: 'Documento de viagem', fields: [
     F.title('Documento', 'Ex.: Confirmação do hotel'), sel('parent_id', 'Viagem', refOpts('trip', 'Escolha uma viagem'), { req: true }),
     F.cat('Pasta', TRIP_FOLDERS), F.d('code', 'Código de reserva'), F.day('Data'),

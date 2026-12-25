@@ -103,7 +103,7 @@ hooks.after.push(async () => {
     else if (mapped.length) map.fitBounds(mapped.map(point),{padding:[44,44],maxZoom:14});
     else map.setView([-14,-51],3);
     mapped.forEach(p => {
-      const marker = L.divIcon({className:'mm-marker'+(p===active?' selected':''),html:'<span></span>',iconSize:[32,32],iconAnchor:[16,32]});
+      const marker = L.divIcon({className:'mm-marker'+(p===active?' selected':''),html:'<span><b>'+(pins.indexOf(p)+1)+'</b></span>',iconSize:[32,32],iconAnchor:[16,32]});
       const title = document.createElement('span');
       title.textContent = p.title;
       L.marker(point(p),{icon:marker,title:p.title}).addTo(map).bindTooltip(title,{direction:'top',offset:[0,-32]}).on('click',()=>selectPlace(p.id));
@@ -135,17 +135,17 @@ export function memoryMap() {
       <button class="btn solid" data-action="mm-add">${icon('camera')} Adicionar fotos</button>
       <button class="btn" data-action="mm-pin">${icon('mapPin')} Marcar lugar</button>
     </div>
-    <p>Busque um lugar ou marque um ponto no mapa. Selecione um marcador para ver as fotos daquele lugar.</p>
     <div class="mm-layout">
-      <section class="mm-panel">
-        <form data-form="mm-search"><input class="input" name="place" required placeholder="Buscar lugar ou digitar latitude, longitude" aria-label="Buscar lugar"><button class="btn" aria-label="Buscar no mapa">${icon('search')}</button></form>
+      <section class="mm-panel mm-atlas">
+        <header class="mm-heading">${icon('mapPin')}<h3>Lugares da viagem</h3><small>${pins.length} ${pins.length===1?'lugar':'lugares'}</small></header>
+        <form data-form="mm-search"><input class="input" name="place" required placeholder="Buscar lugar ou coordenadas" aria-label="Buscar lugar"><button class="btn" aria-label="Buscar no mapa">${icon('search')}</button></form>
         <div class="mm-results" role="status"></div>
         <div class="mm-hint" role="status"></div>
+        <div class="mm-pills">${[{id:'',title:'Todos os lugares'},...pins].map((p,i)=>`<button data-action="mm-place" data-id="${esc(p.id)}" aria-pressed="${(active?.id || '')===p.id}">${i?`<i>${i}</i>`:''}${esc(p.title)}</button>`).join('')}</div>
         <div class="mm-map" aria-label="Mapa da viagem"></div>
-        <div class="mm-pills">${[{id:'',title:'Todos os lugares'},...pins].map(p=>`<button data-action="mm-place" data-id="${esc(p.id)}" aria-pressed="${(active?.id || '')===p.id}">${esc(p.title)}</button>`).join('')}</div>
       </section>
       <section class="mm-reel">
-        <div class="mm-panel"><div class="inline"><h3>Memórias da viagem</h3><small>${total} ${total===1?'foto':'fotos'}</small></div>
+        <div class="mm-panel mm-album"><header class="mm-heading">${icon("camera")}<h3>Álbum da viagem</h3><small>${total} ${total===1?'foto':'fotos'}</small></header>
         <div class="mm-pills">${['',...people].map(person=>`<button data-action="mm-person" data-person="${esc(person)}" aria-pressed="${person===who}">${person?`<i>${esc(person[0].toUpperCase())}</i>`+esc(person):'Todos'}</button>`).join('')}</div>
         ${active?`<button class="link-plain" data-action="edit" data-id="${esc(active.id)}">${icon('mapPin')} ${esc(active.title)} · ${fmtLong(active.day)} ${icon('edit')}</button><p>${esc(active.body||'')}</p>`:''}
         </div>

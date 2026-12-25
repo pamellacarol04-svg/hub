@@ -14,11 +14,11 @@ import { VIEWS_VISION } from './views/vision.js?v=agenda-gantt9';
 import { VIEWS_WORK } from './views/work.js?v=agenda-gantt9';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
 import { VIEWS_LIFE } from './views/life.js?v=wheel-v1';
-import { VIEWS_WORLD } from './views/world.js?v=journey2';
+import { VIEWS_WORLD } from './views/world.js?v=journey7';
 import { VIEWS_VAULT } from './views/mindvault.js?v=focus-restore-v1';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { saveSettings } from './ui.js';
-import { HUBS, HUB_TABS } from './hubs.js?v=journey1';
+import { HUBS, HUB_TABS } from './hubs.js?v=journey7';
 import { viewEvents } from './views/events.js';
 import { viewPasswords, clearVault } from './views/passwords.js?v=archive-header-v1';
 import { folderTabs, vaultHead } from './views/common.js?v=knowledge-library-removed-v1';
@@ -157,14 +157,14 @@ const menuLabels = {
     home: 'Home', plan: 'Planning', money: 'Finances', career: 'Career and business', learn: 'Learning', mind: 'Mental wellness', documents: 'Vault', travel: 'Travel and adventures',
     day: 'Daily', week: 'Weekly', month: 'Monthly calendar', flow: 'Income and expenses', subs: 'Subscriptions', debt: 'Debt payoff', worth: 'Net worth', wish: 'Wishlist', 'money.cards': 'Credit cards',
     projects: 'Projects', crm: 'Contacts', meetings: 'Meeting notes', portfolio: 'Portfolio and résumé', courses: 'Courses', certs: 'Certificates', study: 'Study time', estimate: 'Focus timer', 'learn.network': 'Notes', tags: 'Tags', 'learn.map': 'Knowledge map',
-    therapy: 'Therapy notes', wheel: 'Wheel of Life', map: 'World map', memories: 'Memory map', trips: 'Trips', itinerary: 'Itinerary', tripvault: 'Document vault',
+    therapy: 'Therapy notes', wheel: 'Wheel of Life', map: 'World map', memories: 'Memory map', trips: 'Trips', itinerary: 'Itinerary', tripTasks: 'Task board', lounge: 'VIP lounge', prompts: 'AI prompts', tripvault: 'Document vault',
   },
   es: {
     'events': 'Eventos', 'events.overview': 'Resumen', 'events.checklist': 'Tareas y equipo', 'events.guests': 'Invitados', 'events.seating': 'Habitaciones', 'events.budget': 'Presupuesto', 'events.payments': 'Pagos', 'events.vendors': 'Proveedores', 'events.venue': 'Lugar y menú', 'events.design': 'Inspiración', 'events.schedule': 'Programa', 'events.eventday': 'Día del evento', 'events.album': 'Recuerdos',
     home: 'Inicio', plan: 'Planificación', money: 'Finanzas', career: 'Carrera y negocios', learn: 'Aprendizaje', mind: 'Bienestar mental', documents: 'Caja fuerte', travel: 'Viajes y aventuras',
     day: 'Diario', week: 'Semanal', month: 'Calendario mensual', flow: 'Ingresos y gastos', subs: 'Suscripciones', debt: 'Pago de deudas', worth: 'Patrimonio neto', wish: 'Lista de deseos', 'money.cards': 'Tarjetas de crédito',
     projects: 'Proyectos', crm: 'Contactos', meetings: 'Notas de reuniones', portfolio: 'Portafolio y currículum', courses: 'Cursos', certs: 'Certificados', study: 'Tiempo de estudio', estimate: 'Temporizador de enfoque', 'learn.network': 'Notas', tags: 'Etiquetas', 'learn.map': 'Mapa de conocimiento',
-    therapy: 'Notas de terapia', wheel: 'Rueda de la vida', map: 'Mapa mundial', memories: 'Mapa de recuerdos', trips: 'Viajes', itinerary: 'Itinerario', tripvault: 'Documentos de viaje',
+    therapy: 'Notas de terapia', wheel: 'Rueda de la vida', map: 'Mapa mundial', memories: 'Mapa de recuerdos', trips: 'Viajes', itinerary: 'Itinerario', tripTasks: 'Tareas', lounge: 'Sala VIP', prompts: 'Prompts de IA', tripvault: 'Documentos de viaje',
   },
 };
 let menuPref = 'pt';
@@ -254,7 +254,7 @@ const tabStamps = {
   career: { projects: 'Gestão', gantt: 'Cronograma', crm: 'Relacionamentos', meetings: 'Registros', portfolio: 'Trajetória' },
   learn: { courses: 'Formação', network: 'Ideias', tags: 'Organização' },
   mind: { therapy: 'Reflexões', wheel: 'Equilíbrio' },
-  travel: { overview: 'Meu destino', map: 'Exploração', memories: 'Fotografias', trips: 'Roteiros', itinerary: 'Agenda da viagem', tripvault: 'Antes de viajar' },
+  travel: { overview: 'Meu destino', map: 'Exploração', memories: 'Fotografias', trips: 'Roteiros', itinerary: 'Agenda da viagem', tripTasks: 'Preparativos', lounge: 'Benefícios do grupo', prompts: 'Biblioteca', tripvault: 'Antes de viajar' },
   health: { train: 'Movimento', food: 'Nutrição', body: 'Medidas', gallery: 'Evolução' },
   kitchen: { recipes: 'Sabores', plan: 'Cardápio', grocery: 'Despensa' },
   house: { chores: 'Rotina', plants: 'Cultivo', inventory: 'Organização', vault: 'Documentos', rooms: 'Decoração' },

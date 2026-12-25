@@ -2,7 +2,7 @@ import { S, ACTIONS, BINDS, hooks, esc, icon, today, fmtDay, fmtShort, rerender 
 import { items, addBtn, openEditor, STOP_KINDS, DEFS, localZone } from '../kinds.js';
 import { trips, nextTrip } from '../hub.js';
 
-const current = () => trips().find(t => t.id === S.ui.trip) || nextTrip() || trips().at(-1);
+export const current = () => trips().find(t => t.id === S.ui.trip) || nextTrip() || trips().at(-1);
 const tripZone = t => t?.data?.zone || 'America/Sao_Paulo';
 const symbols = { sight:'ticket',food:'forkKnife',stay:'bed',move:'train',do:'mapPin',flight:'airplane' };
 const formats = new Map();
@@ -77,7 +77,7 @@ hooks.after.push(()=>{
 });
 function arrivals(rows) {
   const flights=rows.filter(r=>r.arrival).sort((a,b)=>a.end-b.end);
-  return `<section class="it-arrivals" aria-label="Quem chega e quando"><div>
+  return `<section class="it-arrivals" aria-label="Quem chega e quando"><header><i aria-hidden="true"></i>Quem chega e quando</header><div>
     ${flights.map(r=>`<button ${edit(r)}><strong><i>${esc(r.d.passenger?.[0] || '?')}</i>${esc(r.d.passenger)}</strong>
       <span><b>${r.arrival.time}</b><small>${fmtShort(r.arrival.day)}</small></span>
       <span>${icon('airplane')} ${esc(route(r))}${r.d.legs>1?' · '+Number(r.d.legs)+' trechos':''}</span></button>`).join('') ||
@@ -94,25 +94,26 @@ function entry(r,t) {
     <span><strong>${esc(route(r))}</strong><small>${detail}</small>${original?`<small>Horário de origem · ${original}</small>`:''}
     ${r.x.body?`<small>${esc(r.x.body)}</small>`:''}</span></button>`;
 }
+export const tripPicker = t => `<select class="input" data-bind="it-trip" aria-label="Viagem">${trips().map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select>`;
 export function itinerary() {
   const t=current();
   if (!t) return '<p>Crie uma viagem para montar seu roteiro.</p>'+addBtn('trip','Planejar viagem');
   const local=!!S.ui.itLocal, zone=local?localZone():tripZone(t);
   const rows=schedule(t,zone), days=[...new Set(rows.map(r=>r.day))];
   return `<div class="itinerary">
-    <div class="it-toolbar"><select class="input" data-bind="it-trip" aria-label="Viagem">${trips().map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select>
+    <div class="it-toolbar">${tripPicker(t)}
       <div><button data-action="it-clock" data-clock="trip" aria-pressed="${!local}">Hora da viagem</button><button data-action="it-clock" data-clock="local" aria-pressed="${local}">Minha hora</button></div>
       <button class="btn" data-action="it-add" data-kind="flight">${icon('airplane')} Adicionar voo</button>
       <button class="btn solid" data-action="it-add" data-kind="stop">${icon('plus')} Adicionar plano</button></div>
     <div class="it-zone">${icon('clock')} Horários em ${esc(zone.replaceAll('_',' '))} <button class="link-plain" data-action="edit" data-id="${esc(t.id)}">${icon('edit')} Editar viagem e fuso</button></div>
     <div class="it-upcoming" aria-label="Próximos planos">${upcoming(rows)}</div>
     <div class="it-board">
+    ${arrivals(rows)}
     <div class="it-days">
     ${days.map(day=>`<section class="it-date"><header>${fmtDay(day)} · ${day.slice(0,4)}<button class="link-plain" data-action="it-add" data-kind="stop" data-day="${esc(day)}" aria-label="Adicionar plano em ${fmtDay(day)}">${icon('plus')}</button></header>
       ${rows.filter(r=>r.day===day).map(r=>entry(r,t)).join('')}</section>`).join('') || `<section class="it-date" aria-label="Programação por dia">
       <div><button class="it-empty" data-action="it-add" data-kind="stop">${icon('plus')} Adicionar o primeiro plano</button></div></section>`}
     </div>
-    ${arrivals(rows)}
     </div>
   </div>`;
 }

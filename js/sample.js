@@ -166,6 +166,19 @@ export function sampleData({ homeShowcase = false } = {}) {
   // ---------------- 10 Travel ----------------
   const lis = add({ kind: 'trip', title: 'Lisbon & Sintra', day: day(-110), data: { back: day(-104), place: 'Lisbon, Portugal', country: 'Portugal', packing: ['Linen shirts', 'Walking shoes', 'Camera'], budget: { flights: { est: 320, act: 298 }, stay: { est: 600, act: 640 }, food: { est: 300, act: 340 } } } });
   const kyo = add({ kind: 'trip', title: 'Kyoto in autumn', day: day(24), data: { back: day(31), place: 'Kyoto, Japan', country: 'Japan', packing: ['Passport', 'Yen and a card', 'Comfy walking shoes', 'Layers', 'Rail pass', 'Phone charger', 'Tiny umbrella', 'Notebook'], budget: { flights: { est: 950, act: 912 }, stay: { est: 1100, act: 0 }, food: { est: 450, act: 0 }, activities: { est: 250, act: 0 }, transport: { est: 180, act: 0 } } } });
+  [
+    ['Reservar o trem para Kyoto','Eu',7,'Em andamento'],
+    ['Confirmar o horário do hotel','Ana',12,'A fazer'],
+    ['Separar adaptadores de tomada','',20,'A fazer'],
+    ['Conferir os passaportes','Eu',-3,'Concluída'],
+    ['Escolher o passeio em Nara','Ana',-1,'Concluída']
+  ].forEach(([title,owner,due,status])=>add({kind:'tripTask',parent_id:kyo.id,title,day:day(due),status,data:{owner}}));
+  [
+    ['card','Passe de viagem',{owner:'Eu',tier:'Premium',lounge:true,guests:2}],
+    ['air','Clube de milhas',{owner:'Ana',tier:'Gold',priority:true,bags:2}],
+    ['hotel','Clube de hotéis',{owner:'Bia',tier:'Platinum',upgrade:true}]
+  ].forEach(([cat,title,data])=>add({kind:'tripPerk',parent_id:kyo.id,cat,title,data}));
+
   [[0, '14:00', 'move', 'Fly into Kansai, train to Kyoto', 0], [0, '19:00', 'food', 'Ramen near the station', 18], [1, '06:30', 'sight', 'Fushimi Inari at sunrise', 0], [1, '12:00', 'food', 'Nishiki Market lunch', 25], [1, '16:00', 'sight', 'Gion at dusk', 0], [2, '09:00', 'do', 'Pottery class in Kiyomizu', 60], [2, '14:00', 'sight', 'Philosopher’s Path', 0], [3, '08:00', 'sight', 'Arashiyama bamboo grove', 0], [3, '13:00', 'stay', 'Ryokan check-in', 0], [4, '10:00', 'do', 'Day trip to Nara', 15]]
     .forEach(([d, t, c, title, cost]) => add({ kind: 'stop', parent_id: kyo.id, day: day(24 + d), title, cat: c, amount: cost || null, data: { time: t } }));
   [['See the northern lights', 'planned'], ['Learn to throw a pot', 'done', -60], ['Swim in the Amalfi coast', 'dream'], ['Walk part of the Camino', 'dream'], ['Live abroad for a month', 'dream'], ['Kyoto in autumn', 'planned'], ['Run a 10k', 'dream']].forEach(([t, st, d]) => add({ kind: 'bucket', title: t, status: st, day: d ? day(d) : null }));
