@@ -1,3 +1,5 @@
+import { orbit, drawOrbit } from './orbit.js';
+import { minutes, span, at, freeTime, choices } from './day-fit.js';
 import { clockPoint, clockArc, agendaClockEvents } from './agenda-clock.js';
 // Home: the front page, in the atelier style. The grand vision board in a pinstriped frame with the
 // year's word, a big greeting with what's on now and next, the four planners as file folders, Today's focus (meetings and
@@ -66,6 +68,14 @@ const setAgendaClockMessage = (node, message) => {
 };
 let agendaClockInterval = null;
 function updateAgendaClock() {
+  const summary=document.querySelector('[data-fit-summary]');
+  if(summary)summary.textContent=fitLabel(daySnapshot());
+  refreshFit();
+  const orbitPanel=document.querySelector('.hub-orbit');
+  if(orbitPanel && orbitPanel.dataset.minute!==String(Math.floor(Date.now()/60000))){
+    orbitPanel.dataset.minute=String(Math.floor(Date.now()/60000));
+    if(orbitPanel.dataset.date===today())drawOrbit(orbitPanel);
+  }
   const clocks = [...document.querySelectorAll('[data-agenda-clock], [data-radial-clock]')];
   if (!clocks.length) { clearInterval(agendaClockInterval); agendaClockInterval = null; return; }
   if (clocks.some(clock => clock.dataset.day !== today())) { rerender(); return; }
@@ -1907,7 +1917,7 @@ ACTIONS['mood-set'] = async (b) => { const d = b.dataset.day || today(); await s
 export const meetingsOn = C.meetingsOn;
 export const taskRow = (t, opts = {}) => { const c = C.carried(t); const p = t.parent_id && byId(t.parent_id); return `<li class="task ${t.status === 'done' ? 'done' : ''} pr-${t.cat || 'med'}"><button class="tick" data-action="task-done" data-id="${esc(t.id)}" aria-pressed="${t.status === 'done'}" aria-label="${t.status === 'done' ? 'Marcar como pendente' : 'Concluir'}: ${esc(t.title)}">${icon('check')}</button><span class="task-t"><button class="link-plain" data-action="edit" data-id="${esc(t.id)}">${esc(t.title)}</button><small>${[c ? `${icon('arrowCircle')} adiada ${plural(c, 'dia')}` : '', p ? esc(p.title) : '', opts.day && t.day ? esc(C.taskDay(t) === today() ? 'hoje' : t.day) : ''].filter(Boolean).join(' · ')}</small></span>${t.cat === 'high' ? '<span class="prio" aria-label="Prioridade alta">!</span>' : ''}${opts.weekPriority ? `<button class="week-priority-toggle" data-action="week-priority" data-id="${esc(t.id)}" aria-pressed="${Boolean(dget(t, 'weekPriority'))}" aria-label="${dget(t, 'weekPriority') ? 'Remover das prioridades' : 'Definir como prioridade'}">${icon('star')}</button>` : ''}</li>`; };
 function focus() {
-  const t = today(); const m = meetingsOn(t); const top = C.top3(t); const openToday = C.tasksOn(t).filter(x => x.status !== 'done').length;
+  const t = today(); const m = meetingsOn(t); const ranked = daySnapshot().rank; const top = ranked.slice(0,3).map(r=>r.t); const openToday = ranked.filter(r=>r.t.day).length;
   return card(`Foco de <em>Hoje</em>`, `<div class="focus-cols">
     <div class="fc"><h3>${icon('clock')} Reuniões e blocos</h3>${m.length ? `<ul class="meets">${m.map(x => `<li class="tn-${esc(x.tone)}" ${x.color ? `style="--block-color:${x.color}"` : ''}><span class="mt-at">${x.at ? esc(hhmm(x.at)) : 'Dia inteiro'}</span><button class="link-plain" data-action="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${x.meet ? `<small>${icon('users')}</small>` : ''}</li>`).join('')}</ul>` : `<p class="small muted">Nada marcado. Seu dia está livre.</p>`}</div>
     <div class="fc"><h3>${icon('target')} Top 3</h3>${top.length ? `<ol class="tasks top">${top.map(x => taskRow(x)).join('')}</ol>` : `<p class="small muted">Nenhuma tarefa aberta para hoje.</p>`}${openToday > 3 ? `<a class="small" href="#/plan?tab=day">+ ${openToday - 3} mais hoje</a>` : ''}</div>
@@ -2106,12 +2116,79 @@ export function homeLayoutProfileSwitcher() {
   </div>`;
 }
 
+const energies = ['','Baixa','Média','Alta'];
+function daySnapshot(){
+  const day=today(), now=new Date(), minute=now.getHours()*60+now.getMinutes();
+  const end=minutes(D().fitEnd)??1320, energy=Number(D().fitEnergyLog?.[day])||2;
+  const events=agendaClockEvents(day);
+  const free=freeTime(events,minute,end);
+  return {day,minute,end,energy,events,...free,rank:choices(C.tasks(),day,free.available,energy)};
+}
+function fitLabel(s){
+  if(s.available)return span(s.available)+' livres agora';
+  return s.gaps.length?'Livre às '+at(s.gaps[0][0]):'Resumo';
+}
+function fitButton(){
+  return '<button type="button" class="btn sm fit-launch" data-action="fit-open" title="Meu dia · Humor, energia e prioridades">'+icon('clock')+'Meu dia · <span data-fit-summary>'+fitLabel(daySnapshot())+'</span></button>';
+}
+function fitReport(s){
+  const {events,gaps,total,available,rank,end,minute}=s;
+  const suggestions=rank.filter(r=>r.fits).slice(0,3);
+  const current=events.find(e=>e.start<=minute&&minute<(e.end>e.start?e.end:e.start+30));
+  const next=events.find(e=>e.start>minute);
+  return `<div class="fit-stats"><div>Agora<strong>${available?span(available):minute>=end?'Dia encerrado':'Ocupado'}</strong></div><div>Livre até ${at(end)}<strong>${span(total)}</strong></div></div>
+  <p class="small">${current?'Em andamento · '+esc(current.t)+'<br>':''}${next?'A seguir · '+at(next.start)+' · '+esc(next.t):'Sem próximos compromissos com horário.'}</p>
+  ${gaps.length?`<div class="fit-gaps">${gaps.map(([a,b])=>`<span>${at(a)} – ${at(b)}</span>`).join('')}</div>`:''}
+  <h3>O que cabe agora?</h3>
+  ${suggestions.length?'<p class="small">Escolha uma das opções para este intervalo.</p>':`<p class="small">${!available?'Sem intervalo livre agora.':rank.length?'Nenhuma tarefa cabe neste intervalo com a energia selecionada.':'Nenhuma tarefa disponível para hoje.'}</p>`}
+  ${suggestions.map(({t,estimate,effort,reason})=>`<button type="button" class="fit-task" data-action="edit" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>${reason} · ${span(estimate)} · Energia ${energies[effort].toLowerCase()}</small></button>`).join('')}
+  <h3>Prioridades do dia</h3>
+  ${rank.length?rank.slice(0,3).map(({t,reason},i)=>`<p class="small"><b>${i+1}. ${esc(t.title)}</b> · ${reason} · ${PRIORITIES[t.cat]||'Média'}</p>`).join(''):'<p class="small">Nenhuma pendência disponível.</p>'}
+  <details class="small"><summary>Como funciona?</summary>Somamos os intervalos livres até o fim do dia, sem duplicar sobreposições. Reservamos 30 min para compromissos sem término e ignoramos os sem horário. As prioridades consideram atraso, data, importância e andamento. As sugestões também precisam caber no tempo e na energia disponíveis. Tarefas sem estimativa usam 25 min e energia média. Ajuste esses valores ao editar a tarefa.</details>`;
+}
+ACTIONS['fit-open']=()=>{
+  const s=daySnapshot();
+  const options=(labels,value)=>labels.map((label,i)=>!i?'':`<option value="${i}" ${value===i?'selected':''}>${label}</option>`).join('');
+  openModal(modalShell('Meu dia',`<div class="fit-controls">
+    <label>Humor<select class="input" name="mood"><option value="">Sem registro</option>${options(FACE_WORDS,Number(D().mood?.[s.day]))}</select></label>
+    <label>Energia<select class="input" name="energy"><option value="">Automática (média)</option>${options(energies,Number(D().fitEnergyLog?.[s.day]))}</select></label>
+    <label>Fim do dia<input required class="input" type="time" name="end" value="${at(s.end)}"></label></div>
+    <div class="fit-report">${fitReport(s)}</div>`,
+    '<button class="btn solid">Salvar preferências</button>',{form:'fit-save',attrs:`data-day="${s.day}"`}));
+  const report=document.querySelector('.fit-report');
+  report.closest('form').addEventListener('change',refreshFit);
+};
+function refreshFit(){
+  const report=document.querySelector('.fit-report');
+  if(!report)return;
+  const f=report.closest('form'),s=daySnapshot();
+  s.energy=Number(f.elements.energy.value)||2;
+  s.end=minutes(f.elements.end.value)??s.end;
+  Object.assign(s,freeTime(s.events,s.minute,s.end));
+  s.rank=choices(C.tasks(),s.day,s.available,s.energy);
+  const html=fitReport(s);
+  if(report.dataset.stamp!==[s.minute,s.energy,s.end].join('-')){
+    const expanded=report.querySelector('details')?.open;
+    report.innerHTML=html;report.querySelector('details').open=!!expanded;
+    report.dataset.stamp=[s.minute,s.energy,s.end].join('-');
+  }
+}
+FORMS['fit-save']=async f=>{
+  if(!f.reportValidity())return;
+  const day=f.dataset.day,mood={...D().mood},fitEnergyLog={...D().fitEnergyLog};
+  for(const [field,log] of [['mood',mood],['energy',fitEnergyLog]]){
+    if(f.elements[field].value)log[day]=Number(f.elements[field].value);else delete log[day];
+  }
+  try{await saveData({mood,fitEnergyLog,fitEnd:f.elements.end.value});closeModal();rerender();toast('Preferências salvas.')}catch(e){fail(e)}
+};
+
 function viewHome(r) {
   // All controllers for this render must mutate the same isolated draft.
   if (!homeWidgetLayoutsDirty) homeWidgetLayouts = savedHomeWidgetLayouts();
   const customWidgets = renderHomeStudioWidgets();
   return `${greetRow()}
-    <div class="home-acts"><button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button><button class="btn sm" data-action="quick" data-v="task">${icon('checkCircle')} Tarefa</button><button class="btn sm" data-action="quick" data-v="block">${icon('clock')} Reunião</button><button class="btn sm" data-action="quick" data-v="txn">${icon('wallet')} Dinheiro</button></div>
+    <div class="home-acts">${fitButton()}<button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button><button class="btn sm" data-action="quick" data-v="task">${icon('checkCircle')} Tarefa</button><button class="btn sm" data-action="quick" data-v="block">${icon('clock')} Reunião</button><button class="btn sm" data-action="quick" data-v="txn">${icon('wallet')} Dinheiro</button></div>
+    ${orbit()}
     ${visionBand()}
     <div class="home-grid">
       <div class="hg-main">${focus()}${plannerCards()}${inbox()}</div>

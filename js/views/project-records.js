@@ -51,7 +51,7 @@ function recordFields(p,kind,record){
     return [
       byKey.get('title'),byKey.get('parent_id'),field('d.owner','Responsável'),
       byKey.get('status'),byKey.get('cat'),field('d.start','Data de início','date'),byKey.get('day'),
-      byKey.get('d.category'),sel('d.phase','Fase',stages('phases')),
+      byKey.get('d.fitMinutes'),byKey.get('d.fitEnergy'),byKey.get('d.category'),sel('d.phase','Fase',stages('phases')),
       field('d.ganttFrom','Hora de início','time'),field('d.ganttTo','Hora de término','time'),
       {...byKey.get('body'),label:'Descrição'},
       {...byKey.get('d.steps'),nohint:false,hint:'Subtarefas pequenas também contam. Adicione “+20” ao final de uma tarefa difícil para ganhar XP extra.'},

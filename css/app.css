@@ -8978,3 +8978,54 @@ dialog#modal > form.modal-inner[data-form] {
 .vip-wallet span {padding:3px 7px;background:#ffffff24;border-radius:5px}
 .vip-wallet p,#main .vip-wallet .link-plain {color:white;font-size:.86rem}
 .vip-wallet button {margin-top:auto;align-self:start;text-decoration:underline}
+
+/* Meu dia */
+.home-acts .btn.fit-launch.btn {background:#c9eedb;color:#252231;border:1px solid #252231;box-shadow:3px 3px #ffd7f7;border-radius:7px}
+.fit-controls,.fit-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}
+.fit-controls label{font-size:.84rem;font-weight:600;min-width:0}
+.fit-controls .input{margin-top:6px;width:100%;min-width:0}
+.fit-stats{margin:18px 0 10px}
+.fit-stats>div,.fit-task{padding:12px 14px;border:1px solid #252231;border-radius:8px;background:#d8c9e8;color:#252231;font-size:.85rem}
+.fit-stats>div+div{background:#fff1ad}
+.fit-stats strong{display:block;font:600 1.55rem Georgia,serif;margin-top:4px}
+.fit-gaps{display:flex;gap:6px;flex-wrap:wrap}
+.fit-gaps span{background:#c9eedb;color:#252231;border-radius:6px;padding:4px 8px;font-size:.8rem}
+.fit-report h3{margin:18px 0 6px}
+.fit-task{display:block;width:100%;text-align:left;cursor:pointer;background:#fffcf7;margin-bottom:8px;overflow-wrap:anywhere}
+.fit-task:hover{background:#f6c8dc}
+.fit-task small{display:block;margin-top:4px}
+.fit-report summary{cursor:pointer}
+main.hub .home-acts.home-layout-widget:not([style*="position: absolute"]) {max-width:100%}
+
+/* Agenda circular e ditado */
+.tb-tools .voice-start,.voice-row .btn{background:#bde4c9;color:#252231;border-radius:13px;flex-shrink:0}
+.voice-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.voice-row small{font-size:12px;line-height:1.4}
+.voice-row .btn[aria-pressed=true]{background:#f6c8dc}
+.hub-orbit{container-type:inline-size;display:flex;flex-wrap:wrap;align-items:center;gap:clamp(12px,3vw,48px);background:radial-gradient(circle at 17% 58%,#fff9ef 2%,#f8e6df 17%,transparent 37%),linear-gradient(110deg,#ede5fb,#e2dbfa);color:#302736;margin:0 0 24px;padding:18px clamp(14px,3vw,40px);border-radius:30px;overflow:hidden}
+.orb-dial{flex:0 1 285px;position:relative;margin:auto;width:100%}
+.orb-dial:before,.orb-dial:after{content:"";position:absolute;inset:-15%;border-radius:50%;border:1px dashed #c7785450;pointer-events:none}
+.orb-dial:after{inset:-33%}
+.orb-dial svg{display:block;width:100%;font-family:system-ui,sans-serif}
+.orb-side{flex:1 1 365px;min-width:0;position:relative}
+.orb-nav,.orb-days{display:flex;gap:5px;align-items:center}
+.orb-nav i{flex:1}
+.orb-side button{border:none;color:inherit;cursor:pointer;font:inherit;background:#ffffffa6;border-radius:13px;padding:8px 13px;font-size:13px}
+.orb-side button:hover{background:white}
+.orb-side button[aria-pressed=true]{background:#30241f;color:white}
+.orb-side .orb-nav button:nth-last-child(-n+2){border-radius:50%;font-size:21px;line-height:20px;width:36px;padding:8px}
+.orb-side h2{font:600 21px Georgia,serif;margin:16px 0 10px;color:inherit}
+.orb-side h2:first-letter{text-transform:uppercase}
+.orb-days button{flex:1;padding:6px 0;min-width:0;font-size:12px}
+.orb-days b{display:block;font-size:17px}
+.orb-days small{font-size:10px}
+.orb-list{max-height:146px;overflow:auto;display:grid;gap:5px;margin:10px 0}
+.orb-list p{font-size:14px}
+.orb-side .orb-event{display:flex;gap:12px;text-align:left;align-items:center;padding:9px 12px;border-radius:9px}
+.orb-event span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.orb-event b{overflow-wrap:anywhere}
+.orb-side .orb-link{display:block;margin-left:auto;background:transparent;font-weight:600;padding:6px 0}
+@container (max-width:420px){.orb-dial{flex-basis:209px}.orb-nav button{padding-inline:8px}.orb-days small{display:none}}
+.tb-tools button.tb-btn.voice-start{background:#bde4c9!important;border-radius:13px!important}
+main.hub .hub-orbit .orb-side button{box-shadow:none!important;border-radius:12px!important}
+main.hub .hub-orbit .orb-side button[aria-pressed=true]{background:#30241f!important;color:white!important}

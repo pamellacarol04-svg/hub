@@ -1,3 +1,4 @@
+import { bindVoice } from './voice.js';
 // Shared pieces for every hub, in the atelier style: a sparkle pill and a big serif title on every
 // page, section tabs along the top, folder cards with an ink outline and a hard shadow, framed
 // photos, tags, little rewards, and the quick-capture pop-up.
@@ -99,7 +100,7 @@ export const bigWin = (msg) => { if (S.settings.decor !== false) confetti(110); 
 const QUICK = [['note', 'Entrada', 'inbox'], ['task', 'Tarefa', 'checkCircle'], ['block', 'Compromisso', 'clock'], ['txn', 'Dinheiro', 'wallet']];
 const planCategoryField = () => `<label class="field"><span>Categoria</span><select class="input" name="category"><option value="">Sem categoria</option>${Object.entries(planCategories()).map(([k, label]) => `<option value="${esc(k)}">${esc(label)}</option>`).join('')}</select></label>`;
 const appointmentTypeField = () => `<label class="field"><span>Tipo de compromisso</span><select class="input" name="appointmentType" required>${Object.entries(APPOINTMENT_TYPES).map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join('')}</select></label>`;
-export function openQuick(mode = 'note') {
+export function openQuick(mode = 'note', voice=false) {
   const tabs = `<div class="q-tabs" role="tablist">${QUICK.map(([v, l, ic]) => `<button type="button" role="tab" class="q-tab" data-action="quick" data-v="${v}" aria-selected="${mode === v}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
   let body = '';
   if (mode === 'block') body = `<form class="q-form" data-form="qblock" autocomplete="off"><label class="field"><span>Título</span><input class="input" name="title" maxlength="200" placeholder="Ex.: Reunião com cliente" autofocus></label>
@@ -108,10 +109,12 @@ export function openQuick(mode = 'note') {
   else if (mode === 'txn') body = `<form class="q-form" data-form="qtxn" autocomplete="off"><div class="q-io" role="radiogroup" aria-label="Entrada ou saída"><label><input type="radio" name="io" value="out" checked><span>Despesa</span></label><label><input type="radio" name="io" value="in"><span>Receita</span></label></div><label class="field"><span>Valor</span><input class="input big-in" name="amount" inputmode="decimal" placeholder="0" autofocus></label><label class="field"><span>Descrição</span><input class="input" name="title" maxlength="200" placeholder="Ex.: Café"></label>
     <label class="field"><span>Categoria</span><select class="input" name="cat">${Object.entries(EXP_CATS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}${Object.entries(INC_CATS).map(([k, l]) => `<option value="${k}">${esc(l)} (receita)</option>`).join('')}</select></label><button class="btn solid block">Registrar</button></form>`;
   else if (mode === 'task') body = `<form class="q-form" data-form="qtask" autocomplete="off"><label class="field"><span>Tarefa</span><input class="input" name="title" maxlength="200" placeholder="Ex.: Enviar a fatura" autofocus></label><div class="form-grid"><label class="field"><span>Data</span><input class="input" type="date" name="day" value="${today()}"></label><label class="field"><span>Prioridade</span><select class="input" name="cat">${Object.entries(PRIORITIES).map(([k, l]) => `<option value="${k}" ${k === 'med' ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>${planCategoryField()}
-    <label class="field"><span>Projeto</span><select class="input" name="project"><option value="">Sem projeto</option>${items('project').filter(p => p.status !== 'done').map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></label><button class="btn solid block">Adicionar tarefa</button></form>`;
+    <label class="field"><span>Projeto</span><select class="input" name="project"><option value="">Sem projeto</option>${items('project').filter(p => p.status !== 'done').map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></label><div class="form-grid"><label class="field"><span>Duração estimada (min)</span><input class="input" name="fitMinutes" type="number" min="1" max="1440" value="25"></label><label class="field"><span>Energia necessária</span><select class="input" name="fitEnergy"><option value="1">Baixa</option><option value="2" selected>Média</option><option value="3">Alta</option></select></label></div><button class="btn solid block">Adicionar tarefa</button></form>`;
   else body = `<form class="q-form" data-form="qnote" autocomplete="off"><label class="sr-only" for="q-note">Caixa de entrada</label><textarea class="input dump-in" id="q-note" name="text" rows="5" maxlength="4000" placeholder="Uma ideia, tarefa ou link. Escreva um por linha e organize depois na Caixa de entrada." autofocus></textarea><button class="btn solid block">Salvar na caixa de entrada</button></form>`;
   openModal(`<div class="modal-inner quick-modal"><button type="button" class="icon-btn lm-close" data-action="close-modal" aria-label="Fechar">${icon('close')}</button><h2 class="q-h">Captura <em>rápida</em></h2>${tabs}${body}</div>`, { size: 'narrow' });
+  if(['note','task','block'].includes(mode))bindVoice(document.querySelector('#modal'),voice);
 }
+ACTIONS['voice-start']=()=>openQuick('note',true);
 ACTIONS.quick = (b) => openQuick(b.dataset.v || 'note');
 /** Lines into the inbox: links become links, "todo:" or "- [ ]" become tasks, the rest are thoughts. */
 export async function capture(text) {
@@ -129,7 +132,7 @@ FORMS.qnote = async (f) => {
 };
 FORMS.qtask = async (f) => {
   const t = f.elements.title.value.trim(); if (!t) { toast('Digite o nome da tarefa.', { error: true }); return; }
-  try { await save({ kind: 'task', title: t.slice(0, 300), day: f.elements.day.value || today(), cat: f.elements.cat.value || 'med', status: 'todo', parent_id: f.elements.project.value || null, data: { category: f.elements.category.value || null } }); closeModal(); toast('Tarefa adicionada.'); rerender(); } catch (e) { fail(e); }
+  try { await save({ kind: 'task', title: t.slice(0, 300), day: f.elements.day.value || today(), cat: f.elements.cat.value || 'med', status: 'todo', parent_id: f.elements.project.value || null, data: { fitMinutes: Number(f.elements.fitMinutes?.value)||25, fitEnergy:f.elements.fitEnergy?.value||'2', category: f.elements.category.value || null } }); closeModal(); toast('Tarefa adicionada.'); rerender(); } catch (e) { fail(e); }
 };
 FORMS.qblock = async (f) => {
   const t = f.elements.title.value.trim(); if (!t) { toast('Digite um título.', { error: true }); return; }
