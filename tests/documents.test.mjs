@@ -50,7 +50,7 @@ test('documents search and filters preserve file access and escape titles', () =
   assert.match(html,/data-action="photo-view" data-id="1"/);
 });
 
-test('PDF-only documents use the folder symbol and images become the cover', () => {
+test('Document cards show category symbols without exposing attached images', () => {
   S.ui = {};
   S.items = [
     {kind:'document',id:'pdf-only',title:'RG',cat:'identity'},
@@ -63,12 +63,9 @@ test('PDF-only documents use the folder symbol and images become the cover', () 
   ];
 
   const html = viewDocuments();
-  const pdfFolder = html.match(/<article class="doc-folder"[^>]*data-category="identity"[^>]*>[\s\S]*?<h3><button[^>]*>RG/);
-  assert.ok(pdfFolder);
-  assert.doesNotMatch(pdfFolder[0], /pdf-chip/);
-  assert.match(pdfFolder[0], /doc-symbol/);
-  assert.match(html,/data-photo="demo\/passaporte-thumb\.jpg"/);
-  assert.doesNotMatch(html.match(/<article class="doc-folder"[^>]*data-category="identity"[^>]*>[\s\S]*?<h3><button[^>]*>Passaporte/)?.[0] || '',/pdf-chip/);
+  assert.equal(html.match(/class="doc-symbol"/g)?.length, 2);
+  assert.doesNotMatch(html, /<img\b|data-photo=|passaporte-thumb\.jpg|pdf-chip/);
+  assert.match(html, /data-action="photo-view" data-id="image"/);
 });
 
 test('document cards open a full detail page with all document fields and attachments', () => {

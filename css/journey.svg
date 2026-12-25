@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 350" preserveAspectRatio="none">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#98c8e7"/><stop offset=".8" stop-color="#ffdfc7"/></linearGradient>
+<pattern id="waves" width="95" height="22" patternUnits="userSpaceOnUse"><path d="M3 4h30m37 9h12" stroke="#fff" opacity=".35" stroke-width="2"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h1200v350H0z"/>
+<circle cx="595" cy="155" r="72" fill="#ffefa6"/>
+<path fill="#fff9ea" opacity=".75" d="M1020 90q20-24 44-16a39 39 0 0 1 76-4q33-5 43 20zM50 52q9-14 26-12a25 25 0 0 1 48 0q24-4 31 12z"/>
+<path fill="#919ac7" d="M0 70L300 205 410 127 539 208 700 152 820 194 1080 120 1200 175V260H0"/>
+<path fill="#607c9a" d="M0 196L202 145 540 228 614 212 694 185 881 217 1140 139 1200 162V264H0"/>
+<path fill="#79b5c2" d="M0 227h1200v123H0z"/><path fill="url(#waves)" d="M0 227h1200v123H0z"/>
+<path fill="#487e80" d="M0 195q175 4 453 83L0 322zM1200 165q-113 88-339 133l339 15z"/>
+<path fill="#34586e" d="M0 260q185-37 403 90H0zM1200 225q-109 23-236 125h236z"/>
+<path d="M450 72Q565 24 573 55T542 61Q543 31 685 39" fill="none" stroke="#374862" stroke-width="2" stroke-dasharray="6 6"/>
+<path fill="#374862" d="M667 34l18 2-10-19 6 1 15 19q27 3 10 7l-12-1-20 16-5-1 15-17-17-2-8 6-3-1 5-8-3-9 4 1z"/>
+</svg>

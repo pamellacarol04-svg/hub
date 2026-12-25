@@ -7226,29 +7226,14 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   padding:1rem .25rem .35rem; display:flex; flex-direction:column; align-items:center;
   gap:.55rem; font-size:.88rem; font-weight:700; color:inherit; overflow-wrap:anywhere;
 }
-.tv [data-cat="flight"] { --folder:#bee5fc; }
-.tv [data-cat="stay"] { --folder:var(--t5); }
-.tv [data-cat="insurance"] { --folder:var(--t4); }
-.tv [data-cat="ticket"] { --folder:var(--t3); }
-.tv [data-cat="identity"] { --folder:var(--t2); }
-.tv [data-cat="car"] { --folder:var(--t6); }
-.tv [data-cat="other"] { --folder:#d6d8ff; }
-.tv-folders span {
-  position:relative; display:grid; place-items:center; width:min(94%,108px); aspect-ratio:1.5; margin:6px 0 4px;
-  background:var(--folder); color:var(--on); border:1.5px solid #000;
-  border-radius:0 7px 7px 7px; box-shadow:4px 4px #000;
-}
-.tv-folders span::before {
-  content:''; position:absolute; bottom:100%; left:-1.5px; width:44%; height:11px;
-  background:inherit; border:1.5px solid #000; border-bottom:0; border-radius:6px 9px 0 0;
-}
-.tv-folders span svg { width:36px; height:36px; }
-.tv-folders button:is([data-cat=""],[data-cat="other"],[data-cat="car"],[data-cat="stay"],[data-cat="identity"],[data-cat="flight"],[data-cat="insurance"],[data-cat="ticket"]) span {
-  aspect-ratio:auto; background:transparent; border:0; border-radius:0; box-shadow:none;
-}
-.tv-folders button:is([data-cat=""],[data-cat="other"],[data-cat="car"],[data-cat="stay"],[data-cat="identity"],[data-cat="flight"],[data-cat="insurance"],[data-cat="ticket"]) span::before { content:none; }
-.tv-folders button:is([data-cat=""],[data-cat="other"],[data-cat="car"],[data-cat="stay"],[data-cat="identity"],[data-cat="flight"],[data-cat="insurance"],[data-cat="ticket"]) span img { display:block; width:100%; height:auto; }
-.tv-folders button:is(:hover,:focus-visible) span { transform:translateY(-3px); }
+.tv [data-cat=""] { --folder:#dcd2fa; }
+.tv [data-cat="flight"] { --folder:#bddafd; }
+.tv [data-cat="stay"] { --folder:#ffebaa; }
+.tv [data-cat="insurance"] { --folder:#cceddc; }
+.tv [data-cat="ticket"] { --folder:#ffd6bc; }
+.tv [data-cat="identity"] { --folder:#fad0e3; }
+.tv [data-cat="car"] { --folder:#bfe6ef; }
+.tv [data-cat="other"] { --folder:#e5eead; }
 .tv-folders small { font-weight:500; margin-top:auto; padding:.15rem .45rem; border:1px solid transparent; border-radius:2rem; }
 .tv-folders button[aria-pressed=true] small { background:var(--t2); color:var(--on); border-color:#000; font-weight:700; }
 .tv-folders button[aria-pressed=true] span::after {
@@ -8831,4 +8816,67 @@ dialog#modal > form.modal-inner[data-form] {
     background:transparent; color:var(--form-ink); border:0 !important; box-shadow:none !important;
   }
   & > .modal-foot .btn.ghost:not(.danger):hover { text-decoration:underline; }
+}
+
+/* Viagens · painel da viagem selecionada */
+.journey {container-type:inline-size;display:grid;gap:20px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.journey-tools {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.journey-tools label.btn {border-color:var(--edge);cursor:pointer}
+.journey-tools select.input {width:min(100%,22rem);margin-right:auto;appearance:auto;background-image:none}
+.journey-cover {display:grid;grid-template-columns:48% 42%;justify-content:space-between;align-items:center;position:relative;background:#b5d2ea url(journey.svg) center/100% 100% no-repeat;padding:3.1cqi 4cqi;border:1.5px solid #252231;border-radius:16px;box-shadow:0 6px 14px #25223121}
+.journey-note,.journey-pics>* {position:relative;box-shadow:3px 8px 14px #26304c42;transform:rotate(-2deg)}
+.journey-note {background:#d7d5fb;color:#252231;padding:1.5rem 1.45rem 1.25rem;overflow-wrap:anywhere}
+.journey-note:before {content:"";position:absolute;top:-10px;left:40%;width:22%;height:24px;background:repeating-linear-gradient(45deg,#fff9e4ce 0 6px,#ffccbec9 6px 12px);transform:rotate(4deg)}
+.journey-note small {display:inline-flex;align-items:center;gap:7px;background:#fff0ab;border:1px solid;border-radius:30px;padding:4px 12px;font-weight:700}
+#main .journey-note h2 {color:#252231;font:400 clamp(32px,4.5cqi,72px)/1.05 Gloock,Georgia,serif;letter-spacing:-.035em;margin:14px 0 18px}
+.journey-note>div {display:grid;background:repeating-linear-gradient(#fffdfa 0 27px,#dfdfe8 27px 28px);line-height:28px;padding:0 14px;margin-inline:-5px;font-size:.95rem}
+.journey-pics {display:flex;align-items:center;justify-content:center;padding:1rem 0}
+.journey-pics>* {display:block;width:51%;aspect-ratio:1;flex:none;background:white;border:0;padding:0;border-radius:0;box-sizing:content-box;border:solid #fff;border-width:.8cqi .8cqi 2.2cqi !important;transform:rotate(-7deg) translateY(-5%)}
+.journey-pics>*+* {margin-left:-13%;transform:rotate(7deg) translateY(8%)}
+.journey-pics>*:before {content:"";z-index:1;position:absolute;top:-9%;left:15%;height:21%;width:6%;border:2px solid #6e7481;border-radius:30px;box-shadow:1px 1px 1px #25223145}
+.journey-pics button:focus-visible {outline:3px solid #222}
+.journey-pics img {width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.journey-peak {background:url(peak.svg) center/cover}
+.journey-sea {background:url(sea.svg) center/cover}
+.journey-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.journey-window {background:var(--surface);border:1.5px solid var(--edge);border-radius:12px;overflow:hidden;box-shadow:2px 3px 0 #25223124;overflow-wrap:anywhere}
+.journey-window header {display:flex;align-items:center;gap:12px;padding:12px 15px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 78%,#c8dafa)}
+.journey-window header i {width:8px;height:8px;flex:none;border-radius:50%;background:#ef8b83;box-shadow:12px 0 #efc34e,24px 0 #84c399;margin-right:24px}
+#main .journey-window h3 {font:750 1.05rem/1.2 var(--sans);margin:0;letter-spacing:-.02em}
+.journey-window a {margin-left:auto;white-space:nowrap;font-size:.8rem;text-decoration:underline;text-underline-offset:3px}
+.journey-window>div {display:grid;padding:16px;gap:10px;font-size:.94rem}
+.journey-window small,.journey-links small {display:block;font-size:.82rem;color:var(--muted)}
+#main .journey-plan {box-shadow:none !important;display:flex;align-items:center;gap:12px;text-align:left;background:none;color:inherit;border:0;padding:0;font:inherit}
+.journey-plan:hover b {text-decoration:underline}
+.journey-plan .ic {background:#dbe7ff;color:#252231;border-radius:8px;padding:8px;width:34px;height:34px;flex:none}
+.journey-amount {font:400 clamp(26px,3cqi,44px)/1.2 Gloock,Georgia,serif;letter-spacing:-.03em}
+.journey-window progress {appearance:none;width:100%;height:10px;border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--surface);--bar:#9cd1b0}
+.journey-window:last-child progress {--bar:#ef9dc2}
+.journey-window progress::-webkit-progress-bar {background:transparent}
+.journey-window progress::-webkit-progress-value {background:var(--bar)}
+.journey-window progress::-moz-progress-bar {background:var(--bar)}
+.journey-links {display:grid;grid-template-columns:repeat(5,1fr);gap:16px;padding:14px 0;text-align:center}
+.journey-links a {display:grid;align-content:start;justify-items:center;gap:5px;text-decoration:none;color:inherit}
+.journey-links i, .tv-folders button > span {display:grid;place-items:center;width:72px;height:46px;background:var(--folder,#bddafd);border:1.5px solid;border-radius:0 7px 7px 7px;position:relative;margin-bottom:6px;color:#252231;box-shadow:2px 3px #252231}
+.journey-links i:before, .tv-folders button > span::before {content:"";position:absolute;bottom:100%;left:-1.5px;width:32px;height:8px;border:1.5px solid;border-bottom:0;border-radius:5px 8px 0 0;background:inherit}
+.journey-links a:hover i, .tv-folders button:is(:hover,:focus-visible) > span {transform:translateY(-4px)}
+.journey-links .ic, .tv-folders span .ic {width:25px;height:25px}
+.journey-links a:nth-child(2){--folder:#fad0e3}
+.journey-links a:nth-child(3){--folder:#ffebaa}
+.journey-links a:nth-child(4){--folder:#cceddc}
+.journey-links a:nth-child(5){--folder:#dcd2fa}
+@container (max-width:880px) {
+  .journey-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .journey-window:first-child {grid-column:1/-1}
+  .journey-links {grid-template-columns:repeat(3,1fr);row-gap:28px}
+  .journey-cover {grid-template-columns:54% 41%;padding-block:32px}
+}
+@container (max-width:600px) {
+  .journey-tools select.input {width:100%}
+  .journey-cover {grid-template-columns:minmax(0,1fr);padding:26px 6% 14px;background-size:cover}
+  .journey-note {padding:18px}
+  .journey-pics {width:78%;margin:auto}
+  .journey-pics>* {border-width:6px 6px 15px !important}
+  .journey-grid {grid-template-columns:minmax(0,1fr)}
+  .journey-links {grid-template-columns:repeat(2,1fr)}
 }

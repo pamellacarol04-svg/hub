@@ -14,15 +14,15 @@ import { VIEWS_VISION } from './views/vision.js?v=agenda-gantt9';
 import { VIEWS_WORK } from './views/work.js?v=agenda-gantt9';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
 import { VIEWS_LIFE } from './views/life.js?v=wheel-v1';
-import { VIEWS_WORLD } from './views/world.js?v=trips15';
+import { VIEWS_WORLD } from './views/world.js?v=journey2';
 import { VIEWS_VAULT } from './views/mindvault.js?v=focus-restore-v1';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { saveSettings } from './ui.js';
-import { HUBS, HUB_TABS } from './hubs.js?v=agenda-gantt9';
+import { HUBS, HUB_TABS } from './hubs.js?v=journey1';
 import { viewEvents } from './views/events.js';
 import { viewPasswords, clearVault } from './views/passwords.js?v=archive-header-v1';
 import { folderTabs, vaultHead } from './views/common.js?v=knowledge-library-removed-v1';
-import { viewDocuments, viewDocumentDetail } from './views/documents.js?v=document-detail-v1';
+import { viewDocuments, viewDocumentDetail } from './views/documents.js?v=document-detail-v1-doc-icons-v1';
 import { processRecurringTransactions } from './hub.js';
 import { completeWikilinkBrackets } from './wikilinks.js?v=selected-wikilink-wrap-v1';
 
@@ -254,7 +254,7 @@ const tabStamps = {
   career: { projects: 'Gestão', gantt: 'Cronograma', crm: 'Relacionamentos', meetings: 'Registros', portfolio: 'Trajetória' },
   learn: { courses: 'Formação', network: 'Ideias', tags: 'Organização' },
   mind: { therapy: 'Reflexões', wheel: 'Equilíbrio' },
-  travel: { map: 'Exploração', memories: 'Fotografias', trips: 'Roteiros', itinerary: 'Agenda da viagem', tripvault: 'Antes de viajar' },
+  travel: { overview: 'Meu destino', map: 'Exploração', memories: 'Fotografias', trips: 'Roteiros', itinerary: 'Agenda da viagem', tripvault: 'Antes de viajar' },
   health: { train: 'Movimento', food: 'Nutrição', body: 'Medidas', gallery: 'Evolução' },
   kitchen: { recipes: 'Sabores', plan: 'Cardápio', grocery: 'Despensa' },
   house: { chores: 'Rotina', plants: 'Cultivo', inventory: 'Organização', vault: 'Documentos', rooms: 'Decoração' },
@@ -265,6 +265,7 @@ function decorateTabHeading(main, section) {
   const active = main.querySelector(':scope > .ftabs [aria-current="page"] span');
   const body = main.querySelector(':scope > .tab-body');
   if (!active || !body) return;
+  if (section === 'travel' && body.querySelector(':scope > .journey')) return;
   const stamp = body.querySelector('.nb-heading .nb-stamp');
   if (stamp) {
     stamp.insertAdjacentHTML('beforebegin', sparkle('tab-spark'));
@@ -476,3 +477,13 @@ export { sparkle, items, today, fmtDay, byId, openEditor };
 // Preview mode: picking files (photos, PDFs, backups) is for owners.
 document.addEventListener('click', (e) => { const f = e.target.closest?.('input[type=file]'); if (f && DEMO && demoGate(/json/.test(f.accept || '') ? 'restore' : 'photos')) e.preventDefault(); }, true);
 
+
+// The trip cards sit below the itinerary, after the shell's scroll reset.
+window.addEventListener('hashchange', () => {
+  const r = route();
+  if (r.name !== 'travel' || r.tab !== 'trips') return;
+  const section = r.params.get('section');
+  if (section === 'budget' || section === 'packing') {
+    document.getElementById('trip-' + section)?.scrollIntoView({block:'center'});
+  }
+});
