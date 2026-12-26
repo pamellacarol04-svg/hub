@@ -846,6 +846,7 @@ test('home exposes saved layouts and the integrated Widget Studio', async () => 
     assert.match(appCss, /background-color:#FFFDF8;[\s\S]*?background-image:none;/);
     assert.match(appCss, /border-radius:10px!important;/);
     assert.match(appCss, /body\.with-side main\.hub\.page-home :is\(/);
+    assert.match(appCss, /main\.hub\.page-home \.hub-orbit\.home-layout-widget \{[\s\S]*?border:0!important;/);
     assert.match(appCss, /\.home-vb-widget\.is-moved\) \{[\s\S]*?box-shadow:0 2px 2px/);
     assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="ocean"\]/);
     assert.match(appCss, /\.home-studio-widget\[data-home-studio-preset="my-style"\][^{]*\{[^}]*border: var\(--bw\) solid #000;[^}]*border-radius: 0;/);

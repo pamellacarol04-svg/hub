@@ -9154,3 +9154,8 @@ body.with-side main.hub.page-home :is(.money-card.home-layout-widget,.w-cal.card
   font-family:"Bricolage Grotesque","Inter Tight",var(--sans);
   letter-spacing:-.035em;
 }
+
+main.hub.page-home .hub-orbit.home-layout-widget {
+  border:0!important;
+  border-radius:30px;
+}
