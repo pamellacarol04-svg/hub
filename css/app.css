@@ -3234,8 +3234,109 @@ main.hub > .ftabs > .ftab[href="#/plan?tab=week"] { border-width: 1.1px; }
 .home-grid .is-home-widget-hidden, .home-studio-widgets .is-home-widget-hidden, main > .is-home-widget-hidden,
 .home-grid [hidden], .home-studio-widgets [hidden], main.hub [hidden] { display: none !important; }
 .home-studio-widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1rem; margin-top: 1.25rem; }
-.home-studio-widget { min-width: 0; padding: 1.1rem; border: 1px solid var(--edge); background: var(--surface); color: var(--ink); box-shadow: 4px 4px 0 var(--edge); overflow-wrap: anywhere; }
-.home-studio-widget h2 { margin: 0 0 .65rem; font: 600 1.2rem/1.2 "Fraunces", Georgia, serif; }
+.home-studio-widget { --ev-ink:#29263f; --highlight:#ccdc83; --note-shadow:0 2px 2px #27223d0a,0 12px 23px -15px #29263f55; position:relative; min-width:0; padding:1.2rem 1.3rem; border:1.4px solid var(--ev-ink); border-radius:10px; background:#fffefa; color:var(--ev-ink); box-shadow:var(--note-shadow); overflow-wrap:anywhere; font-family:"Bricolage Grotesque","Inter Tight",var(--sans); }
+.home-studio-widget h2 { width:fit-content; max-width:100%; margin:0 0 .65rem; background:linear-gradient(transparent 65%,color-mix(in srgb,var(--highlight) 80%,transparent) 65%); font:800 1.52rem/1.1 "Bricolage Grotesque","Inter Tight",var(--sans); letter-spacing:-.035em; }
+main.hub [data-home-layout-id]:is(.hub-orbit,.focus-card,.inbox-card,.money-card,.w-cal,.home-studio-widget),
+main.hub .home-studio-widget {
+  --ev-ink:#29263f; --highlight:#ccdc83; --note-shadow:0 2px 2px #27223d0a,0 12px 23px -15px #29263f55;
+  border:1.4px solid var(--ev-ink); border-radius:10px; background:#fffefa; color:var(--ev-ink); box-shadow:var(--note-shadow);
+  font-family:"Bricolage Grotesque","Inter Tight",var(--sans);
+}
+main.hub [data-home-layout-id]:is(.hub-orbit,.focus-card,.inbox-card,.money-card,.w-cal) :is(h2,h3):not(.greet-h),
+main.hub .home-studio-widget h2 {
+  width:fit-content; max-width:100%; background:linear-gradient(transparent 65%,color-mix(in srgb,var(--highlight) 80%,transparent) 65%);
+  color:var(--ev-ink); font-family:"Bricolage Grotesque","Inter Tight",var(--sans); letter-spacing:-.035em; text-decoration:none;
+}
+/* Eventos · painéis do quadro de pagamentos, aplicados literalmente aos widgets da Home */
+main.hub :is(.money-card.home-layout-widget,.focus-card.home-layout-widget,.w-cal.card,.home-vb-widget.is-moved) {
+  position:relative;
+  background-color:#FFFDF8;
+  background-image:none;
+  border:1.4px solid #29263f;
+  border-radius:10px!important;
+  box-shadow:0 2px 2px #27223d0a,0 12px 23px -15px #29263f55;
+  padding:1.2rem;
+  color:#29263f;
+  min-width:0;
+}
+/* Quadro de visão · painel compacto inspirado nos cartões do caderno */
+main.hub .home-vb-widget.is-moved {
+  padding:12px 14px 14px;
+  overflow:visible;
+  background:#fffefa;
+}
+main.hub .home-vb-widget.is-moved .vb-head {
+  margin:0 0 10px;
+  gap:8px;
+}
+main.hub .home-vb-widget.is-moved .vb-pick {
+  margin-left:0;
+  flex-wrap:wrap;
+}
+main.hub .home-vb-widget.is-moved .vb-pick .kick {
+  width:100%;
+  font:800 1.35rem/1 "Bricolage Grotesque","Inter Tight",var(--sans);
+  letter-spacing:-.035em;
+  color:#29263f;
+}
+main.hub .home-vb-widget.is-moved .home-vb-board-select {
+  width:150px;
+  min-width:150px;
+  margin-left:0;
+  border-radius:7px;
+  background:#fff;
+}
+main.hub .home-vb-widget.is-moved .vision-hero.home-vb-preview {
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+main.hub .home-vb-widget.is-moved .home-vb-toolbar {
+  border:1px solid #29263f;
+  border-radius:8px 8px 0 0;
+  background:#fffefa;
+  padding:7px;
+}
+main.hub .home-vb-widget.is-moved .home-vb-canvas-wrap {
+  border:1px solid #29263f;
+  border-top:0;
+  border-radius:0 0 8px 8px;
+  background:#fffefa;
+  overflow:hidden;
+}
+main.hub .home-vb-widget.is-moved .home-vb-canvas[style*="--home-vb-height"] {
+  width:100%!important;
+  min-height:197px;
+  height:197px!important;
+  margin:0;
+  border:0;
+  border-radius:0 0 8px 8px;
+  background-color:#fffefa!important;
+  background-image:linear-gradient(rgb(41 38 63 / .055) 1px,transparent 1px),linear-gradient(90deg,rgb(41 38 63 / .055) 1px,transparent 1px)!important;
+  background-size:24px 24px!important;
+}
+main.hub .home-vb-widget.is-moved .home-vb-hint {
+  display:none;
+}
+main.hub :is(.money-card.home-layout-widget,.focus-card.home-layout-widget,.w-cal.card,.home-vb-widget.is-moved) > :is(.card-head,.vb-head) {
+  border:0;
+}
+main.hub :is(.money-card.home-layout-widget,.focus-card.home-layout-widget,.w-cal.card) :is(h2,h3,.wc-m) {
+  width:fit-content;
+  max-width:100%;
+  background:linear-gradient(transparent 65%,color-mix(in srgb,#ccdc83 80%,transparent) 65%);
+  color:#29263f;
+  font-family:"Bricolage Grotesque","Inter Tight",var(--sans);
+  letter-spacing:-.035em;
+}
+main.hub .home-vb-widget.is-moved .vb-pick .kick {
+  background:linear-gradient(transparent 65%,color-mix(in srgb,#ccdc83 80%,transparent) 65%);
+  width:fit-content;
+  max-width:100%;
+}
 .home-studio-widget p { margin: 0; line-height: 1.55; white-space: normal; }
 .home-studio-widget footer { margin-top: .8rem; color: var(--muted); font-size: .82rem; text-align: right; }
 .home-studio-widget ul { margin: 0; padding: 0; list-style: none; }
@@ -9029,3 +9130,27 @@ main.hub .home-acts.home-layout-widget:not([style*="position: absolute"]) {max-w
 .tb-tools button.tb-btn.voice-start{background:#bde4c9!important;border-radius:13px!important}
 main.hub .hub-orbit .orb-side button{box-shadow:none!important;border-radius:12px!important}
 main.hub .hub-orbit .orb-side button[aria-pressed=true]{background:#30241f!important;color:white!important}
+
+/* Home: os cartões Dinheiro e Calendário usam exatamente o painel de pagamentos. */
+body.with-side main.hub.page-home :is(.money-card.home-layout-widget,.w-cal.card) {
+  background-color:#FFFDF8!important;
+  background-image:none!important;
+  border:1.4px solid #29263f!important;
+  border-radius:10px!important;
+  box-shadow:0 2px 2px #27223d0a,0 12px 23px -15px #29263f55!important;
+  color:#29263f!important;
+  padding:1.2rem!important;
+}
+body.with-side main.hub.page-home .money-card.home-layout-widget.is-selected,
+body.with-side main.hub.page-home .w-cal.card {
+  outline-offset:3px;
+  box-shadow:0 2px 2px #27223d0a,0 12px 23px -15px #29263f55!important;
+}
+body.with-side main.hub.page-home :is(.money-card.home-layout-widget,.w-cal.card) :is(h2,h3,.wc-m) {
+  width:fit-content;
+  max-width:100%;
+  background:linear-gradient(transparent 65%,color-mix(in srgb,#ccdc83 80%,transparent) 65%);
+  color:#29263f;
+  font-family:"Bricolage Grotesque","Inter Tight",var(--sans);
+  letter-spacing:-.035em;
+}

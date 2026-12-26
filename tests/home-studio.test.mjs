@@ -29,8 +29,19 @@ const { db } = await import('../js/data.js');
 
 test('catalog names existing widgets and marks unintegrated ideas as planned', () => {
   assert.ok(HOME_WIDGET_CATALOG.some((widget) => widget.id === 'inbox' && widget.selector === '.inbox-card' && widget.availability === 'available'));
+  assert.ok(HOME_WIDGET_CATALOG.some((widget) => widget.id === 'orbit' && widget.selector === '.hub-orbit' && widget.availability === 'available'));
   assert.ok(HOME_WIDGET_CATALOG.some((widget) => widget.id === 'academic-progress' && widget.selector === null && widget.availability === 'planned'));
   assert.ok(HOME_WIDGET_CATALOG.some((widget) => widget.id === 'pomodoro' && widget.availability === 'addable'));
+});
+test('built-in widget editor exposes color controls', () => {
+  S.ui.homeStudioOpen = true;
+  S.ui.homeStudioSelectedWidgetId = 'orbit';
+  const html = renderHomeStudioPanel();
+  assert.match(html, /data-form="home-studio-built-in-appearance"/);
+  assert.match(html, /name="background"/);
+  assert.match(html, /name="ink"/);
+  assert.match(html, /name="accent"/);
+  assert.match(html, /name="border"/);
 });
 
 test('normalizes custom widget types and preset identifiers', () => {

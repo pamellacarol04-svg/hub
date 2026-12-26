@@ -15,7 +15,7 @@ import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-studio-pomodoro-actions-v2';
+import { HOME_WIDGET_CATALOG, renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-widgets-caderno-v11';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -1061,6 +1061,7 @@ hooks.after.push(() => {
 const homeWidgets = [
   ['.greet', 'greeting', 'Saudação'],
   ['.home-acts', 'shortcuts', 'Atalhos'],
+  ['.hub-orbit', 'orbit', 'Relógio e agenda'],
   ['.focus-card', 'focus', 'Foco de hoje'],
   ['.focus-cols > .fc:nth-child(1)', 'meetings', 'Reuniões e blocos'],
   ['.focus-cols > .fc:nth-child(2)', 'top', 'Top 3'],
@@ -1259,6 +1260,21 @@ hooks.after.push(() => {
   const main = document.querySelector('main > .home-grid')?.closest('main');
   if (!main?.querySelector('.home-acts')) return;
   const layouts = homeWidgetLayouts;
+  const builtInAppearances = D().homeStudioAppearance?.widgets || {};
+  for (const widget of HOME_WIDGET_CATALOG) {
+    if (!widget.selector || widget.availability !== 'available') continue;
+    const appearance = builtInAppearances[widget.id];
+    if (!appearance) continue;
+    for (const element of main.querySelectorAll(widget.selector)) {
+      if (appearance.background) {
+        element.style.backgroundColor = appearance.background;
+        element.style.backgroundImage = 'none';
+      }
+      if (appearance.ink) element.style.color = appearance.ink;
+      if (appearance.accent) element.style.setProperty('--accent', appearance.accent);
+      if (appearance.border) element.style.borderColor = appearance.border;
+    }
+  }
   for (const [selector, id] of [['.home-vb-widget', 'visionBoard'], ['.day-clock', 'dayClock']]) {
     main.querySelector(selector)?.classList.toggle('is-home-widget-hidden', Boolean(layouts[id]?.hidden));
   }

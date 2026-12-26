@@ -43,6 +43,7 @@ export const HOME_WIDGET_CATALOG = Object.freeze([
   { id: 'inbox', label: 'Caixa de entrada', category: 'essentials', selector: '.inbox-card', description: 'Capturas ainda não organizadas.', availability: 'available' },
   { id: 'money', label: 'Dinheiro deste mês', category: 'life', selector: '.money-card', description: 'Entradas, gastos e transações do mês atual.', availability: 'available' },
   { id: 'calendar', label: 'Calendário', category: 'essentials', selector: '.w-cal', description: 'Calendário do mês com acesso ao planejador diário.', availability: 'available' },
+  { id: 'orbit', label: 'Relógio e agenda', category: 'essentials', selector: '.hub-orbit', description: 'Relógio circular e agenda do dia ou da semana.', availability: 'available' },
   { id: 'vision-board', label: 'Quadro de visão', category: 'decor', selector: '.home-vb-widget', description: 'Quadro visual existente com imagens, afirmações e cartões.', availability: 'available' },
   { id: 'day-clock', label: 'Relógio do dia', category: 'essentials', selector: '.day-clock', description: 'Relógio de 24 horas com os compromissos de hoje.', availability: 'available' },
   { id: 'weather', label: 'Clima', category: 'life', selector: null, description: 'Planejado; ainda não há integração de clima no Home.', availability: 'planned' },
@@ -174,6 +175,17 @@ function renderAppearanceFields(widget) {
     <label>Alinhamento<select class="input" name="align"><option value="">Do estilo</option>${[['left', 'Esquerda'], ['center', 'Centro'], ['right', 'Direita']].map(([key, label]) => `<option value="${key}" ${appearance.align === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
   </details>`;
 }
+
+const builtInAppearanceFields = (id) => {
+  const appearance = D().homeStudioAppearance?.widgets?.[id] || {};
+  return styleFields.slice(0, 4).map(({ key, label, fallback }) => `
+    <label>${label}<input type="color" name="${key}" value="${appearance[key] || fallback}"></label>`).join('');
+};
+
+const renderBuiltInAppearanceForm = (id) => `<form data-form="home-studio-built-in-appearance" data-id="${esc(id)}">
+  ${builtInAppearanceFields(id)}
+  <button type="submit" class="btn solid">Salvar cores</button>
+</form>`;
 
 const cleanList = (items) => (Array.isArray(items) ? items : []).slice(0, MAX_ITEMS);
 
@@ -534,6 +546,7 @@ const builtInLayoutId = (id) => ({
   inbox: 'inbox',
   money: 'money',
   calendar: 'calendar',
+  orbit: 'orbit',
   'vision-board': 'visionBoard',
   'day-clock': 'dayClock',
 })[id] || null;
@@ -650,6 +663,7 @@ function renderEditor(id) {
     return `<section class="home-studio-editor" aria-labelledby="home-studio-editor-title"><h3 id="home-studio-editor-title">${esc(builtIn.label)}</h3><p>${esc(builtIn.description)}</p>
       <p>${available ? 'Componente existente do Home. O Studio não altera seus dados nem sua implementação.' : 'Este componente está planejado e ainda não está integrado.'}</p>
       ${available ? `<div class="home-studio-tools"><button type="button" class="btn solid" data-action="home-studio-layout-edit" data-id="${esc(builtIn.id)}">Gerenciar no layout</button><button type="button" class="btn" data-action="home-studio-restore" data-id="${esc(builtIn.id)}">Restaurar aparência</button></div>` : ''}
+      ${available ? renderBuiltInAppearanceForm(builtIn.id) : ''}
       ${available && layoutId ? layoutVisibilityTools(layoutId) : ''}
       ${greetingFields}${favoriteButton}
     </section>`;
@@ -818,6 +832,22 @@ FORMS['home-studio-greeting'] = async form => {
   } });
   toast('Saudação salva.');
   rerender();
+};
+FORMS['home-studio-built-in-appearance'] = async form => {
+  const id = form.dataset.id;
+  if (!id) return;
+  const widgets = { ...(D().homeStudioAppearance?.widgets || {}) };
+  widgets[id] = {
+    background: form.elements.background.value,
+    ink: form.elements.ink.value,
+    accent: form.elements.accent.value,
+    border: form.elements.border.value,
+  };
+  try {
+    await saveData({ homeStudioAppearance: { ...(D().homeStudioAppearance || {}), widgets } });
+    toast('Cores do widget atualizadas.');
+    rerender();
+  } catch (error) { fail(error); }
 };
 
 ACTIONS['home-studio-start-review'] = () => {
