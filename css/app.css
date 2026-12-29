@@ -9362,3 +9362,19 @@ main.hub .hub-orbit .orb-nav>.orb-arrow{width:clamp(42px,2.73cqw,48px);height:cl
  main.hub .hub-orbit .orb-dial{width:min(410px,86cqw);justify-self:center}
  main.hub .hub-orbit .orb-left,main.hub .hub-orbit .orb-side{margin-top:0}
 }
+
+/* Card hero Sora v12: coluna direita sem truncar (toggle 175 + setas 48+48 + gaps = 295px) */
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
+ grid-template-columns:35% minmax(0,1fr) minmax(302px,19.5%)!important}
+main.hub .hub-orbit .orb-side{min-width:302px}
+main.hub .hub-orbit .orb-nav{gap:12px;flex-wrap:nowrap}
+main.hub .hub-orbit .orb-toggle{width:175px;min-width:175px;flex:none}
+main.hub .hub-orbit .orb-toggle button{flex:1 1 0;min-width:0;padding:0 6px;overflow:visible;text-overflow:clip}
+main.hub .hub-orbit .orb-nav>.orb-arrow{width:48px;height:48px;flex:none}
+main.hub .hub-orbit .orb-foot{gap:16px}
+main.hub .hub-orbit .orb-tip{flex:1 1 auto;min-width:0;max-width:170px;line-height:1.35}
+main.hub .hub-orbit .orb-link{flex:none;padding-right:4px}
+@media(max-width:1100px){
+ main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{grid-template-columns:1fr!important}
+ main.hub .hub-orbit .orb-side{min-width:0}
+}
