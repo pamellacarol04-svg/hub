@@ -9505,10 +9505,10 @@ main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9
 }
 .day-grid .ds-kicker{font:700 10px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase}
 .day-grid :is(.day-tl,.day-queue) h3{
-  margin:3px 0 14px;color:inherit;font:600 28px/1.15 var(--serif);letter-spacing:-.5px;text-transform:none
+  margin:3px 0 14px;color:inherit;font:750 28px/1.15 Poppins,var(--sans);letter-spacing:-1px;text-transform:none
 }
 .day-grid :is(.day-tl,.day-queue) h3 span{
-  font-style:italic;background:linear-gradient(transparent 60%,#f6c8dc 60%,#f6c8dc 92%,transparent 92%)
+  font-style:normal;background:linear-gradient(transparent 60%,#f6c8dc 60%,#f6c8dc 92%,transparent 92%)
 }
 .day-queue h3{margin-bottom:4px}
 .day-queue>p{font-size:13px}
@@ -9528,4 +9528,5 @@ main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9
 .day-tl .tl{border-top:1px dashed #29263f38}
 .day-tl .tl-b{border:1px solid #29263f40;border-radius:8px!important}
 .day-tl .dq-preview{background:#fffdf9f2;color:#29263f;border:1.5px dashed #29263f;border-radius:8px}
-.day-tl .tl-night-toggle{font:700 10px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;color:#29263f}
+.day-tl .tl-night-toggle{font:700 10px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;color:#29263f;background:#fffdf9;border:1.5px solid #29263f;border-radius:10px;box-shadow:none;padding:6px 12px}
+.day-tl .tl-night-toggle:hover{background:#f6c8dc}
