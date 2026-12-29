@@ -9393,3 +9393,7 @@ main.hub .hub-orbit .orb-daydot.has-items,main.hub .hub-orbit .orb-daydot.is-tod
 /* Card hero Sora v15: gradiente de 3 cores - azul nas extremidades, branco no meio */
 main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
  background:radial-gradient(ellipse 52cqw 30cqw at 68% 50%,#FFFFFF 0%,#FFFFFF 16%,rgba(255,255,255,.72) 42%,rgba(219,234,244,0) 76%),linear-gradient(90deg,#DBEAF4 0%,#EAF2F9 34%,#FFFFFF 68%,#DBEAF4 100%)!important}
+
+/* Card hero Sora v16: gradiente radial 3 cores - azul, branco-creme quente, halo pessego */
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
+ background:radial-gradient(ellipse 28.4cqw 22.7cqw at 68% 50%,#FFF9F0 0%,#FFF9F0 38%,#F7E3CE 58%,rgba(247,227,206,.45) 74%,rgba(220,235,245,0) 88%),#DCEBF5!important}
