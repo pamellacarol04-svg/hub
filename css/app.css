@@ -9339,3 +9339,26 @@ main.hub .hub-orbit .orb-link{flex:none;white-space:nowrap;padding-right:2px}
  main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{grid-template-columns:1fr!important;padding:36px 24px!important}
  main.hub .hub-orbit .orb-greet{font-size:clamp(38px,9cqw,64px)!important}
 }
+
+/* Card hero Sora v11: proporcoes relativas ao card (base 1760x565) */
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
+ aspect-ratio:1760/565;min-height:0!important;
+ grid-template-columns:36% minmax(0,1fr) 16%!important;gap:1.6cqw;
+ padding:0 2cqw 0 3.1cqw!important}
+main.hub .hub-orbit .orb-left{margin-top:5.4cqw}
+main.hub .hub-orbit .orb-greet{font-size:clamp(38px,4.1cqw,72px)!important}
+main.hub .hub-orbit .orb-affirm{height:clamp(52px,3.52cqw,62px);min-height:clamp(52px,3.52cqw,62px)}
+main.hub .hub-orbit .orb-modes button{height:clamp(46px,2.95cqw,52px)}
+main.hub .hub-orbit .orb-dial{width:min(410px,23.3cqw);justify-self:end;margin:0}
+main.hub .hub-orbit .orb-dot{width:clamp(32px,2.05cqw,36px)!important;height:clamp(32px,2.05cqw,36px)!important;min-width:clamp(32px,2.05cqw,36px)!important;min-height:clamp(32px,2.05cqw,36px)!important}
+main.hub .hub-orbit .orb-daydot{width:clamp(34px,2.16cqw,38px)!important;height:clamp(34px,2.16cqw,38px)!important;min-width:clamp(34px,2.16cqw,38px)!important;min-height:clamp(34px,2.16cqw,38px)!important}
+main.hub .hub-orbit .orb-side{margin-top:3.7cqw}
+main.hub .hub-orbit .orb-nav{gap:.68cqw;width:100%}
+main.hub .hub-orbit .orb-toggle{width:auto;min-width:0;flex:1 1 auto;height:clamp(44px,2.84cqw,50px)}
+main.hub .hub-orbit .orb-toggle button{height:auto;align-self:stretch}
+main.hub .hub-orbit .orb-nav>.orb-arrow{width:clamp(42px,2.73cqw,48px);height:clamp(42px,2.73cqw,48px)}
+@media(max-width:1100px){
+ main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{aspect-ratio:auto;grid-template-columns:1fr!important;padding:36px 24px!important}
+ main.hub .hub-orbit .orb-dial{width:min(410px,86cqw);justify-self:center}
+ main.hub .hub-orbit .orb-left,main.hub .hub-orbit .orb-side{margin-top:0}
+}
