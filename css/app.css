@@ -9219,3 +9219,19 @@ main.hub .hub-orbit .orb-toggle button{flex:1 1 0;min-width:80px;height:40px;pad
 main.hub .hub-orbit .orb-toggle button[aria-pressed=true]{background:#30241f!important;color:#fff!important}
 main.hub .hub-orbit .orb-nav>button{width:48px;height:48px;flex:none;padding:0;border:0!important;box-shadow:none!important;border-radius:50%!important;background:#fff!important;color:#172737;font-size:24px;line-height:1}
 @media(max-width:1100px){main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{grid-template-columns:1fr!important}}
+
+/* Card hero Sora v5: atalhos abaixo do hero, afirmação em 1 linha, altura proporcional */
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
+ height:auto!important;min-height:clamp(430px,32vw,565px)!important;max-height:565px;
+ padding:30px 35px 30px 55px;margin-bottom:0!important;translate:none!important}
+main.hub .hub-orbit .orb-dial{width:min(410px,100%)}
+main.hub .hub-orbit .orb-affirm{width:100%;max-width:none;gap:10px;padding:10px 11px 10px 18px;box-sizing:border-box}
+main.hub .hub-orbit .orb-affirm>span{flex:none}
+main.hub .hub-orbit .orb-affirm p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:1.25}
+main.hub .hub-orbit .orb-dice{width:40px;height:40px;display:grid;place-items:center;padding:0;color:#172737}
+main.hub .hub-orbit .orb-dice svg{width:21px;height:21px;display:block}
+main.hub.page-home .home-acts,main.hub.page-home .home-acts.home-layout-widget{
+ position:static!important;translate:none!important;transform:none!important;
+ width:auto!important;height:auto!important;min-height:0!important;max-width:100%!important;
+ margin:18px 0 1.6rem!important;z-index:auto!important;flex-wrap:wrap}
+@media(max-width:1100px){main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{min-height:0!important;max-height:none;padding:32px 24px}}

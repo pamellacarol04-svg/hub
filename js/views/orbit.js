@@ -45,7 +45,7 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
  return `<div class="orb-left">
   <p class="orb-eyebrow">${esc(eyebrow)}</p>
   <h2 class="orb-greet"><span>${greeting(now)},</span><strong>Pâmella</strong></h2>
-  <div class="orb-affirm"><span aria-hidden="true">✦</span><p>${AFFIRM[affirmIdx]}</p><button type="button" class="orb-dice" data-action="orbit-affirm" aria-label="Outra afirmação">⚄</button></div>
+  <div class="orb-affirm"><span aria-hidden="true">✦</span><p>${AFFIRM[affirmIdx]}</p><button type="button" class="orb-dice" data-action="orbit-affirm" aria-label="Outra afirmação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.35" fill="currentColor" stroke="none"/></svg></button></div>
   <div class="orb-modes"><button type="button">Dia de baixa concentração</button><button type="button">Modo de baixa energia</button><button type="button" data-action="orbit-edit-home">Editar início</button></div>
  </div>
  <div class="orb-dial"><svg viewBox="0 0 300 300" role="img" aria-label="Relógio de 24 horas de ${short(day)}">
