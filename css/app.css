@@ -9159,4 +9159,8 @@ body.with-side main.hub.page-home :is(.money-card.home-layout-widget,.w-cal.card
 main.hub.page-home .hub-orbit.home-layout-widget {
   border:0!important;
   border-radius:30px;
+  background:radial-gradient(circle at 38% 50%,#FFF6E8 0%,#FDEBD7 30%,#F7E3D2 52%,#E3EEF9 80%,#CFE2F4 100%)!important;
+  overflow:hidden!important;
 }
+main.hub.page-home .hub-orbit .orb-dial:before{inset:-7%}
+main.hub.page-home .hub-orbit .orb-dial:after{inset:-15%}
