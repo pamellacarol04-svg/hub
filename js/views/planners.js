@@ -73,7 +73,8 @@ function dayQueue(day, pending) {
   const heading = inBox ? 'Caixa de entrada' : pending.length ? 'Para agendar' : 'Tudo agendado';
   const tabs = [['day', date, pending.length], ['inbox', 'Caixa de entrada', inbox.length]];
   return `<section class="day-queue" aria-label="Organizar tarefas">
-    <h3>${heading}</h3><p>${inBox ? 'Capturas e tarefas sem data' : day === today() ? 'Planejado para hoje' : esc(fmtLong(day))}</p>
+    <div class="ds-kicker">Organizar tarefas</div>
+    <h3>${esc(heading).replace(/(\S+)$/, '<span>$1</span>')}</h3><p>${inBox ? 'Capturas e tarefas sem data' : day === today() ? 'Planejado para hoje' : esc(fmtLong(day))}</p>
     <p class="dq-instruction">${inBox ? 'Arraste para a agenda para transformar uma captura em tarefa.' : 'Arraste uma tarefa para o horário desejado.'}</p>
     <div class="dq-tabs" role="group" aria-label="Listas de tarefas">${tabs.map(([key,name,n]) =>
       `<button type="button" data-action="day-queue" data-v="${key}" aria-pressed="${inBox === (key === 'inbox')}">${esc(name)} <strong>${n}</strong></button>`).join('')}</div>
@@ -384,7 +385,7 @@ export function tabDay() {
   return `<div class="wk-bar"><button class="icon-btn" data-action="day-nav" data-v="-1" aria-label="Dia anterior">${icon('back')}</button><b>${esc(DAYS_LONG[x.getDay()])}, ${x.getDate()} de ${esc(MONTHS_LONG[x.getMonth()])}</b><button class="icon-btn" data-action="day-nav" data-v="1" aria-label="Próximo dia">${icon('fwd')}</button>
     ${label(`Semana ${C.isoWeek(d)}`, 'blue')}${label(`T${C.quarterOf(d)}`, 'butter')}${isToday ? label('Hoje', 'pink') : `<button class="btn sm ghost" data-action="day-nav" data-v="0">Hoje</button>`}<label class="right sr-only" for="day-pick">Ir para uma data</label><input class="input sm day-pick right" id="day-pick" type="date" value="${d}" data-bind="day-pick">${addTimeBlockButton}</div>
   <div class="day-grid">
-    <section class="timeline day-tl"><h3>Agenda</h3>
+    <section class="timeline day-tl"><div class="ds-kicker">Horários do dia</div><h3><span>Agenda</span></h3>
       ${hasNightBlock ? '' : `<button type="button" class="tl-night-toggle" data-action="timeline-night-toggle" data-day="${d}" aria-expanded="${nightExpanded}">${nightExpanded ? 'Recolher' : 'Mostrar'} horários de 00h a 06h</button>`}
       <div class="tl${nightExpanded ? '' : ' tl-night-compressed'}" style="--rows:${nightExpanded ? TIMELINE_ROWS : COLLAPSED_TIMELINE_ROWS}">${timelineSlots(d, nightExpanded)}
       ${timelineBlocks(bl, nightExpanded)}
