@@ -9320,3 +9320,22 @@ main.hub.orb-low-focus .vision-band,main.hub.orb-low-focus .planners-blk,main.hu
  main.hub .hub-orbit .orb-left,main.hub .hub-orbit .orb-side{margin-top:0}
  main.hub .hub-orbit .orb-dial{order:0}
 }
+
+/* Card hero Sora v10: ajustes finais de layout */
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
+ container-type:inline-size;box-sizing:border-box;width:100%;max-width:100%;
+ grid-template-columns:minmax(300px,35.5%) minmax(280px,1fr) minmax(260px,19%)!important;
+ padding:0 35px 0 55px!important;
+ background:radial-gradient(ellipse 34% 62% at 68% 50%,#F8E9D9 0%,#F8E9D9 55%,rgba(248,233,217,0) 100%),linear-gradient(90deg,#D3E6F5 0%,#E2EEF8 18%,#F8E9D9 50%,#E2EEF8 82%,#D3E6F5 100%)!important}
+main.hub .hub-orbit .orb-left{min-width:0;max-width:100%}
+main.hub .hub-orbit .orb-greet{font-size:clamp(38px,4.1cqw,72px)!important;max-width:100%}
+main.hub .hub-orbit .orb-modes{display:flex;flex-wrap:nowrap!important;gap:10px;width:100%}
+main.hub .hub-orbit .orb-modes button{flex:1 1 0;min-width:0;padding:4px 10px;font-size:14px;line-height:1.15;white-space:normal}
+main.hub .hub-orbit .orb-side{min-width:0;max-width:100%;box-sizing:border-box}
+main.hub .hub-orbit .orb-foot{display:flex;flex-wrap:nowrap;align-items:flex-end;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box}
+main.hub .hub-orbit .orb-tip{flex:1 1 auto;min-width:0;max-width:none;margin:0}
+main.hub .hub-orbit .orb-link{flex:none;white-space:nowrap;padding-right:2px}
+@media(max-width:1100px){
+ main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{grid-template-columns:1fr!important;padding:36px 24px!important}
+ main.hub .hub-orbit .orb-greet{font-size:clamp(38px,9cqw,64px)!important}
+}

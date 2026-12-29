@@ -63,7 +63,7 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
  let dots, center;
  if(weekly){
    dots=dates.map((d,i)=>{const [x,y]=pos(i*(1440/7),170);return `<button type="button" class="orb-dot orb-daydot${d===today()?' is-today':''}${count(d)?' has-items':''}" data-action="orbit" data-v="${d}" aria-label="${esc(short(d))}" style="left:${x/4.1}%;top:${y/4.1}%">${parseDay(d).getDate()}</button>`;}).join('');
-   center=`<text x="205" y="168" font-size="11" font-weight="700" letter-spacing="2.5">ESTA SEMANA</text><text x="205" y="222" font-size="44" font-weight="800">${weekCount}</text><text x="205" y="248" font-size="13">itens esta semana</text>`;
+   center=`<text x="205" y="168" font-size="11" font-weight="700" letter-spacing="2.5">ESTA SEMANA</text><text x="205" y="222" font-size="44" font-weight="800">${weekCount}</text><text x="205" y="248" font-size="13">${weekCount===1?'item esta semana':'itens esta semana'}</text>`;
  }else{
    dots=events.map(e=>dot(e,...pos(e.start,170))).join('')+allDay.map((e,i)=>dot(e,...pos(i*90,204))).join('');
    if(sel){
