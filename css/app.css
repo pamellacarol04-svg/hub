@@ -9239,3 +9239,13 @@ main.hub.page-home .home-acts,main.hub.page-home .home-acts.home-layout-widget{
 /* Card hero Sora v6: circulos tracejados concentricos ao relogio (dentro do SVG) */
 main.hub .hub-orbit .orb-dial:before,main.hub .hub-orbit .orb-dial:after{content:none!important;display:none!important}
 main.hub .hub-orbit .orb-dial svg{overflow:visible}
+
+/* Card hero Sora v8: compromissos redondos (bolinhas circulares, lista em pilula) */
+main.hub .hub-orbit .orb-dot,main.hub .hub-orbit .orb-daydot{
+ width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+ aspect-ratio:1/1!important;border-radius:50%!important;box-sizing:border-box!important;padding:0!important}
+main.hub .hub-orbit .orb-side .orb-event{
+ border-radius:999px!important;box-sizing:border-box}
+main.hub .hub-orbit .orb-pip{
+ width:12px!important;height:12px!important;min-width:12px!important;aspect-ratio:1/1!important;
+ border-radius:50%!important;box-sizing:border-box!important;flex:none!important}
