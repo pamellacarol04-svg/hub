@@ -1,4 +1,4 @@
-import {ACTIONS, today, addDays, parseDay, esc, openModal, modalShell, closeModal, toast} from '../core.js';
+import {ACTIONS, DEMO, modal, today, addDays, parseDay, esc, openModal, modalShell, closeModal, toast} from '../core.js';
 import {weekDays,weekOf,meetingsOn} from '../hub.js';
 import {agendaClockEvents} from './agenda-clock.js';
 import {at} from './day-fit.js';
@@ -46,15 +46,13 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
  const minute=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
  const progress=current?minute/1440:day<today()?1:0;
  const pos=(m,r)=>{const a=m/1440*Math.PI*2;return [205+Math.sin(a)*r,205-Math.cos(a)*r];};
- const marks=weekly?'':[[0,'00:00'],[360,'06'],[720,'12:00'],[1080,'18']].map(([m,t])=>{
-   const [x,y]=pos(m,128);
-   return (m===360||m===1080)
-     ? `<text x="${x}" y="${y-2}" text-anchor="middle" font-size="11" font-weight="700" fill="#7A4A21">${t}<tspan x="${x}" dy="12">:00</tspan></text>`
-     : `<text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#7A4A21">${t}</text>`;
+ const marks=weekly?'':[[0,'00h'],[360,'6h'],[720,'12h'],[1080,'18h']].map(([m,t])=>{
+   const [x,y]=pos(m,117);
+   return `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--orb-detail,#7A4A21)">${t}</text>`;
  }).join('');
  const radials=Array.from({length:24},(_,i)=>{
    const [x1,y1]=pos(i*60,218),[x2,y2]=pos(i*60,490);
-   return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#CF8A5C" stroke-opacity="0.18" stroke-width="1.5" stroke-dasharray="1 7" stroke-linecap="round"/>`;
+   return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--orb-accent,#CF8A5C)" stroke-opacity="0.18" stroke-width="1.5" stroke-dasharray="1 7" stroke-linecap="round"/>`;
  }).join('');
  const dot=(e,x,y)=>`<button type="button" class="orb-dot${String(e.id)===String(selectedId)?' is-selected':''}" data-action="orbit-select" data-id="${esc(e.id)}" aria-label="${esc((e.at||'Dia inteiro')+' '+e.t)}" aria-pressed="${String(e.id)===String(selectedId)}" style="left:${x/4.1}%;top:${y/4.1}%;--dot:${esc(e.color||'#D9732F')}">${esc(String(e.t||'?').trim().charAt(0).toUpperCase())}</button>`;
  const count=d=>agendaClockEvents(d).length+meetingsOn(d).filter(e=>!e.at).length;
@@ -89,14 +87,35 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
   <div class="orb-affirm"><span aria-hidden="true">✦</span><button type="button" class="orb-affirm-text" data-action="orbit-affirm-text">${AFFIRM[affirmIdx]}</button><button type="button" class="orb-dice" data-action="orbit-affirm" aria-label="Outra afirmação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.35" fill="currentColor" stroke="none"/></svg></button></div>
   <div class="orb-modes"><button type="button" data-action="orbit-low-focus" aria-pressed="${lowFocus}" class="${lowFocus?'is-on':''}">Dia de baixa concentração</button><button type="button" data-action="orbit-low-energy">Modo de baixa energia</button><button type="button" data-action="orbit-edit-home">Editar início</button></div>
  </div>
- <div class="orb-dial"><svg style="overflow:visible" viewBox="0 0 410 410" role="img" aria-label="Relógio de 24 horas de ${short(day)}">${radials}<circle cx="205" cy="205" r="490" fill="none" stroke="#CF8A5C" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 8"/><circle cx="205" cy="205" r="380" fill="none" stroke="#CF8A5C" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 8"/><circle cx="205" cy="205" r="280" fill="none" stroke="#CF8A5C" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 8"/>
- <circle cx="205" cy="205" r="204" fill="none" stroke="#D9732F" stroke-width="1.5"/>
- <circle cx="205" cy="205" r="170" stroke="#EBC9AE" stroke-width="14" fill="none"/>
- ${weekly?'':ring(170,0,progress,'#D9732F',14)}
- <circle cx="205" cy="205" r="150" fill="none" stroke="#D9732F" stroke-opacity="0.55" stroke-width="1.5"/>
+ <div class="orb-dial"><svg style="overflow:visible" viewBox="0 0 410 410" role="img" aria-label="Relógio de 24 horas de ${short(day)}">
+ <defs>
+   <radialGradient id="orbGlow">
+     <stop stop-color="var(--orb-glow,#FFF7EE)" stop-opacity=".95"/>
+     <stop offset="40%" stop-color="var(--orb-glow,#FCE9DE)" stop-opacity=".75"/>
+     <stop offset="72%" stop-color="var(--orb-glow,#F9DCCB)" stop-opacity=".35"/>
+     <stop offset="100%" stop-color="var(--orb-glow,#F7D5C2)" stop-opacity="0"/>
+   </radialGradient>
+   <linearGradient id="orbFade">
+     <stop offset="52%" stop-color="white"/>
+     <stop offset="65%" stop-color="white" stop-opacity=".55"/>
+     <stop offset="78%" stop-color="white" stop-opacity=".18"/>
+     <stop offset="100%" stop-color="white" stop-opacity=".08"/>
+   </linearGradient>
+   <mask id="orbHalo" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1010" height="1010">
+     <rect x="-300" y="-300" width="1010" height="1010" fill="url(#orbFade)"/>
+   </mask>
+ </defs>
+ <g mask="url(#orbHalo)" pointer-events="none">
+ <circle cx="205" cy="205" r="490" fill="url(#orbGlow)"/>
+ ${radials}<circle cx="205" cy="205" r="490" fill="none" stroke="var(--orb-accent,#CF8A5C)" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 8"/><circle cx="205" cy="205" r="380" fill="none" stroke="var(--orb-accent,#CF8A5C)" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 8"/><circle cx="205" cy="205" r="280" fill="none" stroke="var(--orb-accent,#CF8A5C)" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 8"/>
+ </g>
+ <circle cx="205" cy="205" r="204" fill="none" stroke="var(--orb-accent,#D9732F)" stroke-width="1.5"/>
+ <circle cx="205" cy="205" r="170" stroke="var(--orb-track,#EBC9AE)" stroke-width="14" fill="none"/>
+ ${weekly?'':ring(170,0,progress,'var(--orb-accent,#D9732F)',14)}
+ <circle cx="205" cy="205" r="150" fill="none" stroke="var(--orb-accent,#D9732F)" stroke-opacity="0.55" stroke-width="1.5"/>
  ${marks}
- <circle cx="205" cy="205" r="87.5" fill="#2A1D16" style="filter:drop-shadow(0 6px 10px #5c372438)"/>
- <g fill="#FFF6E9" text-anchor="middle" font-family="Poppins,system-ui,sans-serif">${center}</g></svg>${dots}</div>
+ <circle cx="205" cy="205" r="87.5" fill="var(--orb-core,#2A1D16)" style="filter:drop-shadow(0 6px 10px #5c372438)"/>
+ <g fill="var(--orb-number,#FFF6E9)" text-anchor="middle" font-family="Poppins,system-ui,sans-serif">${center}</g></svg>${dots}</div>
  <div class="orb-side">
   <div class="orb-nav"><div class="orb-toggle">${control('day','Dia','Dia',!weekly)}${control('week','Semana','Semana',weekly)}</div>
   ${control('prev','‹',weekly?'Semana anterior':'Dia anterior',undefined,'orb-arrow')}${control('next','›',weekly?'Próxima semana':'Próximo dia',undefined,'orb-arrow')}</div>
@@ -107,7 +126,7 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
 }
 export function orbit(){
  requestAnimationFrame(()=>{applySections();applyLowFocus();});
- return `<section class="hub-orbit" aria-label="Relógio e agenda" data-date="${today()}" data-mode="day">${orbitContent()}</section>`;
+ return `<section class="hub-orbit" style="${paletteStyle(readPalette())}" aria-label="Relógio e agenda" data-date="${today()}" data-mode="day">${orbitContent()}</section>`;
 }
 export function drawOrbit(el,value){
  if(!el)return;
@@ -162,7 +181,7 @@ ACTIONS['orbit-edit-home']=()=>{
   const hidden=hiddenSections();
   const rows=[...seen].map(([id,name])=>`<label class="orb-switch-row"><span>${esc(name)}</span><input type="checkbox" class="orb-switch" data-section="${esc(id)}" ${hidden[id]?'':'checked'} aria-label="Mostrar ${esc(name)}"></label>`).join('');
   openModal(modalShell('Editar início',
-    `<div class="orb-edit-home">${rows||'<p>Nenhuma seção editável nesta tela.</p>'}</div>`,
+    `<button type="button" class="btn orb-colors-open" data-action="orbit-colors">Cores do relógio e da agenda</button><div class="orb-edit-home">${rows||'<p>Nenhuma seção editável nesta tela.</p>'}</div>`,
     `<button type="button" class="btn solid" data-action="orbit-edit-done">Pronto</button>`));
   document.querySelectorAll('.orb-switch').forEach(input=>{
     input.addEventListener('change',()=>{
@@ -174,3 +193,68 @@ ACTIONS['orbit-edit-home']=()=>{
   });
 };
 ACTIONS['orbit-edit-done']=()=>closeModal();
+
+const paletteKey='hub-orbit-colors-v1';
+const paletteFields={
+  bg:['Fundo','#DCE9F4'], glow:['Gradiente','#FCE9DE'],
+  ink:['Texto principal','#16283A'], detail:['Datas e horários','#7A4A21'],
+  core:['Centro do relógio','#2A1D16'], number:['Texto do centro','#FFF6E9'],
+  accent:['Contorno e progresso','#D9732F'], track:['Anel do relógio','#EBC9AE'],
+  marker:['Fundo dos marcadores','#FFFFFF'], week:['Destaque semanal','#9CC4E4']
+};
+let demoPalette={};
+function readPalette(){
+  if(DEMO)return {...demoPalette};
+  try{
+    const saved=JSON.parse(localStorage.getItem(paletteKey));
+    return Object.fromEntries(Object.keys(paletteFields)
+      .filter(k=>/^#[0-9a-f]{6}$/i.test(saved?.[k])).map(k=>[k,saved[k]]));
+  }catch{return {}}
+}
+function paletteStyle(colors){
+  return Object.entries(colors).map(([k,v])=>'--orb-'+k+':'+v).join(';');
+}
+ACTIONS['orbit-colors']=()=>{
+  let draft=readPalette();
+  const fields=Object.entries(paletteFields).map(([key,[label,base]])=>
+    `<label><input type="color" data-color="${key}" value="${draft[key]||base}"><span>${label}</span></label>`).join('');
+  openModal(modalShell('Cores do relógio e da agenda',
+    `<div class="orb-palette">
+       <div class="orb-sample" aria-hidden="true">
+         <div><small>HOJE</small><strong>Meu dia</strong></div>
+         <div class="orb-sample-ring"><b>${parseDay(today()).getDate()}</b><i></i></div>
+       </div>
+       <button type="button" class="btn" style="margin-top:14px" data-pastel>Experimentar lilás e rosa</button><div class="orb-swatches">${fields}</div>
+       <p>${DEMO?'Na prévia, as cores duram até recarregar a página.':'As cores ficam salvas neste navegador para Dia e Semana.'}</p>
+     </div>`,
+    `<button type="button" class="btn" data-reset-colors>Restaurar padrão</button>
+     <button type="button" class="btn" data-action="close-modal">Cancelar</button>
+     <button type="button" class="btn solid" data-save-colors>Aplicar</button>`));
+  const dialog=modal();
+  const sample=dialog.querySelector('.orb-sample');
+  const preview=()=>{sample.style.cssText=paletteStyle(draft)};
+  preview();
+  const inputs=dialog.querySelectorAll('[data-color]');
+  inputs.forEach(input=>input.addEventListener('input',()=>{
+    draft[input.dataset.color]=input.value;
+    preview();
+  }));
+  const preset=colors=>{
+    draft=colors;
+    inputs.forEach(input=>input.value=draft[input.dataset.color]||paletteFields[input.dataset.color][1]);
+    preview();
+  };
+  dialog.querySelector('[data-reset-colors]').onclick=()=>preset({});
+  dialog.querySelector('[data-pastel]').onclick=()=>preset({bg:'#E8E2FA',glow:'#FFE4E9',ink:'#352245',detail:'#743453',core:'#58213E',number:'#FFFFFF',accent:'#B74374',track:'#E3ABBF',marker:'#FFFFFF',week:'#AD89CE'});
+  dialog.querySelector('[data-save-colors]').onclick=()=>{
+    if(DEMO)demoPalette=draft;
+    else try{localStorage.setItem(paletteKey,JSON.stringify(draft))}
+    catch{toast('Não foi possível salvar as cores neste navegador.');return}
+    document.querySelectorAll('.hub-orbit').forEach(panel=>{
+      for(const key of Object.keys(paletteFields)){
+        panel.style.setProperty('--orb-'+key,draft[key]||'');
+      }
+    });
+    closeModal();
+  };
+};

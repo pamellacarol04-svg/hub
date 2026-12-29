@@ -9382,26 +9382,45 @@ main.hub .hub-orbit .orb-link{flex:none;padding-right:4px}
 /* Card hero Sora v13: fundo azul solido + brilho radial pessego; halo de cor nos compromissos */
 main.hub.page-home{background:#F6F2E9!important;background-image:none!important}
 main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
- background:radial-gradient(ellipse 29.5cqw 23.9cqw at 68% 50%,#FDF6EC 0%,#F9E7D4 38%,rgba(249,231,212,.45) 62%,rgba(219,234,244,0) 80%),#DBEAF4!important}
+ background:#DCE9F4!important}
 main.hub .hub-orbit .orb-dot{background:#FFFCF6!important;border:3px solid var(--dot,#D9732F)!important;color:#2A1D16!important;
  box-shadow:0 0 0 6px color-mix(in srgb,var(--dot,#D9732F) 30%,transparent),0 2px 6px #5c372440!important}
 main.hub .hub-orbit .orb-dot:hover{box-shadow:0 0 0 7px color-mix(in srgb,var(--dot,#D9732F) 42%,transparent),0 2px 8px #5c372455!important}
 main.hub .hub-orbit .orb-dot.is-selected{box-shadow:0 0 0 7px color-mix(in srgb,var(--dot,#D9732F) 50%,transparent),0 2px 8px #5c372455!important}
-main.hub .hub-orbit .orb-daydot{background:#FFFCF6!important}
-main.hub .hub-orbit .orb-daydot.has-items,main.hub .hub-orbit .orb-daydot.is-today{background:#DCEBF5!important}
+main.hub .hub-orbit .orb-daydot{background:#FFF!important}
 
-/* Card hero Sora v15: gradiente de 3 cores - azul nas extremidades, branco no meio */
-main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
- background:radial-gradient(ellipse 52cqw 30cqw at 68% 50%,#FFFFFF 0%,#FFFFFF 16%,rgba(255,255,255,.72) 42%,rgba(219,234,244,0) 76%),linear-gradient(90deg,#DBEAF4 0%,#EAF2F9 34%,#FFFFFF 68%,#DBEAF4 100%)!important}
+/* A agenda não deve deslocar o centro do mostrador ao trocar de vista. */
+@media (width > 1100px){
+ main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{grid-template-rows:minmax(0,1fr)}
+ main.hub .hub-orbit .orb-side{
+  display:flex;flex-direction:column;min-height:0;align-self:stretch;margin-bottom:1.5cqw}
+ main.hub .hub-orbit .orb-list{min-height:0}
+ main.hub .hub-orbit .orb-side:has([data-v="week"][aria-pressed="true"]){
+  margin-block:1.5cqw;justify-content:center}
+ main.hub .hub-orbit .orb-side:has([data-v="week"][aria-pressed="true"]) .orb-nav{margin-bottom:10px}
+ main.hub .hub-orbit .orb-side:has([data-v="week"][aria-pressed="true"]) .orb-list{gap:3px}
+ main.hub .hub-orbit .orb-side:has([data-v="week"][aria-pressed="true"]) .orb-event{min-height:clamp(30px,2.3cqw,42px);padding-block:3px}
+ main.hub .hub-orbit .orb-side:has([data-v="week"][aria-pressed="true"]) .orb-foot{margin-top:10px}
+}
 
-/* Card hero Sora v16: gradiente radial 3 cores - azul, branco-creme quente, halo pessego */
-main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
- background:radial-gradient(ellipse 28.4cqw 22.7cqw at 68% 50%,#FFF9F0 0%,#FFF9F0 38%,#F7E3CE 58%,rgba(247,227,206,.45) 74%,rgba(220,235,245,0) 88%),#DCEBF5!important}
-
-/* Card hero Sora v17: brilho centralizado no centro real do relogio (~62% do card, nao 68%) */
-main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
- background:radial-gradient(ellipse 28.4cqw 22.7cqw at 62% 50%,#FFF9F0 0%,#FFF9F0 38%,#F7E3CE 58%,rgba(247,227,206,.45) 74%,rgba(220,235,245,0) 88%),#DCEBF5!important}
-
-/* Card hero Sora v18: gradiente circular concentrico ao relogio, seguindo os circulos tracejados */
-main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
- background:radial-gradient(circle 28cqw at 62% 50%,#FFF9F0 0,#FFF9F0 11.5cqw,#F7E3CE 16cqw,rgba(247,227,206,.45) 22cqw,rgba(220,235,245,0) 28cqw),#DCEBF5!important}
+/* Paleta do relógio e da agenda */
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{background:var(--orb-bg,#DCE9F4)!important}
+main.hub .hub-orbit :is(.orb-greet,.orb-greet strong,.orb-event b,.orb-free){color:var(--orb-ink,#16283A)!important}
+main.hub .hub-orbit :is(.orb-eyebrow,.orb-listlabel){color:var(--orb-detail,#9A5416)}
+main.hub .hub-orbit :is(.orb-event span,.orb-tip){color:var(--orb-detail,#7A4A21)}
+main.hub .hub-orbit .orb-affirm>span{color:var(--orb-accent,#D9732F)}
+main.hub .hub-orbit .orb-toggle button[aria-pressed=true]{background:var(--orb-core,#2A1D16)!important;color:var(--orb-number,#fff)!important}
+main.hub .hub-orbit .orb-dot{background:var(--orb-marker,#FFFCF6)!important}
+main.hub .hub-orbit .orb-daydot{--dot:var(--orb-track,#EBC9AE);background:var(--orb-marker,#fff)!important}
+main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9CC4E4)}
+.orb-colors-open{width:100%;margin-bottom:16px}
+.orb-sample{display:flex;align-items:center;justify-content:space-around;padding:16px;border-radius:16px;background:radial-gradient(circle 150px at 74% 50%,var(--orb-glow,#FCE9DE),transparent),var(--orb-bg,#DCE9F4)}
+.orb-sample small{color:var(--orb-detail,#9A5416);font-weight:700;letter-spacing:1px}
+.orb-sample strong{display:block;color:var(--orb-ink,#16283A);font:700 24px Poppins,sans-serif}
+.orb-sample-ring{display:grid;place-items:center;width:94px;height:94px;border:6px solid var(--orb-track,#EBC9AE);border-top-color:var(--orb-accent,#D9732F);outline:1px solid var(--orb-accent,#D9732F);outline-offset:6px;border-radius:50%;position:relative}
+.orb-sample-ring b{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--orb-core,#2A1D16);color:var(--orb-number,#FFF6E9);font-size:21px}
+.orb-sample-ring i{position:absolute;right:-10px;width:17px;height:17px;border-radius:50%;background:var(--orb-marker,#fff);border:3px solid var(--orb-week,#9CC4E4)}
+.orb-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;margin-top:18px}
+.orb-swatches label{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+.orb-swatches input[type=color]{width:40px!important;height:36px!important;padding:2px!important;cursor:pointer;flex:none}
+.orb-palette p{font-size:13px;margin:16px 0 0}
