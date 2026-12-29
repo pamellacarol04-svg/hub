@@ -74,8 +74,9 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
      center=`<text x="205" y="172" font-size="11" font-weight="700" letter-spacing="3">${current?'HOJE':dayName(day).toUpperCase()}</text><text x="205" y="224" font-size="44" font-weight="800">${parseDay(day).getDate()}</text><text x="205" y="250" font-size="13">${count(day)===1?'1 item':count(day)+' itens'}</text>`;
    }
  }
+ const dayEvents=d=>[...meetingsOn(d).filter(e=>!e.at).map(e=>({...e,color:e.color||'#D9732F'})),...agendaClockEvents(d)];
  const rows=weekly
-  ? dates.map(d=>`<button type="button" class="orb-event${count(d)?' has':''}" data-action="orbit" data-v="${d}"><i class="orb-pip${count(d)?'':' is-free'}"></i><span>${esc(dayName(d))} ${parseDay(d).getDate()}</span><b>${count(d)?(count(d)===1?'1 item':count(d)+' itens'):'Dia livre'}</b></button>`).join('')
+  ? dates.map(d=>{const evs=dayEvents(d),first=evs[0];return `<button type="button" class="orb-event${evs.length?' has':''}" data-action="orbit" data-v="${d}"><i class="orb-pip${evs.length?'':' is-free'}"${first?` style="background:${esc(first.color||'#D9732F')}"`:''}></i><span>${esc(dayName(d))} ${parseDay(d).getDate()}</span><b>${first?esc(first.t)+(evs.length>1?` <small>+${evs.length-1}</small>`:''):'Dia livre'}</b></button>`;}).join('')
   : list.map(e=>`<button type="button" class="orb-event${String(e.id)===String(selectedId)?' is-selected':''}" data-action="orbit-select" data-id="${esc(e.id)}" aria-pressed="${String(e.id)===String(selectedId)}"><i class="orb-pip" style="background:${esc(e.color||'#D9732F')}"></i><span>${esc(e.at||'Dia todo')}</span><b>${esc(e.t)}</b></button>`).join('');
  const control=(action,text,name,pressed,cls='')=>`<button type="button" class="${cls}" data-action="orbit" data-v="${action}" aria-label="${name}" ${pressed===undefined?'':'aria-pressed="'+pressed+'"'}>${text}</button>`;
  const eyebrow=label(today(),{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
