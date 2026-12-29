@@ -1,9 +1,8 @@
 // The planners in Strategic Planning cover daily work and monthly planning. Their dates are
 // calculated from today so the views continue to advance with the calendar.
-import { S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, plural, hhmm } from '../core.js';
-import { items, byId, save, dget, sortBy, addBtn, blockColor } from '../kinds.js';
-import { D, saveData, card, emptyNote, label, pin } from './common.js?v=knowledge-library-removed-v1';
-import { taskRow } from './home.js?v=home-widget-studio-v38';
+import { openModal, closeModal, modalShell, S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, plural, hhmm } from '../core.js';
+import { items, byId, patch, dget, sortBy, addBtn, blockColor } from '../kinds.js';
+import { label } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -24,7 +23,8 @@ export function keyDates(a, b) {
   return sortBy(out, x => x.day);
 }
 const tasksDue = (d) => C.tasks().filter(t => (t.status === 'done' ? (dget(t, 'doneOn') || t.day) : C.taskDay(t)) === d);
-const blocksOn = (d) => sortBy(items('block').filter(b => b.day === d), b => dget(b, 'start') || '');
+const blocksOn = d => sortBy([...items('block').filter(b => b.day === d),
+  ...C.tasks().filter(t => activeTask(t) && scheduledTask(t,d))], b => blockRange(b)[0]);
 /** A small month calendar. Days with key dates or tasks get a dot; every day opens the daily planner. */
 export function monthGrid(ym, opts = {}) {
   const first = `${ym}-01`; const ws = Number(S.settings.week_start ?? 1); const lead = (parseDay(first).getDay() - ws + 7) % 7; const dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
@@ -44,8 +44,6 @@ ACTIONS['timeline-night-toggle'] = (b) => {
   S.ui.expandNightTimelineDay = S.ui.expandNightTimelineDay === b.dataset.day ? null : b.dataset.day;
   rerender();
 };
-BINDS['day-note'] = async (t, type) => { if (type !== 'change') return; await saveData({ dayNotes: { ...(D().dayNotes || {}), [t.dataset.day]: t.value.slice(0, 4000) } }); toast('Saved.'); };
-FORMS['day-task'] = async (f) => { const t = f.elements.t.value.trim(); if (!t) return; try { await save({ kind: 'task', title: t.slice(0, 300), day: f.dataset.day, cat: f.elements.p.value || 'med', status: 'todo' }); f.reset(); rerender(); setTimeout(() => document.getElementById('dt-in')?.focus(), 30); } catch (e) { fail(e); } };
 const H0 = 0, H1 = 24, SLOT_MINUTES = 30;
 const TIMELINE_ROWS = ((H1 - H0) * 60) / SLOT_MINUTES;
 const NIGHT_END_MINUTES = 6 * 60;
@@ -60,6 +58,309 @@ const timelineTop = (minute, nightExpanded) => {
 const timelineBlockHeight = (start, end, nightExpanded) => nightExpanded
   ? ((end - start) / (H1 * 60)) * 100
   : ((end - start) / VISIBLE_DAY_MINUTES) * 100;
+const lastMinute = H1 * 60 - 1;
+const timeString = m => [Math.floor(m / 60), m % 60].map(n => String(n).padStart(2, '0')).join(':');
+const activeTask = t => !['done','cancelled','archived'].includes(t.status) && !t.data?.archived;
+const multiDay = (t,day) => t.kind === 'task' && t.data?.start && t.data.start !== day;
+const scheduledTask = (t, day) => t.day === day && t.data?.ganttFrom && (!t.data.start || t.data.start === day);
+const scheduleFields = (item, start, end) => item.kind === 'block' ? { start, end } : { ganttFrom:start, ganttTo:end };
+
+function dayQueue(day, pending) {
+  const inbox = [...items('capture').filter(activeTask), ...C.tasks().filter(t => activeTask(t) && !t.day && !t.data?.start)];
+  const inBox = S.ui.dayQueue === 'inbox';
+  const list = inBox ? inbox : pending;
+  const date = day === today() ? 'Hoje' : fmtShort(day);
+  const heading = inBox ? 'Caixa de entrada' : pending.length ? 'Para agendar' : 'Tudo agendado';
+  const tabs = [['day', date, pending.length], ['inbox', 'Caixa de entrada', inbox.length]];
+  return `<section class="day-queue" aria-label="Organizar tarefas">
+    <h3>${heading}</h3><p>${inBox ? 'Capturas e tarefas sem data' : day === today() ? 'Planejado para hoje' : esc(fmtLong(day))}</p>
+    <p class="dq-instruction">${inBox ? 'Arraste para a agenda para transformar uma captura em tarefa.' : 'Arraste uma tarefa para o horário desejado.'}</p>
+    <div class="dq-tabs" role="group" aria-label="Listas de tarefas">${tabs.map(([key,name,n]) =>
+      `<button type="button" data-action="day-queue" data-v="${key}" aria-pressed="${inBox === (key === 'inbox')}">${esc(name)} <strong>${n}</strong></button>`).join('')}</div>
+    ${inBox ? `<form class="cap-form" data-form="cap-add"><input class="input" name="t" maxlength="600" placeholder="Uma ideia, tarefa ou link…" aria-label="Nova captura" required><button class="btn" aria-label="Guardar na caixa de entrada">${icon('plus')}</button></form>` : ''}
+    ${list.length ? `<ul>${list.map(t=>`<li><button type="button" data-action="edit" data-id="${esc(t.id)}">${esc(t.title)}</button>
+      ${multiDay(t,day) ? '<a href="#/plan?tab=gantt">Ver no Gantt</a>' :
+        `<button type="button" data-action="day-schedule" data-id="${esc(t.id)}" aria-label="Agendar ${esc(t.title)}">Agendar</button>`}</li>`).join('')}</ul>` :
+      `<p class="dq-empty">${inBox ? 'Sua caixa de entrada está vazia.' : 'Nenhuma tarefa pendente de horário neste dia.'}</p>`}
+  </section>`;
+}
+ACTIONS['day-queue'] = b => { S.ui.dayQueue = b.dataset.v; rerender(); };
+ACTIONS['day-schedule'] = b => {
+  const item = byId(b.dataset.id);
+  if (!item) return;
+  const day = S.ui.pday || today();
+  const scheduled = scheduledTask(item,day);
+  const start = scheduled ? item.data.ganttFrom : '09:00';
+  const end = scheduled && item.data.ganttTo || timeString(Math.min(lastMinute, toM(start) + (Number(item.data?.fitMinutes) || 30)));
+  openModal(modalShell('Agendar tarefa', `<b>${esc(item.title)}</b><p>${esc(fmtLong(day))}</p>
+    ${item.kind === 'capture' ? '<p>Ao agendar, esta captura se tornará uma tarefa.</p>' : ''}
+    <label class="field"><span>Início</span><input class="input" name="begin" type="time" required value="${esc(start)}"></label>
+    <label class="field"><span>Término</span><input class="input" name="finish" type="time" required value="${esc(end)}"></label>`,
+    `${scheduled ? '<button type="button" class="btn ghost" data-action="day-unschedule">Remover horário</button>' : ''}
+     <button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">Agendar</button>`,
+    {form:'day-schedule',attrs:`data-id="${esc(item.id)}" data-day="${day}"`}));
+};
+ACTIONS['day-unschedule'] = async b => {
+  const task = byId(b.form.dataset.id);
+  if (task?.kind !== 'task') return;
+  try {
+    await patch(task,{data:{ganttFrom:null,ganttTo:null}});
+    closeModal(); rerender();
+  } catch (e) { fail(e); }
+};
+FORMS['day-schedule'] = async f => {
+  const item = byId(f.dataset.id);
+  if (!item || !f.reportValidity()) return;
+  const day = f.dataset.day, start = f.elements.begin.value, end = f.elements.finish.value;
+  if (end <= start) return toast('O término precisa ser depois do início.');
+  await scheduleDayItem(item,day,start,end,true);
+};
+async function scheduleDayItem(item,day,start,end,fromForm=false) {
+  const data = scheduleFields(item,start,end);
+  if (multiDay(item,day)) {
+    return toast('Ajuste o intervalo desta tarefa de vários dias no Gantt.');
+  }
+  const convert = item.kind === 'capture' ? {kind:'task',cat:'med',status:'todo',body:item.body || item.url || ''} : {};
+  try {
+    await patch(item,{...convert,day,data});
+    if (fromForm) closeModal();
+    rerender(); toast('Tarefa agendada para ' + hhmm(start) + '.');
+  } catch (e) { fail(e); }
+};
+
+export function queueRange(fraction, expanded, estimate) {
+  const first = expanded ? 0 : NIGHT_END_MINUTES;
+  const start = first + Math.round(fraction * (1440-first) / 5) * 5;
+  const end = start + (Number(estimate) > 0 ? Number(estimate) : SLOT_MINUTES);
+  return start >= first && start < lastMinute && end <= 1440 ? [start,Math.min(end,lastMinute)] : null;
+}
+
+function startQueueDrag(event) {
+  const row = event.target.closest?.('.day-queue li');
+  if (!row || !event.isPrimary || event.button !== 0 || event.target.closest('a')) return;
+  const action = row.querySelector('[data-action="day-schedule"]');
+  const item = action && byId(action.dataset.id);
+  const timeline = row.closest('.day-grid').querySelector('.tl');
+  if (!item || !timeline) return;
+  const day = S.ui.pday || today();
+  const expanded = !timeline.classList.contains('tl-night-compressed');
+  const controller = new AbortController();
+  const options = {signal:controller.signal};
+  const preview = document.createElement('div');
+  preview.className = 'dq-preview';
+  const hint = document.createElement('div');
+  hint.className = 'tl-drag-time';
+  let x, y, frame, range;
+  function paint() {
+    const rect = timeline.getBoundingClientRect();
+    const inside = x >= rect.left && x <= rect.right && y >= rect.top && y < rect.bottom;
+    range = inside ? queueRange((y-rect.top)/rect.height,expanded,item.data?.fitMinutes) : null;
+    preview.hidden = !range;
+    if (range) {
+      const [start,end] = range;
+      preview.style.top = timelineTop(start,expanded)+'%';
+      preview.style.height = timelineBlockHeight(start,end,expanded)+'%';
+      preview.textContent = item.title;
+    }
+    hint.textContent = range ? blockLabel(...range) : inside ? 'Escolha um horário mais cedo' : 'Solte na agenda';
+    hint.style.left = Math.max(6,Math.min(innerWidth-hint.offsetWidth-6,x+12))+'px';
+    hint.style.top = Math.max(6,y-48)+'px';
+  }
+  function scroll() {
+    const speed = y < 95 ? -12 : y > innerHeight-55 ? 12 : 0;
+    if (speed) { window.scrollBy(0,speed); paint(); }
+    frame = requestAnimationFrame(scroll);
+  }
+  function move(e) {
+    if (e.pointerId !== event.pointerId) return;
+    x = e.clientX; y = e.clientY;
+    if (!hint.isConnected) {
+      if (Math.hypot(x-event.clientX,y-event.clientY)<6) return;
+      row.setPointerCapture(event.pointerId);
+      row.classList.add('dq-moving');
+      document.body.append(hint);
+      timeline.append(preview);
+      frame = requestAnimationFrame(scroll);
+    }
+    paint();
+  }
+  function finish(e) {
+    if (e.pointerId != null && e.pointerId !== event.pointerId) return;
+    controller.abort();
+    if (!hint.isConnected) return;
+    cancelAnimationFrame(frame);
+    const drop = e.type === 'pointerup' && row.isConnected && timeline.isConnected;
+    if (drop) { x=e.clientX; y=e.clientY; paint(); }
+    hint.remove(); preview.remove(); row.classList.remove('dq-moving');
+    if (drop && range) scheduleDayItem(item,day,timeString(range[0]),timeString(range[1]));
+  }
+  window.addEventListener('pointermove',move,options);
+  for (const name of ['pointerup','pointercancel','blur']) window.addEventListener(name,finish,options);
+  window.addEventListener('keydown',e=>{if(e.key==='Escape') finish(e)},options);
+}
+if (typeof document !== 'undefined') document.addEventListener('pointerdown',startQueueDrag);
+
+function durationText(minutes) {
+  return [minutes >= 60 && Math.floor(minutes/60)+'h', minutes%60 && minutes%60+'m'].filter(Boolean).join(' ') || '0m';
+}
+
+// Cada minuto pertence a uma única faixa, mesmo quando há compromissos simultâneos.
+export function dayMinutes(blocks) {
+  const totals = {block:0, meeting:0, task:0, overlap:0, free:0};
+  const changes = [[0,0],[1440,0]];
+  for (const item of blocks) {
+    const [start,end] = blockRange(item);
+    const kind = item.kind === 'task' ? 'task' : item.data?.meet || item.data?.appointmentType === 'reuniao' ? 'meeting' : 'block';
+    changes.push([start,1,kind],[end,-1,kind]);
+  }
+  let last = 0, count = 0;
+  const active = {block:0,meeting:0,task:0};
+  for (const [time,delta,kind] of changes.sort((a,b)=>a[0]-b[0])) {
+    const group = count === 0 ? 'free' : count > 1 ? 'overlap' : Object.keys(active).find(k=>active[k]);
+    totals[group] += time-last;
+    if (delta) active[kind] += delta;
+    count += delta;
+    last = time;
+  }
+  return totals;
+}
+
+function daySummary(blocks) {
+  const totals = dayMinutes(blocks);
+  const parts = [
+    ['Outros blocos',totals.block,'#f3a9c7'], ['Reuniões',totals.meeting,'#f4b184'],
+    ['Tarefas',totals.task,'#c8d968'], ['Sobreposição',totals.overlap,'#c7baf2'],
+    ['Tempo livre',totals.free,'#91c4ec']
+  ];
+  return `<section class="day-summary" aria-label="Visão diária">
+    <div class="ds-kicker">Distribuição das 24 horas</div>
+    <h3>Visão <span>diária</span></h3>
+    <div class="ds-bar" aria-hidden="true">${parts.filter(([,n])=>n).map(([name,n,color])=>
+      `<i style="flex:${n};background:${color}" title="${name} · ${durationText(n)}"></i>`).join('')}</div>
+    <dl><div><dt>${icon('clock')}Planejado</dt><dd>${durationText(1440-totals.free)}</dd></div>
+      ${parts.map(([name,n,color])=>`<div><dt><i style="background:${color}"></i>${name}</dt><dd>${durationText(n)}</dd></div>`).join('')}
+    </dl>
+  </section>`;
+}
+
+function blockLabel(start,end) {
+  const duration = durationText(end-start);
+  return hhmm(timeString(start))+'–'+hhmm(timeString(end))+' · '+duration;
+}
+
+// Cada grupo de horários simultâneos divide a largura da agenda.
+function timelineBlocks(blocks, expanded) {
+  let group = [], ends = [], html = '';
+  function flush() {
+    html += group.map(([item,lane]) => timelineBlock(item,expanded,lane,ends.length)).join('');
+    group = []; ends = [];
+  }
+  for (const item of blocks) {
+    const [start,end] = blockRange(item);
+    if (group.length && ends.every(t=>t<=start)) flush();
+    let lane = ends.findIndex(t=>t<=start);
+    if (lane < 0) lane = ends.length;
+    ends[lane] = end;
+    group.push([item,lane]);
+  }
+  flush();
+  return html;
+}
+
+function blockRange(b) {
+  const start = toM(dget(b, b.kind === 'task' ? 'ganttFrom' : 'start'));
+  const end = toM(dget(b, b.kind === 'task' ? 'ganttTo' : 'end'));
+  return [start, Math.min(lastMinute, end > start ? end : start + 20)];
+}
+
+export function adjustBlock(start, end, mode, delta, expanded) {
+  const first = expanded ? 0 : NIGHT_END_MINUTES;
+  const shift = Math.round(delta / 5) * 5;
+  const minDuration = Math.min(15, end - start);
+  if (mode === 'start') return [Math.max(first, Math.min(end - minDuration, start + shift)), end];
+  if (mode === 'end') return [start, Math.min(lastMinute, Math.max(start + minDuration, end + shift))];
+  const move = Math.max(first - start, Math.min(lastMinute - end, shift));
+  return [start + move, end + move];
+}
+
+function timelineBlock(b, expanded, lane, lanes) {
+  const [start, end] = blockRange(b);
+  const color = blockColor(b);
+  const style = (lanes > 1 ? `left:calc(${100*lane/lanes}% + 3px);right:calc(${100*(lanes-lane-1)/lanes}% + 3px);` : '') + (color ? `--block-color:${color};` : '') +
+    `top:${timelineTop(start, expanded)}%;height:${timelineBlockHeight(start, end, expanded)}%`;
+  return `<button type="button" class="tl-b tn-${b.kind === 'task' ? 'task' : esc(b.cat || 'sky')}" style="${style}" data-action="${b.kind === 'task' ? 'day-schedule' : 'edit'}" data-id="${esc(b.id)}" title="Arraste para mover ou ajuste as bordas para mudar a duração">
+    <span data-edge="start" aria-hidden="true"></span>
+    <b>${dget(b, 'meet') ? icon('users') + ' ' : ''}${esc(b.title)}</b>
+    <small>${esc(blockLabel(start,end))}</small>
+    <span data-edge="end" aria-hidden="true"></span>
+  </button>`;
+}
+
+function startBlockDrag(event) {
+  const button = event.target.closest?.('.day-tl .tl-b');
+  if (!button || !event.isPrimary || event.button !== 0 || button.disabled) return;
+  const block = byId(button.dataset.id);
+  if (!block || !['task','block'].includes(block.kind)) return;
+  const timeline = button.closest('.tl');
+  const expanded = !timeline.classList.contains('tl-night-compressed');
+  const [start, end] = blockRange(block);
+  const mode = event.target.dataset.edge || 'move';
+  const origin = event.clientY - timeline.getBoundingClientRect().top;
+  const originalStyle = button.style.cssText;
+  const label = button.querySelector('small');
+  const originalLabel = label.textContent;
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  let hint, nextStart = start, nextEnd = end;
+  button.setPointerCapture(event.pointerId);
+
+  function move(e) {
+    if (e.pointerId !== event.pointerId) return;
+    const rect = timeline.getBoundingClientRect();
+    const offset = e.clientY - rect.top - origin;
+    if (!hint) {
+      if (Math.abs(offset) < 4) return;
+      hint = document.createElement('div');
+      hint.className = 'tl-drag-time';
+      document.body.append(hint);
+      button.classList.add('tl-dragging');
+    }
+    [nextStart, nextEnd] = adjustBlock(start, end, mode, offset / rect.height * (expanded ? 1440 : VISIBLE_DAY_MINUTES), expanded);
+    button.style.top = timelineTop(nextStart, expanded) + '%';
+    button.style.height = timelineBlockHeight(nextStart, nextEnd, expanded) + '%';
+    hint.textContent = label.textContent = blockLabel(nextStart,nextEnd);
+    hint.style.left = Math.max(8, Math.min(innerWidth - hint.offsetWidth - 8, e.clientX + 12)) + 'px';
+    hint.style.top = Math.max(8, e.clientY - 46) + 'px';
+  }
+  async function finish(commit) {
+    controller.abort();
+    if (!hint) return;
+    hint.remove();
+    button.classList.remove('tl-dragging');
+    // A soltura também pode gerar um clique no botão de edição.
+    const suppress = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+    button.addEventListener('click', suppress, true);
+    setTimeout(() => button.removeEventListener('click', suppress, true), 0);
+    const restore = () => { button.style.cssText = originalStyle; label.textContent = originalLabel; };
+    if (!commit || (nextStart === start && nextEnd === end)) return restore();
+    button.disabled = true;
+    try {
+      await patch(block, { data: scheduleFields(block,timeString(nextStart),timeString(nextEnd)) });
+      if (button.isConnected) rerender();
+    } catch (err) { restore(); fail(err); }
+    finally { button.disabled = false; }
+  }
+  button.addEventListener('pointermove', move, options);
+  for (const name of ['pointerup','pointercancel','lostpointercapture']) {
+    button.addEventListener(name, e => {
+      if (e.pointerId === event.pointerId) finish(name === 'pointerup');
+    }, options);
+  }
+  window.addEventListener('blur', () => finish(false), options);
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') finish(false); }, options);
+}
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', startBlockDrag);
+
 function timelineSlots(day, nightExpanded) {
   const firstSlot = nightExpanded ? 0 : NIGHT_ROWS;
   return Array.from({ length: TIMELINE_ROWS - firstSlot }, (_, index) => {
@@ -73,39 +374,24 @@ function timelineSlots(day, nightExpanded) {
   }).join('');
 }
 export function tabDay() {
-  const d = S.ui.pday || today(); const x = parseDay(d); const isToday = d === today(); const past = d < today();
-  const bl = blocksOn(d); const ts = tasksDue(d); const open = sortBy(ts.filter(t => t.status !== 'done'), t => (C.PRIO[t.cat] ?? 1) * 1000 - C.carried(t)); const top = open.slice(0, 3); const rest = [...open.slice(3), ...ts.filter(t => t.status === 'done')];
-  const hasNightBlock = bl.some(b => {
-    const rawStart = dget(b, 'start'); const rawEnd = dget(b, 'end');
-    if (!rawStart) return true;
-    const start = toM(rawStart); const end = rawEnd ? toM(rawEnd) : start + 20;
-    return start < NIGHT_END_MINUTES || (end < start && end > 0);
-  });
+  const d = S.ui.pday || today(); const x = parseDay(d); const isToday = d === today();
+  const bl = blocksOn(d); const ts = tasksDue(d); const open = sortBy(ts.filter(t => t.status !== 'done'), t => (C.PRIO[t.cat] ?? 1) * 1000 - C.carried(t));
+  const hasNightBlock = bl.some(b => blockRange(b)[0] < NIGHT_END_MINUTES ||
+    (b.kind === 'block' && toM(b.data?.end) > 0 && toM(b.data.end) < blockRange(b)[0]));
   const nightExpanded = hasNightBlock || S.ui.expandNightTimelineDay === d;
-  const kd = keyDates(d, d); const plan = C.mealPlan(C.weekOf(d)); const di = C.weekDays(C.weekOf(d)).indexOf(d);
-  const meals = Object.entries(C.SLOTS).map(([k, l]) => [l, plan[`${di}${k}`] && byId(plan[`${di}${k}`])]).filter(([, r]) => r);
-  const chores = items('chore').filter(c => C.choreNext(c) === d || (isToday && C.choreNext(c) < d)); const plants = items('plant').filter(p => C.plantNext(p) === d || (isToday && C.plantNext(p) < d));
   const now = new Date(); const nowM = now.getHours() * 60 + now.getMinutes();
   const addTimeBlockButton = `<button type="button" class="btn sm ghost" data-action="add" data-kind="block" data-preset="${esc(JSON.stringify({ day: d, cat: 'sky', data: { start: '09:00', end: '10:00' } }))}">${icon('plus')} Bloco de tempo</button>`;
   return `<div class="wk-bar"><button class="icon-btn" data-action="day-nav" data-v="-1" aria-label="Dia anterior">${icon('back')}</button><b>${esc(DAYS_LONG[x.getDay()])}, ${x.getDate()} de ${esc(MONTHS_LONG[x.getMonth()])}</b><button class="icon-btn" data-action="day-nav" data-v="1" aria-label="Próximo dia">${icon('fwd')}</button>
     ${label(`Semana ${C.isoWeek(d)}`, 'blue')}${label(`T${C.quarterOf(d)}`, 'butter')}${isToday ? label('Hoje', 'pink') : `<button class="btn sm ghost" data-action="day-nav" data-v="0">Hoje</button>`}<label class="right sr-only" for="day-pick">Ir para uma data</label><input class="input sm day-pick right" id="day-pick" type="date" value="${d}" data-bind="day-pick">${addTimeBlockButton}</div>
   <div class="day-grid">
-    <section class="timeline card day-tl">${pin()}<header class="card-head"><h2>A <em>agenda</em></h2></header>
+    <section class="timeline day-tl"><h3>Agenda</h3>
       ${hasNightBlock ? '' : `<button type="button" class="tl-night-toggle" data-action="timeline-night-toggle" data-day="${d}" aria-expanded="${nightExpanded}">${nightExpanded ? 'Recolher' : 'Mostrar'} horários de 00h a 06h</button>`}
       <div class="tl${nightExpanded ? '' : ' tl-night-compressed'}" style="--rows:${nightExpanded ? TIMELINE_ROWS : COLLAPSED_TIMELINE_ROWS}">${timelineSlots(d, nightExpanded)}
-      ${bl.map(b => { const s = Math.max(H0 * 60, toM(dget(b, 'start'))), e = Math.min(H1 * 60, Math.max(s + 20, toM(dget(b, 'end')))); const color = blockColor(b); return `<button class="tl-b tn-${esc(b.cat || 'sky')}" style="${color ? `--block-color:${color};` : ''}top:${timelineTop(s, nightExpanded).toFixed(2)}%;height:${timelineBlockHeight(s, e, nightExpanded).toFixed(2)}%" data-action="edit" data-id="${esc(b.id)}"><b>${dget(b, 'meet') ? `${icon('users')} ` : ''}${esc(b.title)}</b><small>${esc(hhmm(dget(b, 'start')))}–${esc(hhmm(dget(b, 'end')))}</small></button>`; }).join('')}
+      ${timelineBlocks(bl, nightExpanded)}
       ${isToday && nowM >= (nightExpanded ? H0 * 60 : NIGHT_END_MINUTES) && nowM <= H1 * 60 ? `<i class="tl-now" style="top:${timelineTop(nowM, nightExpanded).toFixed(2)}%" aria-hidden="true"></i>` : ''}</div>
-      <p class="small muted">Toque em qualquer horário para planejar algo.</p></section>
+      <p class="small muted">Toque em um horário para planejar. Arraste o bloco para mover ou as bordas para ajustar a duração.</p></section>
     <div class="day-side">
-      ${card(`Top <em>3</em>`, `${top.length ? `<ol class="tasks top">${top.map(t => taskRow(t)).join('')}</ol>` : `<p class="small muted">${past ? 'Não havia nada pendente.' : 'Nada planejado ainda. O que faria este dia valer a pena?'}</p>`}
-        ${rest.length ? `<h4>Outras tarefas</h4><ul class="tasks">${rest.map(t => taskRow(t)).join('')}</ul>` : ''}
-        <form class="cap-form day-task" data-form="day-task" data-day="${d}" autocomplete="off"><label class="sr-only" for="dt-in">Adicionar tarefa</label><input class="input" id="dt-in" name="t" maxlength="300" placeholder="Adicionar tarefa para este dia"><label class="sr-only" for="dt-p">Prioridade</label><select class="input dt-p" id="dt-p" name="p"><option value="high">Alta</option><option value="med" selected>Média</option><option value="low">Baixa</option></select><button class="btn solid" aria-label="Adicionar">${icon('plus')}</button></form>`, { cls: 'lined', clip: true })}
-      ${card('Mais <em>hoje</em>', `<ul class="also">${[
-        ...kd.map(k => `<li>${k.href ? `<a href="${k.href}">${icon(k.ic)} ${esc(k.t)}</a>` : `<span>${icon(k.ic)} ${esc(k.t)}</span>`}</li>`),
-        ...meals.map(([l, r]) => `<li><a href="#/home">${icon('chef')} ${esc(l)}: ${esc(r.title)}</a></li>`),
-        ...chores.map(c => `<li><a href="#/home">${icon('broom')} ${esc(c.title)}</a></li>`),
-        ...plants.map(p => `<li><a href="#/home">${icon('drop')} Water the ${esc(p.title.toLowerCase())}</a></li>`),
-      ].join('') || '<li class="small muted">Nada mais está marcado para este dia.</li>'}</ul>`, { tape: 'blue' })}
-      ${card('Notas', `<label class="sr-only" for="day-note">Notas do dia</label><textarea class="input day-note" id="day-note" rows="5" data-bind="day-note" data-day="${d}" placeholder="Ideias, lembretes, como foi o dia…">${esc((D().dayNotes || {})[d] || '')}</textarea>`, { cls: 'lined day-notes-card' })}
+      ${dayQueue(d,open.filter(t=>activeTask(t) && !scheduledTask(t,d) && !(multiDay(t,d) && t.data.ganttFrom)))}
+      ${daySummary(bl)}
     </div></div>`;
 }
