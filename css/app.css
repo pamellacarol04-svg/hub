@@ -9397,3 +9397,7 @@ main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
 /* Card hero Sora v16: gradiente radial 3 cores - azul, branco-creme quente, halo pessego */
 main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
  background:radial-gradient(ellipse 28.4cqw 22.7cqw at 68% 50%,#FFF9F0 0%,#FFF9F0 38%,#F7E3CE 58%,rgba(247,227,206,.45) 74%,rgba(220,235,245,0) 88%),#DCEBF5!important}
+
+/* Card hero Sora v17: brilho centralizado no centro real do relogio (~62% do card, nao 68%) */
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
+ background:radial-gradient(ellipse 28.4cqw 22.7cqw at 62% 50%,#FFF9F0 0%,#FFF9F0 38%,#F7E3CE 58%,rgba(247,227,206,.45) 74%,rgba(220,235,245,0) 88%),#DCEBF5!important}
