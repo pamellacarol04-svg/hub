@@ -2202,9 +2202,8 @@ function viewHome(r) {
   // All controllers for this render must mutate the same isolated draft.
   if (!homeWidgetLayoutsDirty) homeWidgetLayouts = savedHomeWidgetLayouts();
   const customWidgets = renderHomeStudioWidgets();
-  return `${greetRow()}
+  return `${orbit()}
     <div class="home-acts">${fitButton()}<button class="btn sm solid" data-action="quick" data-v="note">${icon('inbox')} Capturar</button><button class="btn sm" data-action="quick" data-v="task">${icon('checkCircle')} Tarefa</button><button class="btn sm" data-action="quick" data-v="block">${icon('clock')} Reunião</button><button class="btn sm" data-action="quick" data-v="txn">${icon('wallet')} Dinheiro</button></div>
-    ${orbit()}
     ${visionBand()}
     <div class="home-grid">
       <div class="hg-main">${focus()}${plannerCards()}${inbox()}</div>

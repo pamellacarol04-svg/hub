@@ -9202,3 +9202,20 @@ main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
 .orb-tip{font-size:14px;color:#8A4B21;margin:18px 0 6px}
 .orb-link{border:0;background:transparent;color:#1E5B3A;font:600 15px Poppins,Outfit,system-ui,sans-serif;cursor:pointer;padding:0}
 @media(max-width:1100px){main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{grid-template-columns:1fr;min-height:0;padding:32px 24px}.orb-dial{order:-1}}
+
+/* Card hero Sora v4: correções de saudação, degradê, botões e alternador */
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
+ grid-template-columns:minmax(330px,34%) minmax(280px,1fr) minmax(300px,24%)!important;
+ background:radial-gradient(circle at 62% 50%,#F7E8D8 0%,#F7E8D8 24%,rgba(247,232,216,0) 56%),linear-gradient(90deg,#DCEBF5 0%,#EAF2F8 20%,#F7E8D8 50%,#EAF2F8 80%,#DCEBF5 100%)!important}
+main.hub .hub-orbit .orb-greet{background:none!important;width:auto!important;max-width:100%;font-family:Poppins,Outfit,system-ui,sans-serif!important;font-size:clamp(38px,3.5vw,62px);line-height:1.08;font-weight:400;letter-spacing:-.02em;color:#172737!important}
+main.hub .hub-orbit .orb-greet span,main.hub .hub-orbit .orb-greet strong{display:block;background:none!important;white-space:nowrap}
+main.hub .hub-orbit .orb-greet strong{font-weight:800;color:#172737}
+main.hub .hub-orbit .orb-modes{display:flex;flex-wrap:nowrap;gap:10px}
+main.hub .hub-orbit .orb-modes button{flex:1 1 0;min-width:0;height:52px;border:0!important;box-shadow:none!important;border-radius:16px!important;background:rgba(255,251,243,.72)!important;color:#172737;padding:4px 8px;font:600 14px/1.15 Poppins,Outfit,system-ui,sans-serif}
+main.hub .hub-orbit .orb-dice{border:0!important;box-shadow:none!important}
+main.hub .hub-orbit .orb-nav{display:flex;flex-wrap:nowrap;align-items:center;gap:10px}
+main.hub .hub-orbit .orb-toggle{display:flex;flex:1 1 auto;min-width:176px;background:rgba(255,251,243,.72);border-radius:16px;padding:5px}
+main.hub .hub-orbit .orb-toggle button{flex:1 1 0;min-width:80px;height:40px;padding:0 14px;border:0!important;box-shadow:none!important;border-radius:12px!important;background:transparent;color:#172737;font:600 15px Poppins,Outfit,system-ui,sans-serif;white-space:nowrap}
+main.hub .hub-orbit .orb-toggle button[aria-pressed=true]{background:#30241f!important;color:#fff!important}
+main.hub .hub-orbit .orb-nav>button{width:48px;height:48px;flex:none;padding:0;border:0!important;box-shadow:none!important;border-radius:50%!important;background:#fff!important;color:#172737;font-size:24px;line-height:1}
+@media(max-width:1100px){main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{grid-template-columns:1fr!important}}
