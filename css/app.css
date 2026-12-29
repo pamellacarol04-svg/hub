@@ -9389,3 +9389,7 @@ main.hub .hub-orbit .orb-dot:hover{box-shadow:0 0 0 7px color-mix(in srgb,var(--
 main.hub .hub-orbit .orb-dot.is-selected{box-shadow:0 0 0 7px color-mix(in srgb,var(--dot,#D9732F) 50%,transparent),0 2px 8px #5c372455!important}
 main.hub .hub-orbit .orb-daydot{background:#FFFCF6!important}
 main.hub .hub-orbit .orb-daydot.has-items,main.hub .hub-orbit .orb-daydot.is-today{background:#DCEBF5!important}
+
+/* Card hero Sora v15: gradiente de 3 cores - azul nas extremidades, branco no meio */
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
+ background:radial-gradient(ellipse 52cqw 30cqw at 68% 50%,#FFFFFF 0%,#FFFFFF 16%,rgba(255,255,255,.72) 42%,rgba(219,234,244,0) 76%),linear-gradient(90deg,#DBEAF4 0%,#EAF2F9 34%,#FFFFFF 68%,#DBEAF4 100%)!important}
