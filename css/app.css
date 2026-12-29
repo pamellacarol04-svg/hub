@@ -9103,11 +9103,12 @@ main.hub .home-acts.home-layout-widget:not([style*="position: absolute"]) {max-w
 .voice-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .voice-row small{font-size:12px;line-height:1.4}
 .voice-row .btn[aria-pressed=true]{background:#f6c8dc}
-.hub-orbit{container-type:inline-size;display:flex;flex-wrap:wrap;align-items:center;gap:clamp(12px,3vw,48px);background:radial-gradient(circle at 17% 58%,#fff9ef 2%,#f8e6df 17%,transparent 37%),linear-gradient(110deg,#ede5fb,#e2dbfa);color:#302736;margin:0 0 24px;padding:18px clamp(14px,3vw,40px);border-radius:30px;overflow:hidden}
+.hub-orbit{container-type:inline-size;display:flex;flex-wrap:wrap;align-items:center;gap:clamp(12px,3vw,48px);background:radial-gradient(circle at 50% 50%,#FFF3E2 0%,#FBE3CB 38%,#EAF2FB 78%,#DCEBF8 100%);color:#302736;margin:0 0 24px;padding:18px clamp(14px,3vw,40px);border-radius:30px;overflow:hidden}
 .orb-dial{flex:0 1 285px;position:relative;margin:auto;width:100%}
-.orb-dial:before,.orb-dial:after{content:"";position:absolute;inset:-15%;border-radius:50%;border:1px dashed #c7785450;pointer-events:none}
-.orb-dial:after{inset:-33%}
+.orb-dial:before,.orb-dial:after{content:"";position:absolute;inset:-12%;border-radius:50%;border:1.5px dashed #D9732F66;pointer-events:none}
+.orb-dial:after{inset:-26%;border-color:#D9732F40}
 .orb-dial svg{display:block;width:100%;font-family:system-ui,sans-serif}
+.orb-dot{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;border:3.5px solid var(--dot,#D9732F);box-shadow:0 0 0 4px #ffffffb3,0 2px 6px #5c372440;color:#2A1D16;font:800 14px system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;z-index:2}.orb-dot:hover{transform:translate(-50%,-50%) scale(1.12)}
 .orb-side{flex:1 1 365px;min-width:0;position:relative}
 .orb-nav,.orb-days{display:flex;gap:5px;align-items:center}
 .orb-nav i{flex:1}
