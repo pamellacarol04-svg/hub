@@ -9235,3 +9235,7 @@ main.hub.page-home .home-acts,main.hub.page-home .home-acts.home-layout-widget{
  width:auto!important;height:auto!important;min-height:0!important;max-width:100%!important;
  margin:18px 0 1.6rem!important;z-index:auto!important;flex-wrap:wrap}
 @media(max-width:1100px){main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{min-height:0!important;max-height:none;padding:32px 24px}}
+
+/* Card hero Sora v6: circulos tracejados concentricos ao relogio (dentro do SVG) */
+main.hub .hub-orbit .orb-dial:before,main.hub .hub-orbit .orb-dial:after{content:none!important;display:none!important}
+main.hub .hub-orbit .orb-dial svg{overflow:visible}
