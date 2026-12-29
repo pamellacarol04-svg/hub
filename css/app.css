@@ -9378,3 +9378,14 @@ main.hub .hub-orbit .orb-link{flex:none;padding-right:4px}
  main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{grid-template-columns:1fr!important}
  main.hub .hub-orbit .orb-side{min-width:0}
 }
+
+/* Card hero Sora v13: fundo azul solido + brilho radial pessego; halo de cor nos compromissos */
+main.hub.page-home{background:#F6F2E9!important;background-image:none!important}
+main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
+ background:radial-gradient(ellipse 29.5cqw 23.9cqw at 68% 50%,#FDF6EC 0%,#F9E7D4 38%,rgba(249,231,212,.45) 62%,rgba(219,234,244,0) 80%),#DBEAF4!important}
+main.hub .hub-orbit .orb-dot{background:#FFFCF6!important;border:3px solid var(--dot,#D9732F)!important;color:#2A1D16!important;
+ box-shadow:0 0 0 6px color-mix(in srgb,var(--dot,#D9732F) 30%,transparent),0 2px 6px #5c372440!important}
+main.hub .hub-orbit .orb-dot:hover{box-shadow:0 0 0 7px color-mix(in srgb,var(--dot,#D9732F) 42%,transparent),0 2px 8px #5c372455!important}
+main.hub .hub-orbit .orb-dot.is-selected{box-shadow:0 0 0 7px color-mix(in srgb,var(--dot,#D9732F) 50%,transparent),0 2px 8px #5c372455!important}
+main.hub .hub-orbit .orb-daydot{background:#FFFCF6!important}
+main.hub .hub-orbit .orb-daydot.has-items,main.hub .hub-orbit .orb-daydot.is-today{background:#DCEBF5!important}
