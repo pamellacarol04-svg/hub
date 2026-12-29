@@ -1,7 +1,7 @@
 // The planners in Strategic Planning cover daily work and monthly planning. Their dates are
 // calculated from today so the views continue to advance with the calendar.
 import { openModal, closeModal, modalShell, S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, plural, hhmm } from '../core.js';
-import { items, byId, patch, dget, sortBy, addBtn, blockColor } from '../kinds.js';
+import { DEFS, openEditor, items, byId, patch, dget, sortBy, addBtn, blockColor, normalizeHexColor } from '../kinds.js';
 import { label } from './common.js?v=knowledge-library-removed-v1';
 import * as C from '../hub.js';
 
@@ -23,7 +23,7 @@ export function keyDates(a, b) {
   return sortBy(out, x => x.day);
 }
 const tasksDue = (d) => C.tasks().filter(t => (t.status === 'done' ? (dget(t, 'doneOn') || t.day) : C.taskDay(t)) === d);
-const blocksOn = d => sortBy([...items('block').filter(b => b.day === d),
+const blocksOn = d => sortBy([...items('block').filter(b => b.day === d && b.data?.start),
   ...C.tasks().filter(t => activeTask(t) && scheduledTask(t,d))], b => blockRange(b)[0]);
 /** A small month calendar. Days with key dates or tasks get a dot; every day opens the daily planner. */
 export function monthGrid(ym, opts = {}) {
@@ -65,24 +65,75 @@ const multiDay = (t,day) => t.kind === 'task' && t.data?.start && t.data.start !
 const scheduledTask = (t, day) => t.day === day && t.data?.ganttFrom && (!t.data.start || t.data.start === day);
 const scheduleFields = (item, start, end) => item.kind === 'block' ? { start, end } : { ganttFrom:start, ganttTo:end };
 
+const estimateMinutes = item => Number(item.data?.queuedMinutes || item.data?.fitMinutes) || 30;
+
+export function unscheduledFields(item) {
+  const [start,end] = blockRange(item);
+  return { ...scheduleFields(item,'',''), queuedMinutes:end-start };
+}
+
+function inboxLabel(item) {
+  const created = new Date(item.created_at || NaN);
+  const kind = item.kind === 'task' || item.cat === 'task' ? 'task' : item.cat === 'link' || item.url ? 'link' : 'thought';
+  const type = {task:'Tarefa',link:'Link',thought:'Ideia'}[kind];
+  const date = Number.isNaN(created.getTime()) ? '' : isoDate(created);
+  return `<span class="dq-date">${date ? `<time datetime="${date}" title="Criado em ${esc(fmtLong(date))}">${esc(fmtShort(date))}</time>` : '—'}</span>
+    <i class="dq-kind dq-${kind}" aria-hidden="true"></i>
+    <span>${esc(item.title)}<small>${type}</small></span>`;
+}
+
+function pendingLabel(task, day) {
+  if (task.kind === 'block') return `<b>${esc(task.title)}</b><span class="dq-meta">
+    <span class="dq-priority dq-med">${task.data?.meet ? 'Reunião' : 'Bloco'}</span>
+    <span>${durationText(estimateMinutes(task))}</span></span>`;
+  const priority = ['low','high'].includes(task.cat) ? task.cat : 'med';
+  const project = task.parent_id && byId(task.parent_id);
+  const minutes = Number(task.data?.queuedMinutes || task.data?.fitMinutes);
+  const late = C.carried(task, day);
+  return `<b>${esc(task.title)}</b><span class="dq-meta">
+    <span class="dq-priority dq-${priority}">${({low:'Baixa',med:'Média',high:'Alta'})[priority]}</span>
+    ${project?.title ? `<span class="dq-project">${esc(project.title)}</span>` : ''}
+    ${minutes > 0 ? `<span>${minutes} min</span>` : ''}
+    <span class="${late ? 'dq-late' : ''}">${late ? 'Atrasada · '+esc(fmtShort(task.day)) : day === today() ? 'Hoje' : esc(fmtShort(day))}</span>
+  </span>`;
+}
+
+function pendingHeader(day, pending, inboxCount, filter) {
+  const late = pending.filter(t => C.carried(t,day)).length;
+  const filters = [['all','Todas',pending.length],['day',day === today() ? 'Hoje' : 'Do dia',pending.length-late],['late','Atrasadas',late]];
+  return `<button class="dq-open" type="button" data-action="day-queue" data-v="inbox">Caixa de entrada <strong>${inboxCount}</strong> ${icon('fwd')}</button>
+    <div class="ds-kicker">${day === today() ? 'Planejado para hoje' : esc(fmtLong(day))}</div>
+    <h3>${pending.length ? 'Para <span>Agendar</span>' : 'Tudo <span>Agendado</span>'}</h3>
+    <div class="dq-filters" role="group" aria-label="Filtrar itens sem horário">
+      ${filters.map(([key,title,count]) => `<button type="button" data-action="pending-filter" data-v="${key}" aria-pressed="${filter === key}">${title} <strong>${count}</strong></button>`).join('')}
+    </div>`;
+}
+ACTIONS['pending-filter'] = b => {
+  S.ui.pendingFilter = {day:S.ui.pday || today(), key:b.dataset.v};
+  rerender();
+};
+
 function dayQueue(day, pending) {
   const inbox = [...items('capture').filter(activeTask), ...C.tasks().filter(t => activeTask(t) && !t.day && !t.data?.start)];
   const inBox = S.ui.dayQueue === 'inbox';
-  const list = inBox ? inbox : pending;
+  const filter = S.ui.pendingFilter?.day === day ? S.ui.pendingFilter.key : 'all';
+  const list = inBox ? inbox : pending.filter(t => filter === 'all' || !!C.carried(t,day) === (filter === 'late'));
   const date = day === today() ? 'Hoje' : fmtShort(day);
-  const heading = inBox ? 'Caixa de entrada' : pending.length ? 'Para agendar' : 'Tudo agendado';
   const tabs = [['day', date, pending.length], ['inbox', 'Caixa de entrada', inbox.length]];
-  return `<section class="day-queue" aria-label="Organizar tarefas">
-    <div class="ds-kicker">Organizar tarefas</div>
-    <h3>${esc(heading).replace(/(\S+)$/, '<span>$1</span>')}</h3><p>${inBox ? 'Capturas e tarefas sem data' : day === today() ? 'Planejado para hoje' : esc(fmtLong(day))}</p>
-    <p class="dq-instruction">${inBox ? 'Arraste para a agenda para transformar uma captura em tarefa.' : 'Arraste uma tarefa para o horário desejado.'}</p>
+  return `<section class="day-queue${inBox ? '' : ' dq-paper'}" aria-label="Organizar tarefas">
+    ${inBox ? `<div class="ds-kicker">Capturas e tarefas sem data</div>
+    <h3>Caixa de <span>Entrada</span></h3>
+    <p class="dq-instruction">Arraste para a agenda para transformar uma captura em tarefa.</p>
     <div class="dq-tabs" role="group" aria-label="Listas de tarefas">${tabs.map(([key,name,n]) =>
       `<button type="button" data-action="day-queue" data-v="${key}" aria-pressed="${inBox === (key === 'inbox')}">${esc(name)} <strong>${n}</strong></button>`).join('')}</div>
-    ${inBox ? `<form class="cap-form" data-form="cap-add"><input class="input" name="t" maxlength="600" placeholder="Uma ideia, tarefa ou link…" aria-label="Nova captura" required><button class="btn" aria-label="Guardar na caixa de entrada">${icon('plus')}</button></form>` : ''}
-    ${list.length ? `<ul>${list.map(t=>`<li><button type="button" data-action="edit" data-id="${esc(t.id)}">${esc(t.title)}</button>
+    <form class="cap-form" data-form="cap-add"><input class="input" name="t" maxlength="600" placeholder="Uma ideia, tarefa ou link…" aria-label="Nova captura" required><button class="btn" aria-label="Guardar na caixa de entrada">${icon('plus')}</button></form>` : pendingHeader(day,pending,inbox.length,filter)}
+    ${list.length ? `<ul${inBox ? ' class="dq-inbox"' : ''}>${list.map(t=>`<li>
+      ${inBox || t.kind === 'block' ? '' : `<input type="checkbox" class="dq-check" data-action="task-done" data-id="${esc(t.id)}" aria-label="Concluir ${esc(t.title)}">`}
+      <button type="button" data-action="edit" data-id="${esc(t.id)}">${inBox ? inboxLabel(t) : pendingLabel(t,day)}</button>
       ${multiDay(t,day) ? '<a href="#/plan?tab=gantt">Ver no Gantt</a>' :
         `<button type="button" data-action="day-schedule" data-id="${esc(t.id)}" aria-label="Agendar ${esc(t.title)}">Agendar</button>`}</li>`).join('')}</ul>` :
-      `<p class="dq-empty">${inBox ? 'Sua caixa de entrada está vazia.' : 'Nenhuma tarefa pendente de horário neste dia.'}</p>`}
+      `<p class="dq-empty">${inBox ? 'Sua caixa de entrada está vazia.'  : pending.length ? 'Nenhum item neste filtro.' : 'Solte aqui um item da Agenda para remover o horário.'}</p>`}
+    ${!inBox && list.length ? '<p class="dq-instruction">Arraste um item para a Agenda ou solte aqui para remover o horário.</p>' : ''}
   </section>`;
 }
 ACTIONS['day-queue'] = b => { S.ui.dayQueue = b.dataset.v; rerender(); };
@@ -90,24 +141,30 @@ ACTIONS['day-schedule'] = b => {
   const item = byId(b.dataset.id);
   if (!item) return;
   const day = S.ui.pday || today();
-  const scheduled = scheduledTask(item,day);
-  const start = scheduled ? item.data.ganttFrom : '09:00';
-  const end = scheduled && item.data.ganttTo || timeString(Math.min(lastMinute, toM(start) + (Number(item.data?.fitMinutes) || 30)));
-  openModal(modalShell('Agendar tarefa', `<b>${esc(item.title)}</b><p>${esc(fmtLong(day))}</p>
+  if (item.kind === 'task' && scheduledTask(item,day)) {
+    const fields = [...DEFS.task.fields];
+    fields.splice(fields.findIndex(f => f.k === 'day') + 1, 0,
+      {k:'d.ganttFrom', label:'Hora de início', type:'time'},
+      {k:'d.ganttTo', label:'Hora de término', type:'time'});
+    return openEditor('task', item, {
+      fields, includePhotos:true,
+      extra:'<div class="wide"><button type="button" class="btn ghost" data-action="day-unschedule">Remover horário</button></div>'
+    });
+  }
+  const start = '09:00';
+  const end = timeString(Math.min(lastMinute, toM(start) + estimateMinutes(item)));
+  openModal(modalShell(item.kind === 'block' ? 'Agendar compromisso' : 'Agendar tarefa', `<b>${esc(item.title)}</b><p>${esc(fmtLong(day))}</p>
     ${item.kind === 'capture' ? '<p>Ao agendar, esta captura se tornará uma tarefa.</p>' : ''}
     <label class="field"><span>Início</span><input class="input" name="begin" type="time" required value="${esc(start)}"></label>
     <label class="field"><span>Término</span><input class="input" name="finish" type="time" required value="${esc(end)}"></label>`,
-    `${scheduled ? '<button type="button" class="btn ghost" data-action="day-unschedule">Remover horário</button>' : ''}
-     <button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">Agendar</button>`,
+    `<button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">Agendar</button>`,
     {form:'day-schedule',attrs:`data-id="${esc(item.id)}" data-day="${day}"`}));
 };
-ACTIONS['day-unschedule'] = async b => {
-  const task = byId(b.form.dataset.id);
-  if (task?.kind !== 'task') return;
-  try {
-    await patch(task,{data:{ganttFrom:null,ganttTo:null}});
-    closeModal(); rerender();
-  } catch (e) { fail(e); }
+ACTIONS['day-unschedule'] = b => {
+  const {d__ganttFrom, d__ganttTo} = b.form.elements;
+  d__ganttFrom.value = d__ganttTo.value = '';
+  d__ganttFrom.focus();
+  toast('Salve para remover o horário.');
 };
 FORMS['day-schedule'] = async f => {
   const item = byId(f.dataset.id);
@@ -118,6 +175,7 @@ FORMS['day-schedule'] = async f => {
 };
 async function scheduleDayItem(item,day,start,end,fromForm=false) {
   const data = scheduleFields(item,start,end);
+  if (item.data?.queuedMinutes) data.queuedMinutes = null;
   if (multiDay(item,day)) {
     return toast('Ajuste o intervalo desta tarefa de vários dias no Gantt.');
   }
@@ -125,7 +183,7 @@ async function scheduleDayItem(item,day,start,end,fromForm=false) {
   try {
     await patch(item,{...convert,day,data});
     if (fromForm) closeModal();
-    rerender(); toast('Tarefa agendada para ' + hhmm(start) + '.');
+    rerender(); toast('Agendado para ' + hhmm(start) + '.');
   } catch (e) { fail(e); }
 };
 
@@ -138,7 +196,7 @@ export function queueRange(fraction, expanded, estimate) {
 
 function startQueueDrag(event) {
   const row = event.target.closest?.('.day-queue li');
-  if (!row || !event.isPrimary || event.button !== 0 || event.target.closest('a')) return;
+  if (!row || !event.isPrimary || event.button !== 0 || event.target.closest('a, .dq-check')) return;
   const action = row.querySelector('[data-action="day-schedule"]');
   const item = action && byId(action.dataset.id);
   const timeline = row.closest('.day-grid').querySelector('.tl');
@@ -155,7 +213,7 @@ function startQueueDrag(event) {
   function paint() {
     const rect = timeline.getBoundingClientRect();
     const inside = x >= rect.left && x <= rect.right && y >= rect.top && y < rect.bottom;
-    range = inside ? queueRange((y-rect.top)/rect.height,expanded,item.data?.fitMinutes) : null;
+    range = inside ? queueRange((y-rect.top)/rect.height,expanded,estimateMinutes(item)) : null;
     preview.hidden = !range;
     if (range) {
       const [start,end] = range;
@@ -284,11 +342,22 @@ export function adjustBlock(start, end, mode, delta, expanded) {
   return [start + move, end + move];
 }
 
+function dayBackgroundStyle(item) {
+  const color = normalizeHexColor(item.data?.dayBackground);
+  if (!color) return '';
+  const [r,g,b] = color.slice(1).match(/../g).map(hex => {
+    const c = parseInt(hex,16)/255;
+    return c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4;
+  });
+  const light = 0.2126*r + 0.7152*g + 0.0722*b;
+  return `background-color:${color};color:${light > 0.179 ? '#000' : '#fff'};`;
+}
+
 function timelineBlock(b, expanded, lane, lanes) {
   const [start, end] = blockRange(b);
   const color = blockColor(b);
   const style = (lanes > 1 ? `left:calc(${100*lane/lanes}% + 3px);right:calc(${100*(lanes-lane-1)/lanes}% + 3px);` : '') + (color ? `--block-color:${color};` : '') +
-    `top:${timelineTop(start, expanded)}%;height:${timelineBlockHeight(start, end, expanded)}%`;
+    dayBackgroundStyle(b) + `top:${timelineTop(start, expanded)}%;height:${timelineBlockHeight(start, end, expanded)}%`;
   return `<button type="button" class="tl-b tn-${b.kind === 'task' ? 'task' : esc(b.cat || 'sky')}" style="${style}" data-action="${b.kind === 'task' ? 'day-schedule' : 'edit'}" data-id="${esc(b.id)}" title="Arraste para mover ou ajuste as bordas para mudar a duração">
     <span data-edge="start" aria-hidden="true"></span>
     <b>${dget(b, 'meet') ? icon('users') + ' ' : ''}${esc(b.title)}</b>
@@ -313,6 +382,24 @@ function startBlockDrag(event) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
   let hint, nextStart = start, nextEnd = end;
+  let target, floating;
+  function setupDrop() {
+    target = button.closest('.day-grid').querySelector('.day-queue.dq-paper');
+    const box = target?.getBoundingClientRect();
+    if (!box || box.bottom < 150 || box.top > innerHeight - 70) {
+      floating = document.createElement('div');
+      floating.className = 'dq-return';
+      floating.textContent = 'Para Agendar';
+      document.body.append(floating);
+      target = floating;
+    }
+    target.classList.add('dq-ready');
+  }
+  function overQueue(e) {
+    if (!target || !e) return false;
+    const r = target.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  }
   button.setPointerCapture(event.pointerId);
 
   function move(e) {
@@ -320,7 +407,8 @@ function startBlockDrag(event) {
     const rect = timeline.getBoundingClientRect();
     const offset = e.clientY - rect.top - origin;
     if (!hint) {
-      if (Math.abs(offset) < 4) return;
+      if (Math.hypot(mode === 'move' ? e.clientX-event.clientX : 0, offset) < 5) return;
+      if (mode === 'move') setupDrop();
       hint = document.createElement('div');
       hint.className = 'tl-drag-time';
       document.body.append(hint);
@@ -329,13 +417,19 @@ function startBlockDrag(event) {
     [nextStart, nextEnd] = adjustBlock(start, end, mode, offset / rect.height * (expanded ? 1440 : VISIBLE_DAY_MINUTES), expanded);
     button.style.top = timelineTop(nextStart, expanded) + '%';
     button.style.height = timelineBlockHeight(nextStart, nextEnd, expanded) + '%';
-    hint.textContent = label.textContent = blockLabel(nextStart,nextEnd);
+    const returning = overQueue(e);
+    target?.classList.toggle('dq-over', returning);
+    label.textContent = blockLabel(nextStart,nextEnd);
+    hint.textContent = returning ? 'Solte para remover o horário' : label.textContent;
     hint.style.left = Math.max(8, Math.min(innerWidth - hint.offsetWidth - 8, e.clientX + 12)) + 'px';
     hint.style.top = Math.max(8, e.clientY - 46) + 'px';
   }
-  async function finish(commit) {
+  async function finish(commit, e) {
     controller.abort();
     if (!hint) return;
+    const returning = commit && overQueue(e);
+    target?.classList.remove('dq-ready','dq-over');
+    floating?.remove();
     hint.remove();
     button.classList.remove('tl-dragging');
     // A soltura também pode gerar um clique no botão de edição.
@@ -343,10 +437,20 @@ function startBlockDrag(event) {
     button.addEventListener('click', suppress, true);
     setTimeout(() => button.removeEventListener('click', suppress, true), 0);
     const restore = () => { button.style.cssText = originalStyle; label.textContent = originalLabel; };
-    if (!commit || (nextStart === start && nextEnd === end)) return restore();
+    if (!commit || !button.isConnected) return restore();
+    if (!returning) {
+      const rect = timeline.getBoundingClientRect();
+      if (mode === 'move' && (e.clientX < rect.left || e.clientX > rect.right)) return restore();
+      if (nextStart === start && nextEnd === end) return restore();
+    }
     button.disabled = true;
     try {
-      await patch(block, { data: scheduleFields(block,timeString(nextStart),timeString(nextEnd)) });
+      await patch(block, { data: returning ? unscheduledFields(block) : scheduleFields(block,timeString(nextStart),timeString(nextEnd)) });
+      if (returning) {
+        S.ui.dayQueue = 'day';
+        S.ui.pendingFilter = null;
+        toast('Horário removido. Item em Para Agendar.');
+      }
       if (button.isConnected) rerender();
     } catch (err) { restore(); fail(err); }
     finally { button.disabled = false; }
@@ -354,7 +458,7 @@ function startBlockDrag(event) {
   button.addEventListener('pointermove', move, options);
   for (const name of ['pointerup','pointercancel','lostpointercapture']) {
     button.addEventListener(name, e => {
-      if (e.pointerId === event.pointerId) finish(name === 'pointerup');
+      if (e.pointerId === event.pointerId) finish(name === 'pointerup', e);
     }, options);
   }
   window.addEventListener('blur', () => finish(false), options);
@@ -377,6 +481,8 @@ function timelineSlots(day, nightExpanded) {
 export function tabDay() {
   const d = S.ui.pday || today(); const x = parseDay(d); const isToday = d === today();
   const bl = blocksOn(d); const ts = tasksDue(d); const open = sortBy(ts.filter(t => t.status !== 'done'), t => (C.PRIO[t.cat] ?? 1) * 1000 - C.carried(t));
+  const pending = open.filter(t=>activeTask(t) && !scheduledTask(t,d) && !(multiDay(t,d) && t.data.ganttFrom));
+  pending.push(...items('block').filter(b => b.day === d && !b.data?.start));
   const hasNightBlock = bl.some(b => blockRange(b)[0] < NIGHT_END_MINUTES ||
     (b.kind === 'block' && toM(b.data?.end) > 0 && toM(b.data.end) < blockRange(b)[0]));
   const nightExpanded = hasNightBlock || S.ui.expandNightTimelineDay === d;
@@ -392,7 +498,7 @@ export function tabDay() {
       ${isToday && nowM >= (nightExpanded ? H0 * 60 : NIGHT_END_MINUTES) && nowM <= H1 * 60 ? `<i class="tl-now" style="top:${timelineTop(nowM, nightExpanded).toFixed(2)}%" aria-hidden="true"></i>` : ''}</div>
       <p class="small muted">Toque em um horário para planejar. Arraste o bloco para mover ou as bordas para ajustar a duração.</p></section>
     <div class="day-side">
-      ${dayQueue(d,open.filter(t=>activeTask(t) && !scheduledTask(t,d) && !(multiDay(t,d) && t.data.ganttFrom)))}
+      ${dayQueue(d,pending)}
       ${daySummary(bl)}
     </div></div>`;
 }

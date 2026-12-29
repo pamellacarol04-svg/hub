@@ -4,7 +4,7 @@ import test from 'node:test';
 globalThis.location = { hash: '#/plan?tab=day', pathname: '/', search: '' };
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
-const { tabDay, adjustBlock, queueRange, dayMinutes } = await import('../js/views/planners.js?v=plan-quarter-tab-removed-v1');
+const { tabDay, adjustBlock, queueRange, dayMinutes, unscheduledFields } = await import('../js/views/planners.js?v=plan-quarter-tab-removed-v1');
 const { S, today, hhmm } = await import('../js/core.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
@@ -122,4 +122,17 @@ test('daily summary counts overlapping time once and includes the full day', () 
     {kind:'block',data:{start:'09:30',end:'10:30',meet:true}},
     {kind:'block',data:{start:'10:30',end:'11:00'}}
   ]),{task:60,meeting:30,block:30,overlap:30,free:1290});
+});
+
+test('returning a block or task clears only its hours and keeps its duration for the next drop', () => {
+  for (const [kind,from,to] of [['block','start','end'],['task','ganttFrom','ganttTo']]) {
+    const item = {kind,id:'return-item',title:'Teste de retorno',day:today(),status:'todo',
+      data:{[from]:'09:00',[to]:'11:00',dayBackground:'#D4D7FC'}};
+    const changes = unscheduledFields(item);
+    assert.deepEqual(changes,{[from]:'',[to]:'',queuedMinutes:120});
+    const html = renderDay([{...item,data:{...item.data,...changes}}]);
+    assert.doesNotMatch(html,/class="tl-b /);
+    assert.match(html,/aria-label="Agendar Teste de retorno"/);
+    assert.deepEqual(queueRange(0,false,changes.queuedMinutes),[360,480]);
+  }
 });

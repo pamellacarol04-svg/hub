@@ -277,7 +277,7 @@ export const DEFS = {
     if (start && row.day && start > row.day) return 'O início deve ser anterior ao término.';
     if ((!start || !row.day || start === row.day) && (ganttFrom || '00:00') >= (ganttTo || '24:00')) return 'A hora de término deve ser posterior ao início.';
   }, fields: [F.title('Tarefa', 'Ex.: Enviar a proposta'), F.day('Fazer em'), num('fitMinutes','Duração estimada (min)',{min:1,max:1440,step:1}), sel('d.fitEnergy','Energia necessária',()=>[['2','Média'],['1','Baixa'],['3','Alta']]), sel('d.category', 'Categoria', planCategoryOptions), F.cat('Prioridade', PRIORITIES), sel('parent_id', 'Projeto', refOpts('project', 'Sem projeto')), F.status('Status', { todo: 'Pendente', doing: 'Em andamento', done: 'Concluído' }), F.steps('Subtarefas (uma por linha)'), F.body('Notas', '', 2)] },
-  block:    { label: 'Reunião ou bloco de tempo', fields: [F.title('O que', 'Ex.: Reunião rápida da equipe'), F.day('Dia', true), F.d('start', 'Começa', 'time', { req: true }), F.d('end', 'Termina', 'time', { req: true }), sel('d.appointmentType', 'Tipo de compromisso', APPOINTMENT_TYPES, { req: true }), sel('d.category', 'Categoria', planCategoryOptions), F.body('Nota', '', 2)] },
+  block:    { label: 'Reunião ou bloco de tempo', fields: [F.title('O que', 'Ex.: Reunião rápida da equipe'), F.day('Dia', true), F.d('start', 'Começa', 'time', { req: true }), F.d('end', 'Termina', 'time', { req: true }), sel('d.appointmentType', 'Tipo de compromisso', APPOINTMENT_TYPES, { req: true }), sel('d.category', 'Categoria', planCategoryOptions), F.d('dayBackground', 'Cor de fundo', 'color', { optionalColor:true, default:'#F4D6C6' }), F.body('Nota', '', 2)] },
   capture:  { label: 'Item da caixa de entrada', fields: [F.title('O que', 'Uma ideia, tarefa ou link'), F.cat('Tipo', CAPTURE_KINDS), F.url('Link')] },
   // 1 Vision & Identity
   vpin:     { label: 'Foto do quadro de visão', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 140, wide: true, ph: 'Ex.: um verão tranquilo em Lisboa' }, F.cat('Área da vida', LIFE_AREAS)], photos: 'one', photoLabel: 'Adicionar foto' },
@@ -447,8 +447,8 @@ export function fieldHtml(f, x = {}) {
         <button class="btn sm ghost" type="button" data-action="contact-default">Usar cor da categoria</button></div>`;
     }
     case 'color': {
-      const color = normalizeHexColor(v) || LEGACY_BLOCK_COLORS[x.cat] || normalizeHexColor(f.default) || '#BFDCF5';
-      return `<label class="field">${lab}<span class="hex-wrap"><input type="color" value="${color}" data-bind="hex-color-picker" aria-label="Escolher cor"><input class="input" type="text" id="${id}" name="${name}" value="${color}" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" spellcheck="false" inputmode="text" data-bind="hex-color-input" ${f.req ? 'required' : ''} aria-label="Código hexadecimal da cor"></span></label>`;
+      const color = normalizeHexColor(v) || (f.optionalColor ? null : LEGACY_BLOCK_COLORS[x.cat]) || normalizeHexColor(f.default) || '#BFDCF5';
+      return `<label class="field">${lab}<span class="hex-wrap"><input type="color" value="${color}" data-bind="hex-color-picker" aria-label="Escolher cor"><input class="input" type="text" id="${id}" name="${name}" value="${f.optionalColor && !normalizeHexColor(v) ? '' : color}" placeholder="Padrão" maxlength="7" pattern="#?[0-9A-Fa-f]{6}" spellcheck="false" inputmode="text" data-bind="hex-color-input" ${f.req ? 'required' : ''} aria-label="Código hexadecimal da cor"></span></label>`;
     }
     case 'url': return `<label class="field${wide}">${lab}<input class="input" type="url" id="${id}" name="${name}" value="${esc(v || '')}" placeholder="https://"></label>`;
     case 'check': return `<label class="switch${wide}"><input type="checkbox" name="${name}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
@@ -505,6 +505,7 @@ export function readForm(f, fields, base = {}) {
         break;
       }
       case 'color': {
+        if (fd.optionalColor && !f.elements[name]?.value.trim()) { v = null; break; }
         v = normalizeHexColor(f.elements[name]?.value);
         if (!v) return { error: `${fd.label} deve ser um código hexadecimal válido, como #AABBCC.` };
         break;
