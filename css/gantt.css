@@ -153,3 +153,25 @@ body.with-side .main-col:has(.gt){transition:none}
 .gt-agenda .agenda-resize::after { content:""; width:3px; height:22px; border-inline:2px solid #9673a1 }
 .gt-agenda .agenda-resize:is(:hover,:focus-visible,[data-dragging]) { background:#E7E5EC; outline:1px solid #B482BE }
 @media print { .gt-agenda .agenda-resize { display:none } .gt-agenda .gt-grid { --label:220px!important } }
+
+/* Planejamento por hora: sete grupos sob a mesma régua. */
+.gt-week-jump { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:5px; margin:0 0 10px }
+#main .gt .gt-week-jump button {
+  background:#fffdf9; border:1px solid #29263f; border-radius:10px!important;
+  padding:7px 0; font:500 13px/1.35 Poppins,var(--sans);
+}
+#main .gt .gt-week-jump button b { font:inherit }
+#main .gt .gt-week-jump button[aria-current=date] { background:#ffbde8 }
+#main .gt .gt-week-jump button:hover { background:#eddaFC }
+.gt-date-head {
+  margin:0; background:#eddaFC; color:#29263f; font:700 14px/34px Poppins,var(--sans);
+  border-bottom:1px solid #29263f40; position:sticky; top:52px; z-index:5;
+}
+.gt-date-head.is-today { background:#ffbde8 }
+.gt-date-head span,.gt-date-empty { position:sticky; left:0; display:block; width:max-content; padding-inline:clamp(10px,1.2vw,20px) }
+.gt-date-empty { font:400 13px/38px var(--sans); color:#686777 }
+@media(max-width:580px){
+  .gt-week-jump b { display:block }
+  #main .gt .gt-week-jump button { font-size:11px }
+}
+@media print { .gt-week-jump { display:none } .gt-date-head { position:static; break-after:avoid } }

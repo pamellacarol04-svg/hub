@@ -221,7 +221,8 @@ test('planning hides expired appointments and keeps unfinished tasks and ongoing
  assert.equal(S.items.length,8);
 });
 
-test('hourly planning spans the full day only for untimed tasks on the selected date',async()=>{
+test('hourly planning shows only remaining dates across the year boundary and navigates by week',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date(2026,11,30,12)});
  const {S,ACTIONS,today,addDays}=await import('../js/core.js');
  const {VIEWS_VISION}=await import('../js/views/vision.js');
  const planning=()=>VIEWS_VISION.plan({tab:'gantt'});
@@ -231,6 +232,9 @@ test('hourly planning spans the full day only for untimed tasks on the selected 
   {kind:'task',id:'start',title:'Ler',data:{start:day}},
   {kind:'task',id:'timed',title:'Aula',day,data:{ganttFrom:'12:00',ganttTo:'15:00'}},
   {kind:'task',id:'future',title:'Amanhã',day:addDays(day,1)},
+  {kind:'block',id:'past',title:'Segunda',day:'2026-12-28',data:{start:'08:00',end:'10:00'}},
+  {kind:'block',id:'night',title:'Virada',day:'2026-12-31',data:{start:'23:00',end:'01:00'}},
+  {kind:'task',id:'next',title:'Próxima semana',day:'2027-01-04'},
   {kind:'task',id:'undated',title:'Sem data'}
  ];
  planning();
@@ -241,10 +245,26 @@ test('hourly planning spans the full day only for untimed tasks on the selected 
   const bar=bars.find(b=>b.includes(`data-id="${id}"`));
   assert.match(bar,/left:0%;width:100%/);
  }
- assert.equal(html.match(/Tarefa · Dia inteiro/g)?.length,2);
+ assert.equal(html.match(/Tarefa · Dia inteiro/g)?.length,3);
  assert.match(html,/left:50%;width:12.5%/);
  assert.match(html,/Definir data/);
- assert.doesNotMatch(html,/Amanhã/);
+ assert.match(html,/Amanhã/);
+ assert.doesNotMatch(html,/data-id="past"|data-v="2026-12-2[89]"/);
+ assert.deepEqual([...html.matchAll(/data-agenda-day="([^"]+)"/g)].map(m=>m[1]),
+   Array.from({length:5},(_,i)=>addDays('2026-12-30',i)));
+ assert.match(html,/Nenhum item neste dia/);
+ assert.doesNotMatch(html,/data-id="next"/);
+ const night=bars.filter(b=>b.includes('data-id="night"'));
+ assert.equal(night.length,2);
+ assert.match(night[0],/23:00 – 24:00/);
+ assert.match(night[1],/00:00 – 01:00/);
+ const nav=v=>{ACTIONS['gt-control']({dataset:{key:'nav',v}});return planning()};
+ const next=nav('1');
+ assert.match(next,/data-id="next"/);
+ assert.equal(next.match(/data-agenda-day=/g).length,7);
+ assert.match(nav('-1'),/data-agenda-day="2026-12-30"/);
+ assert.doesNotMatch(nav('-1'),/data-agenda-day="2026-12-2[1-9]"/);
+ assert.match(nav('0'),/data-agenda-day="2027-01-03"/);
 });
 
 test('Agenda divider saves its width, adapts to narrow screens and resets',async()=>{
@@ -307,7 +327,8 @@ test('Planning hours displays active Eventos, including untimed and ongoing ones
   const html=render();
   assert.match(html,/Evento · 18:00 – 19:00.*Festa 0/);
   assert.match(html,/Evento · Dia inteiro.*Festa 1/);
-  assert.doesNotMatch(html,/Festa [234]/);
+  assert.match(html,/Festa 4/);
+  assert.doesNotMatch(html,/Festa [23]/);
  }
  ACTIONS['gt-control']({dataset:{key:'type',v:'task'}});
  assert.doesNotMatch(render(),/Festa/);

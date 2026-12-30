@@ -1,4 +1,4 @@
-import { ACTIONS, BINDS, hooks, esc, icon, rerender, toast, fail, today, addDays, addMonths, daysBetween, parseDay, fmtShort, MONTHS, openModal, modalShell, closeModal } from '../core.js';
+import { ACTIONS, BINDS, hooks, esc, icon, rerender, toast, fail, today, weekStart, DAYS_LONG, addDays, addMonths, daysBetween, parseDay, fmtShort, MONTHS, openModal, modalShell, closeModal } from '../core.js';
 import { items, byId, patch, normalizeHexColor, blockColor, openEditor, DEFS } from '../kinds.js';
 import { projectTasks, isDone, taskDay } from '../hub.js';
 import { analyze, shifts } from './gantt-plan.js?v=hours1';
@@ -35,6 +35,15 @@ function period() {
   const day = ui.anchor || ui.eventDay || today(), month = day.slice(0,8)+'01';
   if(ui.scale==='hour'){
     const axis=Array.from({length:24},(_,h)=>`<span style="left:${h*100/24}%;width:${100/24}%">${String(h).padStart(2,'0')}h</span>`).join('');
+    if(ui===planningUI){
+      const now=today();
+      const week=weekStart(day<now?now:day);
+      const start=week<now?now:week;
+      const finish=addDays(week,7);
+      const span=daysBetween(start,finish);
+      return {hour:true,weekDays:Array.from({length:span},(_,i)=>addDays(start,i)),
+        start,finish,span,axis};
+    }
     return {hour:true,start:day,finish:addDays(day,1),span:1,pos:d=>daysBetween(day,d)*100,axis};
   }
   const week = addDays(day,-((parseDay(day).getDay()+6)%7));
@@ -63,6 +72,14 @@ const button = (key,v,label,active=false) => `<button data-action="gt-control" d
 const segment = (key,opts) => `<div class="gt-seg">${opts.map(([v,text])=>button(key,v,text,ui[key]===v)).join('')}</div>`;
 ACTIONS['gt-control'] = b => {
   const {key,v} = b.dataset;
+  if(key==='weekday') return scrollToDay(b.closest('.gt').querySelector('.gt-scroll'),v);
+  if(key==='nav' && ui===planningUI && ui.scale==='hour'){
+    const anchor=ui.anchor>today()?ui.anchor:today();
+    const next=addDays(weekStart(anchor),7*Number(v));
+    ui.anchor=Number(v) && next>today()?next:'';
+    ui.jumpToday=!Number(v);
+    return rerender();
+  }
   if(ui.eventDay && ['event-day','nav','jump'].includes(key)) ui.allDays=false;
   if (key==='event-day') ui.anchor=ui.eventDay;
   else if (key==='nav') ui.anchor = !Number(v) ? (ui.eventDay?today():'') : ui.scale==='month' ? addMonths(ui.anchor||ui.eventDay||today(),3*Number(v)) : addDays(ui.anchor||ui.eventDay||today(),Number(v)*(ui.scale==='hour'?1:ui.scale==='day'?7:28));
@@ -101,13 +118,13 @@ ACTIONS['gt-confirm']=async b=>{
 };
 
 const scaleTabs=()=>segment('scale',[['hour','Horas'],['day','Dias'],['week','Semanas'],['month','Meses']]);
-const dateControls=({hour,start,finish})=>`<div>${button('nav','-1','‹')}${button('nav','0','Hoje')}${button('nav','1','›')}${ui.eventDay?button('event-day','',ui.last>ui.eventDay?'Início do evento':'Dia do evento'):''} <b>${hour?dateLabel(start):fmtShort(start)+' – '+dateLabel(addDays(finish,-1))}</b></div>`;
-function timelineLine({pos,hour,start,finish,span}){
+const dateControls=({hour,start,finish,weekDays})=>`<div>${weekDays && start===today()?'<button disabled aria-label="Semana anterior">‹</button>':button('nav','-1','‹')}${button('nav','0','Hoje')}${button('nav','1','›')}${ui.eventDay?button('event-day','',ui.last>ui.eventDay?'Início do evento':'Dia do evento'):''} <b>${hour&&(!weekDays||weekDays.length===1)?dateLabel(start):fmtShort(start)+' – '+dateLabel(addDays(finish,-1))}</b></div>`;
+function timelineLine({pos,hour,start,finish,span,weekDays}){
   const instant=new Date();
-  const now=pos(today())+(hour?(instant.getHours()*60+instant.getMinutes())/14.4:50/span);
+  const now=weekDays ? -1 : pos(today())+(hour?(instant.getHours()*60+instant.getMinutes())/14.4:50/span);
   const todayLine=now>=0&&now<100?`<i class="gt-today" style="left:${now}%"></i>`:'';
   let weekends='';
-  for(let day=start;day<finish;day=addDays(day,1)){
+  for(let day=start;!weekDays && day<finish;day=addDays(day,1)){
     if([0,6].includes(parseDay(day).getDay())){
       const from=hour?0:pos(day),to=hour?100:Math.min(100,pos(addDays(day,1)));
       weekends+=`<i class="gt-weekend" style="left:${from}%;width:${to-from}%"></i>`;
@@ -217,7 +234,7 @@ function agendaRows(range) {
       else if(from && to && to<from) end=addDays(day,1);
       if(to==='00:00' && end>day) end=addDays(end,-1);
     }
-    return {item,task,event,start,end,from,to,expires:task?Infinity:agendaExpiry(end,from,to),
+    return {item,task,event,start,end,from,to,expires:task||range.weekDays?Infinity:agendaExpiry(end,from,to),
       tone:agendaTone(item)};
   }).filter(r=>r.expires>now && (ui.type==='all'||ui.type===(r.task?'task':'appointment')) &&
     (r.start ? r.start<range.finish && r.end>=range.start : r.task))
@@ -284,6 +301,7 @@ export function attachAgendaDrag(grid,range,rows){
     if(!row) return;
     const edge=event.target.dataset.edge;
     const track=bar.parentElement;
+    const day=range.weekDays ? bar.closest('[data-agenda-day]').dataset.agendaDay : range.start;
     const unit=track.getBoundingClientRect().width/(range.hour?96:range.span);
     const oldStyle=bar.style.cssText;
     const tip=document.createElement('output');
@@ -303,9 +321,9 @@ export function attachAgendaDrag(grid,range,rows){
         const last=row.task?change.day:data.endDay||first;
         const from=range.hour?(row.task?data.ganttFrom:data.start||data.time):row.from;
         const to=range.hour?(row.task?data.ganttTo:data.end||data.endTime):row.to;
-        const [a,b]=range.hour?bounds({start:first,end:to==='00:00'?addDays(last,-1):last,from,to:to==='00:00'?null:to},range.start):
+        const [a,b]=range.hour?bounds({start:first,end:to==='00:00'?addDays(last,-1):last,from,to:to==='00:00'?null:to},day):
           [daysBetween(range.start,first)*1440,(daysBetween(range.start,last)+1)*1440];
-        const length=range.span*1440;
+        const length=range.hour?1440:range.span*1440;
         const left=Math.max(0,Math.min(100,a*100/length));
         bar.style.left=left+'%';
         bar.style.width=range.hour && from && !to && !row.task?'8px':Math.max(0,Math.min(100,b*100/length)-left)+'%';
@@ -380,16 +398,39 @@ export function eventTimeline(event,entries) {
   return agendaPage(range,timelineLine(range),event);
 }
 
+function scrollToDay(scroller,day){
+  const section=scroller.querySelector(`[data-agenda-day="${day}"]`);
+  if(section) scroller.scrollTop=section.getBoundingClientRect().top-scroller.querySelector('.gt-body').getBoundingClientRect().top;
+}
+
+function weeklyAgenda(days,rows,renderRow){
+  const groups=days.map(day=>{
+    const entries=rows.filter(r=>r.start && r.start<=day && day<=r.end);
+    const line=timelineLine({hour:true,start:day,finish:addDays(day,1),span:1,pos:d=>daysBetween(day,d)*100});
+    const heading=DAYS_LONG[parseDay(day).getDay()]+' · '+fmtShort(day);
+    const content=entries.map((r,i)=>renderRow(r,i,day,line)).join('');
+    return `<section data-agenda-day="${day}" aria-label="${heading}">
+      <h3 class="gt-date-head${day===today()?' is-today':''}"><span>${heading}${day===today()?' · Hoje':''}</span></h3>
+      ${content || '<div class="gt-date-empty">Nenhum item neste dia</div>'}
+    </section>`;
+  });
+  const undated=rows.filter(r=>!r.start);
+  if(undated.length) groups.push('<h3 class="gt-date-head"><span>Sem data</span></h3>'+undated.map((r,i)=>renderRow(r,i)).join(''));
+  return groups.join('');
+}
+
 function agendaPage(range,line,event=null) {
   const {start,finish,hour,pos,axis,span}=range;
   const rows=event?current.rows:agendaRows(range);
   current.rows=rows;
   const positions=new Map();
-  const body=rows.map((r,index)=>{
+  const renderRow=(r,index,day=start,draw=line)=>{
     const type=event?(r.item.kind==='partyEntertainment'?'Atração':'Atividade'):r.task?'Tarefa':r.event?'Evento':'Compromisso';
     const allDay=hour && (r.task || r.event) && r.start && (!r.from || r.from==='00:00') && (!r.to || r.to==='00:00' || r.to==='24:00');
-    const time=event?r.label:allDay?'Dia inteiro':[r.from,r.to].filter(Boolean).join(' – ');
-    const title=esc([type,r.item.title,r.start && dateLabel(r.start),time].filter(Boolean).join(' · '));
+    const segmentTimes=range.weekDays && r.start!==r.end
+      ? [day>r.start?'00:00':r.from||'00:00',day<r.end?'24:00':r.to||'24:00'] : [r.from,r.to];
+    const time=event?r.label:allDay?'Dia inteiro':segmentTimes.filter(Boolean).join(' – ');
+    const title=esc([type,r.item.title,r.start && dateLabel(range.weekDays?day:r.start),time].filter(Boolean).join(' · '));
     const edit=`data-action="${event?'edit':'agenda-entry'}"${r.estimated?' data-estimated="true"':''} data-id="${esc(r.item.id)}" title="${title}"`;
     const deps=r.deps||[];
     const conflict=deps.some(d=>d.conflict);
@@ -398,12 +439,15 @@ function agendaPage(range,line,event=null) {
     const name=`<button class="gt-edit" ${edit}><span class="agenda-kind" style="--label-tone:${r.tone}">${type}${time?' · '+esc(time):''}</span>${esc(r.item.title)}</button>${link}`;
     if(!r.start) return line(name,`<button ${edit}>Definir data</button>`);
     const point=hour && r.from && !r.to && !r.task && r.start===r.end;
-    const left=allDay?0:Math.max(0,hour?bounds(r,start)[0]/14.4:pos(r.start));
-    const right=allDay?100:Math.min(100,hour?bounds(r,start)[1]/14.4:pos(r.end)+100/span);
+    const left=allDay?0:Math.max(0,hour?bounds(r,day)[0]/14.4:pos(r.start));
+    const right=allDay?100:Math.min(100,hour?bounds(r,day)[1]/14.4:pos(r.end)+100/span);
     if(event) positions.set(r.item.id,{x:left,right,y:index*48+24});
     const width=point?'8px':Math.max(0,right-left)+'%';
-    return line(name,`<button class="gt-bar" ${edit} aria-label="${title}" style="left:${left}%;width:${width};--tone:${r.tone}"><i data-edge="start"></i><i data-edge="end"></i><span>${hour?esc(time||'Dia inteiro'):''}</span></button>`);
-  }).join('');
+    const handles=(range.weekDays && day>r.start?'':'<i data-edge="start"></i>')+
+      (range.weekDays && day<r.end?'':'<i data-edge="end"></i>');
+    return draw(name,`<button class="gt-bar" ${edit} aria-label="${title}" style="left:${left}%;width:${width};--tone:${r.tone}">${handles}<span>${hour?esc(time||'Dia inteiro'):''}</span></button>`);
+  };
+  const body=range.weekDays?weeklyAgenda(range.weekDays,rows,renderRow):rows.map((r,i)=>renderRow(r,i)).join('');
   let paths='';
   if(event) for(const row of rows) for(const parent of row.deps||[]){
     const a=positions.get(parent.id),b=positions.get(row.item.id);
@@ -423,10 +467,12 @@ function agendaPage(range,line,event=null) {
       <button class="gt-add" data-action="agenda-entry" data-kind="block">+ Compromisso</button>`}</div>
     </div>
     <div class="gt-actions">${dateControls(range)}${event&&hour?button('half','','30 min',!!ui.half):''}<button data-action="gt-print">Imprimir</button></div>
+    ${range.weekDays?`<div class="gt-week-jump" role="group" aria-label="Ir para o dia">${range.weekDays.map(day=>
+      `<button data-action="gt-control" data-key="weekday" data-v="${day}" aria-label="${DAYS_LONG[parseDay(day).getDay()]}, ${dateLabel(day)}"${day===today()?' aria-current="date"':''}>${DAYS_LONG[parseDay(day).getDay()].slice(0,3)} <b>${day.slice(-2)}</b></button>`).join('')}</div>`:''}
     ${event ? '' : '<div class="gt-frame">'}
     <div class="gt-scroll" tabindex="0" aria-label="${event?'Programação do evento':'Tarefas e compromissos'}"><div class="gt-grid" style="--ticks:${hour?(event&&ui.half?48:24):ui.scale==='day'?31:ui.scale==='month'?4:6};--gt-row-height:48px">
       ${line(agendaHeading,axis,'gt-axis')}<div class="gt-body">${body}${arrows}</div>
-      ${rows.length?'':'<p class="gt-empty">Nenhum item neste período.</p>'}
+      ${rows.length||range.weekDays?'':'<p class="gt-empty">Nenhum item neste período.</p>'}
     </div></div>
     ${event ? '' : '</div>'}
     <footer>${event?'<span>Clique no elo para editar dependências.</span>':''}${event&&rows.some(r=>r.deps?.some(d=>d.conflict))?'<span style="color:#b73545">⚠ A atividade começa antes do fim de uma dependência.</span>':''}<span>Arraste pelo centro para mover ou pelas pontas para alterar a duração.</span>${event&&rows.some(r=>r.estimated)?'<span>~ indica duração estimada de 30 min.</span>':''}</footer>
@@ -438,7 +484,7 @@ export function ganttPage(view) {
   ui=view==='plan'?planningUI:careerUI;
   const range=period(), line=timelineLine(range);
   const prev=document.querySelector('.gt-scroll');
-  const scroll=prev && current?.ui===ui && current.range.start===range.start && current.range.span===range.span
+  const scroll=prev && current?.ui===ui && current.range.hour===range.hour && current.range.start===range.start && current.range.span===range.span
     ? {left:prev.scrollLeft,top:prev.scrollTop} : null;
   current={ui,range,scroll};
   if(ui===planningUI) return agendaPage(range,line);
@@ -525,6 +571,10 @@ hooks.after.push(()=>{
   const scroller=grid.parentElement;
   scroller.scrollLeft=current.scroll?.left ?? (scroller.scrollWidth-scroller.clientWidth)*.4;
   scroller.scrollTop=current.scroll?.top || 0;
+  if(range.weekDays && current.ui.jumpToday){
+    scrollToDay(scroller,today());
+    current.ui.jumpToday=false;
+  }
   if(current.ui.eventDay){
     if(!current.scroll){
       const row=current.rows[0];
