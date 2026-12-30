@@ -423,10 +423,12 @@ function agendaPage(range,line,event=null) {
       <button class="gt-add" data-action="agenda-entry" data-kind="block">+ Compromisso</button>`}</div>
     </div>
     <div class="gt-actions">${dateControls(range)}${event&&hour?button('half','','30 min',!!ui.half):''}<button data-action="gt-print">Imprimir</button></div>
+    ${event ? '' : '<div class="gt-frame">'}
     <div class="gt-scroll" tabindex="0" aria-label="${event?'Programação do evento':'Tarefas e compromissos'}"><div class="gt-grid" style="--ticks:${hour?(event&&ui.half?48:24):ui.scale==='day'?31:ui.scale==='month'?4:6};--gt-row-height:48px">
       ${line(agendaHeading,axis,'gt-axis')}<div class="gt-body">${body}${arrows}</div>
       ${rows.length?'':'<p class="gt-empty">Nenhum item neste período.</p>'}
     </div></div>
+    ${event ? '' : '</div>'}
     <footer>${event?'<span>Clique no elo para editar dependências.</span>':''}${event&&rows.some(r=>r.deps?.some(d=>d.conflict))?'<span style="color:#b73545">⚠ A atividade começa antes do fim de uma dependência.</span>':''}<span>Arraste pelo centro para mover ou pelas pontas para alterar a duração.</span>${event&&rows.some(r=>r.estimated)?'<span>~ indica duração estimada de 30 min.</span>':''}</footer>
   </section>`;
 }

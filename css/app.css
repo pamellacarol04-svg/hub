@@ -9402,7 +9402,6 @@ main.hub .hub-orbit .orb-link{flex:none;padding-right:4px}
 }
 
 /* Card hero Sora v13: fundo azul solido + brilho radial pessego; halo de cor nos compromissos */
-main.hub.page-home{background:#F6F2E9!important;background-image:none!important}
 main.hub.page-home .hub-orbit.home-layout-widget,main.hub .hub-orbit{
  background:#DCE9F4!important}
 main.hub .hub-orbit .orb-dot{background:#FFFCF6!important;border:3px solid var(--dot,#D9732F)!important;color:#2A1D16!important;
@@ -9513,7 +9512,7 @@ main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9
 
 /* Cartões do diário */
 .day-grid :is(.day-tl,.day-queue,.day-summary),
-.page-plan .gt-agenda .gt-scroll {
+.page-plan .gt-agenda .gt-frame {
   min-width:0;box-shadow:none;
   background:#fffdf9;color:#29263f;border:1.5px solid currentColor;border-radius:10px;
 }
@@ -9555,7 +9554,7 @@ main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9
   .card, .day-tl, .day-queue, .day-summary, .dq-tabs, .tl-b,
   .wk-day, .week-blocks > li, .week-event,
   .mc-scroll, .mc-grid th, .mc-day, .mc-upcoming-row,
-  .gt-scroll, .gt-seg,
+  .gt-frame, .gt-seg,
   .bd-capture, .bd-zone, .bd-task, .bd-empty
 ) {
   border-radius:10px!important;
@@ -9573,6 +9572,20 @@ main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9
 .page-plan .bd-zone-schedule { background-color:#eddafc; }
 .page-plan .bd-zone-delegate { background-color:#f2f8b2; }
 .page-plan .bd-zone-shiny { background-color:#d4d7fc; }
+
+/* A moldura recorta a grade e as barras de rolagem sem cobrir o contorno. */
+.page-plan .gt-frame > .gt-scroll {
+  background:inherit;
+  color:inherit;
+  box-shadow:none;
+}
+@media screen {
+  .page-plan .gt-frame { overflow:hidden; }
+  .page-plan .gt-frame:has(> .gt-scroll:focus-visible) {
+    outline:2px solid currentColor;
+    outline-offset:2px;
+  }
+}
 
 /* Agenda do Gantt */
 #main.page-plan .gt-agenda :is(.gt-grid,.gt-row,.gt-track,.gt-name,.gt-month-label) {
@@ -9654,3 +9667,43 @@ main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9
 }
 .dq-ready { outline:2px dashed #bc4177; outline-offset:3px; }
 .dq-ready.dq-over { outline-style:solid; background-color:#fce1ef !important; color:#201e36; }
+
+/* Superfícies do HUB. A camada mantém o padrão acima das exceções
+   !important dos temas sem mudar controles, abas ou diálogos. */
+@layer hub-blocks {
+  main.hub {
+    --hub-block-radius: 10px;
+  }
+  main.hub :is(
+    .card, .block, .panel, .ticket, .metric, .m-tile, .box-card, .theme-card,
+    .home-layout-widget, .home-studio-widget, .home-vb-canvas, .home-vb-todo-card,
+    .home-studio-panel, .home-layout-properties, .hub-orbit, .money-card, .w-cal,
+    .focus-clock-card, .focus-chart-card, .focus-sessions-card, .focus-cheat-card,
+    .focus-stat, .sprint-head, .timeline, .day-queue, .day-summary, .wk-day,
+    .mc-scroll, .gt-scroll:not(.gt-frame > *), .bd-capture, .bd-zone, .bd-task, .bd-empty,
+    .bento-cell, .pj-card, .pj-gallery-card, .pj-template-card, .pj-workspace-card,
+    .pj-project-folder, .pj-metric, .pj-col, .pj-month-scroll, .pj-gantt-sheet,
+    .pj-pastel-panel, .pj-task-note-card, .pj-task-project-card, .pj-phase-card,
+    .pj-bento-task-card, .pj-meeting-note, .pj-ideas-sidebar, .pj-roadmap-bento-card,
+    .contact-grid .contact, .resume, .cert, .course, .cornell, .deck, .flash, .qrev,
+    .knowledge-map-panel, .knowledge-map-search, .knowledge-map-svg, .knowledge-map-zoom,
+    .knowledge-map-selected-card, .knowledge-tag-card, .knowledge-tag-create,
+    .cn-course-group, .nb-paper, .nb-reader, .nb-empty, .nb-summary, .nb-tip,
+    .note-board, .note-list, .doc-folder, .document-card, .document-detail-card,
+    .document-info-card, .document-image-card, .document-file-viewer, .prompt-card,
+    .vault-card, .pw-panel, .mm-panel, .nw-hero, .tw-wrap, .tbl-wrap, .wish,
+    .inv, .credit-card-panel, .plant, .rpin, .life-wheel > section, .vision-hero,
+    .tv-sheet, .journey-cover, .journey-window, .boarding, .map-card, .it-arrivals,
+    .it-date, .it-upcoming button, .ev-panel, .ev-gala-card, .ev-task-board,
+    .ed-hero, .ed-timer, .guest-scroll, .rm-room, .gift-card, .gift-empty,
+    .guide-card, .pillar-tile, .story, .postcard, .nudges a, .folder-body,
+    .polaroid, .home-vb-photo, .lbox, .deck-face, .empty-note, .hint-note,
+    .kt-folder, .pj-project-cover, .contact-cover, .doc-cover, .custom-color-form,
+    .ev-list > li, .ev-stats > :is(a,button), .rm-tray, .ed-snapshot,
+    .journey-note, .journey-peak, .journey-sea, .mm-map, .it-day, .it-day li,
+    .prep-summary > div, .prep-board article, .vip-wallet > article, .vip-table
+  ) {
+    border-radius: var(--hub-block-radius) !important;
+    box-shadow: none !important;
+  }
+}

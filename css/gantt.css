@@ -126,6 +126,26 @@ body.with-side .main-col:has(.gt){transition:none}
 .gt-agenda .gt-bar i[data-edge=start] { left:-5px }
 .gt-agenda .gt-bar i[data-edge=end] { right:-5px }
 .gt-agenda .gt-bar span { max-width:100%; overflow:hidden }
+
+/* Alças internas da agenda, com área de arraste além da borda. */
+@media screen {
+  .page-plan .gt-agenda .gt-bar i[data-edge] {
+    width:min(20px,calc(28% + 5px));
+    top:-4px; bottom:-4px;
+  }
+  .page-plan .gt-agenda .gt-bar i[data-edge]::after {
+    content:""; position:absolute; top:50%; transform:translateY(-50%);
+    width:1px; height:9px; border-radius:1px; background:#29263f;
+    opacity:0; pointer-events:none;
+  }
+  .page-plan .gt-bar i[data-edge=start]::after { left:min(13px,75%) }
+  .page-plan .gt-bar i[data-edge=end]::after { left:auto; right:min(13px,75%) }
+  .page-plan .gt-agenda .gt-bar:is(:hover,:focus-visible,:active) i[data-edge]::after { opacity:.35 }
+  .page-plan .gt-hour .gt-bar span { max-width:calc(100% - 32px) }
+  @container (width < 18px) {
+    .page-plan .gt-agenda .gt-bar i[data-edge]::after { display:none }
+  }
+}
 @media screen { .gt-agenda.gt-hour .gt-grid { min-width:calc(var(--label) + 1728px) } }
 
 .gt-agenda .gt-axis .gt-name { font-size:16px; font-weight:650; color:#252231 }
