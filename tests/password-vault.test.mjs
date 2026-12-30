@@ -19,7 +19,7 @@ test('vault form stores only encrypted fields, locks and reopens without reveali
   globalThis.location = {hash:'#/documents?tab=passwords',search:'?demo',pathname:'/'};
   globalThis.document = { addEventListener(){}, querySelector(){ return null; } };
   globalThis.window = { addEventListener(){} };
-  const { S, FORMS } = await import('../js/core.js');
+  const { S, FORMS, ACTIONS } = await import('../js/core.js');
   const { db } = await import('../js/data.js');
   const { viewPasswords, clearVault } = await import('../js/views/passwords.js');
   S.items = [];
@@ -59,5 +59,32 @@ test('vault form stores only encrypted fields, locks and reopens without reveali
     await FORMS['pw-open'](form);
     assert.match(viewPasswords(),/Conta fictícia/);
     assert.doesNotMatch(viewPasswords(),/simulação-123/);
+    const cards = () => viewPasswords('', '', true);
+    const card = {label:'Cartão fictício',bank:'Banco fictício',brand:'Bandeira teste',holder:'Titular teste',expiry:'13/32',secret:'4111 1111 1111 1111'};
+    const saveCard = (id = '') => FORMS['pw-entry']({isConnected:true,reportValidity:()=>true,dataset:{card:'true',id},querySelector:()=>error,
+      elements:Object.fromEntries(Object.entries(card).map(([name,value])=>[name,{value}]))});
+    await saveCard();
+    assert.match(error.textContent, /MM\/AA/);
+    assert.equal(S.items.length, 2);
+    card.expiry = '09/32';
+    await saveCard();
+    assert.equal(S.items.length, 3);
+    const id = S.items.find(row => row.kind === 'passwordEntry' && row.id !== undefined &&
+      !stored.includes(row.id)).id;
+    for (const value of [...Object.values(card), '4111111111111111']) assert.ok(!JSON.stringify(S.items).includes(value));
+    assert.doesNotMatch(viewPasswords(), /Cartão fictício/);
+    assert.doesNotMatch(cards(), /Conta fictícia|Titular teste|4111/);
+    assert.match(cards(), /•••• 1111/);
+    ACTIONS['pw-card-reveal']({dataset:{id}});
+    assert.ok(cards().includes(card.secret));
+    clearVault();
+    assert.doesNotMatch(cards(), /Cartão fictício|4111/);
+    await FORMS['pw-open'](form);
+    assert.match(cards(), /Cartão fictício/);
+    assert.doesNotMatch(cards(), /Titular teste|4111/);
+    card.secret = '9876';
+    await saveCard(id);
+    assert.match(cards(), /•••• 9876/);
+    assert.equal(S.items.length, 3);
   } finally { clearVault(); }
 });

@@ -18,9 +18,9 @@ import { VIEWS_WORLD } from './views/world.js?v=journey7';
 import { VIEWS_VAULT } from './views/mindvault.js?v=focus-restore-v1';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { saveSettings } from './ui.js';
-import { HUBS, HUB_TABS } from './hubs.js?v=journey7';
+import { HUBS, HUB_TABS } from './hubs.js?v=card-vault1';
 import { viewEvents } from './views/events.js';
-import { viewPasswords, clearVault } from './views/passwords.js?v=archive-header-v1';
+import { viewPasswords, clearVault } from './views/passwords.js?v=card-vault1';
 import { folderTabs, vaultHead } from './views/common.js?v=knowledge-library-removed-v1';
 import { viewDocuments, viewDocumentDetail } from './views/documents.js?v=document-detail-v1-doc-icons-v1';
 import { processRecurringTransactions } from './hub.js';
@@ -33,11 +33,12 @@ const KNOWLEDGE_TAB_IDS = new Set(['estimate', 'network', 'tags', 'map']);
 const VIEWS = {
   events: viewEvents,
   documents: r => {
-    const passwords = r.tab === 'passwords';
-    const tabs = folderTabs('documents', HUB_TABS.documents, passwords ? 'passwords' : 'files');
-    const documentsHeading = `<header class="nb-heading document-tab-heading"><div><svg class="spk tab-spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2c1.5 9 4.6 13.4 18 18-13.4 4.6-16.5 9-18 18-1.5-9-4.6-13.4-18-18 13.4-4.6 16.5-9 18-18z"></path></svg><span class="nb-stamp">${passwords ? 'Proteção' : 'Organização'}</span><h2><mark>${passwords ? 'Senhas' : 'Documentos'}</mark></h2><p>${passwords ? 'Registros secretos protegidos por senha mestra e criptografia neste dispositivo.' : 'Guarde fotos e PDFs e acompanhe vencimentos e documentos importantes.'}</p></div></header>`;
+    const cards = r.tab === 'cards';
+    const protectedTab = cards || r.tab === 'passwords';
+    const tabs = folderTabs('documents', HUB_TABS.documents, protectedTab ? r.tab : 'files');
+    const documentsHeading = `<header class="nb-heading document-tab-heading"><div><svg class="spk tab-spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2c1.5 9 4.6 13.4 18 18-13.4 4.6-16.5 9-18 18-1.5-9-4.6-13.4-18-18 13.4-4.6 16.5-9 18-18z"></path></svg><span class="nb-stamp">${protectedTab ? 'Proteção' : 'Organização'}</span><h2><mark>${cards ? 'Cartões de crédito' : protectedTab ? 'Senhas' : 'Documentos'}</mark></h2><p>${cards ? 'Guarde os dados dos cartões com a mesma senha mestra da aba Senhas.' : protectedTab ? 'Registros secretos protegidos por senha mestra e criptografia neste dispositivo.' : 'Guarde fotos e PDFs e acompanhe vencimentos e documentos importantes.'}</p></div></header>`;
     if (r.parts[1]) return vaultHead() + tabs + documentsHeading + viewDocumentDetail(r.parts[1], '');
-    return passwords ? viewPasswords(tabs, documentsHeading) : viewDocuments(tabs, documentsHeading);
+    return protectedTab ? viewPasswords(tabs, documentsHeading, cards) : viewDocuments(tabs, documentsHeading);
   },
   settings: viewSettings, guide: viewGuide, home: (r) => VIEWS_HOME.home(r),
   ...VIEWS_VISION, ...VIEWS_WORK, ...VIEWS_GROWTH, ...VIEWS_LIFE, ...VIEWS_WORLD, ...VIEWS_VAULT_PAGES,
@@ -324,7 +325,7 @@ function renderShell() {
   const width = savedSideWidth();
   if (width) applySideWidth(width);
   initSideResize();
-  document.title = `${cur === 'documents' && r.tab === 'passwords' ? 'Senhas' : pageLabel(cur)} · ${APP}`;
+  document.title = `${cur === 'documents' && r.tab === 'cards' ? 'Cartões de crédito' : cur === 'documents' && r.tab === 'passwords' ? 'Senhas' : pageLabel(cur)} · ${APP}`;
   for (const fn of hooks.after) { try { fn(r); } catch (e) { console.error(e); } }
 }
 function render() {

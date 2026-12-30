@@ -197,10 +197,6 @@ test('projects include indicators, filters, and archive actions', async () => {
     assert.match(appCss, /\.pj-project-folder \{[^}]*border: 1px solid #000;\s*border-width: 1px !important;/);
     assert.match(appCss, /\.pj-project-folder \.pj-project-tab \{[^}]*border: 1px solid #000;\s*border-width: 1px !important;/);
     assert.match(appCss, /\.pj-project-cover \{[^}]*border: 1px solid #000;\s*border-width: 1px !important;/);
-    assert.match(appCss, /\.course\.doc-folder \{ border:1px solid #000; border-width:1px !important;/);
-    assert.match(appCss, /#main \.course\.doc-folder \.doc-cover \{ border:1px solid #000; border-width:1px !important; \}/);
-    assert.match(appCss, /\.course\.doc-folder h3 \.link-plain \{ font-family:"Gloock", Georgia, serif; \}/);
-    assert.match(appCss, /\.course \.doc-tab \{ border:1px solid #000; border-width:1px !important;/);
     assert.match(appCss, /\.pj-dashboard \.pj-stage-step-progress > span\.meter\.t-c1 \{ border-color:#000; \}/);
     assert.match(appCss, /\.bento-cell \{[^}]*display:flex; flex-direction:column;/);
     assert.match(appCss, /\.bento-cell input\[data-bind="bento-select"\] \{ position:absolute; top:8px; right:8px; z-index:6; margin:0; \}/);
@@ -659,24 +655,24 @@ test('subscriptions card has a border and shadow while its inner table does not'
   assert.match(appCss, /\.page-money \.tab-body > section\.card:has\(\.tbl-wrap\) \.tbl\s*\{\s*border: 0 !important;\s*\}/);
 });
 
-test('credit card invoice tables have no shadow', () => {
-  assert.match(appCss, /\.page-money \.card-invoice \.tbl-wrap\s*\{\s*box-shadow: none !important;\s*\}/);
+test('courses and documents share the folder outline and flush tab', () => {
+  assert.match(appCss, /\.doc-grid > \.doc-folder::before\s*\{[^}]*border: 2px solid var\(--edge\);/);
+  assert.match(appCss, /\.doc-grid > \.doc-folder > \.doc-tab\s*\{[^}]*bottom: calc\(100% - 1px\);[^}]*left: 0;/);
+  assert.doesNotMatch(appCss, /\.course(?:\.doc-folder)? (?:\.doc-cover |\.doc-tab )?\{[^}]*border-width:1px/);
 });
 
-test('credit card invoice tables have a black outline', () => {
-  assert.match(appCss, /\.page-money \.card-invoice \.tbl\s*\{\s*border: 1px solid #000 !important;\s*\}/);
+test('invoice outline follows the rounded scroll container without doubling the table edge', () => {
+  assert.match(appCss, /\.page-money \.card-invoice \.tbl-wrap\s*\{\s*border: 2px solid #000;\s*overflow-x: auto;/);
+  assert.match(appCss, /\.card-invoice \.tbl,\s*\.page-money \.card-invoice \.tbl tbody tr:last-child td\s*\{\s*border: 0 !important;/);
+  assert.match(appCss, /@layer hub-blocks[^]*?\.tbl-wrap,[^]*?box-shadow: none !important;/);
 });
 
 test('credit card invoice table separators are black', () => {
-  assert.match(appCss, /\.page-money \.card-invoice \.tbl th,\s*\.page-money \.card-invoice \.tbl td\s*\{\s*border-bottom-color: #000 !important;\s*border-bottom-style: solid !important;\s*\}/);
+  assert.match(appCss, /\.page-money \.card-invoice \.tbl th,\s*\.page-money \.card-invoice \.tbl td\s*\{[^}]*border-bottom-color: #000 !important;\s*border-bottom-style: solid !important;\s*\}/);
 });
 
 test('credit card invoice progress bar has a black border', () => {
   assert.match(appCss, /\.cc-progress\s*\{[^}]*border: 1\.8px solid #000 !important;/);
-});
-
-test('credit card invoice cards have the requested pink shadow', () => {
-  assert.match(appCss, /\.page-money \.credit-card-grid > section\.card\.card-invoice\s*\{\s*box-shadow: 8px 8px 0 #FF9DDD !important;\s*\}/);
 });
 
 test('credit card invoice cards use a responsive 450px width', () => {

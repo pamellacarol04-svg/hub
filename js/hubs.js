@@ -20,7 +20,7 @@ export const HUB_TABS = {
     ['vendors', 'Fornecedores'], ['gifts', 'Lembrancinhas'],
     ['schedule', 'Programação'], ['eventday', 'Dia do evento']
   ],
-  documents: [['files', 'Documentos'], ['passwords', 'Senhas']],
+  documents: [['files', 'Documentos'], ['passwords', 'Senhas'], ['cards', 'Cartões']],
   vision: [['board', 'Quadro de visão']],
   plan: [['day', 'Diário'], ['week', 'Semanal'], ['month', 'Calendário mensal'], ['gantt', 'Gantt & Timeline'], ['dump', 'Brain Dump']],
   money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos'], ['cards', 'Cartões de crédito']],

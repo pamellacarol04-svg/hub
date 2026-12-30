@@ -16,6 +16,7 @@ function touch() {
 }
 export function clearVault() {
   generation++;
+  S.ui.pwRevealed = [];
   session = null;
   clearTimeout(timeout);
   if (document.querySelector('dialog[open] [data-form="pw-entry"]')) closeModal();
@@ -37,7 +38,7 @@ ACTIONS['pw-copy'] = async button => {
   const id = button.dataset.id;
   const field = button.dataset.field;
   const entry = id ? session?.records.get(id) : null;
-  const value = entry ? entry[field] : '';
+  const value = entry && entry.type !== cardType ? entry[field] : '';
   if (!value) return toast('Nada para copiar.');
   try { await navigator.clipboard.writeText(value); toast('Copiado.'); } catch (error) { fail(error); }
 };
@@ -59,15 +60,97 @@ function gate(existing) {
   </form>`;
 }
 
-export function viewPasswords(tabs = '', subheading = '') {
+const cardType = 'Cartão de crédito';
+
+function cardList() {
+  const rows = [];
+  for (const [id, entry] of session.records) {
+    if (entry.type !== cardType) continue;
+    const visible = session.visibleCard === id;
+    const number = visible ? entry.secret.replace(/(\d{4})(?=\d)/g, '$1 ') : '•••• •••• •••• ' + entry.secret.slice(-4);
+    const info = [entry.bank, entry.brand].filter(Boolean).join(' · ');
+    rows.push(`<article class="card pw-bank-card">
+      <div class="pw-plastic">
+        <div class="pw-kicker">${icon('lock')} ${esc(info || cardType)}</div>
+        <h3>${esc(entry.name)}</h3>
+        <strong>${esc(number)}</strong>
+        ${visible ? `<div>${esc(entry.holder)} ${entry.expiry ? ' · Validade ' + esc(entry.expiry) : ''}</div>` : ''}
+      </div>
+      <div class="pw-actions">
+        <button class="btn sm" data-action="pw-card-reveal" data-id="${esc(id)}">${icon(visible ? 'eyeOff' : 'eye')} ${visible ? 'Ocultar dados' : 'Mostrar dados'}</button>
+        <button class="btn sm" data-action="pw-card" data-id="${esc(id)}">${icon('edit')} Editar</button>
+      </div>
+    </article>`);
+  }
+  return `<div class="pw-vault-toolbar"><div class="pw-kicker">${icon('lock')} Meus cartões</div>
+    <button class="btn solid" data-action="pw-card">${icon('plus')} Adicionar cartão</button></div>
+    ${warning}<div class="pw-grid">${rows.join('') || `<article class="pw-empty"><span>${icon('lock')}</span>
+    <b>Nenhum cartão no cofre</b><p>Adicione um cartão novo ou use os dados de um cartão de Finanças.</p></article>`}</div>`;
+}
+
+ACTIONS['pw-card-reveal'] = button => {
+  const id = button.dataset.id;
+  if (session?.records.get(id)?.type !== cardType) return;
+  session.visibleCard = session.visibleCard === id ? null : id;
+  rerender();
+};
+
+ACTIONS['pw-card'] = button => {
+  if (!session) return;
+  const id = button.dataset.id || '';
+  const entry = session.records.get(id);
+  if (id && entry?.type !== cardType) return;
+  const cards = entry ? [] : allItems('creditcard');
+  openModal(modalShell(entry ? 'Editar cartão' : 'Adicionar cartão', `
+    <div class="pw-fields">
+      ${warning}
+      ${cards.length ? `<label>Preencher com dados de Finanças<select class="input" name="source"><option value="">Cadastrar manualmente</option>
+        ${cards.map(c => `<option value="${esc(c.id)}">${esc(c.title)} ${esc(c.data?.last4 || '')}</option>`).join('')}</select></label>` : ''}
+      <label>Apelido<input class="input" name="label" required maxlength="120" placeholder="Ex.: Cartão principal"></label>
+      <div class="form-grid">
+        <label>Banco emissor<input class="input" name="bank" maxlength="80"></label>
+        <label>Bandeira<input class="input" name="brand" maxlength="50"></label>
+      </div>
+      <label>Número completo ou últimos 4 dígitos<input class="input" name="secret" type="password" inputmode="numeric" autocomplete="off" required maxlength="25"></label>
+      <button class="btn sm" type="button" data-action="pw-show">Mostrar</button>
+      <label>Nome no cartão<input class="input" name="holder" maxlength="120"></label>
+      <label>Validade (MM/AA)<input class="input" name="expiry" placeholder="MM/AA" maxlength="5" inputmode="numeric"></label>
+      <p class="small muted">Os dados ficam apenas no cofre. Não inclua o código de segurança (CVV) nem a senha do cartão.</p>
+      <p class="pw-error" role="alert"></p>
+    </div>`, `
+    ${entry ? '<button class="btn danger" type="button" data-action="pw-delete">Excluir</button>' : ''}
+    <button class="btn" type="button" data-action="close-modal">Cancelar</button>
+    <button class="btn solid" type="submit">Salvar</button>`,
+    { form: 'pw-entry', attrs: `autocomplete="off" data-card="true" data-id="${esc(id)}"` }));
+  const fields = document.querySelector('form[data-form="pw-entry"]').elements;
+  if (entry) {
+    fields.label.value = entry.name;
+    for (const key of ['bank','brand','secret','holder','expiry']) fields[key].value = entry[key];
+  }
+  fields.expiry.oninput = () => {
+    const digits = fields.expiry.value.replace(/\D/g, '').slice(0, 4);
+    fields.expiry.value = digits.replace(/^(\d\d)(\d)/, '$1/$2');
+  };
+  if (fields.source) fields.source.onchange = () => {
+    const card = cards.find(c => c.id === fields.source.value);
+    fields.label.value = card?.title || '';
+    fields.bank.value = card?.data?.bank || '';
+    fields.brand.value = card?.data?.brand || '';
+    fields.secret.value = card?.data?.last4 || '';
+    fields.holder.value = fields.expiry.value = '';
+  };
+};
+
+export function viewPasswords(tabs = '', subheading = '', cards = false) {
   if (session && (session.owner !== S.me || session.id !== header()?.id)) clearVault();
   const heading = vaultHead(
     session ? `<button class="btn" data-action="pw-lock">${icon('lock')} Bloquear</button>` : '') + tabs;
   const headingWithSubheading = heading + subheading;
   if (!globalThis.crypto?.subtle) return headingWithSubheading + '<p>Abra o HUB em uma conexão HTTPS para usar o cofre.</p>';
   if (!session) return headingWithSubheading + gate(Boolean(header()));
+  if (cards) return headingWithSubheading + cardList();
   const toneByType = { 'Login': 'pink', 'Wi-Fi': 'sky', 'Identificação': 'lilac', 'Licença': 'lime', 'Outro': 'butter' };
-  const rows = [...session.records].map(([id, entry]) => {
+  const rows = [...session.records].filter(([, entry]) => entry.type !== cardType).map(([id, entry]) => {
     const tone = toneByType[entry.type] || 'butter';
     const revealed = (S.ui.pwRevealed || []).includes(id);
     return `<article class="pw-playbook pw-tone-${tone}">
@@ -138,7 +221,7 @@ ACTIONS['pw-edit'] = button => {
   if (!session) return;
   const id = button.dataset.id;
   const entry = session.records.get(id);
-  if (id && !entry) return;
+  if (id && (!entry || entry.type === cardType)) return;
   openModal(modalShell(entry ? 'Editar registro' : 'Adicionar registro', `
     <div class="pw-fields">
       <label>Nome<input class="input" name="label" required maxlength="120" placeholder="Ex.: Wi-Fi de casa"></label>
@@ -171,10 +254,24 @@ FORMS['pw-entry'] = async form => {
   const active = session;
   if (!active || !form.reportValidity()) return;
   const { label, category, login, secret, memo } = form.elements;
-  const entry = { name: label.value.trim(), type: category.value, login: login.value, secret: secret.value, memo: memo.value };
+  const card = form.dataset.card === 'true';
+  const { bank, brand, holder, expiry } = form.elements;
+  const entry = card ? {
+    name: label.value.trim(), type: cardType, bank: bank.value.trim(), brand: brand.value.trim(),
+    holder: holder.value.trim(), expiry: expiry.value, secret: secret.value.replace(/[ -]/g, '')
+  } : { name: label.value.trim(), type: category.value, login: login.value, secret: secret.value, memo: memo.value };
   const error = form.querySelector('[role="alert"]');
   if (!entry.name) { error.textContent = 'Informe um nome.'; return; }
+  if (card && !/^(?:\d{4}|\d{12,19})$/.test(entry.secret)) {
+    error.textContent = 'Informe os últimos 4 dígitos ou o número completo do cartão.';
+    return;
+  }
+  if (card && entry.expiry && !/^(0[1-9]|1[0-2])\/\d{2}$/.test(entry.expiry)) {
+    error.textContent = 'Use o formato MM/AA para a validade.';
+    return;
+  }
   const old = byId(form.dataset.id);
+  if (old && (active.records.get(old.id)?.type === cardType) !== card) return;
   if (form.dataset.id && (!old || !active.records.has(old.id))) return;
   const id = old?.id || crypto.randomUUID();
   try {
@@ -182,6 +279,7 @@ FORMS['pw-entry'] = async form => {
     if (active !== session || !form.isConnected) return;
     await save({ id, created_at: old?.created_at, kind: 'passwordEntry', parent_id: active.id, data });
     if (active !== session) return;
+    active.visibleCard = null;
     active.records.set(id, entry);
     if (form.isConnected) closeModal();
     rerender();

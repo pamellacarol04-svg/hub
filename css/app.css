@@ -4513,23 +4513,24 @@ button.btn.solid:hover {
   border: 0 !important;
 }
 
+/* A borda acompanha os cantos da área de rolagem da fatura. */
 .page-money .card-invoice .tbl-wrap {
-  box-shadow: none !important;
+  border: 2px solid #000;
+  overflow-x: auto;
 }
 
-.page-money .card-invoice .tbl {
-  border: 1px solid #000 !important;
+.page-money .card-invoice .tbl,
+.page-money .card-invoice .tbl tbody tr:last-child td {
+  border: 0 !important;
 }
 
 .page-money .card-invoice .tbl th,
 .page-money .card-invoice .tbl td {
+  padding-inline: .4rem;
   border-bottom-color: #000 !important;
   border-bottom-style: solid !important;
 }
 
-.page-money .credit-card-grid > section.card.card-invoice {
-  box-shadow: 8px 8px 0 #FF9DDD !important;
-}
 
 .page-money .hh-actions > button.btn.sm[data-kind="sub"],
 .page-money .hh-actions > button.btn.sm[data-kind="sub"]:hover {
@@ -6776,6 +6777,30 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   overflow-wrap: anywhere;
   min-width: 0;
 }
+/* Aba e contorno partem da mesma origem, inclusive com zoom fracionário. */
+.doc-grid > .doc-folder {
+  width: min(285px, 100%);
+  min-height: 352px;
+  border: 0;
+  padding: calc(.75rem + 2px);
+}
+.doc-grid > .doc-folder::before {
+  content: "";
+  z-index: 1;
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--edge);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.doc-grid > .doc-folder > .doc-tab {
+  /* Sobreposição sob o contorno para evitar frestas em zoom fracionário. */
+  top: auto;
+  bottom: calc(100% - 1px);
+  transform: none;
+  left: 0;
+  border-bottom: 0;
+}
 .doc-folder[data-category="identity"] { --paper: #c8dafa; }
 .doc-folder[data-category="health"] { --paper: #ffc5df; }
 .doc-folder[data-category="home"] { --paper: #c9eedb; }
@@ -7000,11 +7025,8 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
   .document-file-viewer { height:300px; min-height:300px; }
 }
 .doc-date { display: block; border: 1px solid #000; border-radius: 1rem; background: color-mix(in srgb,var(--paper) 45%,white); color: #252231; padding: .35rem .65rem; font-size: .8rem; font-weight: 600; }
-.course.doc-folder { border:1px solid #000; border-width:1px !important; border-radius: 0 6px 6px 6px; }
-#main .course.doc-folder .doc-cover { border:1px solid #000; border-width:1px !important; }
-.course.doc-folder h3 .link-plain { font-family:"Gloock", Georgia, serif; }
 .course.doc-folder small a { font-size: 11px; }
-.course .doc-tab { border:1px solid #000; border-width:1px !important; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.course .doc-tab { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .course-card-link { display: block; text-decoration: none; }
 .course-card-link:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
 .course-card-link:focus-visible .doc-symbol { transform: rotate(0); }
@@ -7616,8 +7638,6 @@ body.with-side main#main.hub .home-studio-today-list :is(.today-heading button, 
 @media (max-width: 760px) {
   .with-side .page-events > .ftabs { display:none; }
   .page-events .ev-page { display:block; width:100%; margin-bottom:1.2rem; background:#ffdaed; font-weight:700; }
-}
-.doc-library .doc-folder { width: min(285px, 100%); min-height: 352px;
 }
 /* Layouts fluidos: as colunas quebram antes de ficarem estreitas demais. */
 main.hub :is(.two-col, .checks.two) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, calc((100% - 1.5rem) / 2))), 1fr)); }
@@ -9706,4 +9726,18 @@ main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9
     border-radius: var(--hub-block-radius) !important;
     box-shadow: none !important;
   }
+  main.hub .doc-grid > .doc-folder {
+    border-top-left-radius: 0 !important;
+  }
 }
+
+.pw-bank-card { display: grid; gap: 1rem; min-width: 0; align-content: start; }
+.pw-plastic {
+  display: grid; gap: .7rem; padding: 1.25rem; overflow-wrap: anywhere;
+  color: #252231; background: linear-gradient(125deg, #c8dafa, #d8c9e8);
+  border: 1.5px solid currentColor; border-radius: 14px;
+}
+.pw-bank-card:nth-child(even) .pw-plastic { background: linear-gradient(125deg, #ffd6bc, #f6c8dc); }
+.pw-plastic h3 { margin: 0; }
+.pw-plastic strong { margin-top: 1rem; font: 600 1.1rem/1.4 ui-monospace, monospace; }
+.pw-bank-card .pw-actions { flex-wrap: wrap; justify-content: space-between; }
