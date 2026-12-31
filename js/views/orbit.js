@@ -95,7 +95,9 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
  return `<div class="orb-left">
   <p class="orb-eyebrow">${esc(eyebrow)}</p>
   <h2 class="orb-greet"><span>${greeting(now)}${displayName ? ',' : ''}</span>${displayName ? `<strong>${esc(displayName)}</strong>` : ''}</h2>
-  <div class="orb-affirm"><span aria-hidden="true">✦</span><button type="button" class="orb-affirm-text" data-action="orbit-affirm-text">${esc(affirmation)}</button><button type="button" class="orb-dice" data-action="orbit-affirm" aria-label="Outra afirmação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.35" fill="currentColor" stroke="none"/></svg></button></div>
+  <div class="orb-affirm"><span aria-hidden="true">✦</span><button type="button" class="orb-affirm-text" data-action="orbit-affirm-text">${esc(affirmation)}</button><button type="button" class="orb-dice" data-action="orbit-affirm" aria-label="Outra afirmação" title="Outra afirmação"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M12 2Q13.5 10.5 22 12Q13.5 13.5 12 22Q10.5 13.5 2 12Q10.5 10.5 12 2Z" fill="currentColor"/>
+  </svg></button></div>
   <div class="orb-modes"><button type="button" data-action="orbit-low-focus" aria-pressed="${lowFocus}" class="${lowFocus?'is-on':''}">Dia de baixa concentração</button><button type="button" data-action="orbit-low-energy">Modo de baixa energia</button><button type="button" data-action="orbit-edit-home">Editar início</button></div>
  </div>
  <div class="orb-dial"><svg style="overflow:visible" viewBox="0 0 410 410" role="img" aria-label="Relógio de 24 horas de ${short(day)}">

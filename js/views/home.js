@@ -1371,7 +1371,13 @@ hooks.after.push(() => {
       block.querySelector(':scope > a')?.setAttribute('draggable', 'false');
       dragHandle = block;
     }
-    const saved = layouts[id] || {};
+    const saved = { ...layouts[id] };
+    // Offsets from the standalone greeting can overlap the affirmation inside Orbit.
+    if (id === 'greeting' && !saved.orbitPosition && Math.abs(saved.y) > 14) {
+      delete saved.x;
+      delete saved.y;
+      delete saved.height;
+    }
     block.classList.add('home-layout-widget');
     block.dataset.homeLayoutId = id;
     block.dataset.homeLayoutLabel = label;
@@ -1420,6 +1426,7 @@ hooks.after.push(() => {
     const peerRects = () => homeLayoutPeerRects(main, block);
     const save = () => {
       layouts[id] = { ...layouts[id], x, y, width: parseFloat(block.style.width), height: parseFloat(block.style[heightProperty]), rotation };
+      if (id === 'greeting') layouts[id].orbitPosition = true;
       if (id === 'focus') {
         for (const [selector, childId] of homeWidgets) {
           const child = main.querySelector(selector);
