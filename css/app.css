@@ -9759,3 +9759,7 @@ main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9
 }
 .pw-bank-card .pw-card-copy:is(:hover, :focus-visible) { background: #f6c8dc; }
 .pw-card-copy svg { width: 15px; height: 15px; }
+
+main.hub .hub-orbit .orb-greet strong,
+main.hub .hub-orbit .orb-affirm-text { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+main.hub .hub-orbit .orb-affirm { height: auto; padding-block: .5rem; }

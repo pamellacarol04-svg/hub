@@ -6,7 +6,7 @@ import { clockPoint, clockArc, agendaClockEvents } from './agenda-clock.js';
 // the top three), the inbox, the numbers (money in vs out, task velocity, mood)
 // and, down the side, money this month, what's coming up, the month on one card, the month's vibe
 // photo and an evergreen summary of the day, week, quarter and year.
-import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, monthEnd, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, firstName, plural, moneyWhole, hhmm, openModal, modalShell, closeModal, confirmButton, DEMO } from '../core.js';
+import { S, $, esc, icon, sparkle, ACTIONS, FORMS, hooks, rerender, fail, toast, today, addDays, parseDay, monthEnd, DAYS_LONG, MONTHS_LONG, MONTHS, daysBetween, plural, moneyWhole, hhmm, openModal, modalShell, closeModal, confirmButton, DEMO } from '../core.js';
 import { items, byId, save, patch, remove, dget, sortBy, addBtn, PRIORITIES, LIFE_AREAS, EXP_CATS } from '../kinds.js';
 import { photosOf, PICK_HOOKS, addPhotos, img } from '../photos.js';
 import { readClockColors } from '../clock-colors.js';
@@ -15,7 +15,7 @@ import { db } from '../data.js';
 import { GROUPS } from './lightbox.js';
 import { D, saveData, card, hubHead, photoDrop, polaroid, sparkleWin, emptyNote, capture, faces, FACE_WORDS, meter, amt } from './common.js?v=knowledge-library-removed-v1';
 import { snapVisionBoardRect, visionBand } from './home-vision-board.js?v=home-vb-fonts-v6';
-import { HOME_WIDGET_CATALOG, renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-widgets-caderno-v12';
+import { HOME_WIDGET_CATALOG, renderHomeStudioWidgets, renderHomeStudioPanel, bindHomeStudioWindow, refreshHomeStudioCatalogStatus, normalizeHomeStudioPreset } from './home-studio.js?v=home-widgets-caderno-v13';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -1059,7 +1059,7 @@ hooks.after.push(() => {
 });
 
 const homeWidgets = [
-  ['.greet', 'greeting', 'Saudação'],
+  ['.orb-greet', 'greeting', 'Saudação'],
   ['.home-acts', 'shortcuts', 'Atalhos'],
   ['.hub-orbit', 'orbit', 'Relógio e agenda'],
   ['.focus-card', 'focus', 'Foco de hoje'],
@@ -2104,13 +2104,6 @@ async function importHomeLayoutProfile(file) {
     await saveHomeLayoutProfiles(profiles, profile.id, widgets);
     toast('Layout importado.');
   } catch (error) { fail(error); }
-}
-
-function greetRow() {
-  const greeting = D().homeGreeting || {};
-  const name = greeting.name || firstName(); const t = today(); const d = parseDay(t);
-  return `<div class="greet"><div><span class="label">${esc(DAYS_LONG[d.getDay()])}, ${d.getDate()} de ${esc(MONTHS_LONG[d.getMonth()])} de ${d.getFullYear()}</span><h1 class="greet-h"><span>${esc(C.greeting())}${name ? ',' : ''}<svg class="greet-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"></path></svg></span>${name ? `<em class="marca-texto">${esc(name)}.</em>` : ''}</h1><p class="greet-quote">${esc(greeting.phrase || 'A goal without a plan is just a wish')}</p></div>
-  </div>`;
 }
 
 export function homeLayoutProfileSwitcher() {

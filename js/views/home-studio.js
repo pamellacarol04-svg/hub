@@ -31,7 +31,7 @@ const DATA_WIDGETS = {
 const dataWidget = type => Object.hasOwn(DATA_WIDGETS, type) ? DATA_WIDGETS[type] : null;
 
 export const HOME_WIDGET_CATALOG = Object.freeze([
-  { id: 'greeting', label: 'Saudação', category: 'essentials', selector: '.greet', description: 'Data, cumprimento e mensagem de boas-vindas.', availability: 'available' },
+  { id: 'greeting', label: 'Saudação', category: 'essentials', selector: '.orb-greet', description: 'Nome e frase no painel do relógio.', availability: 'available' },
   { id: 'shortcuts', label: 'Atalhos', category: 'essentials', selector: '.home-acts', description: 'Captura rápida de notas, tarefas, compromissos e dinheiro.', availability: 'available' },
   { id: 'focus', label: 'Foco de hoje', category: 'essentials', selector: '.focus-card', description: 'Resumo das reuniões e prioridades de hoje.', availability: 'available' },
   { id: 'meetings', label: 'Reuniões e blocos', category: 'essentials', selector: '.focus-cols > .fc:nth-child(1)', description: 'Compromissos de hoje vindos da agenda existente.', availability: 'available' },
@@ -655,7 +655,7 @@ function renderEditor(id) {
     const greeting = D().homeGreeting || {};
     const greetingFields = id === 'greeting' ? `<form data-form="home-studio-greeting">
       <label>Nome na Home<input class="input" name="displayName" maxlength="80" value="${esc(greeting.name || '')}" placeholder="Nome do perfil"></label>
-      <label>Frase da Home<input class="input" name="phrase" maxlength="180" value="${esc(greeting.phrase || '')}" placeholder="A goal without a plan is just a wish"></label>
+      <label>Frase da Home<input class="input" name="phrase" maxlength="180" value="${esc(greeting.phrase || '')}" placeholder="Frase automática do dia"></label>
       <button class="btn solid" type="submit">Salvar saudação</button>
     </form>` : '';
     const available = builtIn.availability === 'available';

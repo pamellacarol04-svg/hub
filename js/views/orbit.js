@@ -1,5 +1,5 @@
-import {ACTIONS, DEMO, modal, today, addDays, parseDay, esc, openModal, modalShell, closeModal, toast} from '../core.js';
-import {weekDays,weekOf,meetingsOn} from '../hub.js';
+import {firstName, ACTIONS, DEMO, modal, today, addDays, parseDay, esc, openModal, modalShell, closeModal, toast} from '../core.js';
+import {D,weekDays,weekOf,meetingsOn} from '../hub.js';
 import {agendaClockEvents} from './agenda-clock.js';
 import {at} from './day-fit.js';
 
@@ -9,6 +9,14 @@ const dayName=d=>label(d,{weekday:'short'}).replace('.','');
 const AFFIRM=['Um dia de cada vez, com calma e presença.','Você não precisa dar conta de tudo hoje.','Pequenos passos também são progresso.','Respire. O próximo passo é suficiente.','Seu ritmo também é um caminho.','Feito é melhor do que perfeito.'];
 let affirmIdx=new Date().getDate()%AFFIRM.length;
 let selectedId=null;
+let lastPhrase;
+function currentAffirmation(phrase) {
+  if (lastPhrase !== phrase) {
+    lastPhrase = phrase;
+    affirmIdx = phrase ? -1 : new Date().getDate() % AFFIRM.length;
+  }
+  return affirmIdx === -1 ? phrase : AFFIRM[affirmIdx];
+}
 let lowFocus=false;
 const SECTIONS_KEY='hub-sora-home-sections';
 function greeting(now){const h=now.getHours();return h<5?'Ainda acordada':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
@@ -81,10 +89,13 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
  const listLabel=weekly
    ? `${dayName(dates[0]).toUpperCase()} ${parseDay(dates[0]).getDate()} – ${dayName(dates[6]).toUpperCase()} ${parseDay(dates[6]).getDate()}`
    : (current?'HOJE':dayName(day).toUpperCase())+' · VISÃO DO DIA';
+ const settings = D().homeGreeting || {};
+ const displayName = settings.name?.trim() || firstName();
+ const affirmation = currentAffirmation(settings.phrase?.trim() || '');
  return `<div class="orb-left">
   <p class="orb-eyebrow">${esc(eyebrow)}</p>
-  <h2 class="orb-greet"><span>${greeting(now)},</span><strong>Pâmella</strong></h2>
-  <div class="orb-affirm"><span aria-hidden="true">✦</span><button type="button" class="orb-affirm-text" data-action="orbit-affirm-text">${AFFIRM[affirmIdx]}</button><button type="button" class="orb-dice" data-action="orbit-affirm" aria-label="Outra afirmação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.35" fill="currentColor" stroke="none"/></svg></button></div>
+  <h2 class="orb-greet"><span>${greeting(now)}${displayName ? ',' : ''}</span>${displayName ? `<strong>${esc(displayName)}</strong>` : ''}</h2>
+  <div class="orb-affirm"><span aria-hidden="true">✦</span><button type="button" class="orb-affirm-text" data-action="orbit-affirm-text">${esc(affirmation)}</button><button type="button" class="orb-dice" data-action="orbit-affirm" aria-label="Outra afirmação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.35" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.35" fill="currentColor" stroke="none"/></svg></button></div>
   <div class="orb-modes"><button type="button" data-action="orbit-low-focus" aria-pressed="${lowFocus}" class="${lowFocus?'is-on':''}">Dia de baixa concentração</button><button type="button" data-action="orbit-low-energy">Modo de baixa energia</button><button type="button" data-action="orbit-edit-home">Editar início</button></div>
  </div>
  <div class="orb-dial"><svg style="overflow:visible" viewBox="0 0 410 410" role="img" aria-label="Relógio de 24 horas de ${short(day)}">
@@ -136,7 +147,14 @@ export function drawOrbit(el,value){
  if(day!==el.dataset.date||weekly!==(el.dataset.mode==='week'))selectedId=null;
  const scroll=el.querySelector('.orb-list')?.scrollTop;
  el.dataset.date=day;el.dataset.mode=weekly?'week':'day';
+ // Keep the greeting's layout settings and editor controls across clock updates.
+ const heading=el.querySelector('.orb-greet');
  el.innerHTML=orbitContent(day,weekly);
+ if(heading){
+   const next=el.querySelector('.orb-greet');
+   heading.querySelector('span').textContent=next.querySelector('span').textContent;
+   next.replaceWith(heading);
+ }
  if(!value&&el.querySelector('.orb-list'))el.querySelector('.orb-list').scrollTop=scroll||0;
  applySections();applyLowFocus();
 }
@@ -145,7 +163,7 @@ ACTIONS['orbit-select']=b=>{
   selectedId=String(selectedId)===String(b.dataset.id)?null:b.dataset.id;
   drawOrbit(b.closest('.hub-orbit'),null);
 };
-ACTIONS['orbit-affirm']=b=>{affirmIdx=(affirmIdx+1)%AFFIRM.length;drawOrbit(b.closest('.hub-orbit'),null);};
+ACTIONS['orbit-affirm']=b=>{affirmIdx=affirmIdx+1===AFFIRM.length ? (lastPhrase ? -1 : 0) : affirmIdx+1;drawOrbit(b.closest('.hub-orbit'),null);};
 ACTIONS['orbit-affirm-text']=()=>{};
 ACTIONS['orbit-low-focus']=b=>{
   lowFocus=!lowFocus;

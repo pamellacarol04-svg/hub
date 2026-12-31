@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+// HTML-only renders have no mounted DOM for post-paint callbacks.
+globalThis.requestAnimationFrame = () => 1;
 globalThis.location = { hash: '#/home', pathname: '/', search: '?demo=1' };
 const { ACTIONS, BINDS, FORMS, S, today, addDays, parseDay, monthEnd, daysBetween, MONTHS_LONG } = await import('../js/core.js');
 const { db } = await import('../js/data.js');
@@ -89,16 +91,13 @@ test('home layout editor prevents native dragging of linked widgets', () => {
 });
 
 test('home view consumers share one cache-busted module URL', async () => {
-  const sources = await Promise.all([
-    '../js/app.js', '../js/views/work.js', '../js/views/planners.js', '../js/views/vision.js',
-  ].map(path => readFile(new URL(path, import.meta.url), 'utf8')));
-  const queries = sources.map((source, index) => {
-    const pattern = index === 0
-      ? /import \{ VIEWS_HOME, homeLayoutProfileSwitcher \} from '\.\/views\/home\.js(\?[^']*)';/
-      : /import \{ taskRow \} from '\.\/home\.js(\?[^']*)';/;
-    return source.match(pattern)?.[1];
-  });
-  assert.deepEqual(queries, Array(4).fill('?v=home-widget-studio-v38'));
+  const files = ['app', 'views/work', 'views/vision', 'views/project-bento', 'views/project-records'];
+  const versions = await Promise.all(files.map(async file => {
+    const source = await readFile(new URL(`../js/${file}.js`, import.meta.url), 'utf8');
+    return source.match(/from ['"]\.\/(?:views\/)?home\.js(\?v=[^'"]+)['"]/)?.[1];
+  }));
+  assert.ok(versions[0]);
+  assert.deepEqual(versions, files.map(() => versions[0]));
 });
 
 test('home controls use the requested colors and shadows', () => {
@@ -1032,18 +1031,25 @@ test('day planner places block creation beside the date picker and removes the h
   const toolbar = html.slice(toolbarStart, toolbarEnd);
   const datePickerIndex = toolbar.indexOf('id="day-pick"');
   const blockButtonIndex = toolbar.indexOf('class="btn sm ghost" data-action="add" data-kind="block"');
-  const formStart = html.indexOf('<form class="cap-form day-task"');
-  const formEnd = html.indexOf('</form>', formStart);
-  const form = html.slice(formStart, formEnd);
-
-  assert.ok(datePickerIndex >= 0);
-  assert.ok(blockButtonIndex > datePickerIndex);
-  assert.match(form, /<button class="btn solid" aria-label="Adicionar">/);
-  assert.doesNotMatch(form, /data-kind="block"/);
+  assert.ok(toolbarStart >= 0 && toolbarEnd > toolbarStart);
+  assert.ok(datePickerIndex >= 0 && blockButtonIndex > datePickerIndex);
   assert.doesNotMatch(html, /Hábitos e <em>humor<\/em>/);
-
-  const timelineHeader = html.match(/<section class="timeline card day-tl">[\s\S]*?<header class="card-head">([\s\S]*?)<\/header>/)?.[1] || '';
-  assert.doesNotMatch(timelineHeader, /data-kind="block"/);
+  const timeline = html.match(/<section class="timeline day-tl">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(timeline);
+  const slots = timeline.indexOf('<div class="tl');
+  assert.ok(slots > 0);
+  assert.doesNotMatch(timeline.slice(0, slots), /data-kind="block"/);
+  assert.match(timeline.slice(slots), /class="tl-slot" data-action="add" data-kind="block"/);
+  const previous = S.ui.dayQueue;
+  try {
+    S.ui.dayQueue = 'day';
+    assert.match(tabDay(), /data-action="day-queue" data-v="inbox"/);
+    S.ui.dayQueue = 'inbox';
+    const form = tabDay().match(/<form class="cap-form" data-form="cap-add">[\s\S]*?<\/form>/)?.[0];
+    assert.ok(form);
+    assert.match(form, /aria-label="Guardar na caixa de entrada"/);
+    assert.doesNotMatch(form, /data-kind="block"/);
+  } finally { S.ui.dayQueue = previous; }
 });
 
 test('plan navigation removes the annual page and keeps retired tabs hidden', () => {
@@ -1239,22 +1245,34 @@ test('Brain Dump creates one task per non-empty line and supports sorting to a z
 test('home greeting and quick actions appear above the vision board without the now/next summary', () => {
   const html = VIEWS_HOME.home({}, HUBS);
   const boardIndex = html.indexOf('<section class="vision-hero home-vb-preview');
-  assert.ok(html.indexOf('<div class="greet">') < boardIndex);
-  assert.ok(html.indexOf('<div class="home-acts">') < boardIndex);
+  for (const selector of ['<h2 class="orb-greet">', '<div class="home-acts">']) {
+    const pos = html.indexOf(selector);
+    assert.ok(pos >= 0 && pos < boardIndex);
+  }
   assert.doesNotMatch(html, /class="nownext"/);
 });
 
 test('home greeting puts the first name on its own line', () => {
-  const originalDisplayName = S.settings.display_name;
-  S.settings.display_name = 'Pam Test';
-
+  const previous = S.settings;
   try {
+    S.settings = { ...previous, display_name: 'Pam Test', data: {} };
     const html = VIEWS_HOME.home({}, HUBS);
-    assert.match(html, /<h1 class="greet-h"><span>[^<]*,<svg class="greet-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c4 26 20 42 46 46-26 4-42 20-46 46-4-26-20-42-46-46 26-4 42-20 46-46Z"><\/path><\/svg><\/span><em class=\"marca-texto\">Pam\.<\/em><\/h1>/);
-    assert.match(html, /<\/h1><p class="greet-quote">A goal without a plan is just a wish<\/p>/);
-  } finally {
-    S.settings.display_name = originalDisplayName;
-  }
+    assert.match(html, /<h2 class="orb-greet"><span>[^<]+,<\/span><strong>Pam<\/strong><\/h2>/);
+    assert.match(html, /data-action="orbit-affirm-text">[^<]+</);
+    assert.match(appCss, /\.orb-greet strong\s*\{display:block/);
+  } finally { S.settings = previous; }
+});
+
+test('Home uses the saved Studio name and phrase once and escapes both', () => {
+  const previous = S.settings;
+  try {
+    S.settings = { display_name: 'Perfil', data: { homeGreeting: {name:'Ana & Bia', phrase:'Hoje <amanhã>'} } };
+    const html = VIEWS_HOME.home({}, HUBS);
+    assert.equal(html.split('class="orb-greet"').length, 2);
+    assert.match(html, /<strong>Ana &amp; Bia<\/strong>/);
+    assert.match(html, /data-action="orbit-affirm-text">Hoje &lt;amanhã&gt;</);
+    assert.match(html, /data-action="orbit-affirm"/);
+  } finally { S.settings = previous; }
 });
 
 test('empty home vision board uses the toolbar as its header and leaves the canvas clear', () => {
