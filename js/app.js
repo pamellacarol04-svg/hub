@@ -20,7 +20,7 @@ import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic
 import { saveSettings } from './ui.js';
 import { HUBS, HUB_TABS } from './hubs.js?v=card-vault1';
 import { viewEvents } from './views/events.js';
-import { viewPasswords, clearVault } from './views/passwords.js?v=card-vault1';
+import { viewPasswords, clearVault } from './views/passwords.js?v=card-vault6';
 import { folderTabs, vaultHead } from './views/common.js?v=knowledge-library-removed-v1';
 import { viewDocuments, viewDocumentDetail } from './views/documents.js?v=document-detail-v1-doc-icons-v1';
 import { processRecurringTransactions } from './hub.js';

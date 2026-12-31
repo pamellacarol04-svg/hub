@@ -1,5 +1,6 @@
+import { cardFace } from './card-face.js?v=inline1';
 import { S, DEMO, esc, icon, ACTIONS, FORMS, rerender, toast, fail, confirmButton, modalShell, openModal, closeModal } from '../core.js';
-import { allItems, save, remove, byId } from '../kinds.js';
+import { allItems, save, remove, byId, normalizeHexColor } from '../kinds.js';
 import { vaultHead } from './common.js?v=knowledge-library-removed-v1';
 import { newSalt, vaultKey, seal, unseal } from '../password-crypto.js';
 
@@ -19,7 +20,7 @@ export function clearVault() {
   S.ui.pwRevealed = [];
   session = null;
   clearTimeout(timeout);
-  if (document.querySelector('dialog[open] [data-form="pw-entry"]')) closeModal();
+  if (document.querySelector('dialog[open] :is([data-form="pw-entry"], [data-form="pw-open"])')) closeModal();
 }
 function lock() {
   if (!session && !document.querySelector('[data-form="pw-open"]')) return;
@@ -46,11 +47,11 @@ for (const event of ['pointerdown','keydown','input']) document.addEventListener
 document.addEventListener('visibilitychange', () => { if (document.hidden) lock(); });
 window.addEventListener('pagehide', lock);
 
-function gate(existing) {
-  return `<form class="pw-panel" data-form="pw-open" autocomplete="off">
+function gate(existing, action = "", id = "") {
+  return `<form class="pw-panel" data-form="pw-open" data-request="${action}" data-id="${esc(id)}" autocomplete="off">
     <div class="pw-kicker">${icon('lock')} ${existing ? 'Cofre bloqueado' : 'Configuração do cofre'}</div>
-    <h2>${existing ? 'Desbloqueie seu cofre' : 'Crie sua senha mestra'}</h2>
-    <p>${existing ? 'Digite sua senha mestra para acessar os registros.' : 'Use uma frase longa e exclusiva, diferente da senha do HUB. A senha mestra não pode ser recuperada ou redefinida.'}</p>
+    <h2>${existing ? (action ? 'Confirme sua senha mestra' : 'Desbloqueie seu cofre') : 'Crie sua senha mestra'}</h2>
+    <p>${existing ? (action ? 'Neste navegador, o apelido, o banco, a bandeira e os quatro últimos dígitos ficarão visíveis sem senha.' : 'Digite sua senha mestra para acessar os registros. As prévias dos cartões ficam visíveis neste navegador.') : 'As prévias dos cartões ficam visíveis neste navegador. Use uma frase longa e exclusiva, diferente da senha do HUB. A senha mestra não pode ser recuperada ou redefinida.'}</p>
     ${warning}
     <label>Senha mestra${existing ? '' : ' (mínimo de 10 caracteres)'}<input class="input" type="password" name="phrase" minlength="10" required autocomplete="${existing ? 'current-password' : 'new-password'}"></label>
     ${existing ? '' : `<label>Confirme a senha mestra<input class="input" type="password" name="repeat" autocomplete="new-password" required></label>
@@ -62,19 +63,80 @@ function gate(existing) {
 
 const cardType = 'Cartão de crédito';
 
+// Only masked summaries survive locking. Match each preview to its encrypted revision.
+const previews = new Map();
+const previewKey = vault => 'hub:card-previews:' + S.me + ':' + vault.id + ':' + vault.data.salt;
+const vaultItems = vault => allItems('passwordEntry').filter(x => x.parent_id === vault.id);
+
+function rememberCards() {
+  const vault = header();
+  if (!vault || session?.owner !== S.me || session.id !== vault.id) return;
+  const index = {};
+  for (const item of vaultItems(vault)) {
+    const entry = session.records.get(item.id);
+    if (!entry) continue;
+    const card = entry.type === cardType ? {
+      name: entry.name, bank: entry.bank, brand: entry.brand, last4: entry.secret.slice(-4)
+    } : null;
+    index[item.id] = { iv: item.data.iv, card };
+  }
+  const key = previewKey(vault);
+  previews.set(key, index);
+  if (!DEMO) {
+    try { localStorage.setItem(key, JSON.stringify(index)); } catch { /* In-memory fallback */ }
+  }
+}
+
+const copyFields = { secret: 'Número', holder: 'Titular', expiry: 'Validade' };
+
+function cardCopyButton(id, entry, field) {
+  if (!entry[field]) return '';
+  const label = field === 'secret' && entry.secret.length === 4 ? 'final' : copyFields[field].toLowerCase();
+  return `<button type="button" class="pw-card-copy" data-action="pw-card-copy" data-id="${esc(id)}" data-field="${field}"
+    aria-label="Copiar ${label}" title="Copiar ${label}">${icon('copy')}</button>`;
+}
+
+ACTIONS['pw-card-copy'] = async ({ dataset: { id, field } }) => {
+  if (!id || session?.visibleCard !== id || session.owner !== S.me || session.id !== header()?.id ||
+      !Object.hasOwn(copyFields, field)) return;
+  const entry = session.records.get(id);
+  if (entry?.type !== cardType || !entry[field]) return;
+  try {
+    await navigator.clipboard.writeText(entry[field]);
+    toast('Copiado.');
+  } catch {
+    toast('Não foi possível copiar. Verifique a permissão do navegador.', { error: true });
+  }
+};
+
 function cardList() {
-  const rows = [];
-  for (const [id, entry] of session.records) {
-    if (entry.type !== cardType) continue;
-    const visible = session.visibleCard === id;
-    const number = visible ? entry.secret.replace(/(\d{4})(?=\d)/g, '$1 ') : '•••• •••• •••• ' + entry.secret.slice(-4);
-    const info = [entry.bank, entry.brand].filter(Boolean).join(' · ');
-    rows.push(`<article class="card pw-bank-card">
-      <div class="pw-plastic">
-        <div class="pw-kicker">${icon('lock')} ${esc(info || cardType)}</div>
-        <h3>${esc(entry.name)}</h3>
-        <strong>${esc(number)}</strong>
-        ${visible ? `<div>${esc(entry.holder)} ${entry.expiry ? ' · Validade ' + esc(entry.expiry) : ''}</div>` : ''}
+  const rows = [], vault = header();
+  const key = vault && previewKey(vault);
+  let index = previews.get(key);
+  if (key && !DEMO && !index) {
+    try { index = JSON.parse(localStorage.getItem(key)); } catch { /* Rebuild on unlock */ }
+  }
+  const financeCards = allItems('creditcard');
+  let missing = false;
+  for (const item of vault ? vaultItems(vault) : []) {
+    const id = item.id, preview = index?.[id];
+    if (!preview || preview.iv !== item.data.iv) { missing = true; continue; }
+    if (!preview.card) continue;
+    const visible = session?.visibleCard === id && session.records.get(id)?.type === cardType;
+    const entry = visible ? session.records.get(id) : preview.card;
+    const last4 = String(preview.card.last4).slice(-4);
+    const full = visible && entry.secret.length > 4;
+    const number = full ? entry.secret.replace(/(\d{4})(?=\d)/g, '$1 ') : '•••• ' + last4;
+    const match = financeCards.find(c => c.data?.last4 === last4 &&
+      (c.title === entry.name || (entry.bank && c.data.bank === entry.bank)));
+    const color = normalizeHexColor(match?.data?.color) || '#DCCEF3';
+    rows.push(`<article class="card lined pw-bank-card">
+      <div class="credit-card-panel" style="--cc-color:${color}">
+        ${cardFace(entry.name, number, visible ? cardCopyButton(id, entry, 'secret') : '')}
+        ${visible ? `<div class="pw-card-details">
+          <div><span>Titular</span><div class="pw-card-value"><b>${esc(entry.holder || '—')}</b>${cardCopyButton(id, entry, 'holder')}</div></div>
+          <div><span>Validade</span><div class="pw-card-value"><b>${esc(entry.expiry || '—')}</b>${cardCopyButton(id, entry, 'expiry')}</div></div>
+        </div>` : ''}
       </div>
       <div class="pw-actions">
         <button class="btn sm" data-action="pw-card-reveal" data-id="${esc(id)}">${icon(visible ? 'eyeOff' : 'eye')} ${visible ? 'Ocultar dados' : 'Mostrar dados'}</button>
@@ -84,20 +146,25 @@ function cardList() {
   }
   return `<div class="pw-vault-toolbar"><div class="pw-kicker">${icon('lock')} Meus cartões</div>
     <button class="btn solid" data-action="pw-card">${icon('plus')} Adicionar cartão</button></div>
-    ${warning}<div class="pw-grid">${rows.join('') || `<article class="pw-empty"><span>${icon('lock')}</span>
+    ${warning}<div class="credit-card-grid">${rows.join('')}${missing ? `<article class="pw-empty">
+    <b>Cartões protegidos</b><p>Confirme sua senha uma vez para carregar as prévias neste navegador.</p>
+    <button class="btn sm" data-action="pw-card-sync">Carregar cartões</button></article>` : rows.length ? '' : `<article class="pw-empty"><span>${icon('lock')}</span>
     <b>Nenhum cartão no cofre</b><p>Adicione um cartão novo ou use os dados de um cartão de Finanças.</p></article>`}</div>`;
 }
 
-ACTIONS['pw-card-reveal'] = button => {
-  const id = button.dataset.id;
-  if (session?.records.get(id)?.type !== cardType) return;
-  session.visibleCard = session.visibleCard === id ? null : id;
-  rerender();
+function requestCard(action, id = '') {
+  if (session) { clearVault(); rerender(); }
+  const title = { sync: 'Carregar cartões', reveal: 'Mostrar dados', edit: 'Editar cartão', add: 'Adicionar cartão' };
+  openModal(modalShell(title[action], gate(Boolean(header()), action, id)));
+}
+ACTIONS['pw-card-sync'] = () => requestCard('sync');
+ACTIONS['pw-card-reveal'] = ({ dataset: { id } }) => {
+  if (session?.visibleCard === id) return lock();
+  requestCard('reveal', id);
 };
+ACTIONS['pw-card'] = ({ dataset: { id } }) => requestCard(id ? 'edit' : 'add', id);
 
-ACTIONS['pw-card'] = button => {
-  if (!session) return;
-  const id = button.dataset.id || '';
+function editCard(id) {
   const entry = session.records.get(id);
   if (id && entry?.type !== cardType) return;
   const cards = entry ? [] : allItems('creditcard');
@@ -115,13 +182,13 @@ ACTIONS['pw-card'] = button => {
       <button class="btn sm" type="button" data-action="pw-show">Mostrar</button>
       <label>Nome no cartão<input class="input" name="holder" maxlength="120"></label>
       <label>Validade (MM/AA)<input class="input" name="expiry" placeholder="MM/AA" maxlength="5" inputmode="numeric"></label>
-      <p class="small muted">Os dados ficam apenas no cofre. Não inclua o código de segurança (CVV) nem a senha do cartão.</p>
+      <p class="small muted">Apelido, banco, bandeira e final ficam visíveis sem senha. Não inclua o código de segurança (CVV) nem a senha do cartão.</p>
       <p class="pw-error" role="alert"></p>
     </div>`, `
     ${entry ? '<button class="btn danger" type="button" data-action="pw-delete">Excluir</button>' : ''}
     <button class="btn" type="button" data-action="close-modal">Cancelar</button>
     <button class="btn solid" type="submit">Salvar</button>`,
-    { form: 'pw-entry', attrs: `autocomplete="off" data-card="true" data-id="${esc(id)}"` }));
+    { form: 'pw-entry', attrs: `autocomplete="off" data-card="true" data-id="${esc(id)}"` }), { onClose: lock });
   const fields = document.querySelector('form[data-form="pw-entry"]').elements;
   if (entry) {
     fields.label.value = entry.name;
@@ -147,8 +214,8 @@ export function viewPasswords(tabs = '', subheading = '', cards = false) {
     session ? `<button class="btn" data-action="pw-lock">${icon('lock')} Bloquear</button>` : '') + tabs;
   const headingWithSubheading = heading + subheading;
   if (!globalThis.crypto?.subtle) return headingWithSubheading + '<p>Abra o HUB em uma conexão HTTPS para usar o cofre.</p>';
-  if (!session) return headingWithSubheading + gate(Boolean(header()));
   if (cards) return headingWithSubheading + cardList();
+  if (!session) return headingWithSubheading + gate(Boolean(header()));
   const toneByType = { 'Login': 'pink', 'Wi-Fi': 'sky', 'Identificação': 'lilac', 'Licença': 'lime', 'Outro': 'butter' };
   const rows = [...session.records].filter(([, entry]) => entry.type !== cardType).map(([id, entry]) => {
     const tone = toneByType[entry.type] || 'butter';
@@ -176,6 +243,7 @@ export function viewPasswords(tabs = '', subheading = '', cards = false) {
 }
 
 FORMS['pw-open'] = async form => {
+  const { request, id: cardId = '' } = form.dataset || {};
   const { phrase, repeat, understood } = form.elements;
   const error = form.querySelector('[role="alert"]');
   const current = header(), owner = S.me, attempt = ++generation;
@@ -183,7 +251,7 @@ FORMS['pw-open'] = async form => {
     error.textContent = phrase.value !== repeat.value ? 'As senhas não coincidem.' : 'Use pelo menos 10 caracteres e confirme que entendeu o aviso.';
     return;
   }
-  const valid = () => attempt === generation && owner === S.me && form.isConnected;
+  const valid = () => attempt === generation && owner === S.me && form.isConnected && (!request || form.closest('dialog')?.open);
   error.textContent = '';
   let verified = false;
   try {
@@ -203,15 +271,23 @@ FORMS['pw-open'] = async form => {
     }
     verified = true;
     const records = new Map();
-    for (const item of allItems('passwordEntry').filter(x => x.parent_id === vault.id)) {
+    for (const item of vaultItems(vault)) {
       if (!valid()) return;
+      if (request === 'reveal' && item.id !== cardId) continue;
       records.set(item.id, await unseal(key, context(vault, item.id), item.data));
     }
     if (!valid()) return;
-    session = { owner, key, id: vault.id, records };
+    session = { owner, key: request === 'reveal' ? null : key, id: vault.id, records };
+    if (request !== 'reveal') rememberCards();
     form.reset();
+    if (request) {
+      closeModal();
+      if (request === 'sync' || (cardId && records.get(cardId)?.type !== cardType)) return lock();
+      if (request === 'reveal') session.visibleCard = cardId;
+    }
     touch();
     rerender();
+    if (request === 'edit' || request === 'add') editCard(cardId);
   } catch {
     if (valid()) error.textContent = verified ? 'Não foi possível ler todos os registros.' : current ? 'Senha incorreta ou cofre inválido.' : 'Não foi possível criar o cofre. Atualize a página e tente novamente.';
   }
@@ -281,6 +357,7 @@ FORMS['pw-entry'] = async form => {
     if (active !== session) return;
     active.visibleCard = null;
     active.records.set(id, entry);
+    rememberCards();
     if (form.isConnected) closeModal();
     rerender();
   } catch { error.textContent = 'Não foi possível salvar. Tente novamente.'; }
@@ -292,6 +369,7 @@ ACTIONS['pw-delete'] = button => confirmButton(button, 'Confirmar exclusão', as
     await remove(id);
     if (active !== session) return;
     active.records.delete(id);
+    rememberCards();
     if (button.isConnected) closeModal();
     rerender();
   } catch { toast('Não foi possível excluir o registro.', { error: true }); }

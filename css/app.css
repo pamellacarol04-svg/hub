@@ -9731,13 +9731,31 @@ main.hub .hub-orbit .orb-daydot:is(.has-items,.is-today){--dot:var(--orb-week,#9
   }
 }
 
-.pw-bank-card { display: grid; gap: 1rem; min-width: 0; align-content: start; }
-.pw-plastic {
-  display: grid; gap: .7rem; padding: 1.25rem; overflow-wrap: anywhere;
-  color: #252231; background: linear-gradient(125deg, #c8dafa, #d8c9e8);
-  border: 1.5px solid currentColor; border-radius: 14px;
+.credit-card-grid:has(> .pw-bank-card) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 399px), 399px));
 }
-.pw-bank-card:nth-child(even) .pw-plastic { background: linear-gradient(125deg, #ffd6bc, #f6c8dc); }
-.pw-plastic h3 { margin: 0; }
-.pw-plastic strong { margin-top: 1rem; font: 600 1.1rem/1.4 ui-monospace, monospace; }
+.credit-card-grid > .pw-bank-card {
+  width: 100%; min-width: 0; overflow-wrap: anywhere;
+  padding-inline: min(5%, 20px);
+}
+.pw-bank-card .credit-card-panel { max-width: 351.71px; }
+.pw-bank-card .cc-stack { height: auto; aspect-ratio: 351.71 / 213.4; }
+.pw-bank-card .cc-front { inset: 0; width: 100%; height: 100%; container-type: inline-size; }
+.pw-bank-card .cc-number { font-size: clamp(.75rem, 7cqi, 1.75rem); }
 .pw-bank-card .pw-actions { flex-wrap: wrap; justify-content: space-between; }
+.pw-bank-card .pw-actions .btn { box-shadow: none; border-radius: 28px !important; }
+.pw-bank-card .pw-actions [data-action="pw-card"] { border-radius: 41px !important; }
+
+.pw-card-details { display: flex; gap: .6rem; justify-content: space-between; align-items: start; font-size: .9rem; }
+.pw-card-details > div:first-child { min-width: 0; }
+.pw-card-details > div:last-child { flex: none; }
+.pw-card-value { display: flex; align-items: center; gap: .35rem; }
+.pw-card-details b { font: 700 1.23rem/1.2 var(--serif); }
+.pw-bank-card .pw-card-value .cc-number { font-size: min(6.6cqi, 1.4rem); }
+.pw-bank-card .pw-card-copy {
+  display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0;
+  border: 1px solid currentColor; border-radius: 50% !important; box-shadow: none;
+  background: #ffffff70; color: var(--ink); cursor: pointer;
+}
+.pw-bank-card .pw-card-copy:is(:hover, :focus-visible) { background: #f6c8dc; }
+.pw-card-copy svg { width: 15px; height: 15px; }

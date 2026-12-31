@@ -1,3 +1,4 @@
+import { cardFace } from './card-face.js';
 import { ganttPage } from './gantt.js?v=agenda-gantt9';
 // 3 · Finance: money in and out with a spending pie, subscriptions that know if they're active and
 // when they charge next, a debt snowball calculator, net worth over time, and a wish list you save
@@ -122,12 +123,10 @@ function tabCards() {
     const addExpense = addBtn('txn', 'Registrar gasto', { cls: 'sm ghost', preset: { status: 'out', day: today(), cat: 'other', data: { card: c.id, installments: 1 } } });
     const edit = `<button class="btn sm ghost" data-action="edit" data-id="${esc(c.id)}">${icon('edit')} Editar cartão</button>`;
     const cardActions = `<span class="inline card-invoice-actions">${edit}${addExpense}</span>`;
-    const maskedNumber = last4 ? `•••• ${esc(last4)}` : '••••';
+    const maskedNumber = last4 ? `•••• ${last4}` : '••••';
     const progress = `<div class="cc-progress" role="progressbar" aria-label="Limite usado nesta fatura" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${barPercent}"><i style="width:${barPercent}%"></i></div>`;
     const panel = `<div class="credit-card-panel" style="--cc-color:${esc(cardColor)}"><div class="credit-card-panel-head"><h2>CARTÃO FINANCEIRO <small>(CARTÃO DE CRÉDITO)</small></h2></div>
-      <div class="cc-stack" aria-label="${esc(c.title || 'Cartão')}">
-        <div class="cc-face cc-front"><div class="cc-top"><b>${esc(c.title || '')}</b><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 11a13 13 0 0 1 0 18M16 7a19 19 0 0 1 0 26M24 3a25 25 0 0 1 0 34" /></svg></div><i class="cc-chip" aria-hidden="true"></i><b class="cc-number">${maskedNumber}</b></div>
-      </div>
+      ${cardFace(c.title, maskedNumber)}
       <div class="cc-stats"><div><span>Fatura atual</span><b class="num">${esc(money(total))}</b></div><div class="cc-used"><span>Limite utilizado</span><b class="num">${usedPercent == null ? '—' : `${Math.round(usedPercent)}%`}</b></div></div>${progress}
       <p class="cc-hint small muted">${limit ? 'Percentual calculado sobre os gastos registrados nesta fatura.' : 'Informe o limite total para calcular o percentual utilizado.'}</p>
       <div class="card-invoice-meta small muted">${details}${details ? ' · ' : ''}Fatura de ${esc(fmtMonth(ym))} · fecha dia ${closing || '—'} · vencimento ${esc(fmtShort(C.cardInvoiceDueDate(c, ym)))} · limite ${limit ? esc(money(limit)) : '—'}</div></div>`;
