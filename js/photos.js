@@ -37,10 +37,26 @@ async function sign(paths) {
 export function img(p, opts = {}) {
   if (!p) return '';
   if (isPdf(p)) return `<span class="pdf-chip ${opts.cls || ''}">${icon('article')}<b>PDF</b></span>`;
-  const path = opts.full ? p.path : (p.thumb || p.path); const u = cachedUrl(path);
+  const path = opts.full ? (p.path || p.thumb) : (p.thumb || p.path); const u = cachedUrl(path);
+  const fallback = opts.fallbackThumb && p.thumb && p.thumb !== path ? ` data-photo-fallback="${esc(p.thumb)}"` : '';
   const ratio = p.w && p.h ? `aspect-ratio:${p.w}/${p.h};` : '';
-  return `<img class="${opts.cls || ''}" ${u ? `src="${esc(u)}"` : ''} data-photo="${esc(path)}" alt="${esc(opts.alt ?? p.caption ?? '')}" loading="lazy" decoding="async" style="${opts.ratio === false ? '' : ratio}${opts.style || ''}" draggable="false">`;
+  return `<img class="${opts.cls || ''}" ${u ? `src="${esc(u)}"` : ''} data-photo="${esc(path)}"${fallback} alt="${esc(opts.alt ?? p.caption ?? '')}" loading="lazy" decoding="async" style="${opts.ratio === false ? '' : ratio}${opts.style || ''}" draggable="false">`;
 }
+// Try the same photo's thumbnail once if signing or loading the original fails.
+async function useThumbnail(el) {
+  const path = el.dataset.photoFallback;
+  delete el.dataset.photoFallback;
+  el.dataset.photo = path;
+  el.removeAttribute('src');
+  try { await sign([path]); } catch (error) { console.error(error); }
+  if (!el.isConnected || el.dataset.photo !== path) return;
+  const url = cachedUrl(path);
+  if (url) el.src = url;
+  else el.classList.add('missing');
+}
+globalThis.document?.addEventListener?.('error', ({ target }) => {
+  if (target?.dataset?.photoFallback) useThumbnail(target);
+}, true);
 async function hydrate() {
   const els = $$('[data-photo]:not([src])'); if (!els.length) return;
   try { await sign(els.map(e => e.dataset.photo)); } catch (e) { console.error(e); }
@@ -48,6 +64,8 @@ async function hydrate() {
     const u = cachedUrl(e.dataset.photo);
     if (u) {
       e.src = e.tagName === 'IFRAME' ? u + '#toolbar=1&navpanes=0' : u;
+    } else if (e.dataset.photoFallback) {
+      useThumbnail(e);
     } else {
       e.classList.add('missing');
     }

@@ -2,7 +2,7 @@ import { eventDay } from './event-day.js?v=7';
 import { eventTimeline, scheduleCalendar } from './gantt.js?v=agenda-gantt9';
 import { hooks, S, FORMS, openModal, closeModal, modalShell, toast, ACTIONS, BINDS, esc, icon, today, addDays, daysBetween, fmtLong, fmtShort, money, safeUrl, rerender, fail } from '../core.js';
 import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, AFTER } from '../kinds.js';
-import { photosOf, img } from '../photos.js';
+import { photosOf, img, isPdf } from '../photos.js';
 import { HUB_TABS } from '../hubs.js?v=events1';
 import { hubHead, folderTabs } from './common.js?v=knowledge-library-removed-v1';
 
@@ -675,7 +675,7 @@ export function viewEvents(r) {
   };
   let overviewControls='';
   const galaOverview=()=>{
-    const cover=photosOf(ev.id)[0];
+    const cover=photosOf(ev.id).filter(p=>!isPdf(p) && (p.path || p.thumb)).at(-1);
     const target=new Date(`${ev.day}T${data.time||'00:00'}:00`);
     const diff=Math.max(0,target.getTime()-Date.now());
     const cdDays=Math.floor(diff/86400000);
@@ -688,7 +688,7 @@ export function viewEvents(r) {
     const statusButtons=statusOptions.map(status=>`<button type="button" class="ev-gala-status" data-action="party-status" data-id="${esc(ev.id)}" data-status="${esc(status)}" aria-pressed="${ev.status===status}">${status}</button>`).join('');
     const eventPicker=`<label class="ev-gala-pick">${icon('calendar')}<select data-bind="party-select" aria-label="Escolher evento">${events.map(x=>`<option value="${esc(x.id)}" ${x.id===ev.id?'selected':''}>${esc(x.title)} · ${eventDates(x)}</option>`).join('')}</select></label>`;
     overviewControls=`<div class="ev-toolbar">${eventPicker}${edit(ev,'Editar detalhes')}${addBtn('celebration','Novo evento',{cls:'sm solid'})}</div>`;
-    const photo=cover?img(cover,{alt:ev.title,ratio:false,full:true}):icon('camera');
+    const photo=cover?img(cover,{alt:ev.title,ratio:false,full:true,fallbackThumb:true}):icon('camera');
     const profile=[
       ['champagne','Tipo',ev.cat||'Evento'],
       ['calendar','Data',eventDates(ev)],

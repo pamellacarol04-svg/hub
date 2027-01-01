@@ -325,7 +325,12 @@ export function sampleData({ homeShowcase = false } = {}) {
   entry('partySlot','Encontro com a família','Prevista',{time:'23:00',endTime:'00:30'});
   entry('partySlot','Colação de grau','Prevista',{scheduleDate:day(31),time:'19:00',endTime:'21:00'});
   for(const [time,title] of [['20:00','Recepção'],['21:00','Brinde dos formandos'],['21:30','Jantar'],['23:00','Pista de dança']]) entry('partySlot',title,'Prevista',{time,scheduleDate:day(32)});
-  add({kind:'celebration', title:'Almoço de aniversário', cat:'Aniversário', day:day(52), status:'Planejamento', data:{time:'12:30',venue:'Casa da família'}});
+  const birthdayLunch = add({kind:'celebration', title:'Almoço de aniversário', cat:'Aniversário', day:day(52), status:'Planejamento', data:{time:'12:30',venue:'Casa da família'}});
+  for (const [event, image] of [[party, 'flowers'], [birthdayLunch, 'ceramics']]) {
+    pic(event, image);
+    const cover = photos.at(-1);
+    cover.path = cover.thumb;
+  }
   add({kind:'cnote', title:'Revisão da aula', day:day(-1), body:'Conceitos principais e objetivos da aula.', data:{format:'faart',discipline:'Resumo de exemplo',tags:['revisão'],takeaways:'Retomar as dúvidas na próxima sessão.'}});
   return { items, photos, settings };
 }

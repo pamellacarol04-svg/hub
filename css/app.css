@@ -9801,3 +9801,15 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
   main.hub .hub-orbit .orb-left .orb-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   main.hub .hub-orbit .orb-left .orb-modes button:last-child { grid-column: 1 / -1; }
 }
+
+/* Keep form fields flat across themes, including focused controls. */
+@layer hub-fields {
+  dialog#modal,
+  :is(input:not([type=button],[type=submit],[type=reset],[type=image],[type=checkbox],[type=radio],[type=range],[type=color],[type=file]), textarea, select, [contenteditable="true"], [role="textbox"]) {
+    box-shadow: none !important;
+  }
+  :is(input, textarea, select, [contenteditable="true"], [role="textbox"]):focus-visible {
+    outline: 2px solid var(--ink) !important;
+    outline-offset: 2px;
+  }
+}

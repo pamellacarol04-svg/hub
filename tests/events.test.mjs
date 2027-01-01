@@ -374,3 +374,20 @@ test('Schedule shares the daily timeline and keeps the Gantt view separate',asyn
   assert.doesNotMatch(html,/Jantar/);
   assert.doesNotMatch(viewEvents({tab:'schedule',params:new URLSearchParams('view=gantt')}),/ed-hero/);
 });
+
+test('Event covers stay isolated and use the last image with a thumbnail fallback',()=>{
+  Object.assign(S,sampleData(),{ui:{}});
+  const party=S.items.find(x=>x.kind==='celebration' && x.title==='Formatura');
+  const lunch=S.items.find(x=>x.title==='Almoço de aniversário');
+  S.ui.partyId=party.id;
+  const overview=()=>viewEvents({tab:'overview'});
+  assert.match(overview(),/data-photo="demo\/flowers_t.webp"/);
+  S.photos.push({item_id:party.id,position:1,path:'new.webp',thumb:'small.webp'},
+    {item_id:party.id,position:2,path:'doc.pdf',mime:'application/pdf'});
+  assert.match(overview(),/data-photo="new.webp" data-photo-fallback="small.webp"/);
+  S.ui.partyId=lunch.id;
+  assert.match(overview(),/data-photo="demo\/ceramics_t.webp"/);
+  assert.doesNotMatch(overview(),/new.webp/);
+  S.photos=[];
+  assert.match(overview(),/Adicionar uma capa/);
+});

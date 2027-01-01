@@ -198,7 +198,7 @@ export const faartFields = [
 
 export const TRIP_FOLDERS = { flight: 'Voos', stay: 'Hospedagem', insurance: 'Seguro', ticket: 'Ingressos', identity: 'Identidade e passaporte', car: 'Transporte', other: 'Outros' };
 export const DOCUMENT_CATEGORIES = {
-  identity: 'Identidade e passaporte', health: 'Saúde', home: 'Casa e aluguel',
+  identity: 'Identidade e passaporte', health: 'Saúde', home: 'Casa e aluguel', address: 'Endereço',
   car: 'Veículos', warranty: 'Garantias e recibos', other: 'Outros',
 };
 const eventAmount = (label, req = false) => ({ k: 'amount', label, type: 'number', min: 0, step: .01, req });
@@ -617,6 +617,32 @@ ACTIONS['contact-default'] = button => {
   button.form.elements.d__coverColor.value = '';
   refreshContactTone(button.form);
 };
+function bindDocumentCategory(form, shown) {
+  const { cat, title, body } = form.elements;
+  const addressOnly = DEFS.address.fields.filter(field => !['title', 'body'].includes(field.k));
+  const categoryLabel = cat.closest('label');
+  categoryLabel.insertAdjacentHTML('afterend', addressOnly.map(field => fieldHtml(field, shown)).join(''));
+  const toggle = () => {
+    const address = cat.value === 'address';
+    const kind = address ? 'address' : 'document';
+    form.dataset.kind = kind;
+    S.ui.editFields = DEFS[kind].fields;
+    for (const field of [...addressOnly, ...DEFS.document.fields.filter(f => ['day','d.reference'].includes(f.k))]) {
+      const input = form.elements[field.k.replace('.', '__')];
+      input.disabled = addressOnly.includes(field) !== address;
+      input.closest('label').style.display = input.disabled ? 'none' : '';
+    }
+    categoryLabel.classList.toggle('wide', address);
+    for (const input of [title, body]) {
+      const field = DEFS[kind].fields.find(f => f.k === input.name);
+      input.closest('label').querySelector('span').textContent = field.label;
+      input.placeholder = field.ph;
+    }
+  };
+  cat.addEventListener('change', toggle);
+  toggle();
+}
+
 let editAfter = null;
 export function openEditor(kind, x = null, opts = {}) {
   const def = DEFS[kind]; const isNew = !x?.id; const base = { ...(x || {}), kind: kindOf(kind) };
@@ -655,6 +681,7 @@ export function openEditor(kind, x = null, opts = {}) {
     });
   }
   S.ui.editFields = fields; S.ui.editBase = { ...base };
+  if (kind === 'document' && !opts.fields) bindDocumentCategory(document.querySelector('form[data-kind="document"]'), shown);
 }
 BINDS['ed-files'] = async (t, type) => {
   if (type !== 'change') return;

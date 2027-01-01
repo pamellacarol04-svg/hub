@@ -19,6 +19,7 @@ test('document tab has a secondary heading below the tabs', () => {
 test('documents expose optional expiry, category and multiple attachments', () => {
   assert.ok(HUBS.some(([route]) => route === 'documents'));
   assert.match(viewDocuments(),/<h1 class="hh-title">Cofre<\/h1>/);
+  assert.ok(DEFS.document.fields.find(f => f.k === 'cat').options.some(([id,label]) => id === 'address' && label === 'Endereço'));
   assert.equal(DEFS.document.files, true);
   assert.equal(DEFS.document.photos, 'many');
   assert.match(viewDocuments(),/<span class="nb-stamp">Central de Informações<\/span>/);
