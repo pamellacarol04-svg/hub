@@ -22,7 +22,7 @@ import { HUBS, HUB_TABS } from './hubs.js?v=card-vault1';
 import { viewEvents } from './views/events.js';
 import { viewPasswords, clearVault } from './views/passwords.js?v=card-vault6';
 import { folderTabs, vaultHead } from './views/common.js?v=knowledge-library-removed-v1';
-import { viewDocuments, viewDocumentDetail } from './views/documents.js?v=document-detail-v1-doc-icons-v1';
+import { viewDocuments, viewDocumentDetail } from './views/documents.js?v=addresses-v1';
 import { processRecurringTransactions } from './hub.js';
 import { completeWikilinkBrackets } from './wikilinks.js?v=selected-wikilink-wrap-v1';
 
@@ -36,7 +36,7 @@ const VIEWS = {
     const cards = r.tab === 'cards';
     const protectedTab = cards || r.tab === 'passwords';
     const tabs = folderTabs('documents', HUB_TABS.documents, protectedTab ? r.tab : 'files');
-    const documentsHeading = `<header class="nb-heading document-tab-heading"><div><svg class="spk tab-spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2c1.5 9 4.6 13.4 18 18-13.4 4.6-16.5 9-18 18-1.5-9-4.6-13.4-18-18 13.4-4.6 16.5-9 18-18z"></path></svg><span class="nb-stamp">${protectedTab ? 'Proteção' : 'Organização'}</span><h2><mark>${cards ? 'Cartões de crédito' : protectedTab ? 'Senhas' : 'Documentos'}</mark></h2><p>${cards ? 'Guarde os dados dos cartões com a mesma senha mestra da aba Senhas.' : protectedTab ? 'Registros secretos protegidos por senha mestra e criptografia neste dispositivo.' : 'Guarde fotos e PDFs e acompanhe vencimentos e documentos importantes.'}</p></div></header>`;
+    const documentsHeading = `<header class="nb-heading document-tab-heading"><div><svg class="spk tab-spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2c1.5 9 4.6 13.4 18 18-13.4 4.6-16.5 9-18 18-1.5-9-4.6-13.4-18-18 13.4-4.6 16.5-9 18-18z"></path></svg><span class="nb-stamp">${protectedTab ? 'Proteção' : 'Organização'}</span><h2><mark>${cards ? 'Cartões de crédito' : protectedTab ? 'Senhas' : 'Documentos'}</mark></h2><p>${cards ? 'Guarde os dados dos cartões com a mesma senha mestra da aba Senhas.' : protectedTab ? 'Registros secretos protegidos por senha mestra e criptografia neste dispositivo.' : 'Organize documentos e endereços, anexe comprovantes e acompanhe vencimentos.'}</p></div></header>`;
     if (r.parts[1]) return vaultHead() + tabs + documentsHeading + viewDocumentDetail(r.parts[1], '');
     return protectedTab ? viewPasswords(tabs, documentsHeading, cards) : viewDocuments(tabs, documentsHeading);
   },

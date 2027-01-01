@@ -3,13 +3,29 @@ import { items, DOCUMENT_CATEGORIES, addBtn, dget, byId, openEditor, patch } fro
 import { photosOf, img, isPdf, refreshPhotos } from '../photos.js';
 import { vaultHead } from './common.js?v=knowledge-library-removed-v1';
 
-const symbols = { identity: 'passport', health: 'heart', home: 'house', car: 'car', warranty: 'receipt', other: 'folder' };
+const categories = { ...DOCUMENT_CATEGORIES, address: 'Endereços' };
+const addressFields = [['Logradouro','street'],['Número','streetNumber'],['Complemento','complement'],['Bairro','district'],['Cidade','city'],['Estado ou UF','state'],['CEP ou código postal','postalCode'],['País','country']];
+function fullAddress(doc) {
+  const d = doc.data || {};
+  return [[d.street, d.streetNumber, d.complement].filter(Boolean).join(', '),
+    [d.district, d.city, d.state].filter(Boolean).join(' - '),
+    [d.postalCode, d.country].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+}
+const copyAddress = doc => `<button type="button" class="doc-date doc-address-copy" data-action="address-copy" data-id="${esc(doc.id)}">${icon('copy')} Copiar endereço</button>`;
+ACTIONS['address-copy'] = async button => {
+  const doc = byId(button.dataset.id);
+  if (doc?.kind !== 'document' || doc.cat !== 'address') return;
+  try { await navigator.clipboard.writeText(fullAddress(doc)); toast('Endereço copiado.'); }
+  catch { toast('Não foi possível copiar o endereço.', { error: true }); }
+};
+const symbols = { address: 'mapPin', identity: 'passport', health: 'heart', home: 'house', car: 'car', warranty: 'receipt', other: 'folder' };
 const dateLabel = day => `${fmtShort(day)} ${day.slice(0, 4)}`;
-const category = doc => Object.hasOwn(DOCUMENT_CATEGORIES, doc.cat) ? doc.cat : 'other';
+const category = doc => Object.hasOwn(categories, doc.cat) ? doc.cat : 'other';
 const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const detailTab = () => S.ui.documentDetailTab || 'overview';
 const documentTemplate = doc => dget(doc, 'template') || (/crm/i.test(doc.title) ? 'crm' : /cnh|habilita/i.test(doc.title) ? 'cnh' : /rg|identidade/i.test(doc.title) ? 'rg' : /cpf/i.test(doc.title) ? 'cpf' : /passaport/i.test(doc.title) ? 'passport' : 'custom');
 const documentFields = doc => {
+  if (doc.cat === 'address') return addressFields.map(([label,key]) => [label,dget(doc,key)]).filter(([,value]) => value);
   const template = documentTemplate(doc);
   const values = dget(doc, 'fields') || {};
   const templates = {
@@ -29,13 +45,13 @@ function folder(doc, now, limit) {
   const expired = doc.day && doc.day < now;
   const status = !doc.day ? 'Sem vencimento' : `${expired ? 'Venceu em' : 'Vence em'} ${dateLabel(doc.day)}`;
   return `<article class="doc-folder" data-category="${cat}" data-action="document-open" data-id="${esc(doc.id)}" role="button" tabindex="0" aria-label="Abrir ${esc(doc.title)}">
-    <span class="doc-tab">${DOCUMENT_CATEGORIES[cat]}</span>
+    <span class="doc-tab">${categories[cat]}</span>
     <button class="doc-cover" type="button" aria-label="Abrir ${esc(doc.title)}">
       <span class="doc-symbol">${icon(symbols[cat])}</span>
     </button>
     <h3><button type="button" class="link-plain">${esc(doc.title)} ${icon('edit')}</button></h3>
-    <small>${files.length ? files.length === 1 ? '1 arquivo' : files.length + ' arquivos' : 'Sem anexos'}${ref ? ' · ' + esc(ref) : ''}</small>
-    <span class="doc-date ${expired ? 'expired' : doc.day && doc.day <= limit ? 'soon' : ''}">${esc(status)}</span>
+    ${cat === 'address' ? `<small>${esc([doc.data?.district,doc.data?.city,doc.data?.state].filter(Boolean).join(' · '))}</small>${copyAddress(doc)}` : `<small>${files.length ? files.length === 1 ? '1 arquivo' : files.length + ' arquivos' : 'Sem anexos'}${ref ? ' · ' + esc(ref) : ''}</small>
+    <span class="doc-date ${expired ? 'expired' : doc.day && doc.day <= limit ? 'soon' : ''}">${esc(status)}</span>`}
     ${files.length > 1 ? `<details><summary>Ver todos os arquivos</summary>${files.map((file,i) => `<button class="link-plain" data-action="photo-view" data-id="${esc(file.id)}">${icon('paperclip')} ${esc(file.name || file.caption || 'Arquivo ' + (i+1))}</button>`).join('')}</details>` : ''}
   </article>`;
 }
@@ -43,13 +59,16 @@ function folder(doc, now, limit) {
 function results(docs) {
   const now = today(), limit = addMonths(now, 2);
   const needle = normalize(S.ui.documentQuery || '');
+  const postal = needle.replace(/[-.\s]/g, '');
   const matches = docs.filter(d => (!S.ui.documentCat || category(d) === S.ui.documentCat)
-    && (!needle || normalize([d.title, d.body, dget(d,'reference'), DOCUMENT_CATEGORIES[category(d)]].join(' ')).includes(needle)));
-  return matches.map(d => folder(d, now, limit)).join('') || `<p class="empty">${docs.length ? 'Nenhum documento encontrado com estes filtros.' : 'Adicione seu primeiro documento para começar.'}</p>`;
+    && (!needle || normalize([d.title, d.body, dget(d,'reference'), categories[category(d)]].join(' ')).includes(needle)
+      || (d.cat === 'address' && (normalize(fullAddress(d).replace(/\n/g, ' ')).includes(needle)
+        || (/^\d+$/.test(postal) && (d.data?.postalCode || '').replace(/[-.\s]/g,'').includes(postal))))));
+  return matches.map(d => folder(d, now, limit)).join('') || `<p class="empty">${docs.length ? 'Nenhum documento encontrado com estes filtros.' : 'Adicione um documento ou endereço para começar.'}</p>`;
 }
 
 ACTIONS['document-filter'] = button => { S.ui.documentCat = button.dataset.cat; rerender(); };
-ACTIONS['document-open'] = button => { location.hash = `#/documents/${encodeURIComponent(button.dataset.id)}`; };
+ACTIONS['document-open'] = button => { S.ui.documentDetailTab = 'overview'; location.hash = `#/documents/${encodeURIComponent(button.dataset.id)}`; };
 ACTIONS['document-tab'] = button => { S.ui.documentDetailTab = button.dataset.tab; rerender(); };
 ACTIONS['document-file-select'] = button => { S.ui.documentFileId = button.dataset.id; rerender(); };
 ACTIONS['document-reveal'] = button => { S.ui.documentRevealId = S.ui.documentRevealId === button.dataset.id ? null : button.dataset.id; rerender(); };
@@ -99,7 +118,7 @@ export function viewDocumentDetail(id, tabs = '') {
   const coverPhoto = photos.find(p => !isPdf(p));
   const cat = category(doc);
   const fields = documentFields(doc);
-  const sensitive = dget(doc, 'sensitive') !== false;
+  const sensitive = cat !== 'address' && dget(doc, 'sensitive') !== false;
   const revealed = S.ui.documentRevealId === doc.id;
   const tab = detailTab();
   const tabLinks = [['overview','Visão geral'],['files','Arquivos'],['reminders','Lembretes'],['history','Histórico']];
@@ -115,7 +134,8 @@ export function viewDocumentDetail(id, tabs = '') {
   const history = (dget(doc, 'history') || []).slice().sort((a,b) => String(b.at).localeCompare(String(a.at)));
   const overview = `<div class="document-detail-layout">
     <section class="document-detail-card document-info-card">
-      <div class="document-card-head"><h2>Informações do Documento</h2><button type="button" class="btn sm ghost" data-action="edit" data-id="${esc(doc.id)}">${icon('edit')} Editar</button></div>
+      <div class="document-card-head"><h2>${cat === 'address' ? esc(doc.title) : 'Informações do Documento'}</h2><button type="button" class="btn sm ghost" data-action="edit" data-id="${esc(doc.id)}">${icon('edit')} Editar</button></div>
+      ${cat === 'address' ? copyAddress(doc) : ''}
       <div class="document-info-list">${fields.map(([label,value]) => {
         const isSensitive = /número|cpf|identificação|inscrição|passaporte|registro/i.test(label) && sensitive;
         const displayValue = isSensitive && !revealed ? (value ? '•••• ••••' : 'Não informado') : (value || 'Não informado');
@@ -152,14 +172,14 @@ export function viewDocumentDetail(id, tabs = '') {
 export function viewDocuments(tabs = '', subheading = '') {
   const docs = items('document'), now = today(), limit = addMonths(now, 2);
   const alerts = docs.filter(d => d.day && d.day <= limit).sort((a,b) => a.day.localeCompare(b.day));
-  const filters = [['', 'Todos'], ...Object.entries(DOCUMENT_CATEGORIES)];
+  const filters = [['', 'Todos'], ...Object.entries(categories)];
   return vaultHead()
     + tabs + subheading + `<section class="doc-library" aria-label="Arquivo pessoal">
       ${alerts.length ? `<div class="doc-alert">${icon('warning')}<strong>Atenção aos vencimentos</strong>
         ${alerts.map(d => `<button class="link-plain" data-action="edit" data-id="${esc(d.id)}">${esc(d.title)} · ${d.day < now ? 'venceu em' : 'vence em'} ${esc(dateLabel(d.day))}</button>`).join('')}</div>` : ''}
       <div class="doc-tools">
         <div class="chips">${filters.map(([id, name]) => `<button class="chip" data-action="document-filter" data-cat="${id}" aria-pressed="${(S.ui.documentCat || '') === id}">${name} · ${id ? docs.filter(d => category(d) === id).length : docs.length}</button>`).join('')}</div>
-        <div class="doc-search-actions"><input class="input" type="search" aria-label="Buscar documentos" placeholder="Buscar documentos" data-bind="document-search" value="${esc(S.ui.documentQuery)}">${addBtn('document', 'Adicionar documento', { preset: { cat: S.ui.documentCat || 'identity' } })}</div>
+        <div class="doc-search-actions"><input class="input" type="search" aria-label="Buscar documentos e endereços" placeholder="Documentos e endereços" data-bind="document-search" value="${esc(S.ui.documentQuery)}">${addBtn('address', 'Adicionar endereço', { icon: 'mapPin', cls: 'ghost' })}${addBtn('document', 'Adicionar documento', { preset: { cat: S.ui.documentCat && S.ui.documentCat !== 'address' ? S.ui.documentCat : 'identity' } })}</div>
       </div>
       <div class="doc-grid">${results(docs)}</div>
       ${DEMO ? '<p class="small muted">Use dados fictícios na prévia. Entre na sua conta para anexar arquivos.</p>' : ''}

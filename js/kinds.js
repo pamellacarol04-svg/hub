@@ -260,6 +260,17 @@ export const DEFS = {
   partyDesign: { label:'Inspiração', photos:'many', fields:[F.title('Referência'), F.d('color','Cor','color',{default:'#FFBDE8'}), F.url('Link'), F.body('Ideias')] },
   partyInvite: { label:'Convite ou mensagem', fields:[F.title('Assunto'), F.d('group','Destinatários'), F.day('Data de envio'), F.status('Situação',['Rascunho','Enviado']), F.body('Mensagem','',6)] },
   partyMemory: { label:'Memória do evento', photos:'many', fields:[F.title('Momento'), F.body('Lembranças'), F.url('Link do álbum')] },
+  address: { kind: 'document', label: 'Endereço', fields: [
+    F.title('Nome do local', 'Ex.: Casa, Trabalho ou Consultório'),
+    F.d('postalCode', 'CEP ou código postal', 'text', { ph: '00000-000', max: 20 }),
+    F.d('country', 'País', 'text', { ph: 'Brasil' }),
+    F.d('street', 'Logradouro', 'text', { wide: true, req: true, ph: 'Rua, avenida, praça…' }),
+    F.d('streetNumber', 'Número', 'text', { ph: 'Ex.: 123 ou S/N' }),
+    F.d('complement', 'Complemento', 'text', { ph: 'Apto, bloco, sala…' }),
+    F.d('district', 'Bairro'), F.d('city', 'Cidade', 'text', { req: true }),
+    F.d('state', 'Estado ou UF', 'text', { ph: 'SP' }),
+    F.body('Observações', 'Ponto de referência ou instruções de entrega', 2),
+  ], photos: 'many', files: true, photoLabel: 'Anexar comprovante ou foto' },
   document: { label: 'Documento', fields: [
     F.title('Nome do documento', 'Ex.: Passaporte'), F.cat('Categoria', DOCUMENT_CATEGORIES),
     F.day('Vencimento (opcional)'), F.d('reference', 'Referência', 'text', { ph: 'Ex.: Nº da apólice', wide: true }),
@@ -535,6 +546,14 @@ export function readForm(f, fields, base = {}) {
 /** Pages can adjust a row before it's saved (BEFORE[kind](row, old)) and react after (AFTER[kind](row, isNew)). */
 export const AFTER = {};
 export const BEFORE = {};
+BEFORE.address = row => {
+  row.cat = 'address';
+  const code = row.data.postalCode || '';
+  if (/^\d{8}$/.test(code)) row.data.postalCode = code.slice(0, 5) + '-' + code.slice(5);
+};
+AFTER.address = (_, isNew) => {
+  if (isNew) { S.ui.documentCat = 'address'; S.ui.documentQuery = ''; }
+};
 AFTER.document = async (saved, isNew) => {
   const history = dget(saved, 'history') || [];
   await patch(saved, { data: { history: [
@@ -641,7 +660,7 @@ BINDS['ed-files'] = async (t, type) => {
   if (type !== 'change') return;
   const f = t.closest('form'); const id = f.dataset.id; const files = [...t.files]; t.value = '';
   if (!files.length) return;
-  if (id && !['document','memoryAlbum'].includes(f.dataset.kind)) { // Documents wait for Save so unsaved edits survive file selection.
+  if (id && !['document','memoryAlbum'].includes(kindOf(f.dataset.kind))) { // Documents wait for Save so unsaved edits survive file selection.
     const label = t.closest('.ed-add'); label.classList.add('busy'); label.querySelector('span').textContent = 'Adding…';
     await addPhotos(id, DEFS[f.dataset.kind].photos === 'one' ? files.slice(0, 1) : files);
     const x = byId(id); const keepOpen = S.ui.editFields; openEditor(f.dataset.kind, x, { fields: keepOpen, after: editAfter }); rerender();
@@ -675,7 +694,7 @@ ACTIONS['ed-del'] = (b) => confirmButton(b, 'Tap again to delete', async () => {
   try { await remove(b.dataset.id); closeModal(); rerender(); toast('Deleted'); } catch (e) { fail(e); }
 });
 /** Open the editor for an existing item from a button with data-id. */
-export const editorKind = (x) => x.kind;
+export const editorKind = (x) => x.kind === 'document' && x.cat === 'address' ? 'address' : x.kind;
 ACTIONS.edit = (b) => { const x = byId(b.dataset.id); if (x) openEditor(editorKind(x), x); };
 /** A new item from a button: data-kind, optional data-parent and data-preset (JSON). */
 ACTIONS.add = (b) => {

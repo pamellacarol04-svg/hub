@@ -136,3 +136,30 @@ test('sensitive document numbers are masked by default', () => {
   assert.match(html,/document-reveal/);
   assert.doesNotMatch(html,/CRM-SP 987654/);
 });
+
+test('addresses use the document library, preserve postal zeros and support address searches', async () => {
+  const { BEFORE, AFTER, editorKind, kindOf } = await import('../js/kinds.js');
+  const values = {title:'Casa',d__street:'Rua das Acácias',d__streetNumber:'12A',d__district:'Centro',
+    d__postalCode:'01234567',d__city:'São Paulo',d__state:'SP',d__complement:'Bloco <A>'};
+  const elements = Object.fromEntries(Object.entries(values).map(([key,value])=>[key,{value}]));
+  const {row} = readForm({elements}, DEFS.address.fields, {kind:kindOf('address'),id:'local1'});
+  BEFORE.address(row);
+  assert.equal(row.kind,'document');
+  assert.equal(editorKind(row),'address');
+  assert.equal(row.data.postalCode,'01234-567');
+  S.ui = {documentCat:'health',documentQuery:'antiga'};
+  S.photos = [];
+  S.items = [row,{id:'doc2',kind:'document',cat:'other',title:'Outro documento'}];
+  AFTER.address(row,true);
+  assert.match(viewDocuments(), /Endereços · 1/);
+  assert.doesNotMatch(viewDocuments(), /Outro documento|Sem vencimento/);
+  for (const query of ['acacias','sao paulo','01234567','Centro','12A']) {
+    S.ui.documentQuery = query;
+    assert.match(viewDocuments(), /Copiar endereço/);
+  }
+  const detail = viewDocumentDetail(row.id);
+  assert.match(detail,/Bloco &lt;A&gt;/);
+  assert.match(detail,/01234-567/);
+  assert.match(detail,/Copiar endereço/);
+  assert.doesNotMatch(detail,/document-reveal/);
+});
