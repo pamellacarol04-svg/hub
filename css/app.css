@@ -8083,6 +8083,7 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
   min-height:32px;
   border:1.5px solid var(--ev-ink);
   border-radius:999px !important;
+  box-shadow:none !important;
   margin:0;
   padding:0 .9rem;
   background:var(--ev-paper);
@@ -8095,7 +8096,6 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
   border-color:var(--ev-ink);
   background:var(--ev-pink);
   color:var(--ev-ink);
-  box-shadow:1px 1px 0 var(--ev-ink);
 }
 #main.page-events .ev-gala-metrics.metrics {
   display: grid;
@@ -8237,7 +8237,7 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
   .ev-gala-card h1 { max-width:78%; font-size:2.5rem; }
   .ev-gala-countdown span { min-width:68px; }
   #main.page-events .ev-gala-statuses.status-seg { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #main.page-events .ev-gala-statuses.status-seg .ev-gala-status { border-radius:8px!important; margin:0!important; }
+  #main.page-events .ev-gala-statuses.status-seg .ev-gala-status { margin:0!important; }
   #main.page-events .ev-gala-metrics.metrics { grid-template-columns:1fr; }
   #main.page-events .ev-gala-profile dl.profile { grid-template-columns:1fr; }
 }
@@ -9811,5 +9811,47 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
   :is(input, textarea, select, [contenteditable="true"], [role="textbox"]):focus-visible {
     outline: 2px solid var(--ink) !important;
     outline-offset: 2px;
+  }
+}
+
+.ev-family { padding:1rem; background:var(--card); border:1.5px solid var(--ink); border-radius:10px; overflow-wrap:anywhere; }
+.ev-family header, .ev-family-row { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; }
+.ev-family h3, .ev-family-local { margin:0 auto 0 0; font-size:1.2rem; }
+.ev-family p { margin:1rem 0 .5rem; font-size:.9rem; }
+.ev-family-totals { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); gap:.65rem; margin-bottom:1rem; }
+.ev-family-totals span { padding:.8rem; border-radius:8px; background:#e6defb; color:#252231; font-size:.85rem; }
+.ev-family-totals b { display:block; margin-top:.3rem; font-size:1.12rem; }
+.ev-family-row { border-top:1px solid color-mix(in srgb,currentColor 25%,transparent); padding:.65rem 0; }
+.ev-family-row:last-child { padding-bottom:0; }
+.ev-family-row [data-action="party-open"] { flex:1 1 240px; display:flex; align-items:center; gap:.5rem 1rem; flex-wrap:wrap; background:none; border:0; text-align:left; padding:.35rem 0; color:inherit; cursor:pointer; }
+.ev-family-row strong { font-size:1rem; }
+.ev-family-row button:hover strong { text-decoration:underline; }
+.ev-family-row span:last-child { margin-left:auto; }
+@media(max-width:700px) {
+  .ev-family header h3 { width:100%; }
+  .ev-family-row [data-action="party-open"] { flex-direction:column; align-items:flex-start; }
+  .ev-family-row span:last-child { margin-left:0; }
+}
+
+/* Ações de Eventos seguem os botões de fase. Títulos editáveis e cartões mantêm o formato próprio. */
+@layer event-actions {
+  #main.page-events :is(.btn, .ev-gala-status, .ev-state, .ev-days button, .ed-pill,
+    .ev-toolbar .ev-edit, .ev-profile-head .ev-edit, header .ev-edit, .gift-edit,
+    button.ev-link, [data-action="guest-reset"]) {
+    border:1.7px solid var(--ev-ink) !important;
+    border-radius:31px !important;
+    box-shadow:none !important;
+    background:var(--ev-paper) !important;
+    color:var(--ev-ink) !important;
+    min-height:32px !important;
+    height:auto !important;
+    padding:.35rem .9rem !important;
+    font:650 .78rem/1.25 var(--sans) !important;
+    text-decoration:none !important;
+    transform:none !important;
+    &:is(.solid, [aria-pressed="true"], :hover:not(:disabled)) {
+      background:var(--ev-pink) !important;
+    }
+    &:focus-visible { outline:2px solid var(--ev-ink); outline-offset:2px; }
   }
 }

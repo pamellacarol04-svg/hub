@@ -1,7 +1,7 @@
 import { eventDay } from './event-day.js?v=7';
 import { eventTimeline, scheduleCalendar } from './gantt.js?v=agenda-gantt9';
 import { hooks, S, FORMS, openModal, closeModal, modalShell, toast, ACTIONS, BINDS, esc, icon, today, addDays, daysBetween, fmtLong, fmtShort, money, safeUrl, rerender, fail } from '../core.js';
-import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, AFTER } from '../kinds.js';
+import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, openEditor, AFTER } from '../kinds.js';
 import { photosOf, img, isPdf } from '../photos.js';
 import { HUB_TABS } from '../hubs.js?v=events1';
 import { hubHead, folderTabs } from './common.js?v=knowledge-library-removed-v1';
@@ -614,6 +614,89 @@ function eventHeading(tab,label,ev,day,controls){
     <div class="ed-intro"><p>${description}</p>${controls}</div>`;
 }
 
+// A soft link keeps each event and its records independent on unlink or deletion.
+function eventFamily(events) {
+  const byEvent=new Map(events.map(x=>[x.id,x]));
+  const parentOf=x=>byEvent.get(x.data?.mainEventId);
+  const childrenOf=x=>events.filter(y=>parentOf(y)===x);
+  const available=x=>events.filter(y=>y!==x && !parentOf(y) && !childrenOf(y).length);
+  return {parentOf,childrenOf,available};
+}
+ACTIONS['party-open']=b=>{
+  S.ui.partyId=b.dataset.id;
+  rerender();
+};
+ACTIONS['party-child']=b=>{
+  const events=items('celebration'), main=events.find(x=>x.id===b.dataset.id);
+  if(!main || eventFamily(events).parentOf(main)) return;
+  openEditor('celebration',{data:{mainEventId:main.id}},{title:'Novo subevento · '+esc(main.title)});
+};
+ACTIONS['party-link']=b=>{
+  const events=items('celebration'), main=events.find(x=>x.id===b.dataset.id);
+  const family=eventFamily(events);
+  if(!main || family.parentOf(main)) return;
+  const options=family.available(main);
+  if(!options.length) return toast('Não há outros eventos livres. Crie um novo subevento ou desvincule um existente.');
+  openModal(modalShell('Vincular evento existente',
+    `<label class="field"><span>Subevento de ${esc(main.title)}</span><select class="input" name="child">
+      ${options.map(x=>`<option value="${esc(x.id)}">${esc(x.title)} · ${eventDates(x)}</option>`).join('')}
+    </select></label><p class="muted">O evento mantém sua programação, convidados e pagamentos. Você pode desfazer o vínculo depois.</p>`,
+    '<button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button class="btn solid">Vincular</button>',
+    {form:'party-link',attrs:`data-id="${esc(main.id)}"`}),{size:'narrow'});
+};
+FORMS['party-link']=async f=>{
+  const events=items('celebration'), family=eventFamily(events);
+  const main=events.find(x=>x.id===f.dataset.id);
+  const child=main && family.available(main).find(x=>x.id===f.elements.child.value);
+  if(!child || family.parentOf(main)) return toast('Este vínculo não está disponível.');
+  try {
+    await patch(child,{data:{mainEventId:main.id}});
+    closeModal(); rerender(); toast('Subevento vinculado.');
+  } catch(e) { fail(e); }
+};
+ACTIONS['party-unlink']=async b=>{
+  const child=byId(b.dataset.id);
+  if(child?.kind!=='celebration' || child.data?.mainEventId!==S.ui.partyId) return;
+  try {
+    await patch(child,{data:{mainEventId:null}});
+    rerender(); toast('Vínculo removido. O evento continua na lista.');
+  } catch(e) { fail(e); }
+};
+
+function subevents(ev,events) {
+  const {parentOf,childrenOf}=eventFamily(events);
+  const main=parentOf(ev);
+  if(main) return `<div class="ev-family"><button class="btn sm" data-action="party-open" data-id="${esc(main.id)}">← Voltar para ${esc(main.title)}</button></div>`;
+  const children=childrenOf(ev).sort((a,b)=>byDay(a,b)||(a.data?.time||'').localeCompare(b.data?.time||''));
+  const header=`<header><h3>Subeventos</h3>
+    <button class="btn sm" data-action="party-link" data-id="${esc(ev.id)}">Vincular evento existente</button>
+    <button class="btn sm solid" data-action="party-child" data-id="${esc(ev.id)}">${icon('plus')} Novo subevento</button></header>`;
+  if(!children.length) return `<section class="ev-family">${header}</section>`;
+  const group=new Set([ev.id,...children.map(x=>x.id)]);
+  const costs=items('partyCost').filter(x=>group.has(x.parent_id));
+  const pending=items('partyTask').filter(x=>group.has(x.parent_id) && !['Cancelado','Concluída'].includes(x.status));
+  const next=children.find(x=>eventEnd(x)>=today() && !['Cancelado','Concluído'].includes(x.status));
+  return `<section class="ev-family">${header}
+    <p>Totais de ${esc(ev.title)} e seus subeventos</p>
+    <div class="ev-family-totals">
+      <span>Despesas previstas<b>${money(sum(costs))}</b></span>
+      <span>Total pago<b>${money(sum(costs.filter(x=>x.status==='Pago')))}</b></span>
+      <span>Tarefas pendentes<b>${pending.length}</b></span>
+      <span>Próximo subevento<b>${next?esc(next.title)+' · '+fmtShort(next.day):'Nenhum'}</b></span>
+    </div>
+    ${children.map(x=>{
+      const count=pending.filter(t=>t.parent_id===x.id).length;
+      return `<div class="ev-family-row">
+        <button data-action="party-open" data-id="${esc(x.id)}"><strong>${esc(x.title)} ↗</strong>
+          <span>${[eventDates(x),x.data?.time,x.data?.venue,x.status].filter(Boolean).map(esc).join(' · ')}</span>
+          <span>${money(sum(costs.filter(c=>c.parent_id===x.id)))} · ${count} ${count===1?'tarefa pendente':'tarefas pendentes'}</span>
+        </button>
+        <button class="btn sm ghost" data-action="party-unlink" data-id="${esc(x.id)}" aria-label="Desvincular ${esc(x.title)}">Desvincular</button>
+      </div>`;
+    }).join('')}
+  </section><h3 class="ev-family-local">Somente ${esc(ev.title)}</h3>`;
+}
+
 export function viewEvents(r) {
   const events=items('celebration').sort(byDay);
   const ev=events.find(x=>x.id===S.ui.partyId) || events.find(x=>eventEnd(x)>=today() && !['Cancelado','Concluído'].includes(x.status)) || events.at(-1);
@@ -712,6 +795,7 @@ export function viewEvents(r) {
         </div>
       </section>
       <div class="ev-gala-statuses status-seg" role="group" aria-label="Fase do evento">${statusButtons}</div>
+      ${subevents(ev,events)}
       <div class="ev-gala-metrics metrics">
         ${(()=>{const completed=plannedTasks.length-open.length; const percent=plannedTasks.length?Math.round(completed/plannedTasks.length*100):0; return `<a class="metric" href="#/events?tab=checklist"><span>Tarefas</span><b>${completed}/${plannedTasks.length}</b><small>${open.length?open.length+' pendentes':'Nenhuma pendente'}</small><div class="ev-gala-progress" role="progressbar" aria-label="Progresso das tarefas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}
         ${(()=>{const total=headcount(guests); const confirmedCount=headcount(confirmed); const pending=headcount(active)-confirmedCount; const percent=total?Math.round(confirmedCount/total*100):0; return `<a class="metric" href="#/events?tab=guests"><span>Confirmações</span><b>${confirmedCount}</b><small>${total} convidados · ${pending} ${pending===1?'pendente':'pendentes'}</small>${Number(data.capacity)>0 && confirmedCount>Number(data.capacity)?'<small class="ev-warn">Capacidade ultrapassada</small>':''}<div class="ev-gala-progress" role="progressbar" aria-label="Progresso das confirmações" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></a>`;})()}

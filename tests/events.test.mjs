@@ -391,3 +391,24 @@ test('Event covers stay isolated and use the last image with a thumbnail fallbac
   S.photos=[];
   assert.match(overview(),/Adicionar uma capa/);
 });
+
+test('Subevents consolidate one level of costs and pending tasks without mixing records',()=>{
+  const main={kind:'celebration',id:'main',title:'Formatura',day:'2032-12-01',data:{}};
+  const child={...main,id:'child',title:'Missa',data:{mainEventId:'main'}};
+  const other={...main,id:'other',title:'Aniversário'};
+  const cost={kind:'partyCost',id:'c',parent_id:'main',amount:100,status:'Pago'};
+  const task={kind:'partyTask',id:'t',parent_id:'child',title:'Convites',status:'A fazer'};
+  Object.assign(S,{ui:{partyId:'main'},photos:[],settings:{},items:[main,child,other,cost,
+    {...cost,id:'a',parent_id:'child',amount:25,status:'Em aberto'},
+    {...cost,id:'b',parent_id:'other',amount:500},task,{...task,id:'done',status:'Concluída'}]});
+  const show=()=>viewEvents({tab:'overview'});
+  assert.match(show(),/Despesas previstas<b>[^<]*125[.,]00/);
+  assert.match(show(),/Total pago<b>[^<]*100[.,]00/);
+  assert.match(show(),/Tarefas pendentes<b>1<\/b>/);
+  assert.match(show(),/data-action="party-open" data-id="child"/);
+  S.ui.partyId='child';
+  assert.match(show(),/Voltar para Formatura/);
+  assert.doesNotMatch(show(),/Novo subevento|Despesas previstas<b>/);
+  S.items=S.items.filter(x=>x!==main);
+  assert.match(show(),/Novo subevento/);
+});
