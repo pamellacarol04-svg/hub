@@ -1,7 +1,7 @@
 import { eventDay } from './event-day.js?v=7';
 import { eventTimeline, scheduleCalendar } from './gantt.js?v=agenda-gantt9';
 import { hooks, S, FORMS, openModal, closeModal, modalShell, toast, ACTIONS, BINDS, esc, icon, today, addDays, daysBetween, fmtLong, fmtShort, money, safeUrl, rerender, fail } from '../core.js';
-import { eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, openEditor, AFTER } from '../kinds.js';
+import { guestSexLabels, eventTaskStages, eventRooms, roomOptions, scheduleParents, items, byId, kids, saveMany, patch, addBtn, openEditor, AFTER } from '../kinds.js';
 import { photosOf, img, isPdf } from '../photos.js';
 import { HUB_TABS } from '../hubs.js?v=events1';
 import { hubHead, folderTabs } from './common.js?v=knowledge-library-removed-v1';
@@ -849,18 +849,6 @@ const guestFilters = id => {
   if (S.ui.guestFilters?.id !== id) S.ui.guestFilters = {id,search:'',group:'',status:'',meal:''};
   return S.ui.guestFilters;
 };
-const mark = (g,key,label) => `<input type="checkbox" data-bind="guest-mark" data-id="${esc(g.id)}" data-key="${key}" aria-label="${label} · ${esc(g.title)}" ${g.data?.[key]?'checked':''}>`;
-BINDS['guest-mark'] = async (el,type) => {
-  if(type!=='change') return;
-  const g=byId(el.dataset.id), key=el.dataset.key;
-  if(g?.kind!=='partyGuest' || !['ticket','thanks'].includes(key)) return;
-  const row=el.closest('tr');
-  const controls=row.querySelectorAll('select,input');
-  controls.forEach(c=>c.disabled=true);
-  try { await patch(g,{data:{[key]:el.checked}}); }
-  catch(e){ el.checked=!el.checked; fail(e); }
-  finally { controls.forEach(c=>c.disabled=false); }
-};
 function guestRows(guests,filters) {
   const query=normalize(filters.search);
   const rows=guests.filter(guest=>{
@@ -875,10 +863,8 @@ function guestRows(guests,filters) {
     const detail=[d.contact,d.companions,roomSummary(g)].filter(Boolean).join(' · ');
     return `<tr><td><div class="ev-person"><span aria-hidden="true">${esc(String(g.title||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span><div>${edit(g)}<small>${esc(detail)}</small></div></div></td>
       <td data-label="Grupo">${esc(d.group||'—')}</td><td data-label="Presença">${rsvp(g)}</td>
-      <td data-label="Pessoas">${size(g)}${d.children?`<small>${Number(d.children)} ${Number(d.children)===1?'criança':'crianças'}</small>`:''}</td>
-      <td data-label="Sexo">${esc(d.sex||'—')}</td><td data-label="Restrições e acesso">${d.diet?`<span>${esc(d.diet)}</span>`:'—'}</td>
-      <td data-label="Ingresso">${mark(g,'ticket','Ingresso entregue')}</td><td data-label="Agradecimento">${mark(g,'thanks','Agradecimento enviado')}</td></tr>`;
-  }).join('') || `<tr><td colspan="8">${guests.length?'Nenhum convite encontrado. Experimente limpar os filtros.':'Adicione um convidado ou importe sua lista para começar.'}</td></tr>`;
+      <td data-label="Sexo">${esc(guestSexLabels[d.sex]||d.sex||'—')}</td><td data-label="Faixa etária">${esc(d.ageGroup||'—')}</td></tr>`;
+  }).join('') || `<tr><td colspan="5">${guests.length?'Nenhum convite encontrado. Experimente limpar os filtros.':'Adicione um convidado ou importe sua lista para começar.'}</td></tr>`;
 }
 BINDS['guest-filter'] = (el,type) => {
   if(type!==(el.type==='search'?'input':'change')) return;
@@ -920,7 +906,7 @@ function guestPage(ev,guests) {
       ${choices('status','Todas as respostas',['Pendente','Confirmado','Recusou'])}
       ${choices('meal','Todas as refeições',guests.map(g=>g.data?.meal))}
       <button class="ev-edit" data-action="guest-reset">Limpar</button></div>
-      <div class="guest-scroll"><table class="guest-table" aria-label="Lista de convidados"><thead><tr>${['Convidado','Grupo','Presença','Pessoas','Sexo','Restrições e acesso','Ingresso','Agradecimento'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead>
+      <div class="guest-scroll"><table class="guest-table" aria-label="Lista de convidados"><thead><tr>${['Convidado','Grupo','Presença','Sexo','Faixa etária'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead>
       <tbody id="guest-rows">${guestRows(guests,filters)}</tbody></table></div>`;
 }
 ACTIONS['guest-import']=()=>openModal(modalShell('Importar convidados',

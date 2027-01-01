@@ -7690,9 +7690,6 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
 .guest-table tr:hover { background:#fff8fb; }
 .guest-table td:first-child { min-width:9rem; }
 .guest-table small { display:block; color:#655c69; margin-top:.2rem; }
-.guest-table td:nth-child(6) span { display:inline-block; padding:.2rem .55rem; border-radius:10px; background:#faf2e9; }
-.guest-table :is(td,th):nth-last-child(-n+2),.guest-table :is(td,th):nth-child(4) { text-align:center; }
-.guest-table input[type=checkbox] { width:19px; height:19px; accent-color:#ad4577; cursor:pointer; }
 .guest-table select.input { width:8.2rem; border:0; border-radius:24px; padding:.48rem .65rem; background-color:#fff1bf; color:#654818; font-size:.84rem; font-weight:650; }
 .guest-table select[data-response="Confirmado"] { background-color:#d6f3e5; color:#245b49; }
 .guest-table select[data-response="Recusou"] { background-color:#ffe1ea; color:#843554; }
@@ -7787,9 +7784,6 @@ main.hub .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, m
 .guest-table tr:nth-child(4n) .ev-person > span { background:#cff2df; }
 #main.page-events .guest-table select { border-radius:2rem!important; }
 #main.page-events .guest-table td:first-child { min-width:11rem; }
-#main.page-events .guest-table input[type=checkbox] { appearance:none; border:1.4px solid #65516b; border-radius:5px; cursor:pointer; vertical-align:middle; }
-#main.page-events .guest-table input:checked { background:#ffbddf; }
-.guest-table input:checked::after { content:'✓'; display:block; text-align:center; color:#252231; font:700 14px/16px var(--sans); }
 #main.page-events .guest-scroll { container-type:inline-size; width:100%; min-width:0; border:var(--ev-line); border-radius:10px; box-shadow:var(--note-shadow); }
 @container (max-width:940px) {
   .guest-table,.guest-table tbody { display:block; }

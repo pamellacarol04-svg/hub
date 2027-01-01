@@ -40,11 +40,24 @@ test('Guest list counts people separately from replies and filters without chang
   assert.match(html,/50% de respostas · 1 de 2 convites/);
   assert.match(html,/2 adultos · 1 criança/);
   assert.match(html,/Convidados<\/span><strong>4/);
-  assert.match(html,/data-label="Sexo">Feminino/);
+  assert.match(html,/data-label="Sexo">Mulher/);
+  const sexField=DEFS.partyGuest.fields.find(f=>f.k==='d.sex');
+  assert.match(fieldHtml(sexField,a),/value="Feminino" selected>Mulher/);
+  a.data.sex='Masculino';
+  assert.match(fieldHtml(sexField,a),/value="Masculino" selected>Homem/);
+  assert.match(render('guests'),/data-label="Sexo">Homem/);
   assert.match(html,/data-label="Sexo">—/);
-  assert.doesNotMatch(html,/Ingresso entregue · Ágata" checked/);
+  assert.deepEqual([...html.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(m=>m[1]),['Convidado','Grupo','Presença','Sexo','Faixa etária']);
+  assert.match(html,/data-label="Faixa etária">—/);
+  const ageField=DEFS.partyGuest.fields.find(f=>f.k==='d.ageGroup');
+  for(const age of ['Menor de 5 anos','5 anos ou mais']){
+    a.data.ageGroup=age;
+    assert.ok(fieldHtml(ageField,a).includes(age));
+    assert.ok(render('guests').includes(`data-label="Faixa etária">${age}</td>`));
+  }
   a.data.ticket=true;
-  assert.match(render('guests'),/Ingresso entregue · Ágata" checked/);
+  assert.doesNotMatch(render('guests'),/guest-mark|data-label="(Pessoas|Restrições e acesso|Ingresso|Agradecimento)"/);
+  assert.equal(a.data.ticket,true);
   assert.equal(a.data.meal,'Massa');
   assert.match(render('overview'),/Capacidade ultrapassada/);
   assert.match(render('overview'),/4 convidados · 1 pendente</);
