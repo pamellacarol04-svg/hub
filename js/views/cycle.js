@@ -262,10 +262,10 @@ export function cycleView() {
   const fertileLength = ringCirc * 7 / Math.max(1, a.avgCycle);
   const lutealLength = Math.max(0, ringCirc - periodLength - follicularLength - fertileLength);
   const ringSegments = [
-    ['#e66089', periodLength],
-    ['#f2c94c', follicularLength],
-    ['#80b89a', fertileLength],
-    ['#b49adf', lutealLength],
+    ['#E8697F', periodLength],
+    ['#E8A23B', follicularLength],
+    ['#82BE93', fertileLength],
+    ['#B39AE6', lutealLength],
   ];
   let ringOffset = 0;
   const ringArcs = ringSegments.map(([color,length]) => {
@@ -277,7 +277,7 @@ export function cycleView() {
     const angle = (i / 28) * Math.PI * 2 - Math.PI / 2;
     const x = (120 + Math.cos(angle) * 112).toFixed(1);
     const y = (120 + Math.sin(angle) * 112).toFixed(1);
-    const color = i === 0 ? '#e66089' : i < 8 ? '#f2c94c' : i < 15 ? '#80b89a' : '#b49adf';
+    const color = i === 0 ? '#E8697F' : i < 8 ? '#E8A23B' : i < 15 ? '#82BE93' : '#B39AE6';
     return `<circle cx="${x}" cy="${y}" r="3.2" fill="none" stroke="${color}" stroke-width="1.5" />`;
   }).join('');
   const markerDay = Math.min(Math.max(a.cycleDay || 1, 1), Math.max(1, a.avgCycle));
@@ -297,7 +297,7 @@ export function cycleView() {
           <div><b>${a.avgPeriod} <small>dias</small></b><span>Fluxo médio</span></div>
           <div><b>${a.variation == null ? '—' : `± ${a.variation}`} <small>${a.variation == null ? '' : 'dias'}</small></b><span>${a.variation == null ? 'Precisa de 2 ciclos' : 'Variação'}</span></div>
         </div>
-        <div class="pt-key"><span><i style="background:#e66089"></i>Menstruação</span><span><i style="background:#f2c94c"></i>Folicular</span><span><i style="background:#80b89a"></i>Fértil</span><span><i style="background:#b49adf"></i>Lútea</span></div>
+        <div class="pt-key"><span><i style="background:#E8697F"></i>Menstruação</span><span><i style="background:#E8A23B"></i>Folicular</span><span><i style="background:#82BE93"></i>Fértil</span><span><i style="background:#B39AE6"></i>Lútea</span></div>
         ${a.cycleDay ? `<p class="pt-tip">${icon('spark')}<span><b>Fase atual:</b> ${esc(phase ? phase[2] : '')}</span></p>` : ''}
         <button type="button" class="btn small" data-action="cycle-today">Registrar hoje</button>
       </div>
