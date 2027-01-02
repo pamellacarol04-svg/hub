@@ -26,6 +26,6 @@ export const HUB_TABS = {
   money: [['flow', 'Entradas e saídas'], ['subs', 'Assinaturas'], ['debt', 'Pagamento de dívidas'], ['worth', 'Patrimônio líquido'], ['wish', 'Lista de desejos'], ['cards', 'Cartões de crédito']],
   career: [['projects', 'Projetos'], ['gantt', 'Gantt & Timeline'], ['crm', 'Rede de contatos'], ['meetings', 'Notas de reuniões'], ['portfolio', 'Portfólio e currículo']],
   learn: [['courses', 'Cursos'], ['cards', 'Flashcards'], ['notes', 'FAART'], ['certs', 'Certificados'], ['study', 'Tempo de estudo'], ['estimate', 'Temporizador de foco'], ['network', 'Notas'], ['tags', 'Gestão de etiquetas'], ['map', 'Mapa do Conhecimento']],
-  mind: [['therapy', 'Notas de terapia'], ['wheel', 'Roda da Vida']],
+  mind: [['therapy', 'Notas de terapia'], ['wheel', 'Roda da Vida'], ['cycle', 'Ciclo Menstrual']],
   travel: [['overview', 'Visão geral'], ['map', 'Mapa mundial'], ['memories', 'Mapa de memórias'], ['trips', 'Viagens'], ['itinerary', 'Roteiro de viagem'], ['tripTasks', 'Tarefas'], ['tripvault', 'Cofre de documentos'], ['prompts', 'Prompts de IA'], ['lounge', 'Sala VIP']],
 };
