@@ -272,11 +272,16 @@ export function cycleView() {
     const arc = `<circle cx="120" cy="120" r="92" fill="none" stroke="${color}" stroke-width="16" stroke-dasharray="${length.toFixed(1)} ${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOffsets[i].toFixed(1)}" transform="rotate(-90 120 120)" />`;
     return arc;
   }).join('');
-  const ringDots = Array.from({ length:28 }, (_, i) => {
-    const angle = (i / 28) * Math.PI * 2 - Math.PI / 2;
+  const cycleDotCount = Math.max(1, Math.round(a.avgCycle));
+  const ringDots = Array.from({ length:cycleDotCount }, (_, i) => {
+    const angle = (i / cycleDotCount) * Math.PI * 2 - Math.PI / 2;
     const x = (120 + Math.cos(angle) * 112).toFixed(1);
     const y = (120 + Math.sin(angle) * 112).toFixed(1);
-    const phaseIndex = i === 0 ? 0 : i < 8 ? 1 : i < 15 ? 2 : 3;
+    const dayNumber = i + 1;
+    const periodDays = Math.max(1, a.avgPeriod);
+    const fertileStartDay = Math.max(1, periodDays + 7);
+    const fertileEndDay = Math.min(cycleDotCount, fertileStartDay + 6);
+    const phaseIndex = dayNumber <= periodDays ? 0 : dayNumber <= fertileStartDay ? 1 : dayNumber <= fertileEndDay ? 2 : 3;
     const color = ringSegments[phaseIndex][0];
     return `<circle cx="${x}" cy="${y}" r="3.2" fill="none" stroke="${color}" stroke-width="1.5" />`;
   }).join('');
