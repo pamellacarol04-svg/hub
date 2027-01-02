@@ -256,19 +256,49 @@ export function cycleView() {
     return `<span class="cy-sym"><button type="button" class="cy-chip ${lv ? 'on' : ''}" data-action="cycle-sym" data-sym="${v}" aria-pressed="${!!lv}">${l}</button></span>`;
   }).join('');
   const prefRow = ([key,label,desc]) => `<div class="cy-set"><div><b>${label}</b><div class="small muted">${desc}</div></div><button type="button" class="cy-sw ${prefs[key] ? 'on' : ''}" data-action="cycle-pref" data-pref="${key}" aria-pressed="${!!prefs[key]}" aria-label="${label}"></button></div>`;
+  const ringCirc = 578.05;
+  const periodLength = ringCirc * Math.min(1, Math.max(1, a.avgPeriod) / Math.max(1, a.avgCycle));
+  const follicularLength = ringCirc * 7 / Math.max(1, a.avgCycle);
+  const fertileLength = ringCirc * 7 / Math.max(1, a.avgCycle);
+  const lutealLength = Math.max(0, ringCirc - periodLength - follicularLength - fertileLength);
+  const ringSegments = [
+    ['#e66089', periodLength],
+    ['#f2c94c', follicularLength],
+    ['#80b89a', fertileLength],
+    ['#b49adf', lutealLength],
+  ];
+  let ringOffset = 0;
+  const ringArcs = ringSegments.map(([color,length]) => {
+    const arc = `<circle cx="120" cy="120" r="92" fill="none" stroke="${color}" stroke-width="16" stroke-dasharray="${length.toFixed(1)} ${ringCirc.toFixed(1)}" stroke-dashoffset="${(-ringOffset).toFixed(1)}" transform="rotate(-90 120 120)" />`;
+    ringOffset += length;
+    return arc;
+  }).join('');
+  const ringDots = Array.from({ length:28 }, (_, i) => {
+    const angle = (i / 28) * Math.PI * 2 - Math.PI / 2;
+    const x = (120 + Math.cos(angle) * 112).toFixed(1);
+    const y = (120 + Math.sin(angle) * 112).toFixed(1);
+    const color = i === 0 ? '#e66089' : i < 8 ? '#f2c94c' : i < 15 ? '#80b89a' : '#b49adf';
+    return `<circle cx="${x}" cy="${y}" r="3.2" fill="none" stroke="${color}" stroke-width="1.5" />`;
+  }).join('');
+  const markerDay = Math.min(Math.max(a.cycleDay || 1, 1), Math.max(1, a.avgCycle));
+  const markerAngle = ((markerDay - 1) / Math.max(1, a.avgCycle)) * Math.PI * 2 - Math.PI / 2;
+  const markerX = (120 + Math.cos(markerAngle) * 92).toFixed(1);
+  const markerY = (120 + Math.sin(markerAngle) * 92).toFixed(1);
+  const ringHtml = `<div class="cy-ring" role="img" aria-label="${a.cycleDay ? `Dia ${a.cycleDay} de ${a.avgCycle} do ciclo` : 'Ciclo ainda sem registro'}"><svg viewBox="0 0 240 240" aria-hidden="true">${ringDots}<circle cx="120" cy="120" r="92" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="16" />${ringArcs}<g transform="translate(${markerX} ${markerY})"><circle r="12" fill="#252231" /><text text-anchor="middle" dy="4" font-size="10" font-weight="700" fill="#fff">${a.cycleDay || '—'}</text></g></svg><div><b>${a.cycleDay || '—'}</b><small>${a.cycleDay ? `de ${a.avgCycle} dias` : 'sem registro'}</small></div></div>`;
   return `<div class="cy-page">
     <section class="cy-hero">
-      <div class="cy-ring" style="--phase:${phaseColor};--progress:${pct}%" role="img" aria-label="${a.cycleDay ? `Dia ${a.cycleDay} de ${a.avgCycle} do ciclo` : 'Ciclo ainda sem registro'}"><div><b>${a.cycleDay || '—'}</b><small>${a.cycleDay ? `de ${a.avgCycle} dias` : 'sem registro'}</small></div></div>
+      ${ringHtml}
       <div class="cy-hero-info">
-        <small class="cy-eyebrow">Fase estimada</small>
-        <h3>${a.cycleDay ? esc(phase ? phase[0] : '') : 'Comece registrando o fluxo'}</h3>
-        <p>${a.cycleDay ? esc(phase ? phase[2] : '') : 'Marque o primeiro dia de menstruação no calendário para ver as previsões.'}</p>
-        ${a.next ? `<p class="cy-next">${icon('calendar')} Próxima menstruação prevista para <strong>${fmtShort(a.next)}</strong>${a.untilNext != null ? ` · em ${a.untilNext} dia${a.untilNext === 1 ? '' : 's'}` : ''}</p>` : ''}
-      </div>
-      <div class="cy-window">
-        <small>Janela fértil</small>
-        <strong>${a.fertileStart ? `${fmtShort(a.fertileStart)} – ${fmtShort(a.fertileEnd)}` : '—'}</strong>
-        <small>${a.ovulation ? `Ovulação estimada em ${fmtShort(a.ovulation)}` : 'Sem previsão ainda'}</small>
+        <span class="pt-ph"><i></i>${a.cycleDay ? esc(phase ? phase[0] : 'Fase estimada') : 'Comece registrando o fluxo'}</span>
+        <h2>${a.next ? `Próxima menstruação em <b>${a.untilNext != null ? `${a.untilNext} dias` : '—'}</b>` : 'Comece registrando o fluxo'}</h2>
+        ${a.next ? `<p class="pt-sub">Prevista para ${fmtShort(a.next)} · baseada em ${a.starts.length} ciclo${a.starts.length === 1 ? '' : 's'}</p>` : '<p class="pt-sub">Marque o primeiro dia de menstruação no calendário.</p>'}
+        <div class="pt-stats">
+          <div><b>${a.avgCycle} <small>dias</small></b><span>Ciclo médio</span></div>
+          <div><b>${a.avgPeriod} <small>dias</small></b><span>Fluxo médio</span></div>
+          <div><b>${a.variation == null ? '—' : `± ${a.variation}`} <small>${a.variation == null ? '' : 'dias'}</small></b><span>${a.variation == null ? 'Precisa de 2 ciclos' : 'Variação'}</span></div>
+        </div>
+        <div class="pt-key"><span><i style="background:#e66089"></i>Menstruação</span><span><i style="background:#f2c94c"></i>Folicular</span><span><i style="background:#80b89a"></i>Fértil</span><span><i style="background:#b49adf"></i>Lútea</span></div>
+        ${a.cycleDay ? `<p class="pt-tip">${icon('spark')}<span><b>Fase atual:</b> ${esc(phase ? phase[2] : '')}</span></p>` : ''}
         <button type="button" class="btn small" data-action="cycle-today">Registrar hoje</button>
       </div>
     </section>
