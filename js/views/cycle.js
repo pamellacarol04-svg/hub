@@ -312,7 +312,7 @@ function ensureLog(next, date) {
   if (!Array.isArray(next.logs[date].symptoms)) next.logs[date].symptoms = [];
   return next.logs[date];
 }
-ACTIONS['cycle-day'] = (el) => { S.cycleSel = el.dataset.date; rerender(); requestAnimationFrame(() => { const log = document.querySelector('.cy-log-card'); if (!log) return; const r = log.getBoundingClientRect(); if (r.top > innerHeight - 80 || r.bottom < 80) log.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); };
+ACTIONS['cycle-day'] = (el) => { S.cycleSel = el.dataset.date; rerender(); requestAnimationFrame(() => { const log = document.querySelector('.cy-log'); if (!log) return; const r = log.getBoundingClientRect(); if (r.top > innerHeight - 80 || r.bottom < 80) log.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); };
 ACTIONS['cycle-today'] = () => { S.cycleSel = today(); S.cycleMonth = today().slice(0,7); rerender(); };
 ACTIONS['cycle-month'] = (el) => {
   const base = S.cycleMonth ? parseDay(S.cycleMonth + '-01') : parseDay(today());
