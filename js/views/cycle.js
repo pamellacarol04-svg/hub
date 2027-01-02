@@ -171,22 +171,8 @@ async function syncReminders(cyc, a) {
   }
   for (const x of existing) if (!desired.some(w => w.cycleKey === x.cycleKey)) await remove(x.id);
 }
-function ringSvg(a) {
-  const R = 84, C = 2 * Math.PI * R;
-  const frac = a.cycleDay ? Math.min(1, a.cycleDay / a.avgCycle) : 0;
-  const seg = (from, to, color) => {
-    const len = Math.max(0, (to - from) / a.avgCycle) * C;
-    return `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${color}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-(from / a.avgCycle) * C).toFixed(1)}" transform="rotate(-90 100 100)" opacity=".85"/>`;
-  };
-  const ovDay = a.avgCycle - 14;
-  return `<svg viewBox="0 0 200 200" class="cycle-ring" aria-hidden="true">
-    <circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--line)" stroke-width="13" opacity=".55"/>
-    ${seg(0, a.avgPeriod, '#e66089')}${seg(ovDay - 5, ovDay + 1, '#9b7ede')}
-    <circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="${(frac * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 100 100)"/>
-  </svg>`;
-}
 function chipGroup(field, options, current) {
-  return `<div class="cycle-flow-row">${options.map(([v,l]) => `<button class="chip ${current === v ? 'on' : ''}" data-action="cycle-field" data-field="${field}" data-value="${v}" aria-pressed="${current === v}">${l}</button>`).join('')}</div>`;
+  return `<div class="cy-chips">${options.map(([v,l]) => `<button class="cy-chip ${current === v ? 'on' : ''}" data-action="cycle-field" data-field="${field}" data-value="${v}" aria-pressed="${current === v}">${l}</button>`).join('')}</div>`;
 }
 export function cycleView() {
   const cyc = data();
@@ -207,19 +193,19 @@ export function cycleView() {
   const startOffset = (first.getDay() + 6) % 7;
   const daysInMonth = new Date(y, m + 1, 0).getDate();
   const cells = [];
-  for (let i = 0; i < startOffset; i++) cells.push('<span class="cycle-day blank"></span>');
+  for (let i = 0; i < startOffset; i++) cells.push('<span class="cy-day blank"></span>');
   for (let d = 1; d <= daysInMonth; d++) {
     const ds = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const l = logs[ds];
-    const cls = ['cycle-day'];
-    if (l && l.flow && l.flow !== 'none') cls.push('flow-' + l.flow);
+    const cls = ['cy-day'];
+    if (l && l.flow && l.flow !== 'none') cls.push(l.flow === 'spotting' ? 'spotting' : 'period');
     else if (a.isPredicted(ds)) cls.push('predicted');
     if (a.inFertile(ds)) cls.push('fertile');
     if (ds === a.ovulation) cls.push('ovulation');
     if (ds === t) cls.push('today');
     if (ds === sel) cls.push('sel');
     const label = `${d} de ${MONTHS_LONG[m]}${l && l.flow && l.flow !== 'none' ? ', fluxo ' + (FLOWS.find(f => f[0] === l.flow)?.[1] || l.flow).toLowerCase() : ''}${a.isPredicted(ds) ? ', menstruação prevista' : ''}${a.inFertile(ds) ? ', janela fértil' : ''}`;
-    cells.push(`<button class="${cls.join(' ')}" data-action="cycle-day" data-date="${ds}" aria-label="${esc(label)}" aria-pressed="${ds === sel}"><span>${d}</span>${l && ((l.symptoms || []).length || l.note) ? '<i class="cycle-dot"></i>' : ''}</button>`);
+    cells.push(`<button class="${cls.join(' ')}" data-action="cycle-day" data-date="${ds}" aria-label="${esc(label)}" aria-pressed="${ds === sel}"><span>${d}</span>${l && ((l.symptoms || []).length || l.note) ? '<i class="cy-dot"></i>' : ''}${l && l.discharge && Object.values(l.discharge).some(Boolean) ? '<i class="cy-dot cy-discharge-dot"></i>' : ''}</button>`);
   }
   const phase = PHASES[a.phase];
   const symCounts = {};
@@ -232,105 +218,91 @@ export function cycleView() {
     return { s, len, span };
   });
   const pst = pillStatus(contra);
-  const alertsHtml = `<section class="card cycle-card" aria-label="Padrões para observar">
-      <div class="card-head"><span class="card-title">${icon('bell')} Padrões para observar</span></div>
-      ${alerts.length ? alerts.map(al => `<p style="margin:6px 0"><strong>${esc(al.title)}.</strong> <span class="muted">${esc(al.detail)}</span></p>`).join('') + '<p class="muted" style="margin:8px 0 0">Isto não é um diagnóstico. Se o padrão se repetir ou vier com dor, febre ou mal-estar, procure avaliação médica.</p>' : '<p class="muted" style="margin:0">Nenhum padrão fora do seu habitual nos registros atuais.</p>'}
-    </section>`;
-  return `<div class="cycle-wrap">
-    <div class="cycle-grid">
-      <div class="cycle-col">
-        <section class="card cycle-card cycle-hero">
-          <div class="cycle-ring-box">${ringSvg(a)}
-            <div class="cycle-ring-center">
-              ${a.cycleDay ? `<strong>Dia ${a.cycleDay}</strong><span>do ciclo</span>` : '<strong>—</strong><span>sem registro</span>'}
-            </div>
-          </div>
-          <div class="cycle-hero-info">
-            <span class="cycle-phase-pill" style="--phase:${phase[1]}">Fase ${phase[0]}</span>
-            <h2>${a.next ? (a.overdue ? `Menstruação prevista há ${a.overdue} dia${a.overdue > 1 ? 's' : ''}` : a.untilNext === 0 ? 'Menstruação prevista para hoje' : `Próxima menstruação em ${a.untilNext} dia${a.untilNext > 1 ? 's' : ''}`) : 'Registre o primeiro dia de fluxo'}</h2>
-            <p class="muted">${a.next ? `Previsão: <strong>${fmtLong(a.next)}</strong>${a.fertileStart ? ` · Janela fértil: ${fmtShort(a.fertileStart)} a ${fmtShort(a.fertileEnd)}` : ''}` : 'Toque em um dia do calendário e marque o fluxo para começar as previsões.'}</p>
-            <div class="cycle-hero-actions">
-              <button class="btn primary" data-action="cycle-today">Registrar hoje</button>
-              <button class="btn" data-action="cycle-report">${icon('doc')} Relatório para a médica</button>
-            </div>
-          </div>
-        </section>
-        <section class="card cycle-card">
-          <div class="card-head cycle-cal-head">
-            <button class="icon-btn" data-action="cycle-month" data-dir="-1" aria-label="Mês anterior">‹</button>
-            <span class="card-title">${MONTHS_LONG[m]} ${y}</span>
-            <button class="icon-btn" data-action="cycle-month" data-dir="1" aria-label="Próximo mês">›</button>
-          </div>
-          <div class="cycle-week">${['S','T','Q','Q','S','S','D'].map(d => `<span>${d}</span>`).join('')}</div>
-          <div class="cycle-cal">${cells.join('')}</div>
-          <div class="cycle-legend">
-            <span><i class="lg flow"></i>Menstruação</span><span><i class="lg predicted"></i>Previsão</span>
-            <span><i class="lg fertile"></i>Janela fértil</span><span><i class="lg ovulation"></i>Ovulação</span>
-          </div>
-        </section>
-        <section class="card cycle-card cycle-phase-card" style="--phase:${phase[1]}">
-          <div class="card-head"><span class="card-title">${icon('sparkle')} Fase ${phase[0]}</span></div>
-          <p>${phase[2]}</p>
-        </section>
-        ${alertsHtml}
+  const alertsHtml = alerts.length ? `<div class="cy-alerts">${alerts.map(al => `<p class="cy-alert">${icon('spark')}<span><strong>${esc(al.title)}</strong> ${esc(al.detail)}</span></p>`).join('')}</div>` : '';
+  const pct = a.cycleDay ? Math.min(100, Math.round(a.cycleDay / a.avgCycle * 100)) : 0;
+  const phaseColor = (phase && phase[1]) || '#e66089';
+  const symHtml = SYMPTOMS.map(([v,l]) => {
+    const lv = symLevels[v] || 0;
+    const lvBtns = lv ? `<span class="cy-intensity" role="group" aria-label="Intensidade de ${l}">${[[1,'L','leve'],[2,'M','moderada'],[3,'F','forte']].map(([n,abbr,name]) => `<button type="button" class="cy-level ${lv === n ? 'on' : ''}" data-action="cycle-sym-level" data-sym="${v}" data-level="${n}" aria-pressed="${lv === n}" aria-label="${l}: intensidade ${name}" title="${name}">${abbr}</button>`).join('')}</span>` : '';
+    return `<span class="cy-sym"><button type="button" class="cy-chip ${lv ? 'on' : ''}" data-action="cycle-sym" data-sym="${v}" aria-pressed="${!!lv}">${l}</button>${lvBtns}</span>`;
+  }).join('');
+  const prefRow = ([key,label,desc]) => `<div class="cy-set"><div><b>${label}</b><div class="small muted">${desc}</div></div><button type="button" class="cy-sw ${prefs[key] ? 'on' : ''}" data-action="cycle-pref" data-pref="${key}" aria-pressed="${!!prefs[key]}" aria-label="${label}"></button></div>`;
+  return `<div class="cy-page">
+    <section class="cy-hero">
+      <div class="cy-ring" style="--phase:${phaseColor};--progress:${pct}%" role="img" aria-label="${a.cycleDay ? `Dia ${a.cycleDay} de ${a.avgCycle} do ciclo` : 'Ciclo ainda sem registro'}"><div><b>${a.cycleDay || '—'}</b><small>${a.cycleDay ? `de ${a.avgCycle} dias` : 'sem registro'}</small></div></div>
+      <div class="cy-hero-info">
+        <small class="cy-eyebrow">Fase estimada</small>
+        <h3>${a.cycleDay ? esc(phase ? phase[0] : '') : 'Comece registrando o fluxo'}</h3>
+        <p>${a.cycleDay ? esc(phase ? phase[2] : '') : 'Marque o primeiro dia de menstruação no calendário para ver as previsões.'}</p>
+        ${a.next ? `<p class="cy-next">${icon('calendar')} Próxima menstruação prevista para <strong>${fmtShort(a.next)}</strong>${a.untilNext != null ? ` · em ${a.untilNext} dia${a.untilNext === 1 ? '' : 's'}` : ''}</p>` : ''}
       </div>
-      <div class="cycle-col">
-        <section class="card cycle-card" aria-label="Registro do dia">
-          <div class="card-head"><span class="card-title">${icon('pen')} ${sel === t ? 'Hoje' : fmtLong(sel)}</span><span class="muted">${esc(phaseOf(sel, logs, a))}</span></div>
-          <p class="cycle-label">Fluxo</p>
-          <div class="cycle-flow-row">${FLOWS.map(([v,l]) => `<button class="chip ${log.flow === v ? 'on' : ''}" data-action="cycle-flow" data-flow="${v}" aria-pressed="${log.flow === v}">${l}</button>`).join('')}</div>
-          <p class="cycle-label">Sintomas <span class="muted">(marque e escolha a intensidade)</span></p>
-          <div class="cycle-sym-row">${SYMPTOMS.map(([v,l]) => {
-            const on = (log.symptoms || []).includes(v);
-            const lvl = symLevels[v] || 2;
-            return `<span style="display:inline-flex;flex-direction:column;gap:3px;align-items:stretch"><button class="chip ${on ? 'on' : ''}" data-action="cycle-sym" data-sym="${v}" aria-pressed="${on}">${l}</button><span style="display:flex;gap:3px;justify-content:center">${LEVELS.map(([n,nl,short]) => `<button class="chip ${on && lvl === n ? 'on' : ''}" style="padding:1px 7px;font-size:11px;opacity:${on ? 1 : .45}" data-action="cycle-sym-level" data-sym="${v}" data-level="${n}" aria-label="${l} ${nl.toLowerCase()}" aria-pressed="${on && lvl === n}">${short}</button>`).join('')}</span></span>`;
-          }).join('')}</div>
-          <p class="cycle-label">Humor</p>${chipGroup('mood', MOODS, log.mood)}
-          <p class="cycle-label">Energia</p>${chipGroup('energy', SCALES, log.energy)}
-          <p class="cycle-label">Libido</p>${chipGroup('libido', SCALES, log.libido)}
-          <p class="cycle-label">Relação sexual</p>${chipGroup('sex', SEX, log.sex)}
-          ${contra.method === 'pill' ? `<p class="cycle-label">Anticoncepcional</p><div class="cycle-flow-row"><button class="chip ${log.pillTaken ? 'on' : ''}" data-action="cycle-pill-taken" aria-pressed="${!!log.pillTaken}">${log.pillTaken ? '✓ Tomei' : 'Tomei a pílula'}</button></div>` : ''}
-          <button class="cycle-discharge-toggle" data-action="cycle-discharge-toggle" aria-expanded="${!!dischargeOpen}">
-            <span>${icon('drop')} Corrimento e prurido</span><span aria-hidden="true">${dischargeOpen ? '−' : '+'}</span>
-          </button>
-          ${dischargeOpen ? `<div class="cycle-discharge">${DISCHARGE_FIELDS.map(([field,label,options]) => `
-            <p class="cycle-label">${label}</p>
-            <div class="cycle-flow-row">${options.map(opt => `<button class="chip ${discharge[field] === opt ? 'on' : ''}" data-action="cycle-discharge" data-field="${field}" data-value="${esc(opt)}" aria-pressed="${discharge[field] === opt}">${opt}</button>`).join('')}</div>`).join('')}</div>` : ''}
-          <p class="cycle-label">Nota</p>
-          <textarea class="cycle-note" data-bind="cycle-note" rows="2" placeholder="Como você está se sentindo?">${esc(log.note || '')}</textarea>
-        </section>
-        <section class="card cycle-card">
-          <div class="card-head"><span class="card-title">${icon('chart')} Seu padrão</span></div>
-          <div class="cycle-stats">
-            <div><strong>${a.avgCycle} dias</strong><span>ciclo médio</span></div>
-            <div><strong>${a.avgPeriod} dias</strong><span>fluxo médio</span></div>
-            <div><strong>${a.variation == null ? '—' : '±' + a.variation + ' dias'}</strong><span>variação</span></div>
-            <div><strong>${a.starts.length}</strong><span>ciclos registrados</span></div>
-          </div>
-          ${topSyms.length ? `<p class="cycle-label">Sintomas mais frequentes</p><div class="cycle-sym-row">${topSyms.map(([s,n]) => `<span class="chip static">${SYM_LABEL[s] || s} · ${n}x</span>`).join('')}</div>` : ''}
-          ${history.length ? `<p class="cycle-label">Histórico</p><ul class="cycle-history">${history.map(h => `<li><span>${fmtShort(h.s)}</span><span class="muted">fluxo ${h.span} dia${h.span > 1 ? 's' : ''}${h.len ? ` · ciclo de ${h.len} dias` : ''}</span></li>`).join('')}</ul>` : ''}
-        </section>
-        <section class="card cycle-card">
-          <div class="card-head"><span class="card-title">${icon('bell')} Avisos e cuidados</span></div>
-          ${PREFS.map(([key,label,desc]) => `<div class="cycle-pref">
-            <div><strong>${label}</strong><p class="muted">${desc}</p></div>
-            <button class="switch ${prefs[key] ? 'on' : ''}" data-action="cycle-pref" data-pref="${key}" role="switch" aria-checked="${!!prefs[key]}" aria-label="${label}"><span></span></button>
-          </div>`).join('')}
-          <p class="muted" style="margin:4px 0 10px">Os avisos ligados viram tarefas com data nos lembretes do hub.</p>
-          <p class="cycle-label">Método anticoncepcional</p>
-          <select data-bind="cycle-method" aria-label="Método anticoncepcional" style="padding:8px 10px;border-radius:10px;max-width:100%">${METHODS.map(([v,l]) => `<option value="${v}" ${contra.method === v || (!contra.method && v === 'none') ? 'selected' : ''}>${l}</option>`).join('')}</select>
-          ${contra.method === 'pill' ? `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
-            <label class="muted">Início da cartela<br><input type="date" data-bind="cycle-pill-start" value="${esc(contra.pillStart || '')}" style="padding:7px;border-radius:10px"></label>
-            <label class="muted">Dias de tomada<br><input type="number" min="1" max="90" data-bind="cycle-pill-active" value="${Number(contra.pillActiveDays) || 21}" style="padding:7px;border-radius:10px;width:76px"></label>
-            <label class="muted">Dias de pausa<br><input type="number" min="0" max="30" data-bind="cycle-pill-pause" value="${contra.pillPauseDays == null ? 7 : Number(contra.pillPauseDays)}" style="padding:7px;border-radius:10px;width:76px"></label>
-          </div>
-          <div class="cycle-pref" style="margin-top:8px"><div><strong>Lembrete de tomada/pausa</strong><p class="muted">${pst ? (pst.state === 'active' ? `Hoje é o dia ${pst.day} de ${pst.active} da cartela.` : `Você está na pausa (dia ${pst.day}); retomar em ${fmtShort(pst.resume)}.`) : 'Informe o início da cartela para calcular tomada e pausa.'}</p></div>
-          <button class="switch ${contra.reminder ? 'on' : ''}" data-action="cycle-contra-reminder" role="switch" aria-checked="${!!contra.reminder}" aria-label="Lembrete de tomada/pausa"><span></span></button></div>` : ''}
-          <label class="cycle-length">Duração média do ciclo (se ainda não há histórico)
-            <input type="number" min="20" max="45" data-bind="cycle-length" value="${Number(prefs.cycleLength) || 28}" aria-label="Duração média do ciclo em dias"> dias
-          </label>
-        </section>
+      <div class="cy-window">
+        <small>Janela fértil</small>
+        <strong>${a.fertileStart ? `${fmtShort(a.fertileStart)} – ${fmtShort(a.fertileEnd)}` : '—'}</strong>
+        <small>${a.ovulation ? `Ovulação estimada em ${fmtShort(a.ovulation)}` : 'Sem previsão ainda'}</small>
+        <button type="button" class="btn small" data-action="cycle-today">Registrar hoje</button>
       </div>
+    </section>
+    ${alertsHtml}
+    <div class="cy-main">
+      <section class="cy-card cy-cal-card">
+        <header><h3>${icon('calendar')} ${MONTHS_LONG[m]} de ${y}</h3><span class="cy-nav"><button type="button" class="icon-btn" data-action="cycle-month" data-dir="-1" aria-label="Mês anterior">‹</button><button type="button" class="icon-btn" data-action="cycle-month" data-dir="1" aria-label="Próximo mês">›</button></span></header>
+        <div class="cy-cal">${['seg','ter','qua','qui','sex','sáb','dom'].map(d => `<span class="dow">${d}</span>`).join('')}</div>
+        <div class="cy-cal">${cells.join('')}</div>
+        <div class="cy-legend"><span><span class="cy-dot" style="background:#e66089"></span>Menstruação</span><span><span class="cy-dot" style="background:#fbd3e0"></span>Escape</span><span><span class="cy-dot" style="background:#b9e4d7"></span>Janela fértil</span><span><span class="cy-dot" style="background:#9b7ede"></span>Ovulação</span><span><span class="cy-dot" style="border:2px dashed #e66089;background:#fff"></span>Prevista</span><span><span class="cy-dot cy-discharge-dot"></span>Corrimento</span></div>
+      </section>
+      <section class="cy-card cy-log">
+        <header><h3>${icon('edit')} Registro do dia</h3><small>${fmtLong(sel)}</small></header>
+        <h4>Fluxo</h4>${chipGroup('flow', FLOWS, log.flow || '')}
+        <h4>Sintomas <small class="muted">· toque de novo para tirar; L leve, M moderada, F forte</small></h4>
+        <div class="cy-chips">${symHtml}</div>
+        <h4>Humor</h4>${chipGroup('mood', MOODS, log.mood || '')}
+        <h4>Energia</h4>${chipGroup('energy', SCALES, log.energy || '')}
+        <h4>Libido</h4>${chipGroup('libido', SCALES, log.libido || '')}
+        <h4>Relação</h4>${chipGroup('sex', SEX, log.sex || '')}
+        <button type="button" class="cy-discharge-toggle" data-action="cycle-discharge-toggle" aria-expanded="${dischargeOpen}"><span>${icon('drop')} Corrimento e prurido</span><span aria-hidden="true">${dischargeOpen ? '−' : '+'}</span></button>
+        ${dischargeOpen ? DISCHARGE_FIELDS.map(([field,label,options]) => `<h4>${label}</h4><div class="cy-chips">${options.map(opt => `<button type="button" class="cy-chip ${discharge[field] === opt ? 'on' : ''}" data-action="cycle-discharge" data-field="${field}" data-value="${esc(opt)}" aria-pressed="${discharge[field] === opt}">${esc(opt)}</button>`).join('')}</div>`).join('') : ''}
+        <h4>Nota</h4>
+        <textarea class="cy-note" data-bind="cycle-note" rows="2" placeholder="Como você está se sentindo?">${esc(log.note || '')}</textarea>
+        <div class="cy-log-actions"><button type="button" class="btn ghost small" data-action="cycle-clear-day">Limpar o dia</button></div>
+      </section>
+    </div>
+    <div class="cy-more">
+      <section class="cy-card">
+        <h3>${icon('chart')} Meu histórico</h3>
+        <dl class="cy-insights">
+          <div><dt>Ciclo médio</dt><dd>${a.avgCycle} dias</dd></div>
+          <div><dt>Fluxo médio</dt><dd>${a.avgPeriod} dias</dd></div>
+          <div><dt>Variação</dt><dd>${a.variation == null ? '—' : '± ' + a.variation + ' dias'}</dd></div>
+          <div><dt>Ciclos registrados</dt><dd>${a.starts.length}</dd></div>
+        </dl>
+        ${history.length ? `<div class="cy-bars">${history.slice(0,8).reverse().map(h => `<div class="cy-bar"><i style="height:${h.len ? Math.max(18, Math.round(h.len / 40 * 80)) : 18}px"></i><small>${fmtShort(h.s)}</small></div>`).join('')}</div><ul class="cy-history">${history.map(h => `<li><span>${fmtShort(h.s)}</span><span class="muted">fluxo ${h.span} dia${h.span > 1 ? 's' : ''}${h.len ? ` · ciclo de ${h.len} dias` : ''}</span></li>`).join('')}</ul>` : '<p class="muted">Registre o fluxo para montar seu histórico.</p>'}
+        ${topSyms.length ? `<h4>Sintomas mais frequentes</h4><div class="cy-chips">${topSyms.map(([sym,n]) => `<span class="cy-chip static">${SYM_LABEL[sym] || sym} · ${n}×</span>`).join('')}</div>` : ''}
+      </section>
+      <section class="cy-card">
+        <h3>${icon('spark')} Padrões para observar</h3>
+        ${alerts.length ? `<ul class="cy-patterns">${alerts.map(al => `<li><strong>${esc(al.title)}</strong> ${esc(al.detail)}</li>`).join('')}</ul>` : '<p class="muted">Nenhum padrão chamando atenção por enquanto. Continue registrando fluxo, sintomas e corrimento para a leitura ficar mais precisa.</p>'}
+        <h4>Planejamento</h4>
+        ${PREFS.map(prefRow).join('')}
+        <p class="muted cy-hint">Os avisos ligados viram tarefas com data nos lembretes do hub.</p>
+      </section>
+      <section class="cy-card">
+        <h3>${icon('settings')} Ajustes e relatório</h3>
+        <label class="cy-field">Método anticoncepcional
+          <select data-bind="cycle-method" aria-label="Método anticoncepcional">${METHODS.map(([v,l]) => `<option value="${v}" ${contra.method === v || (!contra.method && v === 'none') ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        </label>
+        ${contra.method === 'pill' ? `<div class="cy-pill-fields">
+          <label class="cy-field">Início da cartela<input type="date" data-bind="cycle-pill-start" value="${esc(contra.pillStart || '')}"></label>
+          <label class="cy-field">Dias de tomada<input type="number" min="1" max="90" data-bind="cycle-pill-active" value="${Number(contra.pillActiveDays) || 21}"></label>
+          <label class="cy-field">Dias de pausa<input type="number" min="0" max="30" data-bind="cycle-pill-pause" value="${contra.pillPauseDays == null ? 7 : Number(contra.pillPauseDays)}"></label>
+        </div>
+        <div class="cy-set"><div><strong>Lembrete de tomada/pausa</strong><small>${pst ? (pst.state === 'active' ? `Hoje é o dia ${pst.day} de ${pst.active} da cartela.` : `Você está na pausa (dia ${pst.day}); retomar em ${fmtShort(pst.resume)}.`) : 'Informe o início da cartela para calcular tomada e pausa.'}</small></div><button type="button" class="cy-sw ${contra.reminder ? 'on' : ''}" data-action="cycle-contra-reminder" aria-pressed="${!!contra.reminder}" aria-label="Lembrete de tomada/pausa"></button></div>` : ''}
+        <label class="cy-field">Duração média do ciclo (se ainda não há histórico)
+          <span class="cy-length"><input type="number" min="20" max="45" data-bind="cycle-length" value="${Number(prefs.cycleLength) || 28}" aria-label="Duração média do ciclo em dias"> dias</span>
+        </label>
+        <button type="button" class="btn" data-action="cycle-report">${icon('doc')} Relatório para a consulta</button>
+        <p class="muted cy-hint">Resumo dos ciclos, sintomas, humor, energia, libido, relação, corrimento e método anticoncepcional para levar à consulta.</p>
+      </section>
     </div>
   </div>`;
 }
@@ -340,7 +312,7 @@ function ensureLog(next, date) {
   if (!Array.isArray(next.logs[date].symptoms)) next.logs[date].symptoms = [];
   return next.logs[date];
 }
-ACTIONS['cycle-day'] = (el) => { S.cycleSel = el.dataset.date; rerender(); };
+ACTIONS['cy-day'] = (el) => { S.cycleSel = el.dataset.date; rerender(); };
 ACTIONS['cycle-today'] = () => { S.cycleSel = today(); S.cycleMonth = today().slice(0,7); rerender(); };
 ACTIONS['cycle-month'] = (el) => {
   const base = S.cycleMonth ? parseDay(S.cycleMonth + '-01') : parseDay(today());
