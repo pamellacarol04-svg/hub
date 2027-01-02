@@ -298,7 +298,6 @@ export function cycleView() {
         </div>
         <div class="pt-key"><span><i style="background:#E8697F"></i>Menstruação</span><span><i style="background:#E8A23B"></i>Folicular</span><span><i style="background:#82BE93"></i>Fértil</span><span><i style="background:#B39AE6"></i>Lútea</span></div>
         ${a.cycleDay ? `<p class="pt-tip">${icon('spark')}<span><b>Fase atual:</b> ${esc(phase ? phase[2] : '')}</span></p>` : ''}
-        <button type="button" class="btn small" data-action="cycle-today">Registrar hoje</button>
       </div>
     </section>
     ${alertsHtml}
