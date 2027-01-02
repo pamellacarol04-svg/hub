@@ -9826,6 +9826,8 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-day.ovulation { background:#9b7ede; color:#171220; }
 .cy-day.predicted { border:2px dashed #e66089!important; }
 .cy-day.other:not(.sel) { opacity:.48; }
+.cy-discharge-dot,.cy-day.has-discharge::before { background:#80daca; border:1px solid #214943; }
+.cy-day.has-discharge::before { content:''; position:absolute; right:4%; top:4%; width:8px; height:8px; border-radius:50%; }
 .cy-day.today::after { content:''; position:absolute; width:5px; height:5px; background:currentColor; border-radius:50%; bottom:8%; }
 .cy-day.sel { outline:2px solid var(--edge); outline-offset:0; font-weight:850; }
 .cy-day.sel:not(.period,.spotting,.fertile,.ovulation,.predicted) { background:#fff1ad; color:#252231; }
@@ -9841,8 +9843,12 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-chip[data-v=medium] i { background:#ec658f; }
 .cy-chip[data-v=heavy] i { background:#9e2152; }
 .cy-chip[aria-pressed=true],.cy-page .cy-report { background:var(--cy-pink); color:#252231; }
+.cy-chip[data-action=cy-discharge][aria-pressed=true] { background:#c9eedb; color:#252231; }
+.cy-discharge-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.7rem; margin-top:.8rem; }
+.cy-discharge-fields label { display:grid; gap:.25rem; min-width:0; font-size:var(--text-small); font-weight:650; }
+.cy-discharge-fields select { min-width:0; font-size:var(--text-body); }
 .cy-chip[data-action=cy-sym][aria-pressed=true] { background:#e4ddff; }
-.cy-page input { display:block; width:100%; margin-top:.45rem; font:400 var(--text-body) var(--sans); padding:.65rem; background:var(--cy-paper); color:var(--ink); border:1px solid var(--hair); border-radius:8px; }
+.cy-page input { display:block; width:100%; margin-top:.45rem; font:400 var(--text-body) var(--sans); padding:.65rem; background:var(--cy-paper); color:var(--ink); border:1px solid #000; border-radius:8px; }
 .cy-foot { justify-content:space-between; font-size:var(--text-small); color:var(--muted); }
 .cy-page .cy-clear { border:none; text-decoration:underline; font-size:var(--text-small); padding:.4rem 0; }
 .cy-toggle,.cy-more dl>div { display:flex; align-items:center; justify-content:space-between; gap:.55rem; font-size:var(--text-body); padding:.6rem 0; border-bottom:1px dashed var(--hair); }

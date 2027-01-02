@@ -1,9 +1,15 @@
 // Ciclo Menstrual — equivalente ao Period tracker do Sora, no padrao do hub.
-// Dados em settings.data.cycle = { logs: { 'YYYY-MM-DD': {flow, symptoms[], note} }, prefs: {...} }
+// Dados em settings.data.cycle = { logs: { 'YYYY-MM-DD': {flow, symptoms[], note, discharge?} }, prefs: {...} }
 import { S, ACTIONS, BINDS, DEMO, esc, icon, today, addDays, parseDay, daysBetween, MONTHS_LONG, fmtShort, fmtLong, rerender, toast, fail } from '../core.js';
 import { D, saveData } from './common.js?v=knowledge-library-removed-v1';
 
 const FLOWS = [['none','Nenhum'],['spotting','Escape'],['light','Leve'],['medium','Moderado'],['heavy','Intenso']];
+const DISCHARGE_FIELDS = [
+  ['amount', 'Quantidade', ['Pouca', 'Moderada', 'Abundante']],
+  ['color', 'Cor', ['Transparente', 'Branca', 'Amarela', 'Esverdeada', 'Acinzentada', 'Rosada', 'Marrom', 'Outra']],
+  ['texture', 'Consistência', ['Aquosa', 'Cremosa', 'Elástica', 'Pegajosa', 'Espessa', 'Grumosa', 'Espumosa', 'Outra']],
+  ['odor', 'Odor', ['Sem odor', 'Habitual', 'Diferente', 'Forte']],
+];
 const SYMPTOMS = [['cramps','Cólica'],['headache','Dor de cabeça'],['bloating','Inchaço'],['breasts','Seios sensíveis'],['back','Dor nas costas'],['acne','Acne'],['cravings','Desejos'],['fatigue','Cansaço']];
 const SYM_LABEL = Object.fromEntries(SYMPTOMS);
 const PHASES = {
@@ -85,7 +91,26 @@ function analyze(logs, prefs) {
 ACTIONS['cy-month'] = (b) => { S.ui.cyMonth = (S.ui.cyMonth || 0) + Number(b.dataset.v); rerender(); };
 ACTIONS['cy-day'] = (b) => { S.ui.cyDay = b.dataset.d; rerender(); };
 ACTIONS['cy-today'] = () => { S.ui.cyDay = today(); S.ui.cyMonth = 0; rerender(); };
-ACTIONS['cy-flow'] = (b) => persist(c => { const d=b.dataset.d; c.logs[d] = { flow: b.dataset.v, symptoms: c.logs[d]?.symptoms || [], note: c.logs[d]?.note || '' }; });
+ACTIONS['cy-flow'] = (b) => persist(c => { const d=b.dataset.d; c.logs[d] = { ...c.logs[d], flow: b.dataset.v }; });
+ACTIONS['cy-discharge'] = b => persist(c => {
+  const { d, v } = b.dataset;
+  const log = { ...(c.logs[d] || { flow:'none', symptoms:[], note:'' }) };
+  if (v === 'clear') delete log.discharge;
+  else log.discharge = v === 'present' ? (log.discharge || {}) : null;
+  c.logs[d] = log;
+});
+BINDS['cy-discharge-field'] = (input, type) => {
+  if (type !== 'change') return;
+  const { d, k } = input.dataset;
+  return persist(c => {
+    const log = c.logs[d];
+    if (!log?.discharge) return;
+    const details = { ...log.discharge };
+    if (input.value) details[k] = input.value;
+    else delete details[k];
+    c.logs[d] = { ...log, discharge: details };
+  });
+};
 ACTIONS['cy-sym'] = (b) => persist(c => { const d=b.dataset.d; const cur=c.logs[d]||{flow:'none',symptoms:[],note:''}; const set=new Set(cur.symptoms||[]); if (set.has(b.dataset.v)) set.delete(b.dataset.v); else set.add(b.dataset.v); c.logs[d]={...cur,symptoms:[...set]}; });
 ACTIONS['cy-clear'] = (b) => persist(c => { delete c.logs[b.dataset.d]; });
 ACTIONS['cy-pref'] = (b) => persist(c => { c.prefs[b.dataset.v] = !c.prefs[b.dataset.v]; });
@@ -130,6 +155,7 @@ export function viewCycle() {
     else if (a.ovDays.has(d) && d >= (a.lastStart||'')) cls.push('ovulation');
     else if (a.predicted.has(d) && d > t) cls.push('predicted');
     else if (a.fertile.has(d) && d >= (a.lastStart||'')) cls.push('fertile');
+    if (l?.discharge) cls.push('has-discharge');
     if (d === t) cls.push('today');
     if (d === sel) cls.push('sel');
     return cls.join(' ');
@@ -141,8 +167,8 @@ export function viewCycle() {
       <button class="icon-btn" data-action="cy-month" data-v="1" aria-label="Próximo mês">${icon('fwd')}</button>
     </header>
     <div class="cy-cal">${['seg','ter','qua','qui','sex','sáb','dom'].map(d=>`<span class="dow">${d}</span>`).join('')}
-    ${cells.map(d=>`<button class="${dayCls(d)}" data-action="cy-day" data-d="${d}" aria-pressed="${d===sel}" aria-label="${esc(fmtLong(d))}" title="${esc(fmtLong(d))}">${parseDay(d).getDate()}</button>`).join('')}</div>
-    <div class="cy-legend"><span><span class="cy-dot" style="background:#e66089"></span>Menstruação</span><span><span class="cy-dot" style="background:#fbd3e0"></span>Escape</span><span><span class="cy-dot" style="background:#e6defa"></span>Fértil</span><span><span class="cy-dot" style="background:#9b7ede"></span>Ovulação</span><span><span class="cy-dot" style="border:2px dashed #e66089;background:#fff"></span>Prevista</span></div>
+    ${cells.map(d=>`<button class="${dayCls(d)}" data-action="cy-day" data-d="${d}" aria-pressed="${d===sel}" aria-label="${esc(fmtLong(d))}${logs[d]?.discharge ? ' · Corrimento' : ''}" title="${esc(fmtLong(d))}">${parseDay(d).getDate()}</button>`).join('')}</div>
+    <div class="cy-legend"><span><span class="cy-dot" style="background:#e66089"></span>Menstruação</span><span><span class="cy-dot" style="background:#fbd3e0"></span>Escape</span><span><span class="cy-dot" style="background:#e6defa"></span>Fértil</span><span><span class="cy-dot" style="background:#9b7ede"></span>Ovulação</span><span><span class="cy-dot" style="border:2px dashed #e66089;background:#fff"></span>Prevista</span><span><span class="cy-dot cy-discharge-dot"></span>Corrimento</span></div>
 `;
   const future = sel > t;
   const logPanel = `
@@ -151,6 +177,17 @@ export function viewCycle() {
     ${future ? `<p class="small">Dia futuro${a.predicted.has(sel) ? ' — menstruação prevista' : a.ovDays.has(sel) ? ' — ovulação prevista' : a.fertile.has(sel) ? ' — janela fértil prevista' : ''}. O registro abre quando o dia chegar.</p>` : `
     <h4>Fluxo</h4>
     <div class="cy-chips">${FLOWS.map(([k,l])=>`<button class="cy-chip" data-action="cy-flow" data-d="${sel}" data-v="${k}" aria-pressed="${(selLog.flow||'none')===k}"><i aria-hidden="true"></i>${l}</button>`).join('')}</div>
+    <h4>Corrimento</h4>
+    <div class="cy-chips" role="group" aria-label="Corrimento">
+      <button class="cy-chip" data-action="cy-discharge" data-d="${sel}" data-v="absent" aria-pressed="${selLog.discharge === null}">Ausente</button>
+      <button class="cy-chip" data-action="cy-discharge" data-d="${sel}" data-v="present" aria-pressed="${!!selLog.discharge}">Presente</button>
+      ${selLog.discharge !== undefined ? `<button class="cy-clear" data-action="cy-discharge" data-d="${sel}" data-v="clear" aria-label="Limpar corrimento">Limpar</button>` : ''}
+    </div>
+    ${selLog.discharge ? `<div class="cy-discharge-fields">${DISCHARGE_FIELDS.map(([key,label,options]) => `
+      <label>${label}<select class="input" data-bind="cy-discharge-field" data-d="${sel}" data-k="${key}">
+        <option value="">Não informado</option>
+        ${options.map(option => `<option${selLog.discharge[key] === option ? ' selected' : ''}>${option}</option>`).join('')}
+      </select></label>`).join('')}</div>` : ''}
     <h4>Sintomas</h4>
     <div class="cy-chips">${SYMPTOMS.map(([k,l])=>`<button class="cy-chip" data-action="cy-sym" data-d="${sel}" data-v="${k}" aria-pressed="${(selLog.symptoms||[]).includes(k)}">${l}</button>`).join('')}</div>
     <label class="cy-notes">Nota do dia<input class="cy-note" data-bind="cy-note" data-d="${sel}" placeholder="Como você se sente?" value="${esc(selLog.note||'')}"></label>
