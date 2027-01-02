@@ -13,12 +13,12 @@ import { VIEWS_HOME, homeLayoutProfileSwitcher } from './views/home.js?v=home-wi
 import { VIEWS_VISION } from './views/vision.js?v=agenda-gantt9';
 import { VIEWS_WORK } from './views/work.js?v=agenda-gantt9';
 import { VIEWS_GROWTH } from './views/growth.js?v=tag-links-v2';
-import { VIEWS_LIFE } from './views/life.js?v=wheel-v1';
+import { VIEWS_LIFE } from './views/life.js?v=wheelx-v1';
 import { VIEWS_WORLD } from './views/world.js?v=journey7';
 import { VIEWS_VAULT } from './views/mindvault.js?v=focus-restore-v1';
 import { openQuick, capture, badge, hubHead } from './views/common.js?v=academic-stamp-v3';
 import { saveSettings } from './ui.js';
-import { HUBS, HUB_TABS } from './hubs.js?v=card-vault1';
+import { HUBS, HUB_TABS } from './hubs.js?v=carxd-vault1';
 import { viewEvents } from './views/events.js';
 import { viewPasswords, clearVault } from './views/passwords.js?v=card-vault6';
 import { folderTabs, vaultHead } from './views/common.js?v=knowledge-library-removed-v1';
