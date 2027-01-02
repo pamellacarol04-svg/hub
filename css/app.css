@@ -9812,9 +9812,9 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-hero small { margin-bottom:.35rem; }
 .cy-hero h3 { font-size:clamp(1.65rem,3cqi,2.3rem); }
 .cy-window { margin-left:auto; border-left:1px dashed #896b7c; padding-left:2rem; min-width:32%; }
-.cy-ring { flex:none; display:grid; place-items:center; width:104px; aspect-ratio:1; border-radius:50%; border:var(--cy-line); background:conic-gradient(var(--phase) var(--progress),#fff8f4 0); }
-.cy-ring>div { display:grid; place-content:center; text-align:center; width:80%; aspect-ratio:1; background:#fffdf9; border-radius:50%; border:var(--cy-line); font-size:var(--text-small); font-weight:650; }
-.cy-ring b { font:750 2rem/1 var(--serif); }
+.cy-ring { flex:none; display:grid; place-items:center; width:min(176px,54vw); aspect-ratio:1/1; height:auto; border-radius:50%; border:var(--cy-line); background:conic-gradient(var(--phase) var(--progress),#fff8f4 0); }
+.cy-ring>div { display:grid; place-content:center; text-align:center; width:78%; aspect-ratio:1/1; box-sizing:border-box; padding:.6rem; background:#fffdf9; border-radius:50%; border:var(--cy-line); font-size:var(--text-small); font-weight:650; }
+.cy-ring b { font:750 2.7rem/1 var(--serif); } .cy-ring small { font-size:.78rem; letter-spacing:.1em; white-space:nowrap; } .cy-ring span { font-size:.92rem; line-height:1.25; } .cy-log { scroll-margin-top:96px; }
 .cy-empty { width:74px; background:#dcd4fb; }
 .cy-empty .ic { width:27px; height:27px; }
 .cy-main,.cy-more { display:grid; gap:1.2rem; grid-template-columns:1fr 1fr; }
