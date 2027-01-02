@@ -9913,3 +9913,6 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-legend{color:#43384a;font-weight:600}
 @container (max-width:900px){.cy-ring{width:92px;height:92px;flex-basis:92px}}
 @container (max-width:730px){.cy-ring{width:80px;height:80px;flex-basis:80px}}
+.cy-ring b{font-size:20px;line-height:1.05}
+
+.cy-ring>div>small{font-size:8px;line-height:1.15}
