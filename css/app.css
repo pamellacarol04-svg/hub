@@ -9847,7 +9847,7 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-page .muted,.cy-page .small { font-size:var(--text-small); line-height:1.45; }
 .cy-page .cy-history .muted { font-size:16px; }
 .cy-hero,.cy-card { border:var(--cy-line); border-radius:var(--cy-radius); background:var(--cy-paper); min-width:0; }
-.cy-hero { display:grid; grid-template-columns:280px minmax(0,1fr); gap:30px; align-items:center; padding:28px 32px; background:#f9d5db; color:#252231; border:0; box-shadow:none; overflow:hidden; }
+.cy-hero { display:grid; grid-template-columns:280px minmax(0,1fr); gap:30px; align-items:center; padding:28px 32px; background:color(srgb 1 0.909412 0.968431); color:#252231; border:0; box-shadow:none; overflow:hidden; }
 .cy-hero p { font-size:var(--text-body); }
 .cy-hero small { margin-bottom:.35rem; }
 .cy-hero h3 { font-size:clamp(1.65rem,3cqi,2.3rem); }
@@ -10001,7 +10001,7 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-ring>div>small{font-size:.78rem;line-height:1.15}
 .cy-ring>div>small{font-size:.78rem;letter-spacing:.08em}
 
-.cy-hero { grid-template-columns:280px minmax(0,1fr); background:#f9d5db; }
+.cy-hero { grid-template-columns:280px minmax(0,1fr); background:color(srgb 1 0.909412 0.968431); }
 .cy-ring { width:260px; height:260px; flex:none; border:0; background:transparent; }
 
 .cy-ring>div { position:absolute; inset:50% auto auto 50%; width:116px; height:116px; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; justify-content:center; border:0; background:#2E2019; }
