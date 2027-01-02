@@ -249,7 +249,7 @@ export function cycleView() {
         <header><h3>${icon('calendar')} ${MONTHS_LONG[m]} de ${y}</h3><span class="cy-nav"><button type="button" class="icon-btn" data-action="cycle-month" data-dir="-1" aria-label="Mês anterior">‹</button><button type="button" class="icon-btn" data-action="cycle-month" data-dir="1" aria-label="Próximo mês">›</button></span></header>
         <div class="cy-cal">${['seg','ter','qua','qui','sex','sáb','dom'].map(d => `<span class="dow">${d}</span>`).join('')}</div>
         <div class="cy-cal">${cells.join('')}</div>
-        <div class="cy-legend"><span><span class="cy-dot" style="background:#e66089"></span>Menstruação</span><span><span class="cy-dot" style="background:#fbd3e0"></span>Escape</span><span><span class="cy-dot" style="background:#b9e4d7"></span>Janela fértil</span><span><span class="cy-dot" style="background:#9b7ede"></span>Ovulação</span><span><span class="cy-dot" style="border:2px dashed #e66089;background:#fff"></span>Prevista</span><span><span class="cy-dot cy-discharge-dot"></span>Corrimento</span></div>
+        <div class="cy-legend"><span><span class="cy-dot" style="background:#e66089"></span>Menstruação</span><span><span class="cy-dot" style="background:#fbd3e0"></span>Escape</span><span><span class="cy-dot" style="background:#e6defa"></span>Janela fértil</span><span><span class="cy-dot" style="background:#9b7ede"></span>Ovulação</span><span><span class="cy-dot" style="border:2px dashed #e66089;background:#fff"></span>Prevista</span><span><span class="cy-dot cy-discharge-dot"></span>Corrimento</span></div>
       </section>
       <section class="cy-card cy-log">
         <header><h3>${icon('edit')} Registro do dia</h3><small>${fmtLong(sel)}</small></header>
