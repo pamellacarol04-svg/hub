@@ -276,7 +276,8 @@ export function cycleView() {
     const angle = (i / 28) * Math.PI * 2 - Math.PI / 2;
     const x = (120 + Math.cos(angle) * 112).toFixed(1);
     const y = (120 + Math.sin(angle) * 112).toFixed(1);
-    const color = i === 0 ? '#E8697F' : i < 8 ? '#E8A23B' : i < 15 ? '#82BE93' : '#B39AE6';
+    const phaseIndex = i === 0 ? 0 : i < 8 ? 1 : i < 15 ? 2 : 3;
+    const color = ringSegments[phaseIndex][0];
     return `<circle cx="${x}" cy="${y}" r="3.2" fill="none" stroke="${color}" stroke-width="1.5" />`;
   }).join('');
   const markerDay = Math.min(Math.max(a.cycleDay || 1, 1), Math.max(1, a.avgCycle));
