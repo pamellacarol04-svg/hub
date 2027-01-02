@@ -295,7 +295,7 @@ export function cycleView() {
           <div><b>${a.variation == null ? '—' : `± ${a.variation}`} <small>${a.variation == null ? '' : 'dias'}</small></b><span>${a.variation == null ? 'Precisa de 2 ciclos' : 'Variação'}</span></div>
         </div>
         <div class="pt-key"><span><i style="background:#E8697F"></i>Menstruação</span><span><i style="background:#E8A23B"></i>Folicular</span><span><i style="background:#82BE93"></i>Fértil</span><span><i style="background:#B39AE6"></i>Lútea</span></div>
-        ${a.cycleDay ? `<p class="pt-tip">${icon('sparkle')}<span><b>Fase atual:</b> ${esc(phase ? phase[2] : '')}</span></p>` : ''}
+        ${a.cycleDay ? `<p class="pt-tip">${icon('sparkle')}<span><b>Fase atual:</b> ${esc(phase ? phase[2].split('Lembre')[0].trim() : '')}</span></p>` : ''}
       </div>
     </section>
     ${alertsHtml}
