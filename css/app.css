@@ -9888,7 +9888,7 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
   .cy-main,.cy-more { grid-template-columns:minmax(0,1fr); }
   .cy-hero { flex-wrap:wrap; gap:.8rem; padding:1rem; }
   .cy-hero>div:nth-child(2) { flex:1 1 150px; }
-  .cy-ring { width:80px; }
+  .cy-ring { width:min(156px,54vw); }
   .cy-ring b { font-size:1.45rem; }
   .cy-window { width:100%; padding:.75rem 0 0; border:0; border-top:1px dashed #896b7c; }
   .cy-card { padding:.85rem; }
@@ -9905,15 +9905,15 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-history{list-style:none;padding:0;margin:.6rem 0 0}.cy-history li{display:flex;justify-content:space-between;gap:.8rem;padding:.4rem 0;border-bottom:1px solid var(--hair)}
 .cy-patterns{margin:0;padding-left:1.1rem;display:grid;gap:.45rem}.cy-hint{font-size:.85rem}
 .cy-set{display:flex;justify-content:space-between;align-items:center;gap:1rem}.cy-field{display:grid;gap:.35rem;margin:.7rem 0;font-weight:600}.cy-field select,.cy-field input{padding:.5rem .65rem;border:1.5px solid var(--edge);border-radius:12px;font:inherit;background:#fff;max-width:100%}.cy-pill-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem}.cy-length{display:inline-flex;align-items:center;gap:.45rem}.cy-length input{width:5.5rem}
-.cy-ring{width:104px;height:104px;flex:0 0 104px;align-self:center;box-sizing:border-box}
-.cy-ring>div{width:80%;height:80%;min-height:0;box-sizing:border-box}
+.cy-ring{width:min(176px,54vw);aspect-ratio:1/1;height:auto;flex:0 0 auto;align-self:center;box-sizing:border-box}
+.cy-ring>div{width:78%;height:78%;aspect-ratio:1/1;min-height:0;box-sizing:border-box;padding:.6rem}
 .cy-ring small,.cy-ring b{white-space:nowrap}
 .cy-empty{width:74px;height:74px;flex-basis:74px}
 .cy-dot:not(.cy-discharge-dot){border:1px solid rgba(33,25,34,.22);box-sizing:border-box}
 .cy-legend{color:#43384a;font-weight:600}
-@container (max-width:900px){.cy-ring{width:92px;height:92px;flex-basis:92px}}
-@container (max-width:730px){.cy-ring{width:80px;height:80px;flex-basis:80px}}
-.cy-ring b{font-size:20px;line-height:1.05}
+@container (max-width:900px){.cy-ring{width:min(164px,54vw);height:auto;flex-basis:auto}}
+@container (max-width:730px){.cy-ring{width:min(156px,54vw);height:auto;flex-basis:auto}}
+.cy-ring b{font-size:2.7rem;line-height:1.05}
 
-.cy-ring>div>small{font-size:8px;line-height:1.15}
-.cy-ring>div>small{font-size:7px;letter-spacing:.02em}
+.cy-ring>div>small{font-size:.78rem;line-height:1.15}
+.cy-ring>div>small{font-size:.78rem;letter-spacing:.08em}
