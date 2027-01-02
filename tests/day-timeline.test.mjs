@@ -5,6 +5,7 @@ globalThis.location = { hash: '#/plan?tab=day', pathname: '/', search: '' };
 const importDocument = globalThis.document;
 globalThis.document = { addEventListener() {} };
 const { tabDay, adjustBlock, queueRange, dayMinutes, unscheduledFields } = await import('../js/views/planners.js?v=plan-quarter-tab-removed-v1');
+const { DEFS, fieldHtml, readForm } = await import('../js/kinds.js');
 const { S, today, hhmm } = await import('../js/core.js');
 if (importDocument === undefined) delete globalThis.document;
 else globalThis.document = importDocument;
@@ -135,4 +136,16 @@ test('returning a block or task clears only its hours and keeps its duration for
     assert.match(html,/aria-label="Agendar Teste de retorno"/);
     assert.deepEqual(queueRange(0,false,changes.queuedMinutes),[360,480]);
   }
+});
+
+test('task block color survives editing, sets contrast and can return to the default', () => {
+  const field = DEFS.task.fields.find(f => f.k === 'd.dayBackground');
+  const edit = (task, value) => readForm({elements:{d__dayBackground:{value}}}, [field], task);
+  const task = {kind:'task',id:'t',title:'Teste',day:today(),data:{ganttFrom:'08:00',ganttTo:'08:30'}};
+  const {row} = edit(task, '123abc');
+  assert.match(fieldHtml(field, row), /value="#123ABC"/);
+  assert.match(renderDay([row]), /background-color:#123ABC;color:#fff;/);
+  assert.match(renderDay([edit(row, '#FFF1AD').row]), /background-color:#FFF1AD;color:#000;/);
+  assert.equal(edit(row, '').row.data.dayBackground, null);
+  assert.ok(edit(row, 'invalid').error);
 });
