@@ -17,7 +17,7 @@ test('discharge is a separate daily record and does not start a period', async t
   const mark = v => ACTIONS['cy-discharge']({dataset:{d,v}});
   assert.doesNotMatch(viewCycle(), /data-action="cy-discharge"[^>]*aria-pressed="true"/);
   await mark('present');
-  for (const [k,value] of Object.entries({amount:'Pouca',color:'Branca',texture:'Cremosa',odor:'Habitual'})) {
+  for (const [k,value] of Object.entries({amount:'Pouca',color:'Branca',texture:'Cremosa',odor:'Habitual',itching:'Com prurido'})) {
     await BINDS['cy-discharge-field']({dataset:{d,k},value}, 'change');
     assert.equal(log().discharge[k],value);
   }
