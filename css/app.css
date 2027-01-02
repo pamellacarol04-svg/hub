@@ -9854,8 +9854,8 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-hero h2 { margin:.35rem 0 .45rem; font:700 clamp(1.45rem,2.5cqi,2rem)/1.15 var(--serif); letter-spacing:-.025em; }
 .cy-hero h2 b { color:#b04a6d; }
 .cy-ring { position:relative; width:240px; height:240px; place-items:initial; aspect-ratio:1; border:0; background:transparent; }
-.cy-ring svg { width:240px; height:240px; display:block; }
-.cy-ring>div { position:absolute; inset:50% auto auto 50%; width:150px; height:150px; transform:translate(-50%,-50%); border:0; border-radius:50%; background:#252231; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.15rem; }
+.cy-ring svg { width:260px; height:260px; display:block; }
+.cy-ring>div { position:absolute; inset:50% auto auto 50%; width:150px; height:150px; transform:translate(-50%,-50%); border:0; border-radius:50%; background:#2E2019; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.15rem; }
 .cy-ring>div b { font:700 .78rem/1 var(--sans); letter-spacing:.12em; }
 .cy-ring>div strong { font:800 3.6rem/1 var(--sans); }
 .cy-ring>div span { font:700 1.05rem/1 var(--sans); }
@@ -10002,7 +10002,7 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-ring>div>small{font-size:.78rem;letter-spacing:.08em}
 
 .cy-hero { grid-template-columns:280px minmax(0,1fr); background:#f9d5db; }
-.cy-ring { width:240px; height:240px; flex:none; border:0; background:transparent; }
+.cy-ring { width:260px; height:260px; flex:none; border:0; background:transparent; }
 .cy-ring svg { width:240px; height:240px; display:block; }
 .cy-ring>div { position:absolute; inset:50% auto auto 50%; width:82px; height:82px; transform:translate(-50%,-50%); display:grid; place-content:center; border:0; background:#fffdf9; }
 .cy-ring>div b { font-size:.78rem; }
