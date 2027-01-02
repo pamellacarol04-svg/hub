@@ -165,7 +165,7 @@ async function syncReminders(cyc, a) {
   lastReminderSig = sig;
   const existing = items('task').map(x => ({ id: x.id, ...(x.data || x) })).filter(x => x.source === 'cycle' && x.cycleKey && !x.done);
   for (const want of desired) {
-    const found = existing.find(x => x.cycleKey === want.cycleKey);
+    const matches = existing.filter(x => x.cycleKey === want.cycleKey); const found = matches[0]; for (const extra of matches.slice(1)) await remove(extra.id);
     if (!found) await save({ kind:'task', title: want.title, due: want.due, area:'Saúde', source:'cycle', cycleKey: want.cycleKey });
     else if (found.title !== want.title || found.due !== want.due) await patch(found.id, { title: want.title, due: want.due });
   }
