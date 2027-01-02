@@ -80,7 +80,21 @@ function analyze(logs, prefs) {
   else if (fertileStart && t >= fertileStart && t <= fertileEnd) phase = 'fertile';
   else if (untilNext != null && untilNext <= 5 && untilNext >= 0) phase = 'pms';
   else if (ovulation && t > fertileEnd) phase = 'luteal';
-  const inFertile = (d) => fertileStart && d >= fertileStart && d <= fertileEnd;
+  const inFertile = (d) => {
+    if (!ovulation) return false;
+    for (let k = 0; k < 3; k++) {
+      const o = addDays(ovulation, k * avgCycle);
+      const start = addDays(o, -5);
+      const end = addDays(o, 1);
+      if (d >= start && d <= end) return true;
+    }
+    return false;
+  };
+  const isOvulation = (d) => {
+    if (!ovulation) return false;
+    for (let k = 0; k < 3; k++) if (d === addDays(ovulation, k * avgCycle)) return true;
+    return false;
+  };
   const isPredicted = (d) => {
     if (!next) return false;
     for (let k = 0; k < 3; k++) {
@@ -89,7 +103,7 @@ function analyze(logs, prefs) {
     }
     return false;
   };
-  return { starts, lengths, recent, avgCycle, avgPeriod, variation, lastStart, next, overdue, cycleDay, untilNext, ovulation, fertileStart, fertileEnd, phase, inFertile, isPredicted };
+  return { starts, lengths, recent, avgCycle, avgPeriod, variation, lastStart, next, overdue, cycleDay, untilNext, ovulation, fertileStart, fertileEnd, phase, inFertile, isOvulation, isPredicted };
 }
 function phaseOf(date, logs, a) {
   const prev = [...a.starts].reverse().find(s => s <= date);
@@ -102,6 +116,17 @@ function phaseOf(date, logs, a) {
   if (untilNext <= 5) return 'TPM';
   if (untilNext < 12) return 'Lútea';
   return 'Folicular';
+}
+export function cyclePredictionDates(from, to) {
+  const cyc = data();
+  const a = analyze(cyc.logs || {}, cyc.prefs || {});
+  const markers = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    if (a.isPredicted(d)) markers.push({ day:d, kind:'period', label:'Menstruação prevista', tone:'c2' });
+    if (a.inFertile(d)) markers.push({ day:d, kind:'fertile', label:'Janela fértil', tone:'c4' });
+    if (a.isOvulation(d)) markers.push({ day:d, kind:'ovulation', label:'Ovulação estimada', tone:'c6' });
+  }
+  return markers;
 }
 function pillStatus(contra) {
   if (!contra || contra.method !== 'pill' || !contra.pillStart) return null;
@@ -172,9 +197,13 @@ async function syncReminders(cyc, a) {
   for (const x of existing) if (!desired.some(w => w.cycleKey === x.cycleKey)) await remove(x.id);
 }
 function chipGroup(field, options, current) {
-  return `<div class="cy-chips">${options.map(([v,l]) => `<button class="cy-chip ${current === v ? 'on' : ''}" data-action="cycle-field" data-field="${field}" data-value="${v}" aria-pressed="${current === v}">${l}</button>`).join('')}</div>`;
+  const selected = Array.isArray(current) ? current : (current ? [current] : []);
+  return `<div class="cy-chips">${options.map(([v,l]) => `<button class="cy-chip ${selected.includes(v) ? 'on' : ''}" data-action="cycle-field" data-field="${field}" data-value="${v}" aria-pressed="${selected.includes(v)}">${l}</button>`).join('')}</div>`;
 }
 export function cycleView() {
+  if (new URLSearchParams(location.hash.split('?')[1] || '').get('view') === 'report') {
+    return `<div class="cy-page"><section class="cy-card"><header><h3>${icon('file')} Relatório do ciclo</h3><button type="button" class="btn small" data-action="cycle-report-back">Voltar</button></header><div class="cy-report-content">${cycleReportDocument()}</div></section></div>`;
+  }
   const cyc = data();
   const { logs, prefs } = cyc;
   const contra = cyc.contraceptive || {};
@@ -186,7 +215,7 @@ export function cycleView() {
   const log = logs[sel] || { flow:'none', symptoms:[], note:'' };
   const symLevels = log.symptomLevels || {};
   const discharge = log.discharge || {};
-  const dischargeOpen = S.cycleDischargeOpen || Object.values(discharge).some(Boolean);
+  const dischargeOpen = S.cycleDischargeOpen || false;
   const base = S.cycleMonth ? parseDay(S.cycleMonth + '-01') : parseDay(t);
   const y = base.getFullYear(), m = base.getMonth();
   const first = new Date(y, m, 1);
@@ -201,11 +230,11 @@ export function cycleView() {
     if (l && l.flow && l.flow !== 'none') cls.push(l.flow === 'spotting' ? 'spotting' : 'period');
     else if (a.isPredicted(ds)) cls.push('predicted');
     if (a.inFertile(ds)) cls.push('fertile');
-    if (ds === a.ovulation) cls.push('ovulation');
+    if (a.isOvulation(ds)) cls.push('ovulation');
     if (ds === t) cls.push('today');
     if (ds === sel) cls.push('sel');
     const label = `${d} de ${MONTHS_LONG[m]}${l && l.flow && l.flow !== 'none' ? ', fluxo ' + (FLOWS.find(f => f[0] === l.flow)?.[1] || l.flow).toLowerCase() : ''}${a.isPredicted(ds) ? ', menstruação prevista' : ''}${a.inFertile(ds) ? ', janela fértil' : ''}`;
-    cells.push(`<button class="${cls.join(' ')}" data-action="cycle-day" data-date="${ds}" aria-label="${esc(label)}" aria-pressed="${ds === sel}"><span>${d}</span>${l && ((l.symptoms || []).length || l.note) ? '<i class="cy-dot"></i>' : ''}${l && l.discharge && Object.values(l.discharge).some(Boolean) ? '<i class="cy-dot cy-discharge-dot"></i>' : ''}</button>`);
+    cells.push(`<button class="${cls.join(' ')}" data-action="cycle-day" data-date="${ds}" aria-label="${esc(label)}" aria-pressed="${ds === sel}"><span>${d}</span>${l && l.discharge && Object.values(l.discharge).some(Boolean) ? '<i class="cy-dot cy-discharge-dot"></i>' : ''}</button>`);
   }
   const phase = PHASES[a.phase];
   const symCounts = {};
@@ -223,8 +252,7 @@ export function cycleView() {
   const phaseColor = (phase && phase[1]) || '#e66089';
   const symHtml = SYMPTOMS.map(([v,l]) => {
     const lv = symLevels[v] || 0;
-    const lvBtns = lv ? `<span class="cy-intensity" role="group" aria-label="Intensidade de ${l}">${[[1,'L','leve'],[2,'M','moderada'],[3,'F','forte']].map(([n,abbr,name]) => `<button type="button" class="cy-level ${lv === n ? 'on' : ''}" data-action="cycle-sym-level" data-sym="${v}" data-level="${n}" aria-pressed="${lv === n}" aria-label="${l}: intensidade ${name}" title="${name}">${abbr}</button>`).join('')}</span>` : '';
-    return `<span class="cy-sym"><button type="button" class="cy-chip ${lv ? 'on' : ''}" data-action="cycle-sym" data-sym="${v}" aria-pressed="${!!lv}">${l}</button>${lvBtns}</span>`;
+    return `<span class="cy-sym"><button type="button" class="cy-chip ${lv ? 'on' : ''}" data-action="cycle-sym" data-sym="${v}" aria-pressed="${!!lv}">${l}</button></span>`;
   }).join('');
   const prefRow = ([key,label,desc]) => `<div class="cy-set"><div><b>${label}</b><div class="small muted">${desc}</div></div><button type="button" class="cy-sw ${prefs[key] ? 'on' : ''}" data-action="cycle-pref" data-pref="${key}" aria-pressed="${!!prefs[key]}" aria-label="${label}"></button></div>`;
   return `<div class="cy-page">
@@ -254,7 +282,7 @@ export function cycleView() {
       <section class="cy-card cy-log">
         <header><h3>${icon('edit')} Registro do dia</h3><small>${fmtLong(sel)}</small></header>
         <h4>Fluxo</h4>${chipGroup('flow', FLOWS, log.flow || '')}
-        <h4>Sintomas <small class="muted">· toque de novo para tirar; L leve, M moderada, F forte</small></h4>
+        <h4>Sintomas</h4>
         <div class="cy-chips">${symHtml}</div>
         <h4>Humor</h4>${chipGroup('mood', MOODS, log.mood || '')}
         <h4>Energia</h4>${chipGroup('energy', SCALES, log.energy || '')}
@@ -280,7 +308,7 @@ export function cycleView() {
         ${topSyms.length ? `<h4>Sintomas mais frequentes</h4><div class="cy-chips">${topSyms.map(([sym,n]) => `<span class="cy-chip static">${SYM_LABEL[sym] || sym} · ${n}×</span>`).join('')}</div>` : ''}
       </section>
       <section class="cy-card">
-        <h3>${icon('spark')} Padrões para observar</h3>
+        <h3>${icon('sparkle')} Padrões para observar</h3>
         ${alerts.length ? `<ul class="cy-patterns">${alerts.map(al => `<li><strong>${esc(al.title)}</strong> ${esc(al.detail)}</li>`).join('')}</ul>` : '<p class="muted">Nenhum padrão chamando atenção por enquanto. Continue registrando fluxo, sintomas e corrimento para a leitura ficar mais precisa.</p>'}
         <h4>Planejamento</h4>
         ${PREFS.map(prefRow).join('')}
@@ -300,7 +328,7 @@ export function cycleView() {
         <label class="cy-field">Duração média do ciclo (se ainda não há histórico)
           <span class="cy-length"><input type="number" min="20" max="45" data-bind="cycle-length" value="${Number(prefs.cycleLength) || 28}" aria-label="Duração média do ciclo em dias"> dias</span>
         </label>
-        <button type="button" class="btn" data-action="cycle-report">${icon('doc')} Relatório para a consulta</button>
+        <button type="button" class="btn" data-action="cycle-report">${icon('file')} Relatório para a consulta</button>
         <p class="muted cy-hint">Resumo dos ciclos, sintomas, humor, energia, libido, relação, corrimento e método anticoncepcional para levar à consulta.</p>
       </section>
     </div>
@@ -337,7 +365,9 @@ ACTIONS['cycle-sym-level'] = (el) => persist(next => {
 ACTIONS['cycle-field'] = (el) => persist(next => {
   const log = ensureLog(next, selDate());
   const field = el.dataset.field;
-  log[field] = log[field] === el.dataset.value ? '' : el.dataset.value;
+  const value = el.dataset.value;
+  const selected = Array.isArray(log[field]) ? [...log[field]] : (log[field] ? [log[field]] : []);
+  log[field] = selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value];
 });
 ACTIONS['cycle-pill-taken'] = () => persist(next => { const log = ensureLog(next, selDate()); log.pillTaken = !log.pillTaken; });
 ACTIONS['cycle-discharge-toggle'] = () => { S.cycleDischargeOpen = !S.cycleDischargeOpen; rerender(); };
@@ -349,14 +379,15 @@ ACTIONS['cycle-discharge'] = (el) => persist(next => {
 });
 ACTIONS['cycle-pref'] = (el) => persist(next => { next.prefs[el.dataset.pref] = !next.prefs[el.dataset.pref]; });
 ACTIONS['cycle-contra-reminder'] = () => persist(next => { next.contraceptive.reminder = !next.contraceptive.reminder; });
-ACTIONS['cycle-report'] = () => printCycleReport();
+ACTIONS['cycle-report'] = () => { location.hash = '#/mind?tab=cycle&view=report'; };
+ACTIONS['cycle-report-back'] = () => { location.hash = '#/mind?tab=cycle'; };
 BINDS['cycle-note'] = (el) => persist(next => { ensureLog(next, selDate()).note = el.value.trim(); });
 BINDS['cycle-length'] = (el) => persist(next => { next.prefs.cycleLength = Math.min(45, Math.max(20, Number(el.value) || 28)); });
 BINDS['cycle-method'] = (el) => persist(next => { next.contraceptive.method = el.value; });
 BINDS['cycle-pill-start'] = (el) => persist(next => { next.contraceptive.pillStart = el.value; });
 BINDS['cycle-pill-active'] = (el) => persist(next => { next.contraceptive.pillActiveDays = Math.min(90, Math.max(1, Number(el.value) || 21)); });
 BINDS['cycle-pill-pause'] = (el) => persist(next => { next.contraceptive.pillPauseDays = Math.min(30, Math.max(0, Number(el.value) || 0)); });
-function printCycleReport() {
+function cycleReportDocument() {
   const cyc = data();
   const { logs, prefs } = cyc;
   const contra = cyc.contraceptive || {};
@@ -405,12 +436,7 @@ function printCycleReport() {
     return `<tr><td>${fmtShort(d)}</td><td>${esc(phaseOf(d, logs, a))}</td><td>${esc((FLOWS.find(f => f[0] === l.flow) || ['','—'])[1])}</td><td>${esc(symTxt || '—')}</td><td>${esc(disTxt || '—')}</td><td>${esc(extras || '—')}</td><td>${esc(l.note || '—')}</td></tr>`;
   }).join('');
   const pst = pillStatus(contra);
-  const w = window.open('', '_blank');
-  if (!w) { toast('Permita pop-ups para gerar o relatório.'); return; }
-  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório do ciclo menstrual</title>
-  <style>body{font-family:Georgia,serif;color:#222;max-width:820px;margin:32px auto;padding:0 20px;line-height:1.5}h1{font-size:24px}h2{font-size:17px;margin-top:26px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}.muted{color:#666;font-size:13px}@media print{button{display:none}}</style></head><body>
-  <h1>Relatório do ciclo menstrual</h1>
-  <p class="muted">Gerado em ${fmtLong(today())} a partir dos registros pessoais no hub. Previsões são estimativas e não substituem avaliação médica.</p>
+  return `<p class="muted">Gerado em ${fmtLong(today())} a partir dos registros pessoais no hub. Previsões são estimativas e não substituem avaliação médica.</p>
   <h2>Resumo</h2>
   <p>Ciclo médio: <strong>${a.avgCycle} dias</strong> · Fluxo médio: <strong>${a.avgPeriod} dias</strong> · Ciclos registrados: <strong>${a.starts.length}</strong>${a.next ? ` · Próxima menstruação prevista: <strong>${fmtLong(a.next)}</strong>` : ''}</p>
   <p>Variação dos ciclos: ${lengths.length ? `durações registradas de ${lengths.join(', ')} dias (mínimo ${Math.min(...lengths)}, máximo ${Math.max(...lengths)}, amplitude ${Math.max(...lengths)-Math.min(...lengths)} dias${sd != null ? `, desvio-padrão ${sd.toFixed(1)} dias` : ''})` : 'sem ciclos completos registrados ainda'}.</p>
@@ -418,7 +444,7 @@ function printCycleReport() {
   <h2>Padrões para observar</h2>
   ${alerts.length ? `<ul>${alerts.map(al => `<li><strong>${esc(al.title)}:</strong> ${esc(al.detail)}</li>`).join('')}</ul>` : '<p>Nenhum padrão fora do habitual nos registros atuais.</p>'}
   <h2>Histórico de ciclos</h2>
-  <table><thead><tr><th>Início</th><th>Fluxo</th><th>Duração do ciclo anterior</th><th>Sintomas no período</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Sem registros de fluxo.</td></tr>'}</tbody></table>
+  <div class="table-wrap"><table><thead><tr><th>Início</th><th>Fluxo</th><th>Duração do ciclo anterior</th><th>Sintomas no período</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Sem registros de fluxo.</td></tr>'}</tbody></table></div>
   <h2>Sintomas</h2>
   <p>Mais frequentes: ${esc(Object.entries(symCounts).sort((x,z)=>z[1]-x[1]).map(([s,n]) => `${SYM_LABEL[s] || s}: ${n}`).join(' · ') || 'sem registro')}.</p>
   ${Object.entries(symByPhase).map(([ph,obj]) => `<p><strong>${esc(ph)}:</strong> ${esc(Object.entries(obj).sort((x,z)=>z[1]-x[1]).map(([s,n]) => `${SYM_LABEL[s] || s}: ${n}`).join(' · '))}</p>`).join('')}
@@ -428,9 +454,8 @@ function printCycleReport() {
   <h2>Humor, energia, libido e relação sexual</h2>
   <p>Humor: ${esc(countLine(fieldCounts.mood, MOODS))}<br>Energia: ${esc(countLine(fieldCounts.energy, SCALES))}<br>Libido: ${esc(countLine(fieldCounts.libido, SCALES))}<br>Relação sexual: ${esc(countLine(fieldCounts.sex, SEX))}</p>
   <h2>Registros recentes (últimos 60 dias com registro)</h2>
-  <table><thead><tr><th>Data</th><th>Fase</th><th>Fluxo</th><th>Sintomas</th><th>Corrimento/prurido</th><th>Humor/energia/libido/relação</th><th>Nota</th></tr></thead><tbody>${recentDays || '<tr><td colspan="7">Sem registros.</td></tr>'}</tbody></table>
+  <div class="table-wrap"><table><thead><tr><th>Data</th><th>Fase</th><th>Fluxo</th><th>Sintomas</th><th>Corrimento/prurido</th><th>Humor/energia/libido/relação</th><th>Nota</th></tr></thead><tbody>${recentDays || '<tr><td colspan="7">Sem registros.</td></tr>'}</tbody></table></div>
   <p class="muted">Fases estimadas a partir das datas de menstruação registradas. Este relatório reúne registros pessoais e não é um diagnóstico.</p>
   <button onclick="window.print()">Imprimir / salvar PDF</button>
-  </body></html>`);
-  w.document.close();
+  `;
 }

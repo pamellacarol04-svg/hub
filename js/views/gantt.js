@@ -36,9 +36,8 @@ function period() {
   if(ui.scale==='hour'){
     const axis=Array.from({length:24},(_,h)=>`<span style="left:${h*100/24}%;width:${100/24}%">${String(h).padStart(2,'0')}h</span>`).join('');
     if(ui===planningUI){
-      const now=today();
-      const week=weekStart(day<now?now:day);
-      const start=week<now?now:week;
+      const week=weekStart(day);
+      const start=week;
       const finish=addDays(week,7);
       const span=daysBetween(start,finish);
       return {hour:true,weekDays:Array.from({length:span},(_,i)=>addDays(start,i)),
@@ -189,12 +188,17 @@ function agendaTone(item){
   return normalizeHexColor(item.data?.agendaColor) || blockColor(item) || (item.kind==='task'?'#BD5281':'#397E9B');
 }
 
+function agendaTextTone(item){
+  return normalizeHexColor(item.data?.agendaTextColor) || '#171321';
+}
+
 ACTIONS['agenda-entry'] = b => {
   const {id,kind} = b.dataset;
   const entry = id ? byId(id) : {kind, day:planningUI.anchor || today()};
   if (!entry) return;
   const fields = DEFS[entry.kind].fields.filter(f=>f.k!=='parent_id' && f.k!=='d.project');
   fields.splice(1,0,{k:'d.agendaColor',type:'color',label:'Cor no Gantt',default:agendaTone(entry)});
+  fields.splice(2,0,{k:'d.agendaTextColor',type:'color',label:'Cor do texto no Gantt',default:agendaTextTone(entry)});
   openEditor(entry.kind,entry,{fields});
 };
 
@@ -436,7 +440,7 @@ function agendaPage(range,line,event=null) {
     const conflict=deps.some(d=>d.conflict);
     const hint=esc((conflict?'Conflito de horário · ':'')+(deps.length?'Depende de '+deps.map(d=>d.title).join(', '):'Definir dependências de '+r.item.title));
     const link=event?`<button class="gt-link" data-action="schedule-deps" data-id="${esc(r.item.id)}" title="${hint}" aria-label="${hint}" data-state="${conflict?'conflict':deps.length?'linked':'empty'}">${conflict?'⚠':icon('link')}${deps.length||''}</button>`:'';
-    const name=`<button class="gt-edit" ${edit}><span class="agenda-kind" style="--label-tone:${r.tone}">${type}${time?' · '+esc(time):''}</span>${esc(r.item.title)}</button>${link}`;
+    const name=`<button class="gt-edit" ${edit}><span class="agenda-kind" style="--label-tone:${r.tone};--label-text-tone:${agendaTextTone(r.item)}">${type}${time?' · '+esc(time):''}</span>${esc(r.item.title)}</button>${link}`;
     if(!r.start) return line(name,`<button ${edit}>Definir data</button>`);
     const point=hour && r.from && !r.to && !r.task && r.start===r.end;
     const left=allDay?0:Math.max(0,hour?bounds(r,day)[0]/14.4:pos(r.start));
@@ -445,7 +449,7 @@ function agendaPage(range,line,event=null) {
     const width=point?'8px':Math.max(0,right-left)+'%';
     const handles=(range.weekDays && day>r.start?'':'<i data-edge="start"></i>')+
       (range.weekDays && day<r.end?'':'<i data-edge="end"></i>');
-    return draw(name,`<button class="gt-bar" ${edit} aria-label="${title}" style="left:${left}%;width:${width};--tone:${r.tone}">${handles}<span>${hour?esc(time||'Dia inteiro'):''}</span></button>`);
+    return draw(name,`<button class="gt-bar" ${edit} aria-label="${title}" style="left:${left}%;width:${width};--tone:${r.tone};--bar-text-tone:${agendaTextTone(r.item)}">${handles}<span>${hour?esc(time||'Dia inteiro'):''}</span></button>`);
   };
   const body=range.weekDays?weeklyAgenda(range.weekDays,rows,renderRow):rows.map((r,i)=>renderRow(r,i)).join('');
   let paths='';

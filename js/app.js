@@ -255,7 +255,7 @@ const tabStamps = {
   money: { flow: 'Fluxo de caixa', subs: 'Recorrências', debt: 'Quitação', worth: 'Balanço', wish: 'Objetivos', cards: 'Faturas' },
   career: { projects: 'Gestão', gantt: 'Cronograma', crm: 'Relacionamentos', meetings: 'Registros', portfolio: 'Trajetória' },
   learn: { courses: 'Formação', network: 'Ideias', tags: 'Organização' },
-  mind: { therapy: 'Reflexões', wheel: 'Equilíbrio' },
+  mind: { therapy: 'Reflexões', wheel: 'Equilíbrio', cycle: 'Bem-estar' },
   travel: { overview: 'Meu destino', map: 'Exploração', memories: 'Fotografias', trips: 'Roteiros', itinerary: 'Agenda da viagem', tripTasks: 'Preparativos', lounge: 'Benefícios do grupo', prompts: 'Biblioteca', tripvault: 'Antes de viajar' },
   health: { train: 'Movimento', food: 'Nutrição', body: 'Medidas', gallery: 'Evolução' },
   kitchen: { recipes: 'Sabores', plan: 'Cardápio', grocery: 'Despensa' },

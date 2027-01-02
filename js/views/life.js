@@ -28,7 +28,7 @@ function tabTherapy() {
 function viewMind(r) {
   const tab = pickTab(WTABS, r.tab);
   const pages = { therapy: tabTherapy, wheel: viewWheel, cycle: viewCycle };
-  return `${hubHead(7, 'Com Cuidado, Sempre', 'Bem-estar <em>Mental</em>', 'Faça uma pausa, observe os padrões, guarde o que aprende na terapia. Privado para você.')}${folderTabs('mind', WTABS, tab)}<div class="tab-body">${pages[tab]()}</div>`;
+  return `${hubHead(7, 'Com Cuidado, Sempre', 'Bem-estar', 'Faça uma pausa, observe os padrões, guarde o que aprende na terapia. Privado para você.')}${folderTabs('mind', WTABS, tab)}<div class="tab-body">${pages[tab]()}</div>`;
 }
 
 // =====================================================================

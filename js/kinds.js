@@ -289,7 +289,11 @@ export const DEFS = {
     if (start && row.day && start > row.day) return 'O início deve ser anterior ao término.';
     if ((!start || !row.day || start === row.day) && (ganttFrom || '00:00') >= (ganttTo || '24:00')) return 'A hora de término deve ser posterior ao início.';
   }, fields: [F.title('Tarefa', 'Ex.: Enviar a proposta'), F.day('Fazer em'), num('fitMinutes','Duração estimada (min)',{min:1,max:1440,step:1}), sel('d.fitEnergy','Energia necessária',()=>[['2','Média'],['1','Baixa'],['3','Alta']]), sel('d.category', 'Categoria', planCategoryOptions), F.cat('Prioridade', PRIORITIES), sel('parent_id', 'Projeto', refOpts('project', 'Sem projeto')), F.status('Status', { todo: 'Pendente', doing: 'Em andamento', done: 'Concluído' }), F.d('dayBackground', 'Cor do bloco', 'color', { optionalColor:true, default:'#F4D6C6' }), F.steps('Subtarefas (uma por linha)'), F.body('Notas', '', 2)] },
-  block:    { label: 'Reunião ou bloco de tempo', fields: [F.title('O que', 'Ex.: Reunião rápida da equipe'), F.day('Dia', true), F.d('start', 'Começa', 'time', { req: true }), F.d('end', 'Termina', 'time', { req: true }), sel('d.appointmentType', 'Tipo de compromisso', APPOINTMENT_TYPES, { req: true }), sel('d.category', 'Categoria', planCategoryOptions), F.d('dayBackground', 'Cor de fundo', 'color', { optionalColor:true, default:'#F4D6C6' }), F.body('Nota', '', 2)] },
+  block:    { label: 'Reunião ou bloco de tempo', validate: row => {
+    const { endDay, allDay } = row.data || {};
+    if (endDay && endDay < row.day) return 'A data de término deve ser igual ou posterior ao início.';
+    if (allDay) { row.data.start = '00:00'; row.data.end = '23:59'; }
+  }, fields: [F.title('O que', 'Ex.: Reunião rápida da equipe'), F.day('Dia', true), F.d('endDay', 'Dia de término', 'date'), F.check('allDay', 'Evento do dia inteiro'), F.d('start', 'Começa', 'time', { req: true }), F.d('end', 'Termina', 'time', { req: true }), sel('d.appointmentType', 'Tipo de compromisso', APPOINTMENT_TYPES, { req: true }), sel('d.category', 'Categoria', planCategoryOptions), F.d('dayBackground', 'Cor de fundo', 'color', { optionalColor:true, default:'#F4D6C6' }), F.body('Nota', '', 2)] },
   capture:  { label: 'Item da caixa de entrada', fields: [F.title('O que', 'Uma ideia, tarefa ou link'), F.cat('Tipo', CAPTURE_KINDS), F.url('Link')] },
   // 1 Vision & Identity
   vpin:     { label: 'Foto do quadro de visão', fields: [{ k: 'title', label: 'Legenda', type: 'text', max: 140, wide: true, ph: 'Ex.: um verão tranquilo em Lisboa' }, F.cat('Área da vida', LIFE_AREAS)], photos: 'one', photoLabel: 'Adicionar foto' },
@@ -682,6 +686,20 @@ export function openEditor(kind, x = null, opts = {}) {
     });
   }
   S.ui.editFields = fields; S.ui.editBase = { ...base };
+  if (kind === 'block') {
+    const form = document.querySelector('form[data-kind="block"]');
+    const allDay = form?.elements.d__allDay;
+    const start = form?.elements.d__start;
+    const end = form?.elements.d__end;
+    const toggleAllDay = () => {
+      const enabled = Boolean(allDay?.checked);
+      if (start) { start.disabled = enabled; start.closest('label').style.opacity = enabled ? '.55' : ''; }
+      if (end) { end.disabled = enabled; end.closest('label').style.opacity = enabled ? '.55' : ''; }
+      if (enabled) { if (start) start.value = '00:00'; if (end) end.value = '23:59'; }
+    };
+    allDay?.addEventListener('change', toggleAllDay);
+    toggleAllDay();
+  }
   if (kind === 'document' && !opts.fields) bindDocumentCategory(document.querySelector('form[data-kind="document"]'), shown);
 }
 BINDS['ed-files'] = async (t, type) => {

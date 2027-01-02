@@ -13,6 +13,7 @@ import { tabDay } from './planners.js?v=home-widget-studio-v4';
 import * as C from '../hub.js';
 import { HUB_TABS } from '../hubs.js?v=agenda-gantt9';
 import { ganttPage } from './gantt.js?v=agenda-gantt9';
+import { cyclePredictionDates } from './cycle.js';
 
 // =====================================================================
 // 1 · Vision & Identity
@@ -361,9 +362,22 @@ function tabMonthCalendar() {
   const accounts = items('sub');
   const entries = [
     ...C.tasks().map(item => ({ item, day: C.isDone(item) ? dget(item, 'doneOn') || item.day : C.taskDay(item), kind: 'task' })),
-    ...items('block').map(item => ({ item, day: item.day, kind: 'block' })),
+    ...items('block').flatMap(item => {
+      const start = item.day;
+      const end = dget(item, 'endDay');
+      if (!end || end === start) return [{ item, day:start, kind:'block' }];
+      const days = [];
+      for (let day = start; day <= end; day = addDays(day, 1)) days.push({ item, day, kind:'block' });
+      return days;
+    }),
     ...calendarCharges(accounts, first, addDays(limit, 13))
   ].filter(entry => entry.day && (filter === 'all' || entry.kind === filter));
+  const cycleMarkers = cyclePredictionDates(first, addDays(limit, -1));
+  const cycleByDay = new Map();
+  cycleMarkers.forEach(marker => {
+    if (!cycleByDay.has(marker.day)) cycleByDay.set(marker.day, []);
+    cycleByDay.get(marker.day).push(marker);
+  });
   const byDay = new Map();
   for (const entry of entries) {
     if (!byDay.has(entry.day)) byDay.set(entry.day, []);
@@ -400,8 +414,9 @@ function tabMonthCalendar() {
       const day = addDays(gridStart, week * 7 + i);
       if (day < first || day >= limit) return '<td class="mc-outside"></td>';
       const events = byDay.get(day) || [];
+      const cycle = cycleByDay.get(day) || [];
       return `<td><button class="mc-day" data-action="month-calendar-day" data-v="${day}" aria-label="${esc(fmtLong(day))}, ${plural(events.length, 'item', 'itens')}" aria-pressed="${selected === day}"${day === now ? ' aria-current="date"' : ''}>
-        <b>${parseDay(day).getDate()}</b>${events.slice(0, 3).map(entry => `<span class="mc-entry${entry.kind === 'task' && C.isDone(entry.item) ? ' done' : ''}" style="--mc-color:${eventColor(entry)}">${esc(entry.item.title)}</span>`).join('')}${events.length > 3 ? `<small>+${events.length - 3}</small>` : ''}</button></td>`;
+        <b>${parseDay(day).getDate()}</b>${cycle.map(marker => `<i class="mc-cycle-marker ${marker.kind}" title="${esc(marker.label)}" aria-label="${esc(marker.label)}"></i>`).join('')}${events.slice(0, 3).map(entry => `<span class="mc-entry${entry.kind === 'task' && C.isDone(entry.item) ? ' done' : ''}" style="--mc-color:${eventColor(entry)}">${esc(entry.item.title)}</span>`).join('')}${events.length > 3 ? `<small>+${events.length - 3}</small>` : ''}</button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="mc-selected" role="region" aria-label="${esc(fmtLong(selected))}">
       ${card(null, `${dayHeader}<ul class="mc-upcoming mc-agenda-list mc-selected-list">${dayEntries.map(entry => calendarUpcomingRow(entry, { selected: true })).join('') || '<li class="small muted">Nenhum item pendente para este dia.</li>'}</ul><div class="inline mc-add">${addBtn('task', 'Tarefa', { cls: 'sm', preset: { day: selected, data: { fixedDate: true } } })}${addBtn('block', 'Compromisso', { cls: 'sm', preset: { day: selected } })}${addBill}</div>`, { cls: 'mc-day-card' })}
@@ -415,6 +430,11 @@ function tabMonthCalendar() {
 
 function tabWeek() {
   const t = today(); const currentWeek = C.weekOf(t); const currentWeekPage = Math.floor(daysBetween(currentWeek, t) / 4); const weekPage = Number(S.ui.weekPage) || 0; const wk = addDays(currentWeek, 4 * weekPage); const days = Array.from({ length: 4 }, (_, i) => addDays(wk, i)); const v = C.velocity(currentWeek);
+  const cycleByDay = new Map();
+  cyclePredictionDates(wk, addDays(wk, 3)).forEach(marker => {
+    if (!cycleByDay.has(marker.day)) cycleByDay.set(marker.day, []);
+    cycleByDay.get(marker.day).push(marker);
+  });
   const weekdayPalettes = {
     1: ['#C9E64D', '#D3E647'],
     2: ['#FF9E70', '#FF9E62'],
@@ -439,7 +459,7 @@ function tabWeek() {
     const weekday = DAYS_LONG[x.getDay()].replace(/-feira$/, '');
     return `<section class="wk-day ${d === t ? 'today' : ''} ${d < t ? 'past' : ''}" style="--week-tone:${dayTone};--week-header-color:${headerColor || defaultHeaderColor}">
       <header class="week-day-head"><div class="week-day-heading">${sparkle()}<h2>${esc(weekday)}</h2></div><time datetime="${d}"${d === t ? ' aria-current="date" aria-label="Hoje: ' + esc(fmtShort(d)) + '"' : ''}>${esc(fmtShort(d))}</time></header>
-      <div class="week-day-date" aria-hidden="true"><b>${x.getDate()}</b><span>${esc(MONTHS[x.getMonth()])} ${x.getFullYear()}</span></div>
+      <div class="week-day-date"><b>${x.getDate()}</b><span>${esc(MONTHS[x.getMonth()])} ${x.getFullYear()}</span>${(cycleByDay.get(d) || []).map(marker => `<span class="week-cycle-prediction ${marker.kind}" title="${esc(marker.label)}"><i class="mc-cycle-marker ${marker.kind}" aria-hidden="true"></i>${marker.kind === 'fertile' ? 'Janela Fértil' : esc(marker.label)}</span>`).join('')}</div>
       <section class="week-day-section week-progress">
         <h3>Progresso diário</h3>
         <div class="week-progress-main">

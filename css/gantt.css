@@ -7,7 +7,7 @@
 .gt-tools,.gt-actions,.gt-seg,.gt-actions>div,.gt footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .gt-tools{font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:var(--text-small);color:#000}
 .gt button{cursor:pointer;color:inherit;background:none;border:none;padding:0;font:600 var(--text-small) var(--sans)}
-.gt .gt-seg{color:#000;padding:3px;border:1px solid #000;background:var(--gt-paper);border-radius:7px;gap:2px}
+.gt .gt-seg { color:#000;padding:3px;border:1px solid #000;background:var(--gt-paper);border-radius:20px;gap:2px }
 .gt-seg button,.gt-actions button{padding:7px 11px;border-radius:4px}
 .gt button:hover,.gt button[aria-pressed=true]{background:white;color:var(--navy);box-shadow:0 1px 4px #30243729}
 .gt .gt-project-tools select{background:var(--gt-paper)}
@@ -16,6 +16,7 @@
 .gt-actions{margin:10px 0 12px;gap:5px;color:var(--navy);font:var(--text-small) "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt .gt-actions button{font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-actions>div{margin-right:auto;gap:0}
+.gt-actions button { width:30px; min-width:30px; height:30px; padding:0; display:inline-grid; place-items:center; }
 .gt-actions b{margin-left:8px}
 .gt-actions button[data-key=nav]:not([data-v="0"]){font-size:22px;line-height:16px}
 .gt-scroll{overflow:auto;max-height:72vh;color:#22323c;background:#fffffd;border:0;border-radius:0;box-shadow:0 2px 3px rgba(34,50,60,.12),0 14px 30px -18px rgba(34,50,60,.55),0 28px 44px -34px rgba(34,50,60,.28)}
@@ -29,7 +30,7 @@
 .gt-name small{flex:none;display:grid;place-items:center;background:#d2e4cb;border:1px solid #fffffd;border-radius:50%;width:20px;height:20px;box-shadow:0 0 0 1px rgba(34,50,60,.14);font:400 var(--text-small) "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#22323c}
 .gt-link{display:grid;place-items:center;width:22px;height:26px}
 .gt-link svg{width:15px;height:15px;color:#4c5961}
-.gt-track{background:#fff;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gt-track{background:var(--gt-paper)!important;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-weekend{position:absolute;top:0;bottom:0;background:rgba(241,236,225,.7);pointer-events:none;z-index:0}
 .gt-axis{height:52px;background:#fffffd;position:sticky;top:0;z-index:6;font:400 var(--text-small) "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#66727a;border-bottom:1px solid rgba(34,50,60,.14)}
 .gt-axis .gt-name{background:inherit;border-color:transparent;text-transform:uppercase;letter-spacing:.04em}
@@ -114,13 +115,13 @@ body.with-side .main-col:has(.gt){transition:none}
 .gt-agenda-add { margin-left:auto; display:flex; flex-wrap:wrap; gap:10px }
 #main .gt-agenda-add .gt-add { height:36px; padding:0 14px; background:var(--gt-pink); border:1.5px solid #000; border-radius:6px; box-shadow:2px 2px #000; font-size:var(--text-body) }
 .gt-agenda .agenda-kind { display:block; font:600 var(--text-small)/1.1 var(--sans) }
-.gt-agenda .gt-track button.gt-bar { margin:0; cursor:grab; touch-action:none; background:color-mix(in srgb,var(--tone) 30%,#fff); overflow:visible; height:28px; top:9px }
-.gt-agenda .gt-track button.gt-bar:hover { background:color-mix(in srgb,var(--tone) 50%,#fff) }
+.gt-agenda .gt-track button.gt-bar { margin:0; cursor:grab; touch-action:none; background:var(--tone); border-color:var(--tone)!important; overflow:visible; height:28px; top:9px }
+.gt-agenda .gt-track button.gt-bar:hover { background:var(--tone); filter:brightness(.96); }
 
-.gt-agenda .gt-weekend { background:#E7E5EC }
+.gt-agenda .gt-weekend { background:transparent }
 .gt-agenda .gt-axis .gt-track > span { color:#B482BE; font-weight:700; z-index:2 }
 .gt-agenda .gt-body .gt-name .gt-edit { font-size:var(--text-body); line-height:1.25 }
-.gt-agenda .gt-body .agenda-kind { font-size:var(--text-small); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px; color:color-mix(in srgb,var(--label-tone) 55%,#171321) }
+.gt-agenda .gt-body .agenda-kind { font-size:var(--text-small); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px; color:var(--label-text-tone,#171321); }
 .gt-agenda .gt-track button.gt-bar:active { cursor:grabbing }
 .gt-agenda .gt-bar i { width:min(10px,calc(25% + 4px)); z-index:2; touch-action:none }
 .gt-agenda .gt-bar i[data-edge=start] { left:-5px }
@@ -164,7 +165,7 @@ body.with-side .main-col:has(.gt){transition:none}
 #main .gt .gt-week-jump button[aria-current=date] { background:#ffbde8 }
 #main .gt .gt-week-jump button:hover { background:#eddaFC }
 .gt-date-head {
-  margin:0; background:#eddaFC; color:#29263f; font:700 var(--text-small)/34px Poppins,var(--sans);
+  margin:0; height:27px; background:color-mix(in srgb,rgb(255,189,232) 35%,#fff); color:#29263f; font:700 var(--text-small)/27px Poppins,var(--sans);
   border-bottom:1px solid #29263f40; position:sticky; top:52px; z-index:5;
 }
 .gt-date-head.is-today { background:#ffbde8 }

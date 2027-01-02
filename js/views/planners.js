@@ -3,6 +3,7 @@
 import { openModal, closeModal, modalShell, S, esc, icon, ACTIONS, FORMS, BINDS, rerender, fail, toast, today, addDays, parseDay, isoDate, DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, fmtShort, fmtLong, plural, hhmm } from '../core.js';
 import { DEFS, openEditor, items, byId, patch, dget, sortBy, addBtn, blockColor, normalizeHexColor } from '../kinds.js';
 import { label } from './common.js?v=knowledge-library-removed-v1';
+import { cyclePredictionDates } from './cycle.js';
 import * as C from '../hub.js';
 
 // ---------------------------------------------------------------------
@@ -23,7 +24,7 @@ export function keyDates(a, b) {
   return sortBy(out, x => x.day);
 }
 const tasksDue = (d) => C.tasks().filter(t => (t.status === 'done' ? (dget(t, 'doneOn') || t.day) : C.taskDay(t)) === d);
-const blocksOn = d => sortBy([...items('block').filter(b => b.day === d && b.data?.start),
+const blocksOn = d => sortBy([...items('block').filter(b => b.data?.start && b.day === d || b.data?.start && dget(b, 'endDay') && b.day < d && d <= dget(b, 'endDay')),
   ...C.tasks().filter(t => activeTask(t) && scheduledTask(t,d))], b => blockRange(b)[0]);
 /** A small month calendar. Days with key dates or tasks get a dot; every day opens the daily planner. */
 export function monthGrid(ym, opts = {}) {
@@ -308,14 +309,14 @@ function blockLabel(start,end) {
 }
 
 // Cada grupo de horários simultâneos divide a largura da agenda.
-function timelineBlocks(blocks, expanded) {
+function timelineBlocks(blocks, expanded, day) {
   let group = [], ends = [], html = '';
   function flush() {
-    html += group.map(([item,lane]) => timelineBlock(item,expanded,lane,ends.length)).join('');
+    html += group.map(([item,lane]) => timelineBlock(item,expanded,lane,ends.length,day)).join('');
     group = []; ends = [];
   }
   for (const item of blocks) {
-    const [start,end] = blockRange(item);
+    const [start,end] = blockRange(item, day);
     if (group.length && ends.every(t=>t<=start)) flush();
     let lane = ends.findIndex(t=>t<=start);
     if (lane < 0) lane = ends.length;
@@ -326,9 +327,10 @@ function timelineBlocks(blocks, expanded) {
   return html;
 }
 
-function blockRange(b) {
+function blockRange(b, day) {
   const start = toM(dget(b, b.kind === 'task' ? 'ganttFrom' : 'start'));
   const end = toM(dget(b, b.kind === 'task' ? 'ganttTo' : 'end'));
+  if (b.kind === 'block' && day && day !== b.day) return [0, Math.min(lastMinute, end)];
   return [start, Math.min(lastMinute, end > start ? end : start + 20)];
 }
 
@@ -353,8 +355,8 @@ function dayBackgroundStyle(item) {
   return `background-color:${color};color:${light > 0.179 ? '#000' : '#fff'};`;
 }
 
-function timelineBlock(b, expanded, lane, lanes) {
-  const [start, end] = blockRange(b);
+function timelineBlock(b, expanded, lane, lanes, day) {
+  const [start, end] = blockRange(b, day);
   const color = blockColor(b);
   const style = (lanes > 1 ? `left:calc(${100*lane/lanes}% + 3px);right:calc(${100*(lanes-lane-1)/lanes}% + 3px);` : '') + (color ? `--block-color:${color};` : '') +
     dayBackgroundStyle(b) + `top:${timelineTop(start, expanded)}%;height:${timelineBlockHeight(start, end, expanded)}%`;
@@ -481,6 +483,7 @@ function timelineSlots(day, nightExpanded) {
 export function tabDay() {
   const d = S.ui.pday || today(); const x = parseDay(d); const isToday = d === today();
   const bl = blocksOn(d); const ts = tasksDue(d); const open = sortBy(ts.filter(t => t.status !== 'done'), t => (C.PRIO[t.cat] ?? 1) * 1000 - C.carried(t));
+  const cycleMarkers = cyclePredictionDates(d, d);
   const pending = open.filter(t=>activeTask(t) && !scheduledTask(t,d) && !(multiDay(t,d) && t.data.ganttFrom));
   pending.push(...items('block').filter(b => b.day === d && !b.data?.start));
   const hasNightBlock = bl.some(b => blockRange(b)[0] < NIGHT_END_MINUTES ||
@@ -492,9 +495,10 @@ export function tabDay() {
     ${label(`Semana ${C.isoWeek(d)}`, 'blue')}${label(`T${C.quarterOf(d)}`, 'butter')}${isToday ? label('Hoje', 'pink') : `<button class="btn sm ghost" data-action="day-nav" data-v="0">Hoje</button>`}<label class="right sr-only" for="day-pick">Ir para uma data</label><input class="input sm day-pick right" id="day-pick" type="date" value="${d}" data-bind="day-pick">${addTimeBlockButton}</div>
   <div class="day-grid">
     <section class="timeline day-tl"><div class="ds-kicker">Horários do dia</div><h3><span>Agenda</span></h3>
+      ${cycleMarkers.length ? `<div class="day-cycle-predictions">${cycleMarkers.map(marker => `<span class="day-cycle-prediction ${marker.kind}" title="${esc(marker.label)}">${esc(marker.label)}</span>`).join('')}</div>` : ''}
       ${hasNightBlock ? '' : `<button type="button" class="tl-night-toggle" data-action="timeline-night-toggle" data-day="${d}" aria-expanded="${nightExpanded}">${nightExpanded ? 'Recolher' : 'Mostrar'} horários de 00h a 06h</button>`}
       <div class="tl${nightExpanded ? '' : ' tl-night-compressed'}" style="--rows:${nightExpanded ? TIMELINE_ROWS : COLLAPSED_TIMELINE_ROWS}">${timelineSlots(d, nightExpanded)}
-      ${timelineBlocks(bl, nightExpanded)}
+      ${timelineBlocks(bl, nightExpanded, d)}
       ${isToday && nowM >= (nightExpanded ? H0 * 60 : NIGHT_END_MINUTES) && nowM <= H1 * 60 ? `<i class="tl-now" style="top:${timelineTop(nowM, nightExpanded).toFixed(2)}%" aria-hidden="true"></i>` : ''}</div>
       <p class="small muted">Toque em um horário para planejar. Arraste o bloco para mover ou as bordas para ajustar a duração.</p></section>
     <div class="day-side">

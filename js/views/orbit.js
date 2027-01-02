@@ -74,10 +74,19 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
    dots=events.map(e=>dot(e,...pos(e.start,170))).join('')+allDay.map((e,i)=>dot(e,...pos(i*90,204))).join('');
    if(sel){
      const title=String(sel.t||'');
-     const lines=title.length>20?[title.slice(0,20).trim(),title.slice(20,40).trim()+(title.length>40?'…':'')]:[title];
-     center=`<text x="205" y="176" font-size="13" font-weight="700" letter-spacing="2">${esc(sel.at||'DIA INTEIRO')}</text>${lines.map((l,i)=>`<text x="205" y="${208+i*22}" font-size="16" font-weight="700">${esc(l)}</text>`).join('')}`;
+     const words=title.split(/\s+/).filter(Boolean);
+     const lines=[];
+     let line='';
+     for(const word of words){
+       const candidate=line ? `${line} ${word}` : word;
+       if(candidate.length <= 18 || !line) line=candidate;
+       else { lines.push(line); line=word; }
+     }
+     if(line) lines.push(line);
+     if(lines.length > 3){ lines.splice(2, lines.length - 2, lines.slice(2).join(' ').slice(0,17).trimEnd()+'…'); }
+     center=`<text x="205" y="176" font-size="16" font-weight="700" letter-spacing="2">${esc(sel.at||'DIA INTEIRO')}</text>${lines.map((l,i)=>`<text x="205" y="${208+i*22}" font-size="16" font-weight="700">${esc(l)}</text>`).join('')}`;
    }else{
-     center=`<text x="205" y="172" font-size="11" font-weight="700" letter-spacing="3">${current?'HOJE':dayName(day).toUpperCase()}</text><text x="205" y="224" font-size="44" font-weight="800">${parseDay(day).getDate()}</text><text x="205" y="250" font-size="13">${count(day)===1?'1 item':count(day)+' itens'}</text>`;
+     center=`<text x="205" y="172" font-size="16" font-weight="700" letter-spacing="3">${current?'HOJE':dayName(day).toUpperCase()}</text><text x="205" y="224" font-size="44" font-weight="800">${parseDay(day).getDate()}</text><text x="205" y="250" font-size="16">${count(day)===1?'1 item':count(day)+' itens'}</text>`;
    }
  }
  const dayEvents=d=>[...meetingsOn(d).filter(e=>!e.at).map(e=>({...e,color:e.color||'#D9732F'})),...agendaClockEvents(d)];
@@ -95,9 +104,9 @@ export function orbitContent(day=today(),weekly=false,now=new Date()){
  return `<div class="orb-left">
   <p class="orb-eyebrow">${esc(eyebrow)}</p>
   <h2 class="orb-greet"><span>${greeting(now)}${displayName ? ',' : ''}</span>${displayName ? `<strong>${esc(displayName)}</strong>` : ''}</h2>
-  <div class="orb-affirm"><span aria-hidden="true">✦</span><button type="button" class="orb-affirm-text" data-action="orbit-affirm-text">${esc(affirmation)}</button><button type="button" class="orb-dice" data-action="orbit-affirm" aria-label="Outra afirmação" title="Outra afirmação"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <div class="orb-affirm"><button type="button" class="orb-dice" data-action="orbit-affirm" aria-label="Outra afirmação" title="Outra afirmação"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M12 2Q13.5 10.5 22 12Q13.5 13.5 12 22Q10.5 13.5 2 12Q10.5 10.5 12 2Z" fill="currentColor"/>
-  </svg></button></div>
+  </svg></button><button type="button" class="orb-affirm-text" data-action="orbit-affirm-text">${esc(affirmation)}</button></div>
   <div class="orb-modes"><button type="button" data-action="orbit-low-focus" aria-pressed="${lowFocus}" class="${lowFocus?'is-on':''}">Dia de baixa concentração</button><button type="button" data-action="orbit-low-energy">Modo de baixa energia</button><button type="button" data-action="orbit-edit-home">Editar início</button></div>
  </div>
  <div class="orb-dial"><svg style="overflow:visible" viewBox="0 0 410 410" role="img" aria-label="Relógio de 24 horas de ${short(day)}">
