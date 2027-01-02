@@ -284,7 +284,7 @@ export function cycleView() {
   const markerAngle = ((markerDay - 1) / Math.max(1, a.avgCycle)) * Math.PI * 2 - Math.PI / 2;
   const markerX = (120 + Math.cos(markerAngle) * 92).toFixed(1);
   const markerY = (120 + Math.sin(markerAngle) * 92).toFixed(1);
-  const ringHtml = `<div class="cy-ring" role="img" aria-label="${a.cycleDay ? `Dia ${a.cycleDay} de ${a.avgCycle} do ciclo` : 'Ciclo ainda sem registro'}"><svg viewBox="0 0 240 240" aria-hidden="true">${ringDots}<circle cx="120" cy="120" r="92" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="16" />${ringArcs}<g transform="translate(${markerX} ${markerY})"><circle r="12" fill="#2E2019" /><text text-anchor="middle" dy="4" font-size="10" font-weight="700" fill="#fff">${a.cycleDay || '—'}</text></g></svg><div><b>CYCLE DAY</b><strong>${a.cycleDay || '—'}</strong><span>of about ${a.avgCycle}</span></div></div>`;
+  const ringHtml = `<div class="cy-ring" role="img" aria-label="${a.cycleDay ? `Dia ${a.cycleDay} de ${a.avgCycle} do ciclo` : 'Ciclo ainda sem registro'}"><svg viewBox="0 0 240 240" aria-hidden="true">${ringDots}<circle cx="120" cy="120" r="92" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="16" />${ringArcs}<g transform="translate(${markerX} ${markerY})"><circle r="12" fill="#2E2019" /><text text-anchor="middle" dy="4" font-size="10" font-weight="700" fill="#fff">${a.cycleDay || '—'}</text></g></svg><div><b>DIA DO CICLO</b><strong>${a.cycleDay || '—'}</strong><span>de cerca de ${a.avgCycle}</span></div></div>`;
   return `<div class="cy-page">
     <section class="cy-hero">
       ${ringHtml}
