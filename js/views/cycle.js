@@ -257,20 +257,19 @@ export function cycleView() {
   }).join('');
   const prefRow = ([key,label,desc]) => `<div class="cy-set"><div><b>${label}</b><div class="small muted">${desc}</div></div><button type="button" class="cy-sw ${prefs[key] ? 'on' : ''}" data-action="cycle-pref" data-pref="${key}" aria-pressed="${!!prefs[key]}" aria-label="${label}"></button></div>`;
   const ringCirc = 578.05;
-  const periodLength = Math.min(17.6, ringCirc * Math.max(1, a.avgPeriod) / Math.max(1, a.avgCycle));
+  const periodLength = 17.6;
   const follicularLength = 141.5;
   const fertileLength = 141.5;
-  const lutealLength = Math.max(0, ringCirc - periodLength - follicularLength - fertileLength);
+  const lutealLength = 265.4;
   const ringSegments = [
     ['#E8697F', periodLength],
     ['#E8A23B', follicularLength],
     ['#82BE93', fertileLength],
     ['#B39AE6', lutealLength],
   ];
-  let ringOffset = 0;
-  const ringArcs = ringSegments.map(([color,length]) => {
-    const arc = `<circle cx="120" cy="120" r="92" fill="none" stroke="${color}" stroke-width="16" stroke-dasharray="${length.toFixed(1)} ${ringCirc.toFixed(1)}" stroke-dashoffset="${(-ringOffset).toFixed(1)}" transform="rotate(-90 120 120)" />`;
-    ringOffset += length;
+  const ringOffsets = [0, -20.6, -165.2, -309.7];
+  const ringArcs = ringSegments.map(([color,length], i) => {
+    const arc = `<circle cx="120" cy="120" r="92" fill="none" stroke="${color}" stroke-width="16" stroke-dasharray="${length.toFixed(1)} ${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOffsets[i].toFixed(1)}" transform="rotate(-90 120 120)" />`;
     return arc;
   }).join('');
   const ringDots = Array.from({ length:28 }, (_, i) => {
