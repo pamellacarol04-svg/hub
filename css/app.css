@@ -9870,7 +9870,7 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .pt-key { display:flex; flex-wrap:wrap; gap:.45rem 1rem; margin:.7rem 0; }
 .pt-key span { display:inline-flex; align-items:center; gap:.35rem; font-size:var(--text-small); }
 .pt-key i { width:9px; height:9px; border-radius:50%; }
-.pt-tip { display:flex; align-items:flex-start; gap:.45rem; padding:.65rem .8rem; border-radius:14px; background:#fff7e0; }
+.pt-tip { display:flex; align-items:flex-start; gap:.45rem; padding:.65rem .8rem; border-radius:14px; background:rgba(255,255,255,.75); }
 .pt-tip .ic { flex:none; margin-top:.1rem; }
 .cy-window { margin-left:auto; border-left:1px dashed #896b7c; padding-left:2rem; min-width:32%; }
 .cy-ring { flex:none; display:grid; place-items:center; width:min(176px,54vw); aspect-ratio:1/1; height:auto; border-radius:50%; border:var(--cy-line); background:conic-gradient(var(--phase) var(--progress),#fff8f4 0); }
