@@ -9905,3 +9905,11 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .cy-history{list-style:none;padding:0;margin:.6rem 0 0}.cy-history li{display:flex;justify-content:space-between;gap:.8rem;padding:.4rem 0;border-bottom:1px solid var(--hair)}
 .cy-patterns{margin:0;padding-left:1.1rem;display:grid;gap:.45rem}.cy-hint{font-size:.85rem}
 .cy-set{display:flex;justify-content:space-between;align-items:center;gap:1rem}.cy-field{display:grid;gap:.35rem;margin:.7rem 0;font-weight:600}.cy-field select,.cy-field input{padding:.5rem .65rem;border:1.5px solid var(--edge);border-radius:12px;font:inherit;background:#fff;max-width:100%}.cy-pill-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem}.cy-length{display:inline-flex;align-items:center;gap:.45rem}.cy-length input{width:5.5rem}
+.cy-ring{width:104px;height:104px;flex:0 0 104px;align-self:center;box-sizing:border-box}
+.cy-ring>div{width:80%;height:80%;min-height:0;box-sizing:border-box}
+.cy-ring small,.cy-ring b{white-space:nowrap}
+.cy-empty{width:74px;height:74px;flex-basis:74px}
+.cy-dot:not(.cy-discharge-dot){border:1px solid rgba(33,25,34,.22);box-sizing:border-box}
+.cy-legend{color:#43384a;font-weight:600}
+@container (max-width:900px){.cy-ring{width:92px;height:92px;flex-basis:92px}}
+@container (max-width:730px){.cy-ring{width:80px;height:80px;flex-basis:80px}}
