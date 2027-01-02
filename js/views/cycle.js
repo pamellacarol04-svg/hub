@@ -233,7 +233,8 @@ export function cycleView() {
     if (a.isOvulation(ds)) cls.push('ovulation');
     if (ds === t) cls.push('today');
     if (ds === sel) cls.push('sel');
-    const label = `${d} de ${MONTHS_LONG[m]}${l && l.flow && l.flow !== 'none' ? ', fluxo ' + (FLOWS.find(f => f[0] === l.flow)?.[1] || l.flow).toLowerCase() : ''}${a.isPredicted(ds) ? ', menstruação prevista' : ''}${a.inFertile(ds) ? ', janela fértil' : ''}`;
+    const flowLabel = l && l.flow && l.flow !== 'none' ? (FLOWS.find(f => f[0] === l.flow)?.[1] || l.flow) : '';
+    const label = `${d} de ${MONTHS_LONG[m]}${flowLabel ? ', fluxo ' + String(flowLabel).toLowerCase() : ''}${a.isPredicted(ds) ? ', menstruação prevista' : ''}${a.inFertile(ds) ? ', janela fértil' : ''}`;
     cells.push(`<button class="${cls.join(' ')}" data-action="cycle-day" data-date="${ds}" aria-label="${esc(label)}" aria-pressed="${ds === sel}"><span>${d}</span>${l && l.discharge && Object.values(l.discharge).some(Boolean) ? '<i class="cy-dot cy-discharge-dot"></i>' : ''}</button>`);
   }
   const phase = PHASES[a.phase];
