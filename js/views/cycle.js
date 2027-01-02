@@ -29,11 +29,11 @@ function demoLogs() {
 }
 function data() {
   const c = D().cycle || {};
-  const logs = (c.logs && Object.keys(c.logs).length) ? c.logs : (DEMO ? demoLogs() : {});
+  const logs = c.logs ?? (DEMO ? demoLogs() : {});
   return { logs, prefs: c.prefs || {} };
 }
 async function persist(mut) {
-  const cur = D().cycle || { logs: {}, prefs: {} };
+  const cur = data();
   const next = { logs: { ...(cur.logs || {}) }, prefs: { ...(cur.prefs || {}) } };
   mut(next);
   try { await saveData({ cycle: next }); } catch (e) { fail(e); }
@@ -102,45 +102,6 @@ ACTIONS['cy-report'] = async () => {
   try { await navigator.clipboard.writeText(lines.join('\n')); toast('Relatório copiado — cole onde quiser compartilhar.'); }
   catch (e) { fail(e); }
 };
-const CSS = `<style>
-.cy-hero{display:flex;gap:22px;flex-wrap:wrap;align-items:center;background:linear-gradient(135deg,#fff0f4,#ffe3ec);border:1px solid #f6c3d4;border-radius:18px;padding:20px 22px;margin-bottom:16px}
-.cy-ring{width:128px;height:128px;border-radius:50%;display:grid;place-items:center;text-align:center;flex:none;background:#fff}
-.cy-ring b{font-size:34px;line-height:1;color:#c2255c;display:block}
-.cy-ring small{color:#8a5a6b;font-size:11px}
-.cy-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-.cy-stat{background:#fff;border:1px solid #f3d3de;border-radius:12px;padding:8px 12px;min-width:118px}
-.cy-stat b{display:block;font-size:17px}.cy-stat small{color:#8a5a6b}
-.cy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
-.cy-card{background:#fff;border:1px solid #f0dbe2;border-radius:16px;padding:16px 18px}
-.cy-card h3{margin:0 0 10px;font-size:16px}
-.cy-chips{display:flex;gap:8px;flex-wrap:wrap}
-.cy-chip{border:1px solid #eec9d6;background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit}
-.cy-chip[aria-pressed=true]{background:#e66089;color:#fff;border-color:#e66089}
-.cy-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
-.cy-cal .dow{font-size:11px;color:#8a5a6b;padding:4px 0}
-.cy-day{aspect-ratio:1;border-radius:50%;border:1px solid transparent;background:transparent;cursor:pointer;font:inherit}
-.cy-day.period{background:#e66089;color:#fff;font-weight:700}
-.cy-day.spotting{background:#fbd3e0}
-.cy-day.fertile{background:#e6defa}
-.cy-day.ovulation{background:#9b7ede;color:#fff;font-weight:700}
-.cy-day.predicted{border:2px dashed #e66089}
-.cy-day.today{outline:2px solid #c2255c;outline-offset:1px}
-.cy-day.sel{box-shadow:0 0 0 2px #333 inset}
-.cy-day.other{opacity:.35}
-.cy-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#6b4a56;margin-top:10px}
-.cy-dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}
-.cy-bars{display:flex;gap:10px;align-items:flex-end;height:110px;padding-top:8px}
-.cy-bar{flex:1;text-align:center;font-size:11px;color:#8a5a6b}
-.cy-bar i{display:block;background:#f2a9c4;border-radius:8px 8px 0 0;margin:0 auto 4px;width:70%}
-.cy-toggle{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #f6e3ea}
-.cy-toggle:last-child{border-bottom:0}
-.cy-sw{width:46px;height:26px;border-radius:999px;border:0;background:#e9d5dd;cursor:pointer;position:relative;flex:none}
-.cy-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
-.cy-sw[aria-pressed=true]{background:#e66089}.cy-sw[aria-pressed=true]::after{left:23px}
-.cy-note{width:100%;box-sizing:border-box;border:1px solid #eec9d6;border-radius:10px;padding:9px 11px;font:inherit;margin-top:10px}
-.cy-set{display:flex;gap:12px;flex-wrap:wrap}.cy-set label{font-size:13px;color:#6b4a56}
-.cy-set input{width:64px;border:1px solid #eec9d6;border-radius:8px;padding:6px 8px;font:inherit;margin-left:6px}
-</style>`;
 export function viewCycle() {
   const { logs, prefs } = data();
   const a = analyze(logs, prefs);
@@ -149,23 +110,13 @@ export function viewCycle() {
   const selLog = logs[sel] || { flow: 'none', symptoms: [], note: '' };
   const phase = a.phase ? PHASES[a.phase] : null;
   const pct = a.cycleDay ? Math.min(100, Math.round(a.cycleDay / a.avgCycle * 100)) : 0;
-  const ring = phase ? `background:conic-gradient(${phase[1]} ${pct}%,#f6dbe4 0)` : '';
-  const hero = a.lastStart ? `
-    <div class="cy-ring" style="${ring}"><div style="background:#fff;border-radius:50%;width:104px;height:104px;display:grid;place-items:center"><div><b>${a.cycleDay}</b><small>dia do ciclo<br>de ${a.avgCycle}</small></div></div></div>
-    <div style="flex:1;min-width:260px">
-      <h2 style="margin:0">Fase ${phase[0]}</h2>
-      <p style="margin:6px 0 0">${a.overdue ? `Menstruação prevista há ${a.overdue} dia(s) — registre quando começar.` : `Próxima menstruação em cerca de <b>${daysBetween(t,a.next)} dia(s)</b>, por volta de <b>${fmtLong(a.next)}</b>.`}</p>
-      <p class="small" style="margin:6px 0 0">${phase[2]}</p>
-      <div class="cy-stats">
-        <div class="cy-stat"><b>${a.avgCycle} dias</b><small>ciclo médio</small></div>
-        <div class="cy-stat"><b>${a.avgPeriod} dias</b><small>menstruação média</small></div>
-        <div class="cy-stat"><b>${a.variation != null ? a.variation + ' dias' : '—'}</b><small>${a.variation != null ? 'variação entre ciclos' : 'registre 2 ciclos p/ variação'}</small></div>
-        <div class="cy-stat"><b>${fmtShort(a.fertileStart)}–${fmtShort(a.fertileEnd)}</b><small>janela fértil · ovulação ${fmtShort(a.ovulation)}</small></div>
-      </div>
-      <div class="cy-legend">${Object.values(PHASES).map(p=>`<span><span class="cy-dot" style="background:${p[1]}"></span>${p[0]}</span>`).join('')}</div>
-    </div>` : `
-    <div style="flex:1;min-width:260px"><h2 style="margin:0">Comece registrando</h2>
-    <p>Marque o fluxo de hoje (ou toque num dia do calendário) para o hub calcular fase, janela fértil e a próxima menstruação. Com 2 ciclos registrados, as previsões ficam mais precisas.</p></div>`;
+  const hero = phase ? `
+    <div class="cy-ring" style="--phase:${phase[1]};--progress:${pct}%"><div>Dia<b>${a.cycleDay}</b>de ${a.avgCycle}</div></div>
+    <div><small>Fase estimada</small><h3>${phase[0]}</h3>
+    <p>${a.overdue ? 'A data prevista já passou. Registre o início do fluxo quando ocorrer.' : 'Próxima menstruação prevista para <b>'+fmtLong(a.next)+'</b>.'}</p></div>
+    <div class="cy-window"><small>Janela fértil estimada</small><strong>${fmtShort(a.fertileStart)} – ${fmtShort(a.fertileEnd)}</strong><p>Ovulação prevista em ${fmtShort(a.ovulation)}</p></div>` : `
+    <div class="cy-ring cy-empty" aria-hidden="true"><div>${icon('calendar')}</div></div>
+    <div><h3>Seu primeiro registro</h3><p>Selecione o dia em que a menstruação começou e marque o fluxo. As primeiras estimativas aparecem aqui.</p></div>`;
   const off = S.ui.cyMonth || 0;
   const base = parseDay(t); const first = new Date(base.getFullYear(), base.getMonth()+off, 1);
   const startOffset = (first.getDay() + 6) % 7;
@@ -184,51 +135,53 @@ export function viewCycle() {
     return cls.join(' ');
   };
   const calendar = `
-    <div style="display:flex;justify-content:space-between;align-items:center">
+    <header class="cy-month">
       <button class="icon-btn" data-action="cy-month" data-v="-1" aria-label="Mês anterior">${icon('back')}</button>
       <h3 style="margin:0">${MONTHS_LONG[first.getMonth()]} ${first.getFullYear()}</h3>
       <button class="icon-btn" data-action="cy-month" data-v="1" aria-label="Próximo mês">${icon('fwd')}</button>
-    </div>
-    <div class="cy-cal" style="margin-top:8px">${['seg','ter','qua','qui','sex','sáb','dom'].map(d=>`<span class="dow">${d}</span>`).join('')}
-    ${cells.map(d=>`<button class="${dayCls(d)}" data-action="cy-day" data-d="${d}" title="${esc(fmtLong(d))}">${parseDay(d).getDate()}</button>`).join('')}</div>
+    </header>
+    <div class="cy-cal">${['seg','ter','qua','qui','sex','sáb','dom'].map(d=>`<span class="dow">${d}</span>`).join('')}
+    ${cells.map(d=>`<button class="${dayCls(d)}" data-action="cy-day" data-d="${d}" aria-pressed="${d===sel}" aria-label="${esc(fmtLong(d))}" title="${esc(fmtLong(d))}">${parseDay(d).getDate()}</button>`).join('')}</div>
     <div class="cy-legend"><span><span class="cy-dot" style="background:#e66089"></span>Menstruação</span><span><span class="cy-dot" style="background:#fbd3e0"></span>Escape</span><span><span class="cy-dot" style="background:#e6defa"></span>Fértil</span><span><span class="cy-dot" style="background:#9b7ede"></span>Ovulação</span><span><span class="cy-dot" style="border:2px dashed #e66089;background:#fff"></span>Prevista</span></div>
-    <p class="small muted">Toque num dia para registrar ou editar. Salva conforme você toca.</p>`;
+`;
   const future = sel > t;
   const logPanel = `
-    <h3>${sel === t ? 'Registrar hoje' : 'Registrar ' + esc(fmtLong(sel))}</h3>
+    <header class="cy-log-head"><h3>Registro do dia</h3><button class="cy-today" data-action="cy-today">${icon('calendar')} Hoje</button></header>
+    <div class="cy-date">${esc(fmtLong(sel))}</div>
     ${future ? `<p class="small">Dia futuro${a.predicted.has(sel) ? ' — menstruação prevista' : a.ovDays.has(sel) ? ' — ovulação prevista' : a.fertile.has(sel) ? ' — janela fértil prevista' : ''}. O registro abre quando o dia chegar.</p>` : `
-    <p class="small muted" style="margin:0 0 6px">Fluxo</p>
-    <div class="cy-chips">${FLOWS.map(([k,l])=>`<button class="cy-chip" data-action="cy-flow" data-d="${sel}" data-v="${k}" aria-pressed="${(selLog.flow||'none')===k}">${l}</button>`).join('')}</div>
-    <p class="small muted" style="margin:14px 0 6px">Sintomas</p>
+    <h4>Fluxo</h4>
+    <div class="cy-chips">${FLOWS.map(([k,l])=>`<button class="cy-chip" data-action="cy-flow" data-d="${sel}" data-v="${k}" aria-pressed="${(selLog.flow||'none')===k}"><i aria-hidden="true"></i>${l}</button>`).join('')}</div>
+    <h4>Sintomas</h4>
     <div class="cy-chips">${SYMPTOMS.map(([k,l])=>`<button class="cy-chip" data-action="cy-sym" data-d="${sel}" data-v="${k}" aria-pressed="${(selLog.symptoms||[]).includes(k)}">${l}</button>`).join('')}</div>
-    <input class="cy-note" data-bind="cy-note" data-d="${sel}" placeholder="Nota do dia (opcional)" value="${esc(selLog.note||'')}">
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sm ghost" data-action="cy-today">Ir para hoje</button>${logs[sel] ? `<button class="btn sm ghost" data-action="cy-clear" data-d="${sel}">Limpar este dia</button>` : ''}</div>`}`;
+    <label class="cy-notes">Nota do dia<input class="cy-note" data-bind="cy-note" data-d="${sel}" placeholder="Como você se sente?" value="${esc(selLog.note||'')}"></label>
+    <div class="cy-foot"><span>Salvamento automático</span>${logs[sel] ? `<button class="cy-clear" data-action="cy-clear" data-d="${sel}">Limpar este dia</button>` : ''}</div>`}`;
   const maxLen = Math.max(35, ...a.lengths);
   const chart = a.lengths.length ? `<div class="cy-bars">${a.lengths.slice(-8).map(n=>`<div class="cy-bar"><i style="height:${Math.round(n/maxLen*80)}px"></i>${n}d</div>`).join('')}</div><p class="small muted">Duração de cada ciclo registrado (média de ${a.avgCycle} dias).</p>` : '<p class="small muted">Registre o início de dois ciclos para ver o gráfico de duração.</p>';
-  const insights = `
-    <ul style="margin:0;padding-left:18px;line-height:1.7">
-      <li>${a.next ? `Próxima menstruação prevista para <b>${fmtLong(a.next)}</b>.` : 'Sem previsão ainda — registre o primeiro dia de fluxo.'}</li>
-      <li>${a.fertileStart ? `Janela fértil de <b>${fmtShort(a.fertileStart)} a ${fmtShort(a.fertileEnd)}</b>, ovulação por volta de ${fmtShort(a.ovulation)}.` : 'Janela fértil aparece após o primeiro registro.'}</li>
-      <li>${a.variation != null ? (a.variation <= 3 ? 'Ciclo bem regular (variação de ' + a.variation + ' dia(s)).' : 'Variação de ' + a.variation + ' dias entre ciclos — vale observar.') : 'A regularidade aparece com 2+ ciclos completos.'}</li>
-      <li>${a.topSym ? `Sintoma mais frequente: <b>${SYM_LABEL[a.topSym[0]]}</b> (${a.topSym[1]}x).` : 'Nenhum sintoma registrado ainda.'}</li>
-    </ul>`;
+  const insights = [
+    ['Ciclo médio', a.lengths.length ? a.avgCycle+' dias' : '—'],
+    ['Fluxo médio', a.lastStart ? a.avgPeriod+' dias' : '—'],
+    ['Variação', a.variation == null ? '—' : a.variation+' dias'],
+    ['Sintoma mais frequente', a.topSym ? esc(SYM_LABEL[a.topSym[0]])+' ('+a.topSym[1]+'×)' : '—']
+  ].map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
   const plan = PREFS.map(([k,l,d])=>`<div class="cy-toggle"><div><b>${l}</b><div class="small muted">${d}</div></div><button class="cy-sw" data-action="cy-pref" data-v="${k}" aria-pressed="${!!prefs[k]}" aria-label="${l}"></button></div>`).join('')
     + (prefs.restock && a.next ? `<p class="small">Confira absorventes/coletor até ${fmtShort(addDays(a.next,-3))}.</p>` : '');
   const settings = `<div class="cy-set">
       <label>Ciclo típico (dias)<input type="number" min="15" max="60" data-bind="cy-set" data-k="cycleLen" value="${Number(prefs.cycleLen)||28}"></label>
       <label>Menstruação típica (dias)<input type="number" min="1" max="14" data-bind="cy-set" data-k="periodLen" value="${Number(prefs.periodLen)||5}"></label>
-    </div><p class="small muted">Usados só enquanto não há ciclos registrados suficientes; depois o hub aprende com os seus registros.</p>`;
-  return `${CSS}
-  <div class="cy-hero">${hero}</div>
-  <div class="cy-grid">
-    <section class="cy-card">${logPanel}</section>
-    <section class="cy-card">${calendar}</section>
-    <section class="cy-card"><h3>Insights</h3>${insights}</section>
-    <section class="cy-card"><h3>Duração dos ciclos</h3>${chart}</section>
-    <section class="cy-card"><h3>Planejar em volta do ciclo</h3>${plan}</section>
-    <section class="cy-card"><h3>Ajustes e relatório</h3>${settings}
-      <button class="btn sm" data-action="cy-report">Copiar relatório para a médica</button>
-      <p class="small muted" style="margin-top:12px">Seus registros ficam na sua conta do hub. As previsões são estimativas pelo histórico — não são método contraceptivo nem diagnóstico. Se algo parecer fora do normal, procure sua médica.</p>
-    </section>
+    </div><p class="small muted">O HUB usa essas durações até ter registros suficientes para calcular suas médias.</p>`;
+  return `<div class="cy-page">
+    <section class="cy-hero">${hero}</section>
+    <div class="cy-main">
+      <section class="cy-card cy-calendar">${calendar}</section>
+      <section class="cy-card cy-log">${logPanel}</section>
+    </div>
+    <div class="cy-more">
+      <section class="cy-card"><h3>Meu histórico</h3><dl>${insights}</dl><h4>Duração dos ciclos</h4>${chart}</section>
+      <section class="cy-card"><h3>Planejamento</h3>${plan}</section>
+      <section class="cy-card"><h3>Ajustes e relatório</h3>${settings}
+        <button class="cy-report" data-action="cy-report">${icon('copy')} Copiar relatório para a médica</button>
+        <p class="small muted">As previsões são estimativas com base no histórico. Não use como método contraceptivo ou diagnóstico.</p>
+      </section>
+    </div>
   </div>`;
 }

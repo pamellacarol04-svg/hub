@@ -156,10 +156,10 @@ function projDrag() { if (dragOn) return; dragOn = true; dragCards({ sel: '.pj-c
 GROUPS.project = () => photosOf(S.ui.proj);
 const PROJECT_VIEWS = [['gallery', 'Galeria'], ['tasks', 'Lista'], ['table', 'Tabela'], ['board', 'Kanban'], ['calendar', 'Calendário'], ['archived', 'Arquivados'], ['timeline', 'Timeline'], ['templates', 'Templates']];
 const PROJECT_STAGE_PRESENTATION = {
-  backlog: { icon: 'listChecks', hint: 'Projetos aguardando início.' },
-  doing: { icon: 'lightning', hint: 'Projetos em andamento.' },
-  review: { icon: 'calendar', hint: 'Projetos aguardando revisão.' },
-  done: { icon: 'checkCircle', hint: 'Projetos finalizados.' },
+  backlog: { paper: '#fff1ad', icon: 'listChecks', hint: 'Projetos aguardando início.' },
+  doing: { paper: '#c8dafa', icon: 'lightning', hint: 'Projetos em andamento.' },
+  review: { paper: '#ffc5df', icon: 'calendar', hint: 'Projetos aguardando revisão.' },
+  done: { paper: '#c9eedb', icon: 'checkCircle', hint: 'Projetos finalizados.' },
 };
 const PROJECT_GRADIENT_FIELDS = [
   { k: 'd.focus', label: 'Foco atual', type: 'text' },
@@ -291,21 +291,25 @@ const PROJECT_TEMPLATES = [
 ];
 function projectGallery(projects) {
   if (!projects.length) return emptyNote('Nenhum projeto encontrado.', '<button class="btn sm" data-action="project-template-open">Ver templates</button>');
-  return `<div class="pj-gallery">${projects.map(project => {
+  return `<div class="pj-gallery doc-grid">${projects.map(project => {
     const tasks = C.projectTasks(project);
     const completed = tasks.filter(C.isDone).length;
     const progress = C.projectProgress(project);
-    const color = normalizeHexColor(dget(project, 'gradientStart')) || '#F9C9DF';
+    const stage = projectStage(project);
+    const color = normalizeHexColor(dget(project, 'gradientStart')) || PROJECT_STAGE_PRESENTATION[stage].paper;
     const archived = dget(project, 'archived');
-    return `<article class="pj-gallery-card pj-project-folder ${dget(project, 'compactCard') ? 'pj-compact' : ''}" style="--paper:${color}">
-      <span class="doc-tab pj-project-tab">Projeto</span>
-      <div class="pj-project-cover"><span class="doc-symbol">${icon('briefcase')}</span></div>
+    const meta = [dget(project, 'category'), tasks.length ? `${completed} de ${tasks.length} tarefas concluídas` : 'Sem tarefas'].filter(Boolean).join(' · ');
+    return `<article class="doc-folder pj-gallery-card pj-project-folder ${dget(project, 'compactCard') ? 'pj-compact' : ''}" style="--paper:${color}">
+      <span class="doc-tab">${archived ? 'Arquivado' : esc(PROJECT_STAGES[stage])}</span>
+      <button type="button" class="doc-cover" data-action="proj-open" data-id="${esc(project.id)}" aria-label="Abrir ${esc(project.title)}">
+        <span class="doc-symbol">${icon(PROJECT_STAGE_PRESENTATION[stage].icon)}</span>
+      </button>
+      <h3><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)} ${icon('edit')}</button></h3>
+      <small>${esc(meta)}</small>
       <div class="pj-gallery-body">
-        <h3><button class="link-plain" data-action="proj-open" data-id="${esc(project.id)}">${esc(project.title)} ${icon('edit')}</button></h3>
-        <small class="pj-project-meta">${esc(PROJECT_STAGES[projectStage(project)])}${dget(project, 'category') ? ` · ${esc(dget(project, 'category'))}` : ''}</small>
-        <p class="pj-gallery-description">${esc(project.body || 'Adicione um resumo para manter o objetivo do projeto à vista.')}</p>
+        ${project.body ? `<p class="pj-gallery-description">${esc(project.body)}</p>` : ''}
         <div class="pj-progress"><span class="pj-progress-label">Progresso</span>${meter(progress, 'c1', `Progresso do projeto: ${completed} de ${tasks.length} tarefas concluídas`)}<b class="pj-progress-value">${Math.round(progress * 100)}%</b></div>
-        <div class="pj-gallery-footer"><span>${project.day ? `Prazo ${esc(fmtShort(project.day))}` : 'Sem prazo definido'}</span><div class="pj-card-actions">
+        <div class="pj-gallery-footer"><span class="doc-date">${project.day ? `Prazo ${esc(fmtShort(project.day))}` : 'Sem prazo definido'}</span><div class="pj-card-actions">
           <button class="icon-btn sm" data-action="project-favorite" data-id="${esc(project.id)}" aria-label="${dget(project, 'favorite') ? 'Desfavoritar' : 'Favoritar'}">${icon('star')}</button>
           ${archived ? `<button class="icon-btn sm" data-action="project-restore" data-id="${esc(project.id)}" aria-label="Restaurar projeto">${icon('archive')}</button>` : `<button class="icon-btn sm" data-action="project-archive" data-id="${esc(project.id)}" aria-label="Arquivar projeto">${icon('archive')}</button>`}
         </div></div>

@@ -39,18 +39,18 @@ test('Gantt grid follows the reference column and row dimensions',()=>{
  assert.match(ganttCss,/box-shadow:0 2px 3px rgba\(34,50,60,\.12\),0 14px 30px -18px rgba\(34,50,60,\.55\),0 28px 44px -34px rgba\(34,50,60,\.28\)/);
 });
 test('Gantt text uses Inter Tight with black labels',()=>{
- assert.match(ganttCss,/\.gt-tools\{font-family:"Inter Tight"[^}]*font-size:13px;color:#000\}/);
+ assert.match(ganttCss,/\.gt-tools\{font-family:"Inter Tight"[^}]*font-size:var\(--text-small\);color:#000\}/);
  assert.doesNotMatch(ganttView,/gt-help|Arraste uma barra/);
- assert.match(ganttCss,/\.gt-actions\{[^}]*font:13px "Inter Tight"/);
+ assert.match(ganttCss,/\.gt-actions\{[^}]*font:var\(--text-small\) "Inter Tight"/);
  assert.match(ganttCss,/\.gt-group a\{color:#000[^}]*font-family:"Inter Tight"/);
- assert.match(ganttCss,/\.gt-group a\{[^}]*font-size:14px/);
- assert.match(ganttCss,/\.gt-name \.gt-edit\{[^}]*font:400 12px\/1\.55 "Inter Tight"[^}]*color:#000/);
- assert.match(ganttCss,/\.gt-name\{[^}]*font-size:14px/);
+ assert.match(ganttCss,/\.gt-group a\{[^}]*font-size:var\(--text-body\)/);
+ assert.match(ganttCss,/\.gt-name \.gt-edit\{[^}]*font:400 var\(--text-body\)\/1\.55 "Inter Tight"[^}]*color:#000/);
+ assert.match(ganttCss,/\.gt-name\{[^}]*font-size:var\(--text-body\)/);
  assert.match(ganttCss,/\.gt-track\{[^}]*background:#fff;color:#000;font-family:"Inter Tight"/);
- assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label\{top:0;[^}]*background:#fffffd[^}]*color:#000[^}]*font:600 10px "Inter Tight"/);
+ assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label\{top:0;[^}]*background:#fffffd[^}]*color:#000[^}]*font:600 var\(--text-small\) "Inter Tight"/);
  assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label:not\(:first-of-type\)\{border-left:0 !important\}/);
  assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-month-label:not\(:first-of-type\)::before\{content:"";position:absolute;left:-1px;top:0;width:1px;height:100%;background:#d6d2c8\}/);
- assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-day-label\{[^}]*font:500 12px "Inter Tight"/);
+ assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-day-label\{[^}]*font:500 var\(--text-small\) "Inter Tight"/);
  assert.match(ganttCss,/\.gt-day \.gt-axis \.gt-name\{[^}]*color:#000;font-family:"Inter Tight"/);
  assert.match(ganttCss,/\.gt footer\{[^}]*font-family:"Inter Tight"/);
 });

@@ -208,7 +208,7 @@ const expandedHubs = new Set();
 function hubNavigation(cur, prefix) {
   const activeTab = route().tab;
   return `<nav class="side-nav" aria-label="Hubs" lang="${menuLang()}">${NAV_HUBS.map(([id, label, ic]) => {
-    const name = menuLabel(id, id === 'travel' ? 'Viagens' : label);
+    const name = menuLabel(id, id === 'travel' ? 'Viagens' : id === 'mind' ? 'Bem-estar' : label);
     const tabs = HUB_TABS[id] || [];
     const open = expandedHubs.has(id);
     const target = prefix + '-pages-' + id;

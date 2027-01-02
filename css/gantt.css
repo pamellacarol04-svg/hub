@@ -1,43 +1,43 @@
 .page-plan > .tab-body:has(> .gt){width:min(100%,1360px);margin-inline:auto;min-width:0}
 .gt{--gt-pink:#FFBDE8;--gt-paper:#FFFDF9;--navy:#000;--line:#000;--label:250px;--gt-row-height:34px;color:#22323c;min-width:0;font-family:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-project-tools{margin-left:auto;display:flex;align-items:center;gap:10px;max-width:100%;min-width:0}
-.gt .gt-project-tools :is(select,.gt-add){height:36px;border:1.5px solid #000;border-radius:3px;box-shadow:2px 2px #000;background:var(--gt-pink);color:#000;font:600 15px var(--sans);cursor:pointer}
+.gt .gt-project-tools :is(select,.gt-add){height:36px;border:1.5px solid #000;border-radius:3px;box-shadow:2px 2px #000;background:var(--gt-pink);color:#000;font:600 var(--text-body) var(--sans);cursor:pointer}
 .gt-project-tools select{min-width:0;max-width:260px;padding:0 9px;text-overflow:ellipsis}
 #main .gt-project-tools .gt-add{flex:none;padding:0 14px;border-radius:6px!important}
 .gt-tools,.gt-actions,.gt-seg,.gt-actions>div,.gt footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.gt-tools{font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px;color:#000}
-.gt button{cursor:pointer;color:inherit;background:none;border:none;padding:0;font:600 13px var(--sans)}
+.gt-tools{font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:var(--text-small);color:#000}
+.gt button{cursor:pointer;color:inherit;background:none;border:none;padding:0;font:600 var(--text-small) var(--sans)}
 .gt .gt-seg{color:#000;padding:3px;border:1px solid #000;background:var(--gt-paper);border-radius:7px;gap:2px}
 .gt-seg button,.gt-actions button{padding:7px 11px;border-radius:4px}
 .gt button:hover,.gt button[aria-pressed=true]{background:white;color:var(--navy);box-shadow:0 1px 4px #30243729}
 .gt .gt-project-tools select{background:var(--gt-paper)}
-#main .gt .gt-seg button{box-sizing:border-box;height:32px;border:0;padding-block:0;font-size:15px;border-radius:6px!important}
+#main .gt .gt-seg button{box-sizing:border-box;height:32px;border:0;padding-block:0;font-size:var(--text-body);border-radius:6px!important}
 .gt button[aria-pressed=true]{background:var(--gt-pink);color:#131314;opacity:.8}
-.gt-actions{margin:10px 0 12px;gap:5px;color:var(--navy);font:13px "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gt-actions{margin:10px 0 12px;gap:5px;color:var(--navy);font:var(--text-small) "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt .gt-actions button{font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-actions>div{margin-right:auto;gap:0}
 .gt-actions b{margin-left:8px}
 .gt-actions button[data-key=nav]:not([data-v="0"]){font-size:22px;line-height:16px}
 .gt-scroll{overflow:auto;max-height:72vh;color:#22323c;background:#fffffd;border:0;border-radius:0;box-shadow:0 2px 3px rgba(34,50,60,.12),0 14px 30px -18px rgba(34,50,60,.55),0 28px 44px -34px rgba(34,50,60,.28)}
-.gt-grid{min-width:calc(var(--label) + 780px);background:#fffffd;color:#22323c;font:400 .82rem/1.55 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gt-grid{min-width:calc(var(--label) + 780px);background:#fffffd;color:#22323c;font:400 var(--text-small)/1.55 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-body{position:relative;overflow:clip}
 .gt-row{display:grid;grid-template-columns:var(--label) minmax(0,1fr);height:var(--gt-row-height);border-bottom:1px solid #e2dacb;background:#fffffd}
 .gt-name,.gt-track{position:relative;display:flex;align-items:center}
-.gt-name{position:sticky;left:0;background:inherit;z-index:4;gap:6px;padding:0 10px;border-right:0;font-size:14px}
+.gt-name{position:sticky;left:0;background:inherit;z-index:4;gap:6px;padding:0 10px;border-right:0;font-size:var(--text-body)}
 .gt-name b,.gt-name .gt-edit{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;line-height:32px}
-.gt-name .gt-edit{font:400 12px/1.55 "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#000}
-.gt-name small{flex:none;display:grid;place-items:center;background:#d2e4cb;border:1px solid #fffffd;border-radius:50%;width:20px;height:20px;box-shadow:0 0 0 1px rgba(34,50,60,.14);font:400 8.8px "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#22323c}
+.gt-name .gt-edit{font:400 var(--text-body)/1.55 "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#000}
+.gt-name small{flex:none;display:grid;place-items:center;background:#d2e4cb;border:1px solid #fffffd;border-radius:50%;width:20px;height:20px;box-shadow:0 0 0 1px rgba(34,50,60,.14);font:400 var(--text-small) "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#22323c}
 .gt-link{display:grid;place-items:center;width:22px;height:26px}
 .gt-link svg{width:15px;height:15px;color:#4c5961}
 .gt-track{background:#fff;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-weekend{position:absolute;top:0;bottom:0;background:rgba(241,236,225,.7);pointer-events:none;z-index:0}
-.gt-axis{height:52px;background:#fffffd;position:sticky;top:0;z-index:6;font:400 10.56px "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#66727a;border-bottom:1px solid rgba(34,50,60,.14)}
+.gt-axis{height:52px;background:#fffffd;position:sticky;top:0;z-index:6;font:400 var(--text-small) "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#66727a;border-bottom:1px solid rgba(34,50,60,.14)}
 .gt-axis .gt-name{background:inherit;border-color:transparent;text-transform:uppercase;letter-spacing:.04em}
 .gt-axis span{position:absolute;text-align:center;top:32px;text-transform:capitalize;color:#66727a}
 .gt-group{background:rgba(241,236,225,.8);color:#22323c}
 .gt-group .gt-name{background:#f1ece1;border-color:transparent;color:#2b6485}
 .gt-group b{font:400 1.05rem "Instrument Serif",Didot,"Bodoni 72",Georgia,serif;color:#2b6485}
-.gt-group a{color:#000;text-decoration:none;font:inherit;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.2}
+.gt-group a{color:#000;text-decoration:none;font:inherit;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:var(--text-body);line-height:1.2}
 .gt-group small{background:#fffffd;border-color:rgba(34,50,60,.14);color:#66727a}
 .gt-milestone{position:absolute;transform:translateX(-50%);font-size:21px;color:#d06a86;z-index:2}
 .gt-today{position:absolute;top:0;bottom:-1px;width:3px;pointer-events:none;background:#d06a86;z-index:1}
@@ -45,7 +45,7 @@
 .gt-bar{height:20px;top:7px;min-width:8px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--tone) 30%,#fffffd);border:2px solid var(--tone)!important;color:#22323c;cursor:grab;touch-action:none;user-select:none;z-index:3;container-type:inline-size}
 .gt-bar .gt-fill{position:absolute;top:0;bottom:0;left:0;border-radius:4px 0 0 4px;background:var(--tone);pointer-events:none}
 .gt-bar:active{cursor:grabbing;box-shadow:0 2px 7px #44384955}
-.gt-bar span{position:relative;z-index:1;font:400 11.52px "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#22323c;pointer-events:none}
+.gt-bar span{position:relative;z-index:1;font:400 var(--text-small) "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#22323c;pointer-events:none}
 @container (width < 34px){.gt-bar span{display:none}}
 .gt-bar i{position:absolute;width:8px;top:-3px;bottom:-3px;cursor:ew-resize}
 .gt-bar i[data-edge=start]{left:-5px}
@@ -53,11 +53,11 @@
 .gt-bar:hover i:after{content:"";background:#4c435b;width:3px;height:14px;position:absolute;top:6px;left:3px;border-radius:2px}
 .gt-critical .gt-bar{box-shadow:0 0 0 2px #b23a3a}
 .gt footer span:nth-child(3){color:#b23a3a}
-.gt-track button{margin-left:10px;font:12px "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#000}
+.gt-track button{margin-left:10px;font:var(--text-small) "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#000}
 .gt-base{height:5px;bottom:3px;background:#66727a}
 .gt-lines{position:absolute;top:0;left:var(--label);width:calc(100% - var(--label));height:100%;pointer-events:none;stroke-width:2px;fill:none;z-index:4}
-.gt-tip{position:fixed;z-index:9999;background:#22323c;color:#fffffd;border-radius:6px;padding:6px 12px;font-size:13px;pointer-events:none}
-.gt footer{font-size:13px;gap:16px;margin-top:18px;color:#4c5961;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gt-tip{position:fixed;z-index:9999;background:#22323c;color:#fffffd;border-radius:6px;padding:6px 12px;font-size:var(--text-small);pointer-events:none}
+.gt footer{font-size:var(--text-small);gap:16px;margin-top:18px;color:#4c5961;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-empty{padding:18px}
 @media(max-width:760px){
  .gt{--label:166px}
@@ -65,10 +65,10 @@
  .gt-project-tools select{flex:1;max-width:none}
  .gt .gt-seg{max-width:100%}
  .gt .gt-seg button{padding:7px 6px}
- .gt-seg button,.gt-actions button{font-size:12px;padding:6px}
+ .gt-seg button,.gt-actions button{font-size:var(--text-small);padding:6px}
  .gt-name{padding:0 5px;gap:2px}
  .gt-name small{display:none}
- .gt .gt-edit{font-size:12px}
+ .gt .gt-edit{font-size:var(--text-small)}
 }
 @media print{
  @page{size:landscape;margin:10mm}
@@ -86,7 +86,7 @@ body.with-side .main-col:has(.gt){transition:none}
 .gt-track{min-width:0}
 .gt-name{min-width:0}
 .gt-bar{overflow:visible}
-.gt-axis span{white-space:nowrap;font-size:10.56px}
+.gt-axis span{white-space:nowrap;font-size:var(--text-small)}
 .gt-track>span{color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt .gt-actions button:hover{background:#eaf2fa}
 .gt-hour .gt-grid{min-width:calc(var(--label) + 864px)}
@@ -98,11 +98,11 @@ body.with-side .main-col:has(.gt){transition:none}
 .gt-day .gt-name{border-right:1px solid #d6d2c8}
 .gt-day .gt-axis{height:52px}
 .gt-day .gt-axis .gt-name{border-right:1px solid #d6d2c8;color:#000;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.gt-day .gt-axis .gt-day-label{top:29px;color:#000;text-transform:none;font:500 12px "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.gt-day .gt-axis .gt-month-label{top:0;height:20px;padding-left:4px;border-left:1px solid #d6d2c8;background:#fffffd;color:#000;text-align:left;text-transform:none;font:600 10px "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gt-day .gt-axis .gt-day-label{top:29px;color:#000;text-transform:none;font:500 var(--text-small) "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gt-day .gt-axis .gt-month-label{top:0;height:20px;padding-left:4px;border-left:1px solid #d6d2c8;background:#fffffd;color:#000;text-align:left;text-transform:none;font:600 var(--text-small) "Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .gt-day .gt-axis .gt-month-label:not(:first-of-type){border-left:0 !important}
 .gt-day .gt-axis .gt-month-label:not(:first-of-type)::before{content:"";position:absolute;left:-1px;top:0;width:1px;height:100%;background:#d6d2c8}
-.gt-day .gt-group .gt-name b{color:#365d73;text-transform:uppercase;font:700 .74rem/1.1 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.025em}
+.gt-day .gt-group .gt-name b{color:#365d73;text-transform:uppercase;font:700 var(--text-small)/1.1 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.025em}
 .gt-day .gt-group small{background:#fff;border-color:#d6d2c8;color:#52616a}
 .gt-day .gt-row:not(.gt-group) .gt-name small{width:22px;height:22px;background:#f2d5dc;border:1px solid #fff;box-shadow:0 0 0 1px #c9a2aa;color:#6b3741;font-weight:700}
 .gt-day .gt-milestone{color:#4f9468}
@@ -112,15 +112,15 @@ body.with-side .main-col:has(.gt){transition:none}
 @media(max-width:760px){.gt-day .gt-grid{min-width:calc(var(--label) + 780px)}}
 @media print{.gt-day .gt-grid{min-width:0}}
 .gt-agenda-add { margin-left:auto; display:flex; flex-wrap:wrap; gap:10px }
-#main .gt-agenda-add .gt-add { height:36px; padding:0 14px; background:var(--gt-pink); border:1.5px solid #000; border-radius:6px; box-shadow:2px 2px #000; font-size:15px }
-.gt-agenda .agenda-kind { display:block; font:600 10px/1.1 var(--sans) }
+#main .gt-agenda-add .gt-add { height:36px; padding:0 14px; background:var(--gt-pink); border:1.5px solid #000; border-radius:6px; box-shadow:2px 2px #000; font-size:var(--text-body) }
+.gt-agenda .agenda-kind { display:block; font:600 var(--text-small)/1.1 var(--sans) }
 .gt-agenda .gt-track button.gt-bar { margin:0; cursor:grab; touch-action:none; background:color-mix(in srgb,var(--tone) 30%,#fff); overflow:visible; height:28px; top:9px }
 .gt-agenda .gt-track button.gt-bar:hover { background:color-mix(in srgb,var(--tone) 50%,#fff) }
 
 .gt-agenda .gt-weekend { background:#E7E5EC }
 .gt-agenda .gt-axis .gt-track > span { color:#B482BE; font-weight:700; z-index:2 }
-.gt-agenda .gt-body .gt-name .gt-edit { font-size:17px; line-height:1.25 }
-.gt-agenda .gt-body .agenda-kind { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px; color:color-mix(in srgb,var(--label-tone) 55%,#171321) }
+.gt-agenda .gt-body .gt-name .gt-edit { font-size:var(--text-body); line-height:1.25 }
+.gt-agenda .gt-body .agenda-kind { font-size:var(--text-small); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px; color:color-mix(in srgb,var(--label-tone) 55%,#171321) }
 .gt-agenda .gt-track button.gt-bar:active { cursor:grabbing }
 .gt-agenda .gt-bar i { width:min(10px,calc(25% + 4px)); z-index:2; touch-action:none }
 .gt-agenda .gt-bar i[data-edge=start] { left:-5px }
@@ -148,7 +148,7 @@ body.with-side .main-col:has(.gt){transition:none}
 }
 @media screen { .gt-agenda.gt-hour .gt-grid { min-width:calc(var(--label) + 1728px) } }
 
-.gt-agenda .gt-axis .gt-name { font-size:16px; font-weight:650; color:#252231 }
+.gt-agenda .gt-axis .gt-name { font-size:var(--text-body); font-weight:650; color:#252231 }
 .gt-agenda .agenda-resize { position:absolute; inset:0 0 0 auto; width:20px; display:grid; place-items:center; cursor:col-resize; touch-action:none; user-select:none }
 .gt-agenda .agenda-resize::after { content:""; width:3px; height:22px; border-inline:2px solid #9673a1 }
 .gt-agenda .agenda-resize:is(:hover,:focus-visible,[data-dragging]) { background:#E7E5EC; outline:1px solid #B482BE }
@@ -158,20 +158,20 @@ body.with-side .main-col:has(.gt){transition:none}
 .gt-week-jump { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:5px; margin:0 0 10px }
 #main .gt .gt-week-jump button {
   background:#fffdf9; border:1px solid #29263f; border-radius:10px!important;
-  padding:7px 0; font:500 13px/1.35 Poppins,var(--sans);
+  padding:7px 0; font:500 var(--text-small)/1.35 Poppins,var(--sans);
 }
 #main .gt .gt-week-jump button b { font:inherit }
 #main .gt .gt-week-jump button[aria-current=date] { background:#ffbde8 }
 #main .gt .gt-week-jump button:hover { background:#eddaFC }
 .gt-date-head {
-  margin:0; background:#eddaFC; color:#29263f; font:700 14px/34px Poppins,var(--sans);
+  margin:0; background:#eddaFC; color:#29263f; font:700 var(--text-small)/34px Poppins,var(--sans);
   border-bottom:1px solid #29263f40; position:sticky; top:52px; z-index:5;
 }
 .gt-date-head.is-today { background:#ffbde8 }
 .gt-date-head span,.gt-date-empty { position:sticky; left:0; display:block; width:max-content; padding-inline:clamp(10px,1.2vw,20px) }
-.gt-date-empty { font:400 13px/38px var(--sans); color:#686777 }
+.gt-date-empty { font:400 var(--text-small)/38px var(--sans); color:#686777 }
 @media(max-width:580px){
   .gt-week-jump b { display:block }
-  #main .gt .gt-week-jump button { font-size:11px }
+  #main .gt .gt-week-jump button { font-size:var(--text-small) }
 }
 @media print { .gt-week-jump { display:none } .gt-date-head { position:static; break-after:avoid } }
