@@ -72,8 +72,8 @@ test('relationship dates stay visible in planning without links to the removed p
   }
 });
 
-test('mental wellness exposes therapy and wheel without mood or triggers', () => {
-  assert.deepEqual(HUB_TABS.mind.map(([tab]) => tab), ['therapy', 'wheel']);
+test('mental wellness exposes therapy, wheel and cycle without mood or triggers', () => {
+  assert.deepEqual(HUB_TABS.mind.map(([tab]) => tab), ['therapy', 'wheel', 'cycle']);
   assert.equal(HUB_TABS.mind.some(([tab]) => tab === 'mood'), false);
   assert.equal(HUB_TABS.mind.some(([tab]) => tab === 'triggers'), false);
 });
