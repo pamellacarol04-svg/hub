@@ -163,7 +163,7 @@ async function syncReminders(cyc, a) {
   const sig = JSON.stringify(desired) + '|' + t;
   if (sig === lastReminderSig) return;
   lastReminderSig = sig;
-  const existing = items('task').filter(x => x.source === 'cycle' && x.cycleKey && !x.done);
+  const existing = items('task').map(x => ({ id: x.id, ...(x.data || x) })).filter(x => x.source === 'cycle' && x.cycleKey && !x.done);
   for (const want of desired) {
     const found = existing.find(x => x.cycleKey === want.cycleKey);
     if (!found) await save({ kind:'task', title: want.title, due: want.due, area:'Saúde', source:'cycle', cycleKey: want.cycleKey });
@@ -334,7 +334,7 @@ export function cycleView() {
     </div>
   </div>`;
 }
-function selDate() { return S.cycleSel && /^\d{4}-\d{2}-\d{2}$/.test(S.cycleSel) ? S.cycleSel : today(); }
+export { cycleView as viewCycle };function selDate() { return S.cycleSel && /^\d{4}-\d{2}-\d{2}$/.test(S.cycleSel) ? S.cycleSel : today(); }
 function ensureLog(next, date) {
   if (!next.logs[date]) next.logs[date] = { flow:'none', symptoms:[], note:'' };
   if (!Array.isArray(next.logs[date].symptoms)) next.logs[date].symptoms = [];
