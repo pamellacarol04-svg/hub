@@ -9,6 +9,7 @@ const DISCHARGE_FIELDS = [
   ['color', 'Cor', ['Transparente', 'Branca', 'Amarela', 'Esverdeada', 'Acinzentada', 'Rosada', 'Marrom', 'Outra']],
   ['texture', 'Consistência', ['Aquosa', 'Cremosa', 'Elástica', 'Pegajosa', 'Espessa', 'Grumosa', 'Espumosa', 'Outra']],
   ['odor', 'Odor', ['Sem odor', 'Habitual', 'Diferente', 'Forte']],
+  ['itching', 'Prurido', ['Com prurido', 'Sem prurido']],
 ];
 const SYMPTOMS = [['cramps','Cólica'],['headache','Dor de cabeça'],['bloating','Inchaço'],['breasts','Seios sensíveis'],['back','Dor nas costas'],['acne','Acne'],['cravings','Desejos'],['fatigue','Cansaço']];
 const SYM_LABEL = Object.fromEntries(SYMPTOMS);
