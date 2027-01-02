@@ -257,36 +257,28 @@ export function cycleView() {
   }).join('');
   const prefRow = ([key,label,desc]) => `<div class="cy-set"><div><b>${label}</b><div class="small muted">${desc}</div></div><button type="button" class="cy-sw ${prefs[key] ? 'on' : ''}" data-action="cycle-pref" data-pref="${key}" aria-pressed="${!!prefs[key]}" aria-label="${label}"></button></div>`;
   const ringCirc = 578.05;
-  const periodLength = 17.6;
-  const follicularLength = 141.5;
-  const fertileLength = 141.5;
-  const lutealLength = 265.4;
+  const cycleLength = Math.max(1, a.avgCycle);
+  const periodDays = Math.max(1, a.avgPeriod);
+  const ovulationDay = cycleLength - 14;
   const ringSegments = [
-    ['#E8697F', periodLength],
-    ['#E8A23B', follicularLength],
-    ['#82BE93', fertileLength],
-    ['#B39AE6', lutealLength],
+    ['#E8697F', 0, periodDays],
+    ['#E8A23B', periodDays, ovulationDay - 6],
+    ['#82BE93', ovulationDay - 6, ovulationDay + 1],
+    ['#B39AE6', ovulationDay + 1, cycleLength],
   ];
-  const ringOffsets = [0, -20.6, -165.2, -309.7];
-  const ringArcs = ringSegments.map(([color,length], i) => {
-    const arc = `<circle cx="120" cy="120" r="92" fill="none" stroke="${color}" stroke-width="16" stroke-dasharray="${length.toFixed(1)} ${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOffsets[i].toFixed(1)}" transform="rotate(-90 120 120)" />`;
-    return arc;
-  }).join('');
-  const cycleDotCount = Math.max(1, Math.round(a.avgCycle));
+  const ringArcs = ringSegments.map(([color,start,end]) => end > start
+    ? `<circle cx="120" cy="120" r="92" fill="none" stroke="${color}" stroke-width="16" stroke-dasharray="${(ringCirc * (end - start) / cycleLength - 3).toFixed(1)} ${ringCirc.toFixed(1)}" stroke-dashoffset="${(-ringCirc * start / cycleLength).toFixed(1)}" transform="rotate(-90 120 120)" />`
+    : '').join('');
+  const cycleDotCount = cycleLength;
   const ringDots = Array.from({ length:cycleDotCount }, (_, i) => {
-    const angle = (i / cycleDotCount) * Math.PI * 2 - Math.PI / 2;
+    const angle = (i / cycleLength) * Math.PI * 2 - Math.PI / 2;
     const x = (120 + Math.cos(angle) * 112).toFixed(1);
     const y = (120 + Math.sin(angle) * 112).toFixed(1);
-    const dayNumber = i + 1;
-    const periodDays = Math.max(1, a.avgPeriod);
-    const fertileStartDay = Math.max(1, periodDays + 7);
-    const fertileEndDay = Math.min(cycleDotCount, fertileStartDay + 6);
-    const phaseIndex = dayNumber <= periodDays ? 0 : dayNumber <= fertileStartDay ? 1 : dayNumber <= fertileEndDay ? 2 : 3;
-    const color = ringSegments[phaseIndex][0];
+    const color = i < periodDays ? '#E8697F' : i >= ovulationDay - 6 && i < ovulationDay + 1 ? '#82BE93' : i < ovulationDay - 6 ? '#E8A23B' : '#B39AE6';
     return `<circle cx="${x}" cy="${y}" r="3.2" fill="none" stroke="${color}" stroke-width="1.5" />`;
   }).join('');
-  const markerDay = Math.min(Math.max(a.cycleDay || 1, 1), Math.max(1, a.avgCycle));
-  const markerAngle = ((markerDay - 1) / Math.max(1, a.avgCycle)) * Math.PI * 2 - Math.PI / 2;
+  const markerDay = Math.min(Math.max(a.cycleDay || 1, 1), cycleLength);
+  const markerAngle = ((markerDay - 0.5) / cycleLength) * Math.PI * 2 - Math.PI / 2;
   const markerX = (120 + Math.cos(markerAngle) * 92).toFixed(1);
   const markerY = (120 + Math.sin(markerAngle) * 92).toFixed(1);
   const ringHtml = `<div class="cy-ring" role="img" aria-label="${a.cycleDay ? `Dia ${a.cycleDay} de ${a.avgCycle} do ciclo` : 'Ciclo ainda sem registro'}"><svg viewBox="0 0 240 240" aria-hidden="true">${ringDots}<circle cx="120" cy="120" r="92" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="16" />${ringArcs}<g transform="translate(${markerX} ${markerY})"><circle r="12" fill="#2E2019" /><text text-anchor="middle" dy="4" font-size="10" font-weight="700" fill="#fff">${a.cycleDay || '—'}</text></g></svg><div><b>DIA DO CICLO</b><strong>${a.cycleDay || '—'}</strong><span>de cerca de ${a.avgCycle}</span></div></div>`;
