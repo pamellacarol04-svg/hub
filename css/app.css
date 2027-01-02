@@ -9865,7 +9865,7 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
 .pt-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin:1.1rem 0 .8rem; }
 .pt-stats div { display:grid; gap:.15rem; padding:.65rem .8rem; border-radius:14px; background:#fff; }
 .pt-stats b { font:700 1.35rem/1 var(--serif); }
-.pt-stats small { display:inline; margin:0; font:700 var(--text-small) var(--sans); text-transform:none; letter-spacing:0; }
+.pt-stats small { display:inline!important; margin:0; font:700 var(--text-small) var(--sans); text-transform:none; letter-spacing:0; }
 .pt-stats span { color:#6f6670; font-size:var(--text-small); }
 .pt-key { display:flex; flex-wrap:wrap; gap:.45rem 1rem; margin:.7rem 0; }
 .pt-key span { display:inline-flex; align-items:center; gap:.35rem; font-size:var(--text-small); }
