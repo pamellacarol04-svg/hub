@@ -9274,7 +9274,9 @@ main.hub .hub-orbit .orb-dice svg path { transform:scale(.8333); transform-origi
 main.hub .hub-orbit .orb-dice svg{width:20px;height:20px}
 main.hub .hub-orbit .orb-modes{display:flex;flex-wrap:wrap;gap:14px}
 main.hub .hub-orbit .orb-modes button{flex:0 1 auto;min-width:0;height:52px;border:0!important;box-shadow:none!important;border-radius:16px!important;background:rgba(251,247,238,.78)!important;color:#16283A;padding:0 22px;font:600 var(--text-body) Poppins,system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:background .2s ease,color .2s ease}
+main.hub .hub-orbit .orb-modes button{background:var(--orb-button,rgba(251,247,238,.78))!important;color:var(--orb-buttonText,#16283A)!important}
 main.hub .hub-orbit .orb-modes button.is-on{background:#2A1D16!important;color:#fff}
+main.hub .hub-orbit .orb-modes button.is-on{background:var(--orb-core,#2A1D16)!important;color:var(--orb-number,#fff)!important}
 main.hub .hub-orbit .orb-dial{width:min(410px,100%);margin:auto;position:relative;z-index:1}
 main.hub .hub-orbit .orb-dial svg{display:block;width:100%;overflow:visible;font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 main.hub .hub-orbit .orb-dial svg text{font-family:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -9287,8 +9289,11 @@ main.hub .hub-orbit .orb-daydot.is-today{background:#DCEBF5;--dot:#9CC4E4;box-sh
 main.hub .hub-orbit .orb-side{align-self:start;margin-top:65px;min-width:0;position:relative;z-index:2}
 main.hub .hub-orbit .orb-nav{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;margin:0 0 22px}
 main.hub .hub-orbit .orb-toggle{display:flex;width:175px;min-width:175px;height:50px;background:rgba(251,247,238,.78);border-radius:16px;padding:5px;box-sizing:border-box;flex:none}
+main.hub .hub-orbit .orb-toggle{background:var(--orb-button,rgba(251,247,238,.78))}
 main.hub .hub-orbit .orb-toggle button{flex:1 1 0;min-width:0;height:40px;padding:0 8px;border:0!important;box-shadow:none!important;border-radius:12px!important;background:transparent!important;color:#16283A;font:600 var(--text-body) Poppins,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+main.hub .hub-orbit .orb-toggle button{color:var(--orb-buttonText,#16283A)}
 main.hub .hub-orbit .orb-toggle button[aria-pressed=true]{background:#2A1D16!important;color:#fff!important;font-weight:700}
+main.hub .hub-orbit .orb-toggle button[aria-pressed=true]{background:var(--orb-core,#2A1D16)!important;color:var(--orb-number,#fff)!important}
 main.hub .hub-orbit .orb-nav>.orb-arrow{width:44px;height:44px;flex:none;padding:0;border:1px solid #d9d9d9!important;box-shadow:none!important;border-radius:50%!important;background:#fff!important;color:#16283A;font-size:24px;line-height:1;cursor:pointer}
 main.hub .hub-orbit .orb-listlabel{font-size:var(--text-small);font-weight:700;letter-spacing:1px;color:#9A5416;margin:0 0 10px;text-transform:uppercase}
 main.hub .hub-orbit .orb-list{display:grid;gap:6px;max-height:340px;overflow:auto;margin:0}

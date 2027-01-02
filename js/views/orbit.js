@@ -229,7 +229,8 @@ const paletteFields={
   ink:['Texto principal','#16283A'], detail:['Datas e horários','#7A4A21'],
   core:['Centro do relógio','#2A1D16'], number:['Texto do centro','#FFF6E9'],
   accent:['Contorno e progresso','#D9732F'], track:['Anel do relógio','#EBC9AE'],
-  marker:['Fundo dos marcadores','#FFFFFF'], week:['Destaque semanal','#9CC4E4']
+  marker:['Fundo dos marcadores','#FFFFFF'], week:['Destaque semanal','#9CC4E4'],
+  button:['Fundo dos botões','#F8F7EE'], buttonText:['Texto dos botões','#16283A']
 };
 let demoPalette={};
 function readPalette(){
@@ -274,7 +275,7 @@ ACTIONS['orbit-colors']=()=>{
     preview();
   };
   dialog.querySelector('[data-reset-colors]').onclick=()=>preset({});
-  dialog.querySelector('[data-pastel]').onclick=()=>preset({bg:'#E8E2FA',glow:'#FFE4E9',ink:'#352245',detail:'#743453',core:'#58213E',number:'#FFFFFF',accent:'#B74374',track:'#E3ABBF',marker:'#FFFFFF',week:'#AD89CE'});
+  dialog.querySelector('[data-pastel]').onclick=()=>preset({bg:'#E8E2FA',glow:'#FFE4E9',ink:'#352245',detail:'#743453',core:'#58213E',number:'#FFFFFF',accent:'#B74374',track:'#E3ABBF',marker:'#FFFFFF',week:'#AD89CE',button:'#F7EFF7',buttonText:'#352245'});
   dialog.querySelector('[data-save-colors]').onclick=()=>{
     if(DEMO)demoPalette=draft;
     else try{localStorage.setItem(paletteKey,JSON.stringify(draft))}
