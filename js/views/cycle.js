@@ -163,11 +163,11 @@ async function syncReminders(cyc, a) {
   const sig = JSON.stringify(desired) + '|' + t;
   if (sig === lastReminderSig) return;
   lastReminderSig = sig;
-  const existing = items('task').map(x => ({ id: x.id, ...(x.data || x) })).filter(x => x.source === 'cycle' && x.cycleKey && !x.done);
+  const existing = items('task').filter(x => x.status !== 'done').map(x => { const d = x.data || {}; const legacy = desired.find(w => w.title === x.title); return { id: x.id, title: x.title, due: x.day, cycleKey: d.source === 'cycle' ? d.cycleKey : (legacy ? legacy.cycleKey : null), raw: x }; }).filter(x => x.cycleKey);
   for (const want of desired) {
     const matches = existing.filter(x => x.cycleKey === want.cycleKey); const found = matches[0]; for (const extra of matches.slice(1)) await remove(extra.id);
-    if (!found) await save({ kind:'task', title: want.title, due: want.due, area:'Saúde', source:'cycle', cycleKey: want.cycleKey });
-    else if (found.title !== want.title || found.due !== want.due) await patch(found.id, { title: want.title, due: want.due });
+    if (!found) await save({ kind:'task', title: want.title, day: want.due, status:'todo', data:{ source:'cycle', cycleKey: want.cycleKey, area:'Saúde' } });
+    else if (found.title !== want.title || found.due !== want.due) await patch(found.raw, { title: want.title, day: want.due, data:{ source:'cycle', cycleKey: want.cycleKey, area:'Saúde' } });
   }
   for (const x of existing) if (!desired.some(w => w.cycleKey === x.cycleKey)) await remove(x.id);
 }
