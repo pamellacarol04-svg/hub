@@ -9895,3 +9895,53 @@ main.hub .hub-orbit .orb-left .orb-modes button { height: auto; min-height: clam
   .cy-card>header,.cy-more h3 { margin:-.85rem -.85rem .9rem; padding-inline:.85rem; }
   .cy-page .cy-day { font-size:var(--text-small); }
 }
+
+/* Ciclo Menstrual (cycle.js) */
+.cycle-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:980px){.cycle-grid{grid-template-columns:1fr}}
+.cycle-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.cycle-card{background:var(--surface);border:1.5px solid var(--edge);border-radius:18px;padding:18px;box-shadow:3px 3px 0 var(--hair)}
+.cycle-hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.cycle-ring-box{position:relative;width:170px;height:170px;flex:0 0 auto}
+.cycle-ring{width:170px;height:170px;display:block}
+.cycle-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.cycle-ring-center strong{font-size:26px;line-height:1.1}
+.cycle-ring-center span{color:var(--muted);font-size:13px}
+.cycle-hero-info{flex:1;min-width:220px}
+.cycle-hero-info h2{margin:8px 0 6px}
+.cycle-phase-pill{display:inline-block;padding:3px 10px;border:1.5px solid var(--phase,#e66089);color:var(--phase,#e66089);border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.cycle-hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.cycle-cal-head{display:flex;justify-content:space-between;align-items:center}
+.cycle-week,.cycle-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cycle-week span{text-align:center;color:var(--muted);font-size:12px;font-weight:700;padding:4px 0}
+.cycle-day{aspect-ratio:1;border-radius:12px;border:1px solid var(--hair);background:transparent;color:var(--ink);position:relative;cursor:pointer;font:inherit}
+.cycle-day.blank{border:0;cursor:default}
+.cycle-day.flow-spotting{background:#ffe9f0}
+.cycle-day.flow-light{background:#ffd6e3}
+.cycle-day.flow-medium{background:#ff9dbd}
+.cycle-day.flow-heavy{background:#e66089;color:#fff;font-weight:700}
+.cycle-day.predicted{border:1.5px dashed #e66089}
+.cycle-day.fertile{background:#efe7fb}
+.cycle-day.ovulation{outline:2px solid #9b7ede;outline-offset:-2px}
+.cycle-day.today{border:2px solid var(--edge)}
+.cycle-day.sel{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--edge)}
+.cycle-dot{position:absolute;bottom:5px;left:50%;width:5px;height:5px;border-radius:50%;background:var(--edge);transform:translateX(-50%)}
+.cycle-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+.cycle-legend .lg{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.cycle-legend .lg.flow{background:#e66089}
+.cycle-legend .lg.predicted{border:1.5px dashed #e66089}
+.cycle-legend .lg.fertile{background:#cdb8f2}
+.cycle-legend .lg.ovulation{border:2px solid #9b7ede}
+.cycle-label{font-weight:700;margin:16px 0 8px}
+.cycle-flow-row,.cycle-sym-row{display:flex;flex-wrap:wrap;gap:7px}
+.cycle-discharge-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:11px 14px;border-radius:12px;background:var(--surface2);border:1.5px solid var(--edge);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.cycle-note{width:100%;box-sizing:border-box;border-radius:12px;border:1.5px solid var(--hair);padding:10px;font:inherit;background:var(--surface);color:var(--ink)}
+.cycle-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.cycle-stats strong{display:block;font-size:20px}
+.cycle-stats span{color:var(--muted);font-size:12px}
+.cycle-history{list-style:none;padding:0;margin:0}
+.cycle-history li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--hair)}
+.cycle-pref{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--hair)}
+.cycle-pref p{margin:2px 0 0}
+.cycle-length{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;color:var(--muted)}
+.cycle-length input{width:76px;padding:7px;border-radius:10px;border:1.5px solid var(--hair);font:inherit}
